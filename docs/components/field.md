@@ -188,7 +188,7 @@ Multi-line text on the field surface (FIELD_TEXTAREA), with optional reply-box a
 
 ## Accessibility
 
-- Field links label (htmlFor), hint and error (aria-describedby) and sets aria-invalid on error.
+- Field links label (htmlFor), hint and error (aria-describedby) and sets aria-invalid on error. A RadioGroup inside takes the label, the message and aria-invalid too.
 - The error is announced when it appears; required adds a visible mark and aria-required.
 - kind sets inputMode (the keyboard), autoComplete (autofill) and enterKeyHint (the Enter key label); a prop on the control wins, e.g. autoComplete="new-password" on a sign-up password.
 

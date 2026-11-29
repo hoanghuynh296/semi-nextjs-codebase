@@ -5,12 +5,13 @@
 //     <Input value={name} onChange={(e) => setName(e.target.value)} />
 //   </Field>
 // Input, Textarea, NumberInput, CustomSelect and CustomCombobox inside a Field pick up its id, aria-describedby,
-// aria-invalid and required automatically; `kind` (email, tel, number, money, url, search, password) also gives Input
+// aria-invalid and required automatically (RadioGroup its label, message, aria-invalid and aria-required); `kind` (email, tel, number, money, url, search, password) also gives Input
 // the right type, phone keyboard, autofill and Enter key.
 import React, { createContext, useContext, useId, useRef } from "react";
 import { Icon, type IconName } from "./Icon";
 import { ensureFocusModality } from "./a11y";
 import { kindAttrs, type FieldKind } from "./fieldKinds";
+import { fieldMessage } from "./fieldMessage";
 import { useSemiLocale } from "./locale";
 import { useReplyResize } from "./useReplyResize";
 import { FIELD_INPUT, FIELD_LABEL, FIELD_TEXTAREA } from "../styles/surfaces";
@@ -77,18 +78,7 @@ export function Field({
           {required && <span className="sr-only"> ({t.required})</span>}
         </label>
         {children}
-        {error ? (
-          <p id={errorId} role="alert" className="mt-1 text-ui text-danger-fg flex items-center gap-1">
-            <Icon name="alert" className="w-3.5 h-3.5 shrink-0" />
-            {error}
-          </p>
-        ) : (
-          hint && (
-            <p id={hintId} className="mt-1 text-ui text-muted">
-              {hint}
-            </p>
-          )
-        )}
+        {fieldMessage({ error, errorId, hint, hintId })}
       </div>
     </FieldContext.Provider>
   );

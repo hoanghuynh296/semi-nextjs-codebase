@@ -873,7 +873,13 @@ allows: never copy its value (`semi-lint` `gradient` stays an error for the form
 screen (`max-h-[92dvh]`): the icon, title and message scroll together above the buttons, which always show (#223).
 Every overlay (modals, full-screen viewers, popups, numpad) uses this backdrop. Big detail views split into two columns
 from `md` (iPad). Confirmations go through `confirmDialog()` / `confirmDelete()` (mount `<ConfirmHost />` once in the root layout), never
-`window.confirm`; what to use when is §14c. Phones can use a bottom sheet for pickers and filter panels.
+`window.confirm`; what to use when is §14c. A confirmation that runs an action and must stay open while it runs, or when it
+fails, is a `Modal` with `role="alertdialog"` and `busy` (#224): its description and body are read with the title, and it has
+no X when it has a `footer` (`closeButton` overrides; without an X or a footer button a phone user could not close it). Put the
+safe button first or mark it `data-autofocus`. `busy` holds the dialog (Escape, the backdrop and the X do nothing) and keeps
+focus in it while its buttons are disabled; focus goes back to the pressed button when `busy` ends. **How the hold ends:** with
+`busy`, or after 10 seconds at most: then Escape, the backdrop and an X call `onClose` again and the locale's `stillWorking` is
+announced, so an action that never settles cannot trap the user. Closing does not cancel the action; report its result with a toast. Phones can use a bottom sheet for pickers and filter panels.
 
 **Feature intro** (`FeatureIntro`, L14, #106): the first visit of a new or reworked feature gets one small dialog: a
 16:9 visual, a title, one line, dots, "Bỏ qua" and "Tiếp" / "Bắt đầu" (a bottom sheet on phones). It shows once per user
@@ -1035,7 +1041,7 @@ with `aria-describedby`, sets `aria-invalid` and announces the error (`role="ale
 ```
 
 Input surface: `FIELD_INPUT` (quiet 1.0 field: `bg-field border border-field-line rounded-control px-3 h-field text-ui max-sm:text-input`; on focus `border-field-line-focus bg-field-focus`, no glow ring; on keyboard focus `:focus-visible` a 2px `outline-focus` outline shared with buttons); invalid adds `border-danger-fg` (`danger-border` is too faint for an input's edge). Never `outline-none` without a visible focus indicator. Choices: `Checkbox` (with `indeterminate`), `Switch` (settings that apply at once), `RadioGroup` (2–5 exclusive
-options; more → `CustomSelect`), `OptionCards` (selectable radio-group cards with neutral `item-selected`, 8px gap), `MultiCombobox` (searchable multi-select with removable chips and option groups). A `Switch` or `Checkbox` without a visible `label` (on a card whose title names it, a
+options; more → `CustomSelect`; it reads its `Field`: label, hint, error, `required`; without one pass `hint` / `error`, #233), `OptionCards` (selectable radio-group cards with neutral `item-selected`, 8px gap), `MultiCombobox` (searchable multi-select with removable chips and option groups). A `Switch` or `Checkbox` without a visible `label` (on a card whose title names it, a
 table row) gets `aria-labelledby` (the title's id) or `aria-label`; `label` wins, and in development an unnamed one logs
 a warning. Both get `HIT_AREA`: a 24 × 24 px click area (44 × 44 px on touch screens) from a pseudo-element, so the
 visible size (`size="sm" | "md"`) and the layout stay the same.
@@ -1090,7 +1096,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Code to read or copy | `CodeBlock` (`title`, copy button) |
 | A code a phone scans (VietQR, link) | `QRCode` (`value`, `label`, `errorCorrection`, `caption`, `copyValue`, `print` for receipts). Modules are always black on white with a 4-module quiet zone, in both themes: a documented exception, never recolour |
 | Long-form text (articles, Markdown) | `Prose` |
-| List rows | `Item` (icon / media, title, description, meta, actions, `href`) in an `ItemGroup` |
+| List rows | `Item` (icon / media, title, description, meta, actions, `href`) in an `ItemGroup`. `aria-label` gives a row one clear name; a locked row is `aria-disabled` with `disabledReason` (stays reachable, does nothing, no hover, #241) |
 
 The full inventory with props is generated into `components.json` (`npm run build:manifest`).
 

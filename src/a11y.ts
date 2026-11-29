@@ -4,6 +4,7 @@
 // to the opener on close, the page behind does not scroll, Escape closes.
 import type React from "react";
 import { useEffect, useId, useRef, type RefObject } from "react";
+import { dialogStack, isTopDialog } from "./dialogStack";
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),[contenteditable="true"]';
@@ -88,7 +89,6 @@ export function ensureFocusModality() {
 if (typeof document !== "undefined") ensureFocusModality();
 
 let locks = 0;
-const traps: object[] = []; // open dialogs, top last: only the top one handles Tab / Escape
 let saved = { overflow: "", paddingRight: "" };
 
 /** Lock page scroll while `active` (nested dialogs share one lock). The scrollbar's width is added as padding, so the
@@ -168,7 +168,8 @@ export function useFocusTrap(
     const activeEl = document.activeElement;
     const alreadyInField =
       activeEl instanceof HTMLElement && root.contains(activeEl) && (activeEl.matches(FIRST_FIELD) || activeEl.isContentEditable);
-    const explicit = root.querySelector<HTMLElement>("[data-autofocus],[autofocus]");
+    // a disabled target cannot take focus (a dialog opened while its action runs): the rest of the list decides
+    const explicit = [...root.querySelectorAll<HTMLElement>("[data-autofocus],[autofocus]")].find((el) => !el.matches(":disabled"));
     let first: HTMLElement;
     if (alreadyInField) {
       first = activeEl;
@@ -188,9 +189,9 @@ export function useFocusTrap(
       first.focus({ preventScroll: true });
     }
     let last: HTMLElement = first;
-    const token = {};
-    traps.push(token);
-    const isTop = () => traps[traps.length - 1] === token;
+    const entry = { root };
+    dialogStack.push(entry);
+    const isTop = () => isTopDialog(root);
 
     // Escape in the bubble phase: a layer inside that handled it (stopPropagation / preventDefault) wins
     const onEscape = (e: KeyboardEvent) => {
@@ -235,7 +236,7 @@ export function useFocusTrap(
       document.removeEventListener("keydown", onEscape);
       document.removeEventListener("keydown", onTab, true);
       document.removeEventListener("focusin", onFocusIn);
-      traps.splice(traps.indexOf(token), 1);
+      dialogStack.splice(dialogStack.indexOf(entry), 1);
       if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
     };
   }, [active, ref, autoFocusFirstField]);
