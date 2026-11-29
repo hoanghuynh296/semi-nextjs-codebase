@@ -108,6 +108,8 @@ export const BRAND_OVERRIDE = [
 const HARD_ALLOWED_IN = {
   gradient: (name, lines, i) => {
     if (name !== "styles/surfaces.ts") return false;
+    // the hit itself must be a fade from the panel surface to transparent: another colour or a style-object gradient is not the constant
+    if (!/^\s*(?:top|bottom): "[^"]*\bbg-linear-to-[bt] from-panel to-transparent\b[^"]*",\s*$/.test(lines[i])) return false;
     for (let k = i; k >= 0 && k > i - 4; k--) {
       if (/^export const SCROLL_EDGE = \{/.test(lines[k])) return true;
       if (k < i && /^\S/.test(lines[k])) return false;

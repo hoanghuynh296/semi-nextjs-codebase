@@ -225,6 +225,10 @@ test("gradient (C-022): only Semi's SCROLL_EDGE declaration passes; a hand-writt
   const hits = r.hard.filter((h) => h.rule === "gradient").map((h) => `${h.file}:${h.line}`);
   // the constant in Semi's surfaces.ts passes, the copy below it and the same block in an app file do not; using it is fine
   assert.deepEqual(hits, ["styles/surfaces.ts:5", "edge.tsx:2", "edge.tsx:3"]);
+  // inside the constant's own lines, a fade from any colour but the panel surface is still caught
+  writeFileSync(join(dir, "styles/surfaces.ts"), constant.replace("bottom: \"absolute bottom-0 h-8 bg-linear-to-t from-panel", "bottom: \"absolute bottom-0 h-8 bg-linear-to-t from-primary"));
+  const edited = scan([join(dir, "styles/surfaces.ts")], {}, dir).hard.filter((h) => h.rule === "gradient").map((h) => h.line);
+  assert.deepEqual(edited, [3]);
   rmSync(dir, { recursive: true });
   for (const g of ["bg-gradient-to-b from-panel", "bg-linear-to-t from-panel to-transparent", "bg-radial from-app", "bg-conic-180 from-app", "style={{ background: 'linear-gradient(#000, transparent)' }}", "mask-image: radial-gradient(black, transparent)"])
     assert.ok(lint(`<div className="${g}" />`).includes("gradient"), g);
