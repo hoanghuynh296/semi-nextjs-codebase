@@ -511,7 +511,7 @@ export function AppShell({
   };
   const titleOf = (label: string, id: string) => (rail ? undefined : shortcutMap[id] ? `${label} (${shortcutText(shortcutMap[id])})` : label);
 
-  const navItemClass = cn("relative w-full h-8 flex items-center gap-2 px-2 rounded-control text-chrome font-medium whitespace-nowrap cursor-pointer transition-nav", FOCUS_RING);
+  const navItemClass = cn("relative w-full h-8 flex items-center gap-2 px-2 rounded-control text-control font-medium whitespace-nowrap cursor-pointer transition-nav", FOCUS_RING);
   const navLabelClass = cn("flex-1 min-w-0 truncate text-left", `@max-[120px]/nav:sr-only`);
   const badge = (id: string) => {
     const n = numberOf(id);
@@ -545,7 +545,7 @@ export function AppShell({
         {item.icon ? (
           <Icon name={item.icon} className={cn("w-4 h-4 shrink-0", item.iconHidden && "opacity-0")} />
         ) : (
-          <span className={cn("hidden w-full text-center text-chrome font-semibold leading-none truncate", `@max-[120px]/nav:block`)} aria-hidden>
+          <span className={cn("hidden w-full text-center text-control font-semibold leading-none truncate", `@max-[120px]/nav:block`)} aria-hidden>
             {item.shortLabel ?? abbreviate(item.label)}
           </span>
         )}
@@ -654,7 +654,7 @@ export function AppShell({
         {item.children.map((child) => {
           const active = activeId === child.id;
           const cls = cn(
-            "w-full h-8 flex items-center gap-2 px-2 rounded-control text-chrome transition-nav whitespace-nowrap cursor-pointer",
+            "w-full h-8 flex items-center gap-2 px-2 rounded-control text-control transition-nav whitespace-nowrap cursor-pointer",
             FOCUS_RING,
             active ? "bg-item-selected text-strong font-medium" : "text-muted hover:text-strong hover:bg-item-hover",
           );
@@ -730,7 +730,7 @@ export function AppShell({
     </span>
   );
   const brandClass = cn("min-w-0 flex items-center gap-2 text-left rounded-control", FOCUS_RING);
-  const brandName = <span className={cn("truncate text-chrome font-semibold text-strong tracking-tight", `@max-[120px]/nav:hidden`)}>{productName}</span>;
+  const brandName = <span className={cn("truncate text-control font-semibold text-strong tracking-tight", `@max-[120px]/nav:hidden`)}>{productName}</span>;
 
   // the main action: data drawn as a primary button, or the app's own slot (one instance)
   const action = isAction(mainAction) ? mainAction : null;
@@ -778,7 +778,7 @@ export function AppShell({
   ) : null;
 
   const ctaClass = cn(
-    "shrink-0 w-full h-8 px-2 rounded-control bg-subtle-button hover:bg-item-hover border border-outline-line text-strong flex items-center gap-2 text-chrome font-medium transition-hover cursor-pointer",
+    "shrink-0 w-full h-8 px-2 rounded-control bg-subtle-button hover:bg-item-hover border border-outline-line text-strong flex items-center gap-2 text-control font-medium transition-hover cursor-pointer",
     FOCUS_RING,
     `@max-[120px]/nav:px-0 @max-[120px]/nav:justify-center`,
   );
@@ -1449,7 +1449,7 @@ function PhoneDrawer({
                       aria-expanded={open}
                       aria-controls={open ? listId : undefined}
                       onClick={() => onToggleSection(s, idx)}
-                      className={cn("w-full flex items-center justify-between gap-2 px-3 py-2 rounded-control text-chrome font-medium text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
+                      className={cn("w-full flex items-center justify-between gap-2 px-3 py-2 rounded-control text-control font-medium text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         {s.icon && <Icon name={s.icon} className="w-4 h-4 shrink-0" />}
@@ -1493,7 +1493,7 @@ function PhoneDrawer({
           {(utilities.length > 0 || toolsMenu.length > 0) && (
             <ul className="grid grid-flow-col auto-cols-fr gap-1">
               {[...utilities, ...(toolsMenu.length ? [{ id: "__more", label: t.moreTools, icon: "more" as IconName, menu: toolsMenu }] : [])].map((u: ShellTool) => {
-                const cls = cn("relative w-full flex flex-col items-center gap-1 py-2 rounded-control text-chrome text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING);
+                const cls = cn("relative w-full flex flex-col items-center gap-1 py-2 rounded-control text-control text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING);
                 // the name is the label, then the visible count ("Thông báo 12"), in reading order
                 const body = (
                   <>

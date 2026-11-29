@@ -45,17 +45,17 @@ export const BTN_DANGER_SUBTLE = `${BASE} px-3 bg-danger-bg hover:bg-danger-bg-h
  * size (BTN_HIT: 44 × 44px on a touch phone), so a hand-built icon button (`${BTN_SUBTLE} ${BTN_ICON}`) gets it too. */
 export const BTN_ICON = "w-control !px-0 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11";
 
-/** Compact (28px, 12px text) for dense rows and toolbars: add to any BTN_* constant. */
-export const BTN_SM = "!h-7 !px-2.5 !text-chrome";
+/** Compact (28px, text-control 12px) for dense rows and toolbars: add to any BTN_* constant. */
+export const BTN_SM = "!h-7 !px-2.5 !text-control";
 
-/** Smallest (24px, 12px text): the inverse pill of a list title row, chips of actions. Add to any BTN_* constant. */
-export const BTN_XS = "!h-6 !px-2 !text-chrome";
+/** Smallest (24px, text-control 12px): the inverse pill of a list title row, chips of actions. Add to any BTN_* constant. */
+export const BTN_XS = "!h-6 !px-2 !text-control";
 
 /** Large CTA (40px, 14px / 500, the control radius): the one call to action of a page header (#189; lint `one-large-button`). Add to any BTN_* constant. */
 export const BTN_LG = "!h-10 !px-4 !text-ui";
 
-/** Small pill CTA (24px, 12px / 500, fully rounded) (#189). Add to any BTN_* constant. */
-export const BTN_PILL = "!h-6 !px-2.5 !text-chrome !rounded-full";
+/** Small pill CTA (24px, text-control 12px / 500, fully rounded) (#189). Add to any BTN_* constant. */
+export const BTN_PILL = "!h-6 !px-2.5 !text-control !rounded-full";
 
 /** Dialog / full-width commit: 44px and 15px text on phones, h-control from sm. */
 const MODAL_BASE = `${CORE} max-sm:h-11 sm:h-control px-4 sm:px-3 max-sm:text-lead text-ui gap-2`;

@@ -247,7 +247,7 @@ function ThemeSegments({ showLabels = false, fullWidth = false, labels: labelsPr
             aria-label={labels[key]}
             title={labels[key]}
             onClick={() => setTheme(key)}
-            className={`${fullWidth ? "flex-1" : ""} ${showLabels ? "px-2.5" : "w-8"} h-full pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 rounded-control inline-flex items-center justify-center gap-1.5 text-chrome font-medium whitespace-nowrap transition-hover cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+            className={`${fullWidth ? "flex-1" : ""} ${showLabels ? "px-2.5" : "w-8"} h-full pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 rounded-control inline-flex items-center justify-center gap-1.5 text-control font-medium whitespace-nowrap transition-hover cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-focus ${
               on ? "bg-raised-2 text-strong" : "text-muted hover:text-strong hover:bg-item-hover"
             }`}
           >

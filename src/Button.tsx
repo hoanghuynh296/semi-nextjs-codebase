@@ -49,8 +49,8 @@ type Base = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   variant?: ButtonVariant;
   /**
    * md = h-control (34px, 14px text) · lg = 40px, 14px text: the one call to action of a page header (lint
-   * `one-large-button`) · sm = 28px, 12px text (dense rows, toolbars) · xs = 24px, 12px text (the inverse pill of a list
-   * title row) · pill = 24px, 12px text, fully rounded (a small pill CTA) · modal = 44px and 15px text on phones,
+   * `one-large-button`) · sm = 28px, text-control (12px) (dense rows, toolbars) · xs = 24px, text-control (12px) (the inverse pill of a list
+   * title row) · pill = 24px, text-control (12px), fully rounded (a small pill CTA) · modal = 44px and 15px text on phones,
    * h-control from sm (dialog footers, a full-width commit). On a touch phone every size is at least 44 × 44px.
    * @default "md"
    */

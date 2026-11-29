@@ -9,7 +9,7 @@ export const HEADER_ICON_ON = "bg-raised text-strong";
 
 /** The app's main action at the right of the header (Slice, Phối màu, Xong). */
 export const headerPrimary = (enabled: boolean) =>
-  `h-control px-4 rounded-control text-chrome font-semibold flex items-center justify-center gap-1.5 transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus select-none shrink-0 ${
+  `h-control px-4 rounded-control text-control font-semibold flex items-center justify-center gap-1.5 transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus select-none shrink-0 ${
     enabled ? "bg-primary hover:bg-primary-hover text-on-primary" : "bg-raised text-muted border border-line cursor-not-allowed"
   }`;
 

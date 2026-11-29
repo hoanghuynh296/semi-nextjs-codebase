@@ -121,7 +121,7 @@ export function PillTabs<T extends string = string>({
             {items.map((it, n) => {
               const on = it.key === value;
               const sharedClass = cn(
-                "relative z-10 inline-flex items-center gap-1 shrink-0 whitespace-nowrap h-[30px] px-4 py-1.5 rounded-full text-chrome font-semibold leading-none transition-hover motion-reduce:transition-opacity",
+                "relative z-10 inline-flex items-center gap-1 shrink-0 whitespace-nowrap h-[30px] px-4 py-1.5 rounded-full text-control font-semibold leading-none transition-hover motion-reduce:transition-opacity",
                 BTN_HIT,
                 it.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
                 FOCUS_RING,
