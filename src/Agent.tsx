@@ -15,7 +15,7 @@ import { useSemiLocale } from "./locale";
 import type { SemanticTone } from "../styles/surfaces";
 import { FOCUS_RING, cn } from "../styles/utils";
 
-const DISCLOSURE_ROW = cn("w-full flex items-center gap-2 text-left rounded-control transition-hover", FOCUS_RING);
+const DISCLOSURE_ROW = cn("w-full semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 text-left rounded-control transition-hover", FOCUS_RING);
 const chevron = (open: boolean) => <Icon name="chevronDown" className={cn("w-3.5 h-3.5 text-muted shrink-0 semi-disclosure-chevron", !open && "-rotate-90")} />;
 
 // ─── Reasoning ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -488,7 +488,7 @@ export function FileTree({
               activate(v);
             }}
             style={{ paddingLeft: `${(v.level - 1) * 16 + 8}px` }}
-            className={cn("flex items-center gap-1.5 h-7 pr-2 rounded-control cursor-pointer select-none", isSel ? "bg-item-selected text-strong font-medium" : "text-body hover:bg-item-hover", FOCUS_RING)}
+            className={cn("flex items-center gap-1.5 h-7 semi-touch:min-h-(--semi-touch-target) pr-2 rounded-control cursor-pointer select-none", isSel ? "bg-item-selected text-strong font-medium" : "text-body hover:bg-item-hover", FOCUS_RING)}
           >
             {isFolder ? chevron(open) : <span className="w-3.5 shrink-0" />}
             <Icon name={isFolder ? (open ? "folderOpen" : "folder") : "file"} className="w-4 h-4 text-muted shrink-0" />

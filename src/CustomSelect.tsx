@@ -241,7 +241,7 @@ export function CustomSelect({
                     title={opt.title}
                     onClick={() => pick(opt)}
                     onPointerEnter={() => setActive(i)}
-                    className={`w-full text-left px-3 py-2 rounded-control text-ui transition-hover cursor-pointer flex items-center justify-between gap-3 disabled:opacity-40 disabled:cursor-not-allowed ${
+                    className={`w-full semi-touch:min-h-(--semi-touch-target) text-left px-3 py-2 rounded-control text-ui transition-hover cursor-pointer flex items-center justify-between gap-3 disabled:opacity-40 disabled:cursor-not-allowed ${
                       isSelected
                         ? "bg-item-selected text-strong font-medium"
                         : i === active

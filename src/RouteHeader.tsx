@@ -92,7 +92,7 @@ export function AccountMenu({ name, detail, avatarSrc, items = [], onSignOut, th
       }
       trigger={
         <Tooltip content={name}>
-          <button type="button" aria-label={label} className={cn("w-8 h-8 max-md:w-11 max-md:h-11 shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
+          <button type="button" aria-label={label} className={cn("w-8 h-8 max-md:w-11 max-md:h-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
             <span aria-hidden className="inline-flex">
               <LetterAvatar name={name} src={avatarSrc} size="md" />
             </span>
@@ -150,7 +150,7 @@ function Trail({ crumbs, className, label, hidden }: { crumbs: RouteCrumb[]; cla
         return (
           <li key={i} className={cn("flex items-center gap-1 min-w-0", last ? "shrink" : "shrink-[4] max-sm:hidden")}>
             {c.href && !last ? (
-              <Link href={c.href} tabIndex={hidden ? -1 : undefined} className={cn("inline-flex items-center gap-1 min-w-0 rounded-chip hover:text-strong transition-hover", FOCUS_RING)}>
+              <Link href={c.href} tabIndex={hidden ? -1 : undefined} className={cn("inline-flex items-center gap-1 min-w-0 semi-touch:min-h-(--semi-touch-target) rounded-chip hover:text-strong transition-hover", FOCUS_RING)}>
                 {inner}
               </Link>
             ) : (

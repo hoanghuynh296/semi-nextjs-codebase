@@ -174,7 +174,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
           <button
             type="button"
             onClick={() => onChange([])}
-            className="w-full h-8 rounded-control text-ui font-medium text-muted hover:text-strong hover:bg-tint transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="w-full h-8 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-medium text-muted hover:text-strong hover:bg-tint transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             {t.clearSelection}
           </button>
@@ -289,7 +289,7 @@ export function FilterChipRow({
     : undefined;
   const hasRight = Boolean(sort || selection || trailing);
   const arrow =
-    "absolute top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-panel shadow-overlay flex items-center justify-center text-strong hover:bg-raised transition-hover motion-safe:active:scale-[0.98] cursor-pointer";
+    "absolute top-1/2 -translate-y-1/2 z-10 w-8 h-8 semi-touch:size-(--semi-touch-target) rounded-full bg-panel shadow-overlay flex items-center justify-center text-strong hover:bg-raised transition-hover motion-safe:active:scale-[0.98] cursor-pointer";
   return (
     <div data-semi="FilterChipRow" data-filter-row="" className={cn("min-h-9 flex items-center gap-2 min-w-0", className)}>
       {leading && <div className="shrink-0 flex items-center gap-1 pr-2 border-r border-divider">{leading}</div>}

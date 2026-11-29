@@ -17,7 +17,7 @@ import type { SortDef } from "./SearchPill";
 import { cn } from "../styles/utils";
 
 const SEG =
-  "h-11 flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
+  "h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
 
 /**
  * The filter controls of a phone list page in one row: an optional type menu (the page's views), "Bộ lọc" with the
@@ -279,7 +279,7 @@ export function FilterPanel({
                     aria-pressed={o.value === sort.value}
                     onClick={() => sort.onChange(o.value)}
                     className={cn(
-                      "h-9 px-3 rounded-full text-ui font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer",
+                      "h-9 semi-touch:min-h-(--semi-touch-target) px-3 rounded-full text-ui font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer",
                       o.value === sort.value ? "bg-inverted text-on-inverted" : "bg-tint text-body hover:bg-tint-hover hover:text-strong",
                     )}
                   >

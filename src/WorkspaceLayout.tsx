@@ -87,7 +87,7 @@ export function WorkspaceHeader({
   const t = useSemiLocale();
   const H = `h${headingLevel}` as const;
   const label = backLabel ?? t.back;
-  const round = cn("w-8 h-8 shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center", FOCUS_RING);
+  const round = cn("w-8 h-8 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center", FOCUS_RING);
   return (
     <div data-semi="WorkspaceHeader" className="flex flex-col gap-3">
       {tabs}

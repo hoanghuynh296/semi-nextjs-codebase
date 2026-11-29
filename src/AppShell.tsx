@@ -270,6 +270,8 @@ const abbreviate = (label: string) => {
 export const NAV_WIDTH = 224;
 const MD = 768;
 const LG = 1024;
+/** A nav row on a touch width under a text size: 44px tall, and 44px wide in the rail (6px past each side of its 32px box). */
+const NAV_HIT = "semi-touch:relative semi-touch:h-(--semi-touch-target) semi-touch:before:absolute semi-touch:before:inset-y-0 semi-touch:before:-inset-x-[6px]";
 
 const isAction = (a: unknown): a is ShellAction => !!a && typeof a === "object" && !React.isValidElement(a) && typeof (a as ShellAction).label === "string";
 const isAccount = (a: unknown): a is ShellAccount => !!a && typeof a === "object" && !React.isValidElement(a) && typeof (a as ShellAccount).name === "string";
@@ -511,7 +513,7 @@ export function AppShell({
   };
   const titleOf = (label: string, id: string) => (rail ? undefined : shortcutMap[id] ? `${label} (${shortcutText(shortcutMap[id])})` : label);
 
-  const navItemClass = cn("relative w-full h-8 flex items-center gap-2 px-2 rounded-control text-control font-medium whitespace-nowrap cursor-pointer transition-nav", FOCUS_RING);
+  const navItemClass = cn("relative w-full h-8 flex items-center gap-2 px-2 rounded-control text-control font-medium whitespace-nowrap cursor-pointer transition-nav", NAV_HIT, FOCUS_RING);
   const navLabelClass = cn("flex-1 min-w-0 truncate text-left", `@max-[120px]/nav:sr-only`);
   const badge = (id: string) => {
     const n = numberOf(id);
@@ -626,14 +628,14 @@ export function AppShell({
         aria-current={item.onClick ? undefined : active ? "page" : undefined}
         {...expanded}
         title={title}
-        className={item.right ? "flex-1 min-w-0 h-full flex items-center gap-2 text-left cursor-pointer overflow-hidden focus:outline-none" : cn(navItemClass, stateClass)}
+        className={item.right ? "flex-1 min-w-0 h-full flex items-center gap-2 text-left cursor-pointer overflow-hidden focus:outline-none semi-touch:@max-[120px]/nav:-mx-[14px] semi-touch:@max-[120px]/nav:px-[14px]" : cn(navItemClass, stateClass)}
       >
         {inner}
       </button>
     );
     // a trailing control next to a button can not sit inside it: the row is a div with both (the same in the rail)
     return item.right ? (
-      <div key={item.id} className={cn(navItemClass, stateClass, "group pr-1.5 @max-[120px]/nav:pr-2 focus-within:ring-2 focus-within:ring-focus")}>
+      <div key={item.id} className={cn(navItemClass, stateClass, "semi-touch:before:hidden group pr-1.5 @max-[120px]/nav:pr-2 focus-within:ring-2 focus-within:ring-focus")}>
         <Tooltip content={tip(item.label, item.id)} side="right">
           {button}
         </Tooltip>
@@ -654,7 +656,7 @@ export function AppShell({
         {item.children.map((child) => {
           const active = activeId === child.id;
           const cls = cn(
-            "w-full h-8 flex items-center gap-2 px-2 rounded-control text-control transition-nav whitespace-nowrap cursor-pointer",
+            "w-full h-8 semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 px-2 rounded-control text-control transition-nav whitespace-nowrap cursor-pointer",
             FOCUS_RING,
             active ? "bg-item-selected text-strong font-medium" : "text-muted hover:text-strong hover:bg-item-hover",
           );
@@ -695,14 +697,14 @@ export function AppShell({
     collapse?: { open: boolean; controlsId: string; onToggle: () => void },
   ) =>
     collapse ? (
-      <div className={cn("shrink-0 h-8 flex items-center justify-between gap-1 select-none", `@max-[120px]/nav:hidden`)}>
+      <div className={cn("shrink-0 h-8 semi-touch:min-h-(--semi-touch-target) flex items-center justify-between gap-1 select-none", `@max-[120px]/nav:hidden`)}>
         <button
           type="button"
           aria-expanded={collapse.open}
           aria-controls={collapse.controlsId}
           onClick={collapse.onToggle}
           className={cn(
-            "flex-1 min-w-0 h-8 flex items-center justify-between gap-2 px-2 rounded-control text-nav-label hover:text-strong hover:bg-item-hover transition-hover cursor-pointer",
+            "flex-1 min-w-0 h-8 semi-touch:min-h-(--semi-touch-target) flex items-center justify-between gap-2 px-2 rounded-control text-nav-label hover:text-strong hover:bg-item-hover transition-hover cursor-pointer",
             FOCUS_RING,
           )}
         >
@@ -734,7 +736,7 @@ export function AppShell({
 
   // the main action: data drawn as a primary button, or the app's own slot (one instance)
   const action = isAction(mainAction) ? mainAction : null;
-  const actionClass = cn(BTN_PRIMARY, "w-full", `@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
+  const actionClass = cn(BTN_PRIMARY, "w-full semi-touch:min-h-(--semi-touch-target)", `@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
   const actionInner = action && (
     <>
       <Icon name={action.icon ?? "plus"} className="w-4 h-4 shrink-0" />
@@ -779,6 +781,7 @@ export function AppShell({
 
   const ctaClass = cn(
     "shrink-0 w-full h-8 px-2 rounded-control bg-subtle-button hover:bg-item-hover border border-outline-line text-strong flex items-center gap-2 text-control font-medium transition-hover cursor-pointer",
+    NAV_HIT,
     FOCUS_RING,
     `@max-[120px]/nav:px-0 @max-[120px]/nav:justify-center`,
   );
@@ -791,7 +794,7 @@ export function AppShell({
 
   // ─── Bottom row ─────────────────────────────────────────────────────────────────────────────────────────────
   const toolSide = rail ? "right" : "top";
-  const toolClass = cn("relative w-8 h-8 shrink-0 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING);
+  const toolClass = cn("relative w-8 h-8 semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING);
   const countBadge = (count?: number) =>
     count ? (
       <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-badge leading-4 tabular-nums text-center">
@@ -877,7 +880,7 @@ export function AppShell({
             >
               <div className="shrink-0 px-(--semi-nav-pad) pt-4 flex flex-col gap-4">
                 {/* Logo + collapse toggle (in the rail at lg+ the logo expands it) */}
-                <div className="h-8 flex items-center justify-between gap-2 shrink-0">
+                <div className="h-8 semi-touch:min-h-(--semi-touch-target) flex items-center justify-between gap-2 shrink-0">
                   {rail && canToggle ? (
                     <Tooltip content={t.expandMenu} side="right">
                       <button type="button" onClick={toggleCollapsed} aria-label={t.expandMenu} aria-expanded={false} aria-controls={asideId} className={cn(brandClass, "cursor-pointer")}>
@@ -903,7 +906,7 @@ export function AppShell({
                     aria-controls={asideId}
                     title={t.collapseMenu}
                     className={cn(
-                      "w-8 h-8 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover shrink-0 cursor-pointer",
+                      "w-8 h-8 semi-touch:size-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover shrink-0 cursor-pointer",
                       FOCUS_RING,
                       `@max-[120px]/nav:hidden`,
                     )}
@@ -964,7 +967,7 @@ export function AppShell({
                       >
                         {section.loading
                           ? Array.from({ length: section.loadingCount ?? 5 }, (_, i) => (
-                              <div key={i} className="w-full h-8 flex items-center gap-2 px-2 rounded-control" aria-hidden>
+                              <div key={i} className="w-full h-8 semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 px-2 rounded-control" aria-hidden>
                                 <div className="w-4 h-4 rounded-chip shimmer shrink-0" />
                                 <div className={cn("h-3 rounded-chip shimmer", `@max-[120px]/nav:hidden`)} style={{ width: `${55 + ((i * 19) % 35)}%` }} />
                               </div>
@@ -1134,7 +1137,7 @@ export function AppShell({
                       type="button"
                       onClick={() => setMoreOpen(false)}
                       aria-label={t.close}
-                      className="w-8 h-8 rounded-full bg-tint hover:bg-tint-hover flex items-center justify-center text-muted hover:text-strong transition-hover motion-safe:active:scale-[0.98]"
+                      className="w-8 h-8 semi-touch:size-(--semi-touch-target) rounded-full bg-tint hover:bg-tint-hover flex items-center justify-center text-muted hover:text-strong transition-hover motion-safe:active:scale-[0.98]"
                     >
                       <Icon name="close" className="w-4 h-4" />
                     </button>

@@ -139,7 +139,7 @@ export function SearchInput({
         enterKeyHint={onSubmit ? "search" : undefined}
         placeholder={placeholder}
         aria-label={label || placeholder}
-        className="w-full bg-field border border-field-line rounded-control pl-8 pr-7 h-control pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted outline-none focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover [&::-webkit-search-cancel-button]:hidden disabled:opacity-40 disabled:cursor-not-allowed"
+        className="w-full bg-field border border-field-line rounded-control pl-8 pr-7 semi-touch:pr-(--semi-touch-target) h-control pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted outline-none focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover [&::-webkit-search-cancel-button]:hidden disabled:opacity-40 disabled:cursor-not-allowed"
       />
       <button
         type="button"
@@ -147,7 +147,7 @@ export function SearchInput({
         onClick={handleClearOrClose}
         aria-label={value || active ? t.clearSearch : t.closeSearch}
         title={value || active ? t.clearSearch : t.closeSearch}
-        className="w-5 h-5 rounded-chip flex items-center justify-center text-muted hover:text-strong absolute right-1.5 top-1/2 -translate-y-1/2 transition-hover outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 disabled:pointer-events-none"
+        className="w-5 h-5 semi-touch:size-(--semi-touch-target) semi-touch:right-0 rounded-chip flex items-center justify-center text-muted hover:text-strong absolute right-1.5 top-1/2 -translate-y-1/2 transition-hover outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 disabled:pointer-events-none"
       >
         <Icon name="close" className="w-3 h-3" />
       </button>

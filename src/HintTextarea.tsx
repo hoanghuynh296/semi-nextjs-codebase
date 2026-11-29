@@ -264,7 +264,7 @@ export function HintTextarea({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => insertToken(m)}
                   onMouseMove={() => setActive(n)}
-                  className={cn("flex items-center gap-2.5 px-2 py-1.5 rounded-control cursor-pointer", n === current && "bg-item-selected")}
+                  className={cn("flex items-center gap-2.5 px-2 py-1.5 semi-touch:min-h-(--semi-touch-target) rounded-control cursor-pointer", n === current && "bg-item-selected")}
                 >
                   {m.icon && <Icon name={m.icon} className="w-4 h-4 text-muted shrink-0" />}
                   <span className="flex-1 min-w-0">

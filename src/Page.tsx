@@ -71,7 +71,7 @@ export function SubNav({
 }) {
   const t = useSemiLocale();
   const itemBase = cn(
-    "w-full h-8 py-1 px-4 rounded-control flex items-center gap-2 text-control font-medium whitespace-nowrap transition-nav cursor-pointer",
+    "w-full h-8 semi-touch:min-h-(--semi-touch-target) py-1 px-4 rounded-control flex items-center gap-2 text-control font-medium whitespace-nowrap transition-nav cursor-pointer",
     FOCUS_RING,
   );
   return (
