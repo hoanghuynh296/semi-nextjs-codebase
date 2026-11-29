@@ -85,3 +85,15 @@ test("#239 every icon name an OptionCards example gives exists (a name that does
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".tsx")))
     for (const [, n] of readFileSync(join(dir, f), "utf8").matchAll(/\bicon: "(\w+)"/g)) assert.ok(icons.has(n), `${f}: ${n}`);
 });
+
+test("#236 #239 short terms match as whole words only, and older terms keep their icon (suggestIcon)", async () => {
+  const ts = (await import("typescript")).default;
+  const js = ts.transpileModule(catSrc, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const code = js.replace(/^import .*"\.\/Icon";$/m, `const ICONS = ${JSON.stringify(Object.fromEntries([...icons].map((n) => [n, ""])))};`);
+  const { suggestIcon } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+  const none = ["activities", "withdraw", "republic", "lostandfound", "sand", "thousand", "worldly", "underworld", "spending", "glass", "lobe", "eject"];
+  for (const w of none) assert.equal(suggestIcon(w), undefined, w);
+  const same = { helpful: "info", timer: "heart", "hoà": "undo", "đánh giá tốt": "star", like: "heart", "thích": "heart", "thất bại": "packageX" };
+  const better = { tie: "equal", lost: "circleX", draw: "equal", world: "globe", public: "globe", "không thích": "thumbsDown", "đồng hồ cát": "hourglass", "công khai": "globe" };
+  for (const [w, n] of Object.entries({ ...same, ...better })) assert.equal(suggestIcon(w), n, w);
+});

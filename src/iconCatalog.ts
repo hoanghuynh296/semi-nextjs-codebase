@@ -2603,16 +2603,17 @@ export const ICON_CATALOG: Record<IconName, IconMeta> = {
     lucideEquivalent: "spell-check",
     keywords: ["kiểm tra chính tả", "spellcheck", "spell check", "chính tả", "soạn thảo", "editor"],
   },
-  // Result, visibility and feedback (#236, #239); last, so an older icon keeps its search terms
+  // Result, visibility and feedback (#236, #239); last, so an older icon keeps its search terms. Short words that sit
+  // inside others (tie, lost, draw, public, world, pending, equals) are aliases only: a keyword also matches inside a word
   hourglass: {
     name: "hourglass",
     category: "status",
     purpose: "Đang chờ người hoặc hệ thống khác (Waiting / Pending)",
     do: "Dùng cho trạng thái chờ: chờ duyệt, chờ phản hồi, tác vụ xếp hàng, chờ người khác.",
     dont: "Không dùng cho mốc giờ, thời lượng hay hết hạn (dùng clock), cũng không thay spinner đang tải.",
-    intents: ["đang chờ", "chờ duyệt", "waiting", "pending"],
+    intents: ["đang chờ", "chờ duyệt"],
     lucideEquivalent: "hourglass",
-    keywords: ["đang chờ", "chờ duyệt", "đồng hồ cát", "hourglass", "waiting", "pending", "queued", "sand timer"],
+    keywords: ["đang chờ", "chờ duyệt", "đồng hồ cát", "waiting"],
   },
   circleX: {
     name: "circleX",
@@ -2620,9 +2621,9 @@ export const ICON_CATALOG: Record<IconName, IconMeta> = {
     purpose: "Kết quả không đạt: thất bại, thua hoặc bị từ chối (Failed result)",
     do: "Dùng làm dấu kết quả trong danh sách trạng thái: kiểm tra không đạt, thanh toán thất bại, bị từ chối, thua.",
     dont: "Không dùng làm nút đóng (dùng close), cho cảnh báo hay lỗi cần xử lý (dùng alert), xoá (dùng trash) hoặc bị chặn (dùng block).",
-    intents: ["thất bại", "không đạt", "bị từ chối", "failed", "rejected"],
+    intents: ["thất bại", "không đạt", "bị từ chối"],
     lucideEquivalent: "circle-x",
-    keywords: ["thất bại", "không đạt", "bị từ chối", "thua", "failed", "rejected", "lost", "x circle"],
+    keywords: ["thất bại", "không đạt", "bị từ chối", "x circle", "failed"],
   },
   equal: {
     name: "equal",
@@ -2630,9 +2631,9 @@ export const ICON_CATALOG: Record<IconName, IconMeta> = {
     purpose: "Bằng nhau, hoà hoặc không thay đổi (Equal / No change)",
     do: "Dùng cho kết quả hoà, chỉ số không đổi cạnh trendingUp / trendingDown, hoặc so sánh bằng nhau.",
     dont: "Không dùng cho giảm số lượng (dùng minus) hay menu (dùng menu).",
-    intents: ["bằng nhau", "không đổi", "equal", "unchanged"],
+    intents: ["bằng nhau", "không đổi"],
     lucideEquivalent: "equal",
-    keywords: ["bằng nhau", "hoà", "không đổi", "equal", "equals", "draw", "tie", "unchanged"],
+    keywords: ["bằng nhau", "không đổi"],
   },
   globe: {
     name: "globe",
@@ -2640,9 +2641,9 @@ export const ICON_CATALOG: Record<IconName, IconMeta> = {
     purpose: "Công khai, ai cũng xem được; hoặc phạm vi quốc tế (Public / Worldwide)",
     do: "Dùng cho trạng thái hiển thị công khai, đi cùng users (nội bộ) và lock (riêng tư); hoặc lựa chọn quốc tế / xuất khẩu.",
     dont: "Không dùng cho link ra web ngoài (dùng external).",
-    intents: ["công khai", "public", "mọi người"],
+    intents: ["công khai", "mọi người"],
     lucideEquivalent: "globe",
-    keywords: ["công khai", "public", "world", "toàn cầu", "globe", "quốc tế"],
+    keywords: ["công khai", "toàn cầu", "quốc tế"],
   },
   thumbsUp: {
     name: "thumbsUp",
@@ -2650,9 +2651,9 @@ export const ICON_CATALOG: Record<IconName, IconMeta> = {
     purpose: "Đánh giá tốt một nội dung, đi cặp với thumbsDown (Approve content)",
     do: "Dùng trong Toggle đánh giá bài học, câu trả lời AI, bài trợ giúp hoặc nhận xét, luôn cạnh thumbsDown.",
     dont: "Không dùng cho yêu thích / wishlist (dùng heart), chấm sao (dùng star) hay xác nhận (dùng check).",
-    intents: ["hữu ích", "đánh giá tốt", "thumbs up"],
+    intents: ["thumbs up"],
     lucideEquivalent: "thumbs-up",
-    keywords: ["thích", "hữu ích", "like", "thumbs up", "upvote", "helpful"],
+    keywords: ["thumbs up"],
   },
   thumbsDown: {
     name: "thumbsDown",
@@ -2660,9 +2661,9 @@ export const ICON_CATALOG: Record<IconName, IconMeta> = {
     purpose: "Đánh giá chưa tốt một nội dung, đi cặp với thumbsUp (Disapprove content)",
     do: "Dùng trong Toggle đánh giá bài học, câu trả lời AI, bài trợ giúp hoặc nhận xét, luôn cạnh thumbsUp.",
     dont: "Không dùng cho kết quả thất bại (dùng circleX) hay từ chối thao tác (dùng close).",
-    intents: ["không thích", "không hữu ích", "thumbs down"],
+    intents: ["không thích", "thumbs down"],
     lucideEquivalent: "thumbs-down",
-    keywords: ["không thích", "không hữu ích", "dislike", "thumbs down", "downvote"],
+    keywords: ["không thích", "dislike", "thumbs down"],
   },
 
 } as const;

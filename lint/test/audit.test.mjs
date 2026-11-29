@@ -6,6 +6,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { auditFileState, auditProject, formatSummary, totals, writeAuditFile } from "../../plugin/skills/semi-check/scripts/audit.mjs";
+import { findSemiGate } from "../../plugin/skills/semi-new-app/scripts/gate.mjs";
 import { wireAgentsMd, wireLintGate } from "../../plugin/skills/semi-new-app/scripts/setup.mjs";
 
 const FIX = new URL("../../plugin/skills/semi-check/scripts/fix.mjs", import.meta.url).pathname;
@@ -369,15 +370,22 @@ test("#231 semi-gate: any workflow with a semi-lint --ci step is the gate; fix w
   const yes = {
     "npx": "      - run: npx semi-lint --ci\n      - run: npx tsc --noEmit\n",
     "named step with env and a comment": "      - name: Semi\n        env:\n          SEMI_LINT_BASE: origin/main\n        run: npx semi-lint --ci # the gate\n",
-    "block": "      - run: |\n          cd web\n          SEMI_LINT_BASE=origin/main npx semi-lint --ci\n",
+    "block": "      - working-directory: .\n        run: |\n          cd web\n          SEMI_LINT_BASE=origin/main npx semi-lint --ci\n",
     "line continuation": "      - run: |\n          npx semi-lint \\\n            --ci\n",
-    "chained, quoted": '      - run: "cd web && npx tsc --noEmit && npx semi-lint --json --ci"\n',
+    "chained, quoted": '      - run: "cd ../web && npx tsc --noEmit && npx semi-lint --json --ci"\n',
     "pnpm exec": "      - run: pnpm --filter web exec semi-lint --ci\n",
     "node file": "      - run: node node_modules/@semi/ui/lint/semi-lint.mjs --ci\n",
     "npm script with -- --ci": "      - run: npm run semi:lint -- --ci\n",
     "pnpm script with --ci": "      - run: pnpm semi:lint --ci\n",
     "wrapping script": "      - run: npm run semi:ci\n",
-    "script of a script": "      - run: npm --prefix web run check\n",
+    "script of a script": "      - run: npm --prefix ../web run check\n",
+    "then on one line": "      - run: if [ -f semi-lint.json ]; then npx semi-lint --ci; fi\n",
+    "do on one line": "      - run: for i in 1; do npx semi-lint --ci; done\n",
+    "subshell": "      - run: (cd ../web && npx semi-lint --ci)\n",
+    "group": "      - run: { npx tsc --noEmit; npx semi-lint --ci; }\n".replace("run: {", "run: |\n          {"),
+    "# inside quotes": `      - run: echo "step # 1" && npx semi-lint --ci\n`,
+    "# inside quotes, block": `      - run: |\n          echo 'a # b'; npx semi-lint --ci # gate\n`,
+    "templated folder": "      - working-directory: ${{ matrix.app }}\n        run: npx semi-lint --ci\n",
     "task runner": "      - run: npx turbo run semi:ci\n",
   };
   for (const [name, steps] of Object.entries(yes)) {
@@ -397,6 +405,13 @@ test("#231 semi-gate: any workflow with a semi-lint --ci step is the gate; fix w
     "--ci goes to the last command": "      - run: npm run both -- --ci\n",
     "the failure is swallowed": "      - run: npx semi-lint --ci || true\n",
     "continue-on-error": "      - name: Semi\n        continue-on-error: true\n        run: npx semi-lint --ci\n",
+    "a group allowed to fail": "      - run: (npx semi-lint --ci) || true\n",
+    "in a comment after a separator": "      - run: |\n          npm test # then; npx semi-lint --ci\n",
+    "in a quoted string": `      - run: echo "run; npx semi-lint --ci "\n`,
+    "flow style (not read)": "      - { run: npx semi-lint --ci }\n",
+    "make (not read)": "      - run: make semi\n",
+    "another folder": "      - working-directory: admin\n        run: npx semi-lint --ci\n",
+    "a subshell's cd ends with it, then another folder": "      - working-directory: admin\n        run: |\n          (cd ../web && npm test)\n          npx semi-lint --ci\n",
     "if: false": "      - run: npx semi-lint --ci\n        if: false\n",
     "--ci of another command": "      - run: npx semi-lint && npx vitest --ci\n",
   };
@@ -404,6 +419,14 @@ test("#231 semi-gate: any workflow with a semi-lint --ci step is the gate; fix w
     only("ci.yml", job(steps));
     assert.match(gateIssue()?.what ?? "", /semi-lint --ci.*\.github\/workflows\/\*\.yml/, name);
   }
+
+  for (const key of ["if: false", "continue-on-error: true"])
+    for (const yaml of [job(yes.npx).replace("    steps:", `    ${key}\n    steps:`), `${job(yes.npx)}    ${key}\n`]) {
+      only("ci.yml", yaml);
+      assert.ok(gateIssue(), `job-level ${key}`);
+    }
+  only("ci.yml", `${job(yes.npx)}  deploy:\n    if: false\n    steps:\n      - run: ls\n`);
+  assert.equal(gateIssue(), undefined, "another job is off");
 
   // Found: wireLintGate writes no semi.yml, and each refresh of the rules block names the workflow.
   only("ci.yml", job(yes.npx));
@@ -426,6 +449,64 @@ test("#231 semi-gate: any workflow with a semi-lint --ci step is the gate; fix w
   assert.match(readFileSync(join(web, "AGENTS.md"), "utf8"), /workflows\/semi\.yml/);
   assert.ok(wireLintGate(web).some((c) => /semi\.yml/.test(c)));
   assert.equal(gateIssue(), undefined);
+  rmSync(root, { recursive: true });
+});
+
+test("#231 sibling apps: a step counts for the app in its folder; the other gets its own workflow and AGENTS.md names both", () => {
+  const { root, web } = app();
+  mkdirSync(join(root, ".git"));
+  const flows = join(root, ".github", "workflows");
+  const admin = join(root, "apps", "admin");
+  mkdirSync(admin, { recursive: true });
+  const scripts = { lint: "semi-lint", "semi:lint": "semi-lint", "semi:ci": "semi-lint --ci" };
+  for (const [dir, name] of [[web, "web"], [admin, "@x/admin"]]) writeFileSync(join(dir, "package.json"), JSON.stringify({ name, scripts }));
+  const ci = (yaml) => {
+    rmSync(flows, { recursive: true, force: true });
+    mkdirSync(flows, { recursive: true });
+    writeFileSync(join(flows, "ci.yml"), yaml);
+    return [findSemiGate(web), findSemiGate(admin)].map(Boolean);
+  };
+  const job = (extra, steps, top = "") => `on: push\n${top}jobs:\n  a:\n${extra}    steps:\n${steps}`;
+  const step = "      - run: npx semi-lint --ci\n";
+  const onlyWeb = {
+    "step": job("", "      - run: npx semi-lint --ci\n        working-directory: ./web/\n"),
+    "job": job("    defaults:\n      run:\n        working-directory: web\n", step),
+    "job, flow": job("    defaults: { run: { working-directory: web } }\n", step),
+    "workflow": job("", step, 'defaults:\n  run:\n    working-directory: "web"\n'),
+    "step wins over job": job("    defaults:\n      run:\n        working-directory: apps/admin\n", "      - working-directory: web\n        run: npx semi-lint --ci\n"),
+    "cd": job("", "      - run: cd web && npx semi-lint --ci\n"),
+    "script in the folder": job("", "      - run: npm run semi:ci\n        working-directory: web\n"),
+    "--prefix": job("", "      - run: npm --prefix web run semi:ci\n"),
+    "filter": job("", "      - run: pnpm --filter web run semi:ci\n"),
+    "npm -w": job("", "      - run: npm run semi:ci -w web\n"),
+  };
+  for (const [name, yaml] of Object.entries(onlyWeb)) assert.deepEqual(ci(yaml), [true, false], name);
+  assert.deepEqual(ci(job("", "      - run: pnpm -F @x/admin run semi:ci\n")), [false, true], "package name");
+  assert.deepEqual(ci(job("", "      - run: cd apps && npx semi-lint --ci\n")), [false, true], "a parent folder");
+  for (const steps of [step, "      - run: cd $APP && npx semi-lint --ci\n", "      - run: npx turbo run semi:ci\n"]) assert.deepEqual(ci(job("", steps)), [true, true], steps);
+
+  ci(onlyWeb.step);
+  const block = () => {
+    wireAgentsMd(root, "1.5.0", [web, admin]);
+    const one = readFileSync(join(root, "AGENTS.md"), "utf8");
+    wireAgentsMd(root, "1.5.0", [admin, web]);
+    assert.equal(readFileSync(join(root, "AGENTS.md"), "utf8"), one, "stable");
+    return one;
+  };
+  assert.ok(block().includes("(`.github/workflows/semi.yml` (apps/admin), `.github/workflows/ci.yml` (web))"));
+  assert.deepEqual(wireLintGate(web), []);
+  assert.ok(wireLintGate(admin).some((c) => c.endsWith("semi.yml")));
+  assert.match(readFileSync(join(flows, "semi.yml"), "utf8"), /working-directory: apps\/admin/);
+  assert.deepEqual([findSemiGate(web), findSemiGate(admin)], [".github/workflows/ci.yml", ".github/workflows/semi.yml"]);
+  assert.deepEqual(wireLintGate(admin), []);
+  ci(step.replace(/^/, "on: push\njobs:\n  a:\n    steps:\n"));
+  assert.ok(block().includes("(`.github/workflows/ci.yml`)"), "one for all");
+  // semi.yml already gates a sibling: this app gets a file next to it
+  rmSync(flows, { recursive: true });
+  wireLintGate(web);
+  assert.ok(wireLintGate(admin).some((c) => c.endsWith("semi-apps-admin.yml")));
+  assert.equal(findSemiGate(admin), ".github/workflows/semi-apps-admin.yml");
+  assert.deepEqual(wireLintGate(admin), []);
   rmSync(root, { recursive: true });
 });
 
