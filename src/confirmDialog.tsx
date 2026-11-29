@@ -7,6 +7,9 @@ import { useDialog } from "./a11y";
 import { useSemiLocale } from "./locale";
 import type { ReactNode } from "react";
 import { MODAL_BTN_DANGER, MODAL_BTN_PRIMARY, MODAL_BTN_SUBTLE } from "../styles/buttons";
+import { cn } from "../styles/utils";
+import { useScrollEdges } from "./scrollEdges";
+import { scrollEdgeFades } from "./scrollEdgeFades";
 
 export interface ConfirmOptions {
   title: string;
@@ -83,12 +86,15 @@ export function ConfirmHost() {
   const panelRef = useRef<HTMLDivElement>(null);
   const t = useSemiLocale();
   const { titleId } = useDialog(panelRef, !!c, () => resolveConfirm(false));
+  const messageRef = useRef<HTMLDivElement>(null);
+  const edges = useScrollEdges(messageRef);
 
   if (!c) return null;
   const danger = c.tone === "danger";
   const title = c.title ?? (c.kind === "delete" ? t.deleteTitle(c.name ?? "") : "");
   const message = c.message ?? (c.kind === "delete" ? t.deleteMessage : undefined);
   const confirmText = c.confirmLabel || (c.kind === "delete" ? t.delete : t.ok);
+  const descId = `${titleId}-desc`;
 
   return (
     <div data-semi="ConfirmHost"
@@ -101,18 +107,39 @@ export function ConfirmHost() {
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-panel border border-line rounded-panel w-full max-w-sm shadow-overlay overflow-hidden"
+        aria-describedby={message ? descId : undefined}
+        // At most 92% of the screen: the title and message scroll above the buttons, which always show (#223).
+        className="bg-panel border border-line rounded-panel w-full max-w-sm max-h-[92dvh] flex flex-col shadow-overlay overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={`px-5 pt-5 pb-4 space-y-2 ${c.icon ? "text-center" : ""}`}>
-          {c.icon && <div className="flex justify-center pb-1">{c.icon}</div>}
-          <h3 id={titleId} className="text-lead font-medium text-strong">
-            {title}
-          </h3>
-          {message && <p className="text-ui text-muted leading-relaxed whitespace-pre-line">{message}</p>}
+        <div className="relative min-h-0 flex flex-col">
+          {/* Icon, title and message scroll together between the panel's top and the buttons (#223); keyed so a confirm that replaces another starts at the top. */}
+          <div
+            key={c.id}
+            ref={messageRef}
+            // focusable while it scrolls (and while it has focus), so arrow keys can scroll it
+            tabIndex={edges.focusable ? 0 : undefined}
+            role={edges.focusable ? "group" : undefined}
+            aria-labelledby={edges.focusable ? titleId : undefined}
+            className={cn(
+              "min-h-0 overflow-y-auto overscroll-contain scroll-py-8 px-5 pt-5 space-y-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
+              c.icon ? "text-center" : undefined,
+            )}
+          >
+            {c.icon && <div className="flex justify-center pb-1">{c.icon}</div>}
+            <h3 id={titleId} className="text-lead font-medium text-strong break-words">
+              {title}
+            </h3>
+            {message && (
+              <p id={descId} className="text-ui text-muted leading-relaxed whitespace-pre-line break-words">
+                {message}
+              </p>
+            )}
+          </div>
+          {scrollEdgeFades(edges)}
         </div>
         <div
-          className={`px-5 pb-5 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-2 ${c.icon ? "*:flex-1" : "justify-end max-sm:*:flex-1"}`}
+          className={`px-5 pb-5 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-2 shrink-0 ${c.icon ? "*:flex-1" : "justify-end max-sm:*:flex-1"}`}
         >
           <button type="button" data-autofocus={danger ? "" : undefined} onClick={() => resolveConfirm(false)} className={MODAL_BTN_SUBTLE}>
             {c.cancelLabel || t.cancel}

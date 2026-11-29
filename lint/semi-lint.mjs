@@ -57,7 +57,7 @@ export const HARD = [
     /export\s+function\s+(PageHeader|Select|Modal|Input|Textarea|Button|EmptyState)\b/,
     "do not keep a local ui.tsx wrapper: use Button, Input, Textarea, Field, CustomSelect, Modal, EmptyState, PageTitle, SubpageToolbar from @semi/ui",
   ],
-  ["gradient", /bg-gradient-|linear-gradient|radial-gradient|from-primary-\d+ to-/, "flat UI: no gradients"],
+  ["gradient", /bg-gradient-|linear-gradient|radial-gradient|from-primary-\d+ to-/, "flat UI: no gradients (the scroll edge effect is SCROLL_EDGE + useScrollEdges from @semi/ui, never a copy)"],
   [
     "glow",
     /GLOW_(PRIMARY|CARD)|shadow-\[0_0_|shadow-\[[^\]]*rgba\((?!0,\s*0,\s*0)|(?<!backdrop-)\bblur-(lg|xl|2xl|3xl)\b/,
@@ -96,6 +96,30 @@ export const BRAND_OVERRIDE = [
   /(?:^|[\s;{])--(?:color-(?:primary|secondary|on-primary|on-secondary|accent|on-accent)[\w-]*|semi-[\w-]+|brand-[\w-]+|density-spacing|spacing|font-(?:sans|display|figure|weight-title)(?:-family)?)\s*:/,
   "this app uses a brand kit: its colours, fonts and Semi tokens come only from the brand, density and type scale from semi-lint.json (change them in the brand repo with /semi-brand)",
 ];
+/**
+ * The scroll edge effect (C-022) is the one gradient Semi allows: the two class strings of `SCROLL_EDGE` in Semi's own
+ * `styles/surfaces.ts` (the package root's package.json is @semi/ui), matched exactly inside that declaration. Any other
+ * text on those lines, and the same lines in an app's own file (even one named styles/surfaces.ts), are still hits.
+ */
+export const SCROLL_EDGE_LINES = [
+  '  top: "pointer-events-none absolute inset-x-0 top-0 h-8 bg-linear-to-b from-panel to-transparent transition-hover motion-reduce:transition-none",',
+  '  bottom: "pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-panel to-transparent transition-hover motion-reduce:transition-none",',
+];
+/** The newly covered gradient forms of v1.4 (Tailwind 4 gradient utilities, conic-gradient): a warning, 1.3 did not block them. */
+const GRADIENT_FORM = /\bbg-(?:linear|radial|conic)(?:-|\b)|\bconic-gradient/;
+function isSemiScrollEdge(name, rows, i, cwd) {
+  if (name !== "styles/surfaces.ts" || !SCROLL_EDGE_LINES.includes(rows[i])) return false;
+  try {
+    if (JSON.parse(readFileSync(join(cwd, "package.json"), "utf8")).name !== "@semi/ui") return false;
+  } catch {
+    return false;
+  }
+  for (let k = i - 1; k >= 0 && k > i - 3; k--) {
+    if (/^export const SCROLL_EDGE = \{$/.test(rows[k])) return true;
+    if (!SCROLL_EDGE_LINES.includes(rows[k])) return false;
+  }
+  return false;
+}
 /** Rules that are opt-in: they only run on the path prefixes listed in config "only". */
 const OPT_IN = new Set(["viewport-grid-cols"]);
 
@@ -331,6 +355,10 @@ export const WARN = [
     "Token or style removed in Semi 1.0 (run /semi-sync or see docs/MIGRATION-1.0.md for the 1.0 replacement).",
   ],
   [
+    "gradient-form",
+    "flat UI: no gradients. Tailwind's bg-linear-* / bg-radial / bg-conic and conic-gradient are new in the rule (v1.4): a warning for now, an error from the next major release. The scroll edge effect is SCROLL_EDGE + useScrollEdges from @semi/ui, never a copy.",
+  ],
+  [
     "heading-weight",
     "Headings (h1–h6 and title / section / display text utilities) use weight 400 or 500 (never font-semibold / font-bold; big TextTabs use weight 400). 600 is only for overlines, 'n đã chọn' and emphasised labels; 700 only in count badges.",
   ],
@@ -379,6 +407,9 @@ export function warnHits(src, { css = false } = {}) {
       const tag = tagAt(rows, i);
       if (/\btype=["'](?:email|tel|url|search|password)["']/.test(tag) && !/\binputMode=/.test(tag)) out.push(["field-input-mode", i + 1]);
     }
+  });
+  rows.forEach((raw, i) => {
+    if (raw.trim() && !isComment(raw) && GRADIENT_FORM.test(raw)) out.push(["gradient-form", i + 1]);
   });
   return [...out, ...patternHits(code), ...v1Hits(src, code)];
 }
@@ -1060,7 +1091,7 @@ export function scan(paths, cfg, cwd) {
     }
     for (const [id, line] of shellHits(p, src, cwd)) if (!skipped(id, name)) add(id, name, line);
     for (const [id, line, detail] of warnHits(src))
-      if (!skipped(id, name) && !isAllowedByComment(rows, line, id)) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
+      if (!skipped(id, name) && !isAllowedByComment(rows, line, id) && !(id === "gradient-form" && isSemiScrollEdge(name, rows, line - 1, cwd))) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
     for (const [id, line, text] of tagHardHits(src)) if (!skipped(id, name)) hard.push({ file: name, line, rule: id, message: TAG_HARD.find(([h]) => h === id)[1], text });
     rows.forEach((raw, i) => {
       if (!raw.trim() || isComment(raw)) return;
