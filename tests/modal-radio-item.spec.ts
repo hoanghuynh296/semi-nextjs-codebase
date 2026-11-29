@@ -244,9 +244,23 @@ test("Item locked: reachable by Tab, does not act by click, Enter or Space, as b
   for (const key of ["Enter", "Space"]) await page.keyboard.press(key);
   for (const row of [button, link]) {
     await expect(row).toHaveAttribute("aria-disabled", "true");
-    await row.click({ force: true });
-    await row.click({ force: true, button: "middle" });
-    await row.click({ force: true, modifiers: ["ControlOrMeta"] });
+    // Playwright waits for ever on an aria-disabled control: click its centre, once the scroll has settled there
+    await row.scrollIntoViewIfNeeded();
+    for (const opts of [{}, { button: "middle" }, { modifier: "ControlOrMeta" }] as Array<{ button?: "middle"; modifier?: string }>) {
+      const at = () =>
+        row.evaluate(async (el) => {
+          const top = el.getBoundingClientRect().top;
+          await new Promise((r) => setTimeout(r, 80));
+          const b = el.getBoundingClientRect();
+          const [x, y] = [b.left + b.width / 2, b.top + b.height / 2];
+          return b.top === top && el.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
+        });
+      await expect.poll(at).not.toBeNull();
+      const point = (await at())!;
+      if (opts.modifier) await page.keyboard.down(opts.modifier);
+      await page.mouse.click(point.x, point.y, { button: opts.button });
+      if (opts.modifier) await page.keyboard.up(opts.modifier);
+    }
     await row.evaluate((el: HTMLElement) => el.click());
     // no hover, no chevron
     const root = row.locator("xpath=..");
