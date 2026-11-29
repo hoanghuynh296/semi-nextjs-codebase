@@ -51,6 +51,9 @@ function Locking() {
       <button type="button" onClick={() => setPage(20)}>
         Quá trang cuối
       </button>
+      <button type="button" onClick={() => setPage(11)}>
+        Trang áp chót
+      </button>
       <div style={{ height: "200vh" }} />
     </section>
   );

@@ -54,7 +54,7 @@ export function SearchInput({
 
   const refocus = useRefocus(
     disabled,
-    () => inputRef.current !== null && document.activeElement === inputRef.current,
+    () => (document.activeElement === inputRef.current ? inputRef.current : null),
     () => inputRef.current,
   );
 

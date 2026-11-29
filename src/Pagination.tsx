@@ -65,8 +65,8 @@ export function Pagination({
   pages: number;
   onChange: (page: number) => void;
   /**
-   * Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`, and gets
-   * the focus back on unlock if the pager had it.
+   * Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`, and the
+   * button that had focus gets it back on unlock (the current page when that button is gone or disabled).
    */
   disabled?: boolean;
   className?: string;
@@ -77,8 +77,9 @@ export function Pagination({
   const prevRef = useRef<HTMLButtonElement>(null);
   useRefocus(
     disabled,
-    () => Boolean(navRef.current?.contains(document.activeElement)),
-    () => navRef.current?.querySelector<HTMLElement>("[aria-current]") ?? prevRef.current,
+    () => navRef.current?.querySelector<HTMLElement>(":focus") ?? null,
+    // the button that had it, unless it is gone or disabled (Next on the last page)
+    (held) => (held.isConnected && !held.matches(":disabled") ? held : (navRef.current?.querySelector<HTMLElement>("[aria-current]") ?? prevRef.current)),
   );
   if (pages <= 1 && page <= 1) return null;
   const last = Math.max(1, pages);

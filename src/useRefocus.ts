@@ -5,20 +5,22 @@
 import { useLayoutEffect, useRef } from "react";
 
 /**
- * `hasFocus` runs as `disabled` becomes true, `target` (what to focus) as it becomes false, and only while nothing else
- * has focus. Returns a ref that is true while focus is owed.
+ * `held` runs as `disabled` becomes true: the focused element of the control, or null. `target` (what to focus, given
+ * that element) runs as `disabled` becomes false, only while nothing else has focus. Returns a ref that holds the
+ * element while focus is owed.
  */
-export function useRefocus(disabled: boolean, hasFocus: () => boolean, target: () => HTMLElement | null | undefined) {
-  const owed = useRef(false);
+export function useRefocus(disabled: boolean, held: () => HTMLElement | null, target: (held: HTMLElement) => HTMLElement | null | undefined) {
+  const owed = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     if (disabled) {
-      owed.current = hasFocus(); // the commit only just set the attribute: the browser has not moved focus yet
+      owed.current = held(); // the commit only just set the attribute: the browser has not moved focus yet
       return;
     }
-    if (!owed.current) return;
-    owed.current = false;
+    const el = owed.current;
+    if (!el) return;
+    owed.current = null;
     const active = document.activeElement;
-    if (!active || active === document.body) target()?.focus({ preventScroll: true });
+    if (!active || active === document.body) target(el)?.focus({ preventScroll: true });
   }, [disabled]);
   return owed;
 }

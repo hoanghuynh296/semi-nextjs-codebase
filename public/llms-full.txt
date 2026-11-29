@@ -903,7 +903,8 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 - **Pager:** `Pagination` hides itself with one page or none, but stays when `page` is past the last page (deleted rows,
   a stale `?page=` link): no current page, and Previous goes to the last one (#227). Render it under an empty page too.
   While a page or the list reloads, `disabled` locks `Pagination` (#240) and `SearchInput`; on unlock
-  the box (or the pager's current page) gets its focus back unless the user moved on.
+  the box, or the pager button that had it (the current page when that button is gone or disabled), gets its focus back
+  unless the user moved on.
 - **A `SubpageToolbar` page** (a page with filters but no search bar) gets the same on phones with `filters` (typed: up
   to two as chips, more collapse into "Bộ lọc"), or `collapseFilters` for its `left`, and `secondaryActions`.
 - The app-wide "Tìm hoặc tạo" box is one `CommandPalette` in the root layout (⌘K / Ctrl+K, `openCommandPalette()`):
@@ -10504,13 +10505,13 @@ stale `?page=` link): then it stays, with no current page, and Previous goes to 
 | `page` * | `number` |  | Current page, 1-based. It may be past `pages`: no button is current then, and Previous goes to the last page. |
 | `pages` * | `number` |  | Total number of pages. |
 | `onChange` * | `(page: number) => void` |  |  |
-| `disabled` | `boolean` | `false` | Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`, and gets the focus back on unlock if the pager had it. |
+| `disabled` | `boolean` | `false` | Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`, and the button that had focus gets it back on unlock (the current page when that button is gone or disabled). |
 | `className` | `string` | `""` |  |
 
 ## Accessibility
 
 - A nav landmark; the current page has aria-current="page"; arrows are labelled.
-- A page past the last one has no current page; Previous goes to the last page. disabled uses the native attribute, so a locked button takes no click and no focus; on unlock the current page (else Previous) gets the focus the pager had.
+- A page past the last one has no current page; Previous goes to the last page. disabled uses the native attribute, so a locked button takes no click and no focus; on unlock the button that had focus gets it back (the current page, else Previous, when that button is gone or disabled).
 
 ## Notes
 

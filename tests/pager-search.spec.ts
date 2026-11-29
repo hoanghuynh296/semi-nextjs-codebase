@@ -206,6 +206,7 @@ test.describe("focus while locked (#228, #240)", () => {
       nav: box.locator("nav"),
       other: box.getByRole("button", { name: "Xoá lọc" }),
       past: box.getByRole("button", { name: "Quá trang cuối" }),
+      beforeLast: box.getByRole("button", { name: "Trang áp chót" }),
       // without focusing the button, as the app's request would
       unlock: () => box.getByRole("button", { name: "Mở khoá" }).evaluate((b: HTMLElement) => b.click()),
       drop: () => box.getByRole("button", { name: "Xoá lọc" }).evaluate((b: HTMLElement) => b.click()),
@@ -242,19 +243,45 @@ test.describe("focus while locked (#228, #240)", () => {
     await expect(folded).toBeVisible();
   });
 
-  test("Pagination: after a page by keyboard the current page gets focus back; past the end, Previous", async ({ page }) => {
-    const { nav, past, unlock } = parts(page);
-    await nav.getByRole("button", { name: "Trang 5", exact: true }).focus();
+  test("Pagination: the button that had focus gets it back, so Next works twice by keyboard", async ({ page }) => {
+    const { nav, unlock } = parts(page);
+    const next = nav.getByRole("button", { name: "Trang sau" });
+    await next.focus();
+    for (const want of ["4", "5"]) {
+      await page.keyboard.press("Enter");
+      await onBody(page);
+      await expect(next).toBeDisabled();
+      await unlock();
+      await expect(next).toBeFocused();
+      await expect(nav.locator('[aria-current="page"]')).toHaveText(want);
+    }
+    const six = nav.getByRole("button", { name: "Trang 6", exact: true });
+    await six.focus();
     await page.keyboard.press("Enter");
     await onBody(page);
     await unlock();
-    await expect(nav.locator('[aria-current="page"]')).toBeFocused();
-    await expect(nav.locator('[aria-current="page"]')).toHaveText("5");
-    // locked on page 20 of 12 when it is unlocked: nothing is current
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Enter"); // page 6
+    await expect(six).toBeFocused();
+  });
+
+  test("Pagination: Next on the last page gives focus to the current page; a button that is gone, with none current, to Previous", async ({ page }) => {
+    const { nav, past, beforeLast, unlock } = parts(page);
+    const current = nav.locator('[aria-current="page"]');
+    await beforeLast.evaluate((b: HTMLElement) => b.click());
+    await nav.getByRole("button", { name: "Trang sau" }).focus();
+    await page.keyboard.press("Enter");
+    await onBody(page);
+    await unlock();
+    await expect(nav.getByRole("button", { name: "Trang sau" })).toBeDisabled();
+    await expect(current).toHaveText("12");
+    await expect(current).toBeFocused();
+    // page 4 is pressed, then the list jumps to page 20 of 12: no page 4 button, none current
+    await page.reload();
+    await hydrated(page);
+    await nav.getByRole("button", { name: "Trang 4", exact: true }).focus();
+    await page.keyboard.press("Enter");
     await onBody(page);
     await past.evaluate((b: HTMLElement) => b.click());
+    await expect(current).toHaveCount(0);
     await unlock();
     await expect(nav.getByRole("button", { name: "Trang trước" })).toBeFocused();
   });
@@ -278,7 +305,7 @@ test.describe("focus while locked (#228, #240)", () => {
     await page.keyboard.press("Enter");
     await onBody(page);
     await unlock();
-    await expect(nav.locator('[aria-current="page"]')).toBeFocused();
+    await expect(nav.getByRole("button", { name: "Trang 1", exact: true })).toBeFocused();
   });
 
   test("SearchInput folds when the search is dropped from outside, not while it has focus", async ({ page }) => {
