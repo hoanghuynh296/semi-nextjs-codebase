@@ -21,6 +21,12 @@ async function open(page: Page, path: string) {
 const X = (dialog: Locator) => dialog.getByRole("button", { name: "Đóng", exact: true });
 const inside = (dialog: Locator) => dialog.evaluate((d) => d.contains(document.activeElement));
 const end = (page: Page, id: string) => page.locator(`[data-end="${id}"]`).evaluate((b: HTMLElement) => b.click());
+/** Runs the clock past the 10 second limit and waits until the Modal shows it: `runFor` returns when the timer has fired,
+ *  before React has drawn the result, so an Escape sent at once may still meet the held dialog. */
+async function pastLimit(page: Page, dialog: Locator, ms: number) {
+  await page.clock.runFor(ms);
+  await expect(dialog.getByRole("status")).toHaveText("Vẫn đang xử lý…");
+}
 async function openModal(page: Page, id: string, role: "dialog" | "alertdialog", button = `Mở ${id}`) {
   await page.getByRole("button", { name: button, exact: true }).click();
   const dialog = page.getByRole(role, { name: `Hộp ${id}` });
@@ -144,7 +150,7 @@ test("a Modal opened while busy: the panel takes focus, then its first button wh
     await page.clock.runFor(9000);
     await page.keyboard.press("Escape");
     await expect(dialog).toBeVisible();
-    await page.clock.runFor(2000);
+    await pastLimit(page, dialog, 2000);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
   }
@@ -162,7 +168,7 @@ test("opened while busy with a disabled data-autofocus button: the panel takes f
     for (const key of ["Enter", "Space", "Tab", "Enter"]) await page.keyboard.press(key);
     expect(await inside(dialog)).toBe(true);
     await expect(opened).toHaveText(String(i));
-    await page.clock.runFor(10500);
+    await pastLimit(page, dialog, 10500);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(opener).toBeFocused();
@@ -201,7 +207,7 @@ test("nested: the busy Modal underneath never takes focus from the top one; it g
   expect(await outer.evaluate((d) => d.contains(document.activeElement))).toBe(false);
   await page.keyboard.press("Escape");
   await expect(outer).toBeVisible();
-  await page.clock.runFor(10500);
+  await pastLimit(page, inner, 10500);
   await page.keyboard.press("Escape");
   await expect(inner).toHaveCount(0);
   expect(await inside(outer)).toBe(true);
