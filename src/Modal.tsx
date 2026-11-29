@@ -10,6 +10,7 @@ import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useScrollEdges } from "./scrollEdges";
 import { scrollEdgeFades } from "./scrollEdgeFades";
 import { useBackdropClose, useDialog } from "./a11y";
+import { isTopDialog } from "./dialogStack";
 import { useSemiLocale } from "./locale";
 import {
   MODAL_BACKDROP,
@@ -38,40 +39,53 @@ function useBusyHold(busy: boolean) {
   return { held: busy && !overdue, overdue: busy && overdue };
 }
 
-/** Keeps focus in the dialog through `busy`: a focused button that gets disabled hands focus to the panel (not to the
- *  page behind), and gets it back when `busy` ends, unless the user moved on meanwhile. Runs after every render, since
- *  the buttons may be disabled in a later commit than `busy`. */
+/** Keeps focus in the dialog through `busy`: a focused control that gets disabled (or removed) hands focus to the panel,
+ *  not to the page behind, and gets it back when `busy` ends, unless the user moved on meanwhile. Only the top dialog moves
+ *  focus. Returns the panel's focus handler: it remembers the control that had focus last. */
 function useBusyFocus(panelRef: RefObject<HTMLElement | null>, busy: boolean) {
-  const owed = useRef<HTMLElement | null>(null);
+  const last = useRef<HTMLElement | null>(null);
   const wasBusy = useRef(false);
+  // while busy: a control inside may be disabled in a later commit than `busy`, without a render of the Modal
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!busy || !panel) return;
+    const keep = () => {
+      const active = document.activeElement;
+      const lost = !active || active === document.body || (panel.contains(active) && active.matches(":disabled"));
+      if (lost && isTopDialog(panel)) panel.focus({ preventScroll: true });
+    };
+    keep();
+    const seen = new MutationObserver(keep);
+    seen.observe(panel, { subtree: true, childList: true, attributes: true, attributeFilter: ["disabled"] });
+    return () => seen.disconnect();
+  }, [busy, panelRef]);
+  // after every render: under another dialog, focus waits until this one is the top again
   useLayoutEffect(() => {
     const panel = panelRef.current;
     if (!panel) {
-      owed.current = null;
+      last.current = null;
       wasBusy.current = false;
       return;
     }
-    const active = document.activeElement;
     if (busy) {
       wasBusy.current = true;
-      if (!(active instanceof HTMLElement) || active === panel || !panel.contains(active)) return;
-      owed.current = active;
-      if (active.matches(":disabled")) panel.focus({ preventScroll: true });
       return;
     }
-    if (!wasBusy.current) return;
+    if (!wasBusy.current || !isTopDialog(panel)) return;
     wasBusy.current = false;
-    const back = owed.current;
-    owed.current = null;
+    const active = document.activeElement;
     if (active && active !== document.body && active !== panel) return;
     const usable = (el: HTMLElement | null) => (el && panel.contains(el) && !el.matches(":disabled") ? el : null);
     (
-      usable(back) ??
+      usable(last.current) ??
       usable(panel.querySelector<HTMLElement>("[data-autofocus],[autofocus]")) ??
       panel.querySelector<HTMLElement>("button:not(:disabled),a[href]") ??
       panel
     ).focus({ preventScroll: true });
   });
+  return (e: React.FocusEvent<HTMLElement>) => {
+    if (e.target !== e.currentTarget && e.currentTarget.contains(e.target)) last.current = e.target;
+  };
 }
 
 export function Modal({
@@ -116,11 +130,11 @@ export function Modal({
   const [mounted, setMounted] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const t = useSemiLocale();
-  const isBusy = open && busy === true;
+  const isBusy = open && mounted && busy === true;
   const { held, overdue } = useBusyHold(isBusy);
   const close = held ? () => undefined : onClose;
   const { titleId } = useDialog(panelRef, open && mounted, close, { autoFocusFirstField });
-  useBusyFocus(panelRef, isBusy);
+  const onPanelFocus = useBusyFocus(panelRef, isBusy);
   const descId = `${titleId}-desc`;
   const bodyId = `${titleId}-body`;
   const alert = role === "alertdialog";
@@ -150,6 +164,7 @@ export function Modal({
         // focusable only for dialogs that can be busy: the panel holds focus while their buttons are disabled
         tabIndex={busy === undefined ? undefined : -1}
         className={cn(`${MODAL_PANEL} ${maxWidth}`, busy !== undefined && "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus")}
+        onFocus={onPanelFocus}
         onClick={(e) => e.stopPropagation()}
       >
         <div className={`${MODAL_HEAD} border-b border-divider`}>

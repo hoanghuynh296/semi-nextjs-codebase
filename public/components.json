@@ -3432,13 +3432,6 @@
       "summary": "Open an item of the DetailOverlay on this route from anywhere (a CommandPalette item, a notification): a new history entry with `?<key>=<id>`, read at once by useDetailParam. Use it instead of `router.push(\"?open=…\")` to the same route: without the Navigation API (Firefox, Safari < 26) the hook cannot hear Next's own same-route navigation unless the list re-renders. For another route, navigate there with the param in the URL (the hook reads it on mount)."
     },
     {
-      "name": "fieldMessage",
-      "kind": "function",
-      "module": "src/Field.tsx",
-      "client": true,
-      "summary": "The line under a control (internal, also used by RadioGroup): the error, which is announced, else the hint."
-    },
-    {
       "name": "pageWindow",
       "kind": "function",
       "module": "src/Pagination.tsx",

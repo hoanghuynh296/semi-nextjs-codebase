@@ -68,6 +68,152 @@ function Hung({ id, role, closeButton }: { id: string; role?: "dialog" | "alertd
   );
 }
 
+/** Opened while busy, with the safe button marked data-autofocus but disabled. */
+function SafeBusy() {
+  const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState(0);
+  return (
+    <section data-testid="safebusy">
+      <Button
+        onClick={() => {
+          setOpened(opened + 1);
+          setOpen(true);
+        }}
+      >
+        Mở safebusy
+      </Button>
+      <output>{opened}</output>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Hộp safebusy"
+        role="alertdialog"
+        busy
+        footer={
+          <Button data-autofocus="" disabled>
+            Giữ lại
+          </Button>
+        }
+      >
+        <p>Nội dung safebusy</p>
+      </Modal>
+    </section>
+  );
+}
+
+/** A footer button with its own state: it disables itself one commit before or after the Modal is busy. */
+function OwnButton({ order, start }: { order: "before" | "after"; start: () => void }) {
+  const [off, setOff] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={off}
+      onClick={() => {
+        if (order === "after") start();
+        else setOff(true);
+        setTimeout(order === "after" ? () => setOff(true) : start, 200);
+        setTimeout(() => setOff(false), 2000);
+      }}
+    >
+      Chạy {order}
+    </button>
+  );
+}
+
+function Late() {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const start = () => {
+    setBusy(true);
+    setTimeout(() => setBusy(false), 3000);
+  };
+  return (
+    <section>
+      <Button onClick={() => setOpen(true)}>Mở late</Button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Hộp late"
+        role="alertdialog"
+        busy={busy}
+        footer={
+          <>
+            <Button>Để sau</Button>
+            <OwnButton order="before" start={start} />
+            <OwnButton order="after" start={start} />
+          </>
+        }
+      >
+        <p>Nội dung late</p>
+      </Modal>
+    </section>
+  );
+}
+
+/** A busy Modal under a second busy one, whose only button is disabled too. */
+function Nested() {
+  const [open, setOpen] = useState(false);
+  const [inner, setInner] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [innerBusy, setInnerBusy] = useState(false);
+  return (
+    <section>
+      <Button onClick={() => setOpen(true)}>Mở outer</Button>
+      <button type="button" data-end="outer" onClick={() => setBusy(false)}>
+        Kết thúc outer
+      </button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Hộp outer"
+        busy={busy}
+        footer={
+          <Button
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              setInner(true);
+            }}
+          >
+            Chạy outer
+          </Button>
+        }
+      >
+        <p>Nội dung outer</p>
+      </Modal>
+      <Modal
+        open={inner}
+        onClose={() => {
+          setInner(false);
+          setInnerBusy(false);
+        }}
+        title="Hộp inner"
+        role="alertdialog"
+        busy={innerBusy}
+        footer={
+          <Button disabled={innerBusy} onClick={() => setInnerBusy(true)}>
+            Chạy inner
+          </Button>
+        }
+      >
+        <p>Nội dung inner</p>
+      </Modal>
+    </section>
+  );
+}
+
+function Unlock() {
+  const [locked, setLocked] = useState(true);
+  return (
+    <div data-testid="unlock">
+      <Item title="Mở dần" href="/pager-search" aria-disabled={locked ? "true" : "false"} />
+      <button type="button" data-unlock="" onClick={() => setLocked(!locked)}>
+        Đổi khoá
+      </button>
+    </div>
+  );
+}
+
 function Plain({ id, ...props }: { id: string } & Partial<React.ComponentProps<typeof Modal>>) {
   const [open, setOpen] = useState(false);
   return (
@@ -114,6 +260,15 @@ export default function ModalRadioItemFixture() {
         }
       />
 
+      <SafeBusy />
+      <Late />
+      <Nested />
+      <Unlock />
+
+      <div data-testid="clash">
+        <RadioGroup value="a" onChange={() => undefined} label="Trùng" error="Lỗi trùng" options={["a", "error", "hint", "message-error"].map((x) => ({ value: x, label: x }))} />
+        <RadioGroup value="a" onChange={() => undefined} label="Trùng hai" hint="Gợi ý trùng" options={["a", "error", "hint"].map((x) => ({ value: x, label: x }))} />
+      </div>
       <div data-testid="bare">
         <RadioGroup {...radio} aria-label="Trần" />
       </div>

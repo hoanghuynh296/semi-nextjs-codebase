@@ -99,7 +99,7 @@ export default function ItemLocked() {
 | `selectLabel` | `string` |  | Accessible name for the selection checkbox (defaults to `"Chọn <title>"` when `title` is text). |
 | `selected` | `boolean` | `false` | Open / active record state (`bg-item-selected`, `aria-current="true"`). |
 | `aria-label` | `string` |  | One clear name for the row's link / button, instead of its title, description and meta read in one go. |
-| `aria-disabled` | `boolean` | `false` | A locked row (with `href` or `onClick`): it stays in the tab order and is announced as unavailable, but does not act, has no hover and no chevron, and its title is muted. `selectable` and `actions` keep working. |
+| `aria-disabled` | `boolean \| 'true' \| 'false'` | `false` | A locked row (with `href` or `onClick`): it stays in the tab order and is announced as unavailable, but does not act, has no hover and no chevron, and its title is muted. `selectable` and `actions` keep working. |
 | `disabledReason` | `React.ReactNode` |  | Why the row is locked; shows under the description (wraps) and is read with the row. Only with `aria-disabled`. |
 | `className` | `string` |  |  |
 

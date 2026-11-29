@@ -4,7 +4,7 @@
 // stacks rows in a card with dividers (settings lists, files, members, notifications).
 // 1.0 (#149): supports non-nested selection (`selectable` / `checked` / `onCheckedChange`, bg-item-checked) and the
 // open record state (`selected`, bg-item-selected) with keyboard-accessible sibling controls.
-import React, { useId } from "react";
+import React, { useId, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { Checkbox } from "./Choice";
 import { Icon, type IconName } from "./Icon";
@@ -27,7 +27,7 @@ export function Item({
   selectLabel,
   selected = false,
   "aria-label": ariaLabel,
-  "aria-disabled": disabled = false,
+  "aria-disabled": ariaDisabled = false,
   disabledReason,
   className,
 }: {
@@ -58,7 +58,7 @@ export function Item({
   "aria-label"?: string;
   /** A locked row (with `href` or `onClick`): it stays in the tab order and is announced as unavailable, but does not act,
    *  has no hover and no chevron, and its title is muted. `selectable` and `actions` keep working. @default false */
-  "aria-disabled"?: boolean;
+  "aria-disabled"?: boolean | "true" | "false";
   /** Why the row is locked; shows under the description (wraps) and is read with the row. Only with `aria-disabled`. */
   disabledReason?: React.ReactNode;
   className?: string;
@@ -66,8 +66,15 @@ export function Item({
   const t = useSemiLocale();
   const reasonId = useId();
   const rowActs = Boolean(href || onClick);
-  const locked = disabled && rowActs;
+  const locked = rowActs && (ariaDisabled === true || ariaDisabled === "true");
   const reason = locked ? disabledReason : undefined;
+  // Locking or unlocking a link swaps its element (Link / an anchor without a target): a focused row keeps the focus.
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  const focused = useRef(false);
+  useLayoutEffect(() => {
+    if (focused.current && (!document.activeElement || document.activeElement === document.body)) linkRef.current?.focus({ preventScroll: true });
+  }, [locked]);
+  const track = { ref: linkRef, onFocus: () => void (focused.current = true), onBlur: () => void (focused.current = false) };
   const main = (
     <>
       {media ?? (icon && <Icon name={icon} className="w-4 h-4 text-muted shrink-0" />)}
@@ -108,11 +115,11 @@ export function Item({
       )}
       {href && locked ? (
         // a link without a target: focusable, but nothing to follow (also not by middle click or "open in a new tab")
-        <a role="link" tabIndex={0} {...control} {...lock}>
+        <a role="link" tabIndex={0} {...track} {...control} {...lock}>
           {main}
         </a>
       ) : href ? (
-        <Link href={href} {...control}>
+        <Link href={href} {...track} {...control}>
           {main}
         </Link>
       ) : onClick ? (

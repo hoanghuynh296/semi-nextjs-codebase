@@ -11,6 +11,7 @@ import React, { createContext, useContext, useId, useRef } from "react";
 import { Icon, type IconName } from "./Icon";
 import { ensureFocusModality } from "./a11y";
 import { kindAttrs, type FieldKind } from "./fieldKinds";
+import { fieldMessage } from "./fieldMessage";
 import { useSemiLocale } from "./locale";
 import { useReplyResize } from "./useReplyResize";
 import { FIELD_INPUT, FIELD_LABEL, FIELD_TEXTAREA } from "../styles/surfaces";
@@ -31,22 +32,6 @@ const FieldContext = createContext<FieldState | null>(null);
 
 /** The surrounding Field's ids and state (null outside a Field). */
 export const useField = () => useContext(FieldContext);
-
-/** The line under a control (internal, also used by RadioGroup): the error, which is announced, else the hint. */
-export function fieldMessage({ error, errorId, hint, hintId }: { error?: React.ReactNode; errorId?: string; hint?: React.ReactNode; hintId?: string }) {
-  return error ? (
-    <p id={errorId} role="alert" className="mt-1 text-ui text-danger-fg flex items-center gap-1">
-      <Icon name="alert" className="w-3.5 h-3.5 shrink-0" />
-      {error}
-    </p>
-  ) : (
-    hint && (
-      <p id={hintId} className="mt-1 text-ui text-muted">
-        {hint}
-      </p>
-    )
-  );
-}
 
 export function Field({
   label,

@@ -4,7 +4,8 @@
 // of the hit area, keyboard focus shows a ring, colours come from tokens (accent when on, field / line when off).
 import React, { useEffect, useId, useRef } from "react";
 import { Icon } from "./Icon";
-import { fieldMessage, useField } from "./Field";
+import { useField } from "./Field";
+import { fieldMessage } from "./fieldMessage";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
 
 const LABEL = "text-ui text-body";
@@ -224,8 +225,9 @@ export function RadioGroup<T extends string>({
   // the surrounding Field's message wins, so nothing is shown or read twice
   const ownError = error && !field?.invalid ? error : undefined;
   const ownHint = hint && !ownError && !field?.describedBy ? hint : undefined;
-  const errorId = ownError ? `radio-${auto}-error` : undefined;
-  const hintId = ownHint ? `radio-${auto}-hint` : undefined;
+  // not `${name}-…`: those are the options' ids (an option may be called "error")
+  const errorId = ownError ? `radio-message-${auto}-error` : undefined;
+  const hintId = ownHint ? `radio-message-${auto}-hint` : undefined;
   const ids = cn(ariaDescribedby, errorId, hintId, field?.describedBy).split(" ").filter(Boolean);
   return (
     <div data-semi="RadioGroup"
