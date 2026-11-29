@@ -27,7 +27,7 @@
 //     "keep": { "tables": "reports need dense tables" }, // /semi-check structural checks the team chose to keep
 //                                                     // (reason string = whole app, array = path prefixes)
 //     "brand": "@3dnoobs/brand",                   // the app's brand kit (docs/BRANDS.md): turns on brand-override
-//     "density": "compact", "typeScale": "contrast" // the product's look (DESIGN_SYSTEM.md §19), = <html data-density / data-type-scale>
+//     "density": "compact", "typeScale": "contrast", "textSize": "dense" // the product's look (DESIGN_SYSTEM.md §19), = <html data-density / data-type-scale / data-text-size>
 //   }
 // A rule that the Semi docs add and that can be grepped belongs here too (change it in the semi repo, not per app).
 import { spawnSync } from "node:child_process";
@@ -44,7 +44,7 @@ export const HARD = [
   [
     "tw-text-size",
     /\btext-(xs|sm|base|lg|xl)\b/,
-    "use the type scale (docs/TOKENS.md): text-tag 10 · text-chrome 12 (shell chrome: nav, breadcrumb, meta) · text-ui 14 (content; compact 13) · text-lead 15 · max-sm:text-input 16 (a field you type in, below sm) · text-figure 18 · text-section 20 · text-tab-xl 28 · text-title-xl 44 · text-hero 36",
+    "use the type scale (docs/TOKENS.md): text-tag 10 · text-label 12 (chrome you press: nav item, toolbar button, tab) · text-chrome 12 (shell chrome: breadcrumb, meta) · text-ui 14 (content; compact 13) · text-lead 15 · max-sm:text-input 16 (a field you type in, below sm) · text-figure 18 · text-section 20 · text-tab-xl 28 · text-title-xl 44 · text-hero 36",
   ],
   ["grey-surface", /bg-gray-(800|900)|border-gray-700/, "use the surface tokens (bg-panel, border-line…)"],
   [
@@ -94,7 +94,7 @@ export const HARD = [
 export const BRAND_OVERRIDE = [
   "brand-override",
   /(?:^|[\s;{])--(?:color-(?:primary|secondary|on-primary|on-secondary|accent|on-accent)[\w-]*|semi-[\w-]+|brand-[\w-]+|density-spacing|spacing|font-(?:sans|display|figure|weight-title)(?:-family)?)\s*:/,
-  "this app uses a brand kit: its colours, fonts and Semi tokens come only from the brand, density and type scale from semi-lint.json (change them in the brand repo with /semi-brand)",
+  "this app uses a brand kit: its colours, fonts and Semi tokens come only from the brand, density, type scale and text size from semi-lint.json (change them in the brand repo with /semi-brand)",
 ];
 /**
  * The scroll edge effect (C-022) is the one gradient Semi allows: the two class strings of `SCROLL_EDGE` in Semi's own
@@ -362,6 +362,9 @@ export const WARN = [
     "heading-weight",
     "Headings (h1–h6 and title / section / display text utilities) use weight 400 or 500 (never font-semibold / font-bold; big TextTabs use weight 400). 600 is only for overlines, 'n đã chọn' and emphasised labels; 700 only in count badges.",
   ],
+  // Text size (#249): warnings first.
+  ["text-size", "The product's text size is data-text-size=\"dense\" or \"standard\" on <html>, mirrored as \"textSize\" in semi-lint.json (docs/TOKENS.md, Text size); nothing set keeps today's sizes."],
+  ["text-label-place", "text-label is for chrome you press (a nav item, a toolbar button, a tab, a segment, a chip): content (a form label, help text, a row, a paragraph) is text-ui, meta that is not pressed (a time, a count, a hint) is text-chrome."],
 ];
 /** Hard rules that read a whole JSX tag: [id, message]. */
 export const TAG_HARD = [["card-hover-actions-touch", "<CardActions> needs a label (\"Thao tác với <tên>\"): on a touch screen the ⋯ is the only control, and the label is its name."]];
@@ -688,7 +691,6 @@ const REMOVED_COLOR_RX = new RegExp(
 );
 const REMOVED_SIZE_MAP = {
   "text-caption": "text-chrome (12px shell chrome / meta)",
-  "text-label": "text-chrome (12px shell chrome / meta) or text-ui (14px content)",
   "text-copy": "text-ui (14px content)",
   "text-ui-lg": "text-lead (15px)",
   "text-title-lg": "text-lead (or max-sm:text-input on phone fields)",
@@ -700,7 +702,7 @@ const REMOVED_SIZE_MAP = {
   "text-kpi": "text-figure (18px)",
   "z-keypad": "z-sheet",
 };
-const REMOVED_CSS_VAR = /--(?:semi|color)-(?:accent(?:-[\w-]+)?|action(?:-[\w-]+)?|on-accent|on-action|text-contrast)\b|--color-contrast\b|--text-(?:caption|label|copy|ui-lg|title-lg|title|heading-sm|heading-lg|heading|display|kpi)\b/g;
+const REMOVED_CSS_VAR = /--(?:semi|color)-(?:accent(?:-[\w-]+)?|action(?:-[\w-]+)?|on-accent|on-action|text-contrast)\b|--color-contrast\b|--text-(?:caption|copy|ui-lg|title-lg|title|heading-sm|heading-lg|heading|display|kpi)\b/g;
 
 function removedClassReplacement(utility) {
   if (REMOVED_SIZE_MAP[utility]) return REMOVED_SIZE_MAP[utility];
@@ -713,6 +715,40 @@ function removedClassReplacement(utility) {
   if ((name === "accent" || name === "action") && /^(?:text|placeholder|caret|fill|stroke)$/.test(prefix)) return `${prefix}-strong`;
   return REMOVED_COLOR_MAP[name];
 }
+
+/** The product's text sizes (tokens.json product.textSize). */
+export const TEXT_SIZES = ["dense", "standard"];
+const TEXT_SIZE_LIST = TEXT_SIZES.map((v) => `"${v}"`).join(" or ");
+/** A textSize of semi-lint.json that Semi does not have (the attribute would do nothing): a message, or null. */
+export const textSizeConfigHit = (cfg) =>
+  cfg.textSize === undefined || TEXT_SIZES.includes(cfg.textSize) ? null : `"textSize": ${JSON.stringify(cfg.textSize)} is not ${TEXT_SIZE_LIST}: leave it out to keep today's sizes`;
+
+/** Warnings [rule, line, message] of data-text-size in one source: an unknown value, and an <html> that does not say what semi-lint.json says. */
+export function textSizeHits(src, cfg) {
+  const out = [];
+  const code = src.split(/\r?\n/).map((r) => (isComment(r) ? "" : r)).join("\n");
+  // <html>: one tag; a value that is not a plain string ({size}, {...look}) is the app's own business
+  for (const m of code.matchAll(/<html(?=[\s>])/g)) {
+    const tag = tagFrom(code, m.index).text;
+    if (/\{\s*\.\.\./.test(tag)) continue;
+    const has = /\sdata-text-size(?=[\s=/>])/.test(tag);
+    const value = /\sdata-text-size=(?:\{\s*)?["']([^"']*)["']/.exec(tag)?.[1];
+    if (has && value === undefined) continue;
+    if (value !== undefined && !TEXT_SIZES.includes(value)) continue; // the unknown value is reported below
+    const want = TEXT_SIZES.includes(cfg.textSize) ? cfg.textSize : undefined;
+    if (value !== want)
+      out.push(["text-size", lineOf(code, m.index), `<html> has ${value ? `data-text-size="${value}"` : "no data-text-size"} but semi-lint.json has ${want ? `"textSize": "${want}"` : 'no "textSize"'}: set both the same`]);
+  }
+  for (const m of code.matchAll(/\bdata-text-size=(?:\{\s*)?(["'])([^"'{}]*)\1/g))
+    if (!TEXT_SIZES.includes(m[2])) out.push(["text-size", lineOf(code, m.index), `data-text-size="${m[2]}" is not ${TEXT_SIZE_LIST}: it does nothing`]);
+  // text-label on an element that is never pressed (the 0.x text-label was a field label)
+  for (const m of code.matchAll(/(?<![\w-])text-label(?![\w-])/g)) {
+    const host = enclosingTag(code, m.index);
+    if (host && NEVER_PRESSED.test(host.name) && !/\s(?:onClick|href|tabIndex)=|\srole=/.test(host.text)) out.push(["text-label-place", lineOf(code, m.index)]);
+  }
+  return out;
+}
+const NEVER_PRESSED = /^(?:label|p|h[1-6]|td|th|li|dt|dd|time|small|kbd|legend|figcaption|caption)$/;
 
 /** Warnings [rule, line, message] for tokens, classes, CSS variables and style props removed in 1.0 (T1). */
 export function removedTokenHits(src, code = src, { css = false } = {}) {
@@ -1063,6 +1099,8 @@ export function scan(paths, cfg, cwd) {
     counts[id][name] = (counts[id][name] || 0) + 1;
     (lines[id][name] ||= []).length < 5 && lines[id][name].push(line);
   };
+  const badTextSize = textSizeConfigHit(cfg);
+  if (badTextSize && !disabled.has("text-size")) warnings.push({ file: "semi-lint.json", line: 1, rule: "text-size", message: badTextSize });
   for (const p of paths) {
     const name = toPosix(relative(cwd, p));
     const src = readFileSync(p, "utf8");
@@ -1092,6 +1130,8 @@ export function scan(paths, cfg, cwd) {
     for (const [id, line] of shellHits(p, src, cwd)) if (!skipped(id, name)) add(id, name, line);
     for (const [id, line, detail] of warnHits(src))
       if (!skipped(id, name) && !isAllowedByComment(rows, line, id) && !(id === "gradient-form" && isSemiScrollEdge(name, rows, line - 1, cwd))) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
+    for (const [id, line, detail] of textSizeHits(src, cfg))
+      if (!skipped(id, name) && !isAllowedByComment(rows, line, id)) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
     for (const [id, line, text] of tagHardHits(src)) if (!skipped(id, name)) hard.push({ file: name, line, rule: id, message: TAG_HARD.find(([h]) => h === id)[1], text });
     rows.forEach((raw, i) => {
       if (!raw.trim() || isComment(raw)) return;

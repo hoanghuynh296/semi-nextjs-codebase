@@ -193,14 +193,14 @@ test("removed-token: flags removed 0.x tokens, classes, data-style, style files 
   }
   // CSS file: @apply, [data-style], removed CSS vars (but NOT --semi-contrast, which is kept in 1.0!)
   const cssHits = warn(
-    `[data-style="flat"] { color: var(--semi-accent); }\n.a { @apply bg-accent-subtle text-label; }\n.ok { color: color-mix(in oklab, var(--semi-contrast) 10%, transparent); }\n`,
+    `[data-style="flat"] { color: var(--semi-accent); }\n.a { @apply bg-accent-subtle text-caption; }\n.ok { color: color-mix(in oklab, var(--semi-contrast) 10%, transparent); }\n`,
     "removed-token",
     { file: "globals.css" },
   );
   assert.ok(cssHits.some((h) => h.line === 1 && /data-style/.test(h.message)));
   assert.ok(cssHits.some((h) => h.line === 1 && /--semi-accent/.test(h.message)));
   assert.ok(cssHits.some((h) => h.line === 2 && /bg-accent-subtle/.test(h.message)));
-  assert.ok(cssHits.some((h) => h.line === 2 && /text-label/.test(h.message)));
+  assert.ok(cssHits.some((h) => h.line === 2 && /text-caption/.test(h.message)));
   assert.ok(!cssHits.some((h) => h.line === 3), "--semi-contrast is a valid 1.0 private token");
 });
 
