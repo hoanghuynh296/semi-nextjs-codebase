@@ -114,7 +114,17 @@ export function Progress({
 }
 
 const AVATAR_TONES = ["purple", "sky", "teal", "amber", "rose", "indigo", "emerald", "orange"] as const;
-const AVATAR_SIZE = { sm: "w-6 h-6 text-chrome", md: "w-8 h-8 text-chrome", lg: "w-10 h-10 text-ui" } as const;
+const AVATAR_SIZE = {
+  sm: "w-6 h-6 text-chrome",
+  md: "w-8 h-8 text-chrome",
+  lg: "w-10 h-10 text-ui",
+  // Profile marks: 64 and 96px in every density (the spacing unit follows the density, the rem does not).
+  xl: "w-[4rem] h-[4rem]",
+  "2xl": "w-[6rem] h-[6rem]",
+} as const;
+// Initials of the large sizes: 3/8 of the circle (24px in 64, 36px in 96), measured from the circle itself (a share of
+// its inline size inside the 1px border), so no text size, type scale or className width leaves them too small.
+const AVATAR_INITIALS: React.CSSProperties = { fontSize: "38.5cqi", lineHeight: 1 };
 
 const firstLetter = (name: string) => {
   const trimmed = name.trim();
@@ -135,6 +145,7 @@ export function Avatar({
 }: {
   name: string;
   src?: string;
+  /** sm 24 · md 32 · lg 40 (rows, cards; they follow the density) · xl 64 · 2xl 96 (a profile header or a person's detail; fixed, initials 3/8 of the circle). */
   size?: keyof typeof AVATAR_SIZE;
   /** Number of initials to draw: `2` (default) uses the last two words; `1` uses the first letter (`vi` locale, "?" when empty). */
   initials?: 1 | 2;
@@ -161,9 +172,10 @@ export function Avatar({
     // eslint-disable-next-line @next/next/no-img-element
     return <img data-semi={semi} src={src} alt={label} className={cn(cls, "object-cover border-line")} />;
   }
+  const large = size === "xl" || size === "2xl";
   return (
-    <span data-semi={semi} role="img" aria-label={label} className={cn(cls, surface)}>
-      {text}
+    <span data-semi={semi} role="img" aria-label={label} className={cn(cls, surface, large && "@container")}>
+      {large ? <span style={AVATAR_INITIALS}>{text}</span> : text}
     </span>
   );
 }
@@ -177,6 +189,7 @@ export function LetterAvatar({
 }: {
   name: string;
   src?: string;
+  /** As `Avatar`: sm 24 · md 32 · lg 40 · xl 64 · 2xl 96. */
   size?: keyof typeof AVATAR_SIZE;
   className?: string;
 }) {
