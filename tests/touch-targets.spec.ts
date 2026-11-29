@@ -92,9 +92,9 @@ for (const size of ["dense", "standard"])
         expect.soft(Math.min(box.w, box.h), `${width} ${name}`).toBeGreaterThanOrEqual(43.5);
         expect.soft(box.lands, `${width} ${name}: a tap near each edge lands on it`).toBe(true);
       }
-      // the shell: every nav row, tool and crumb (the rail at 820, the full nav at 1180)
+      // the shell: the brand, every nav row, tool and crumb (the rail at 820, the full nav at 1180)
       await open("/demo/app-shell/");
-      const rows = page.locator("nav").locator("a:visible, button:visible");
+      const rows = page.locator("[data-semi-nav-panel], nav:has(ol), header").locator("a:visible, button:visible");
       await expect(rows.nth(5)).toBeVisible();
       const n = await rows.count();
       for (let i = 0; i < n; i++) {

@@ -270,7 +270,7 @@ const abbreviate = (label: string) => {
 export const NAV_WIDTH = 224;
 const MD = 768;
 const LG = 1024;
-/** A nav row on a touch width under a text size: 44px tall, and 44px wide in the rail (6px past each side of its 32px box). */
+/** A nav row (and the brand, the main action) on a touch width under a text size: 44px tall, and 44px wide in the rail (6px past each side of its 32px box). */
 const NAV_HIT = "semi-touch:relative semi-touch:h-(--semi-touch-target) semi-touch:before:absolute semi-touch:before:inset-y-0 semi-touch:before:-inset-x-[6px]";
 
 const isAction = (a: unknown): a is ShellAction => !!a && typeof a === "object" && !React.isValidElement(a) && typeof (a as ShellAction).label === "string";
@@ -731,12 +731,12 @@ export function AppShell({
       <Icon name={logoIcon} className="w-4 h-4" />
     </span>
   );
-  const brandClass = cn("min-w-0 flex items-center gap-2 text-left rounded-control", FOCUS_RING);
+  const brandClass = cn("min-w-0 flex items-center gap-2 text-left rounded-control", NAV_HIT, FOCUS_RING);
   const brandName = <span className={cn("truncate text-control font-semibold text-strong tracking-tight", `@max-[120px]/nav:hidden`)}>{productName}</span>;
 
   // the main action: data drawn as a primary button, or the app's own slot (one instance)
   const action = isAction(mainAction) ? mainAction : null;
-  const actionClass = cn(BTN_PRIMARY, "w-full semi-touch:min-h-(--semi-touch-target)", `@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
+  const actionClass = cn(BTN_PRIMARY, "w-full semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
   const actionInner = action && (
     <>
       <Icon name={action.icon ?? "plus"} className="w-4 h-4 shrink-0" />
