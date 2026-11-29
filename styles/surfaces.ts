@@ -84,7 +84,7 @@ export const ICON_BTN_DANGER =
 
 /** Close button in modal headers: visible background pill with clear contrast, easily tappable on dark backgrounds; 44px on a touch phone (BTN_HIT). */
 export const MODAL_CLOSE =
-  "w-9 h-9 sm:w-8 sm:h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 rounded-full bg-tint hover:bg-tint-hover text-muted hover:text-strong flex items-center justify-center transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:active:scale-[0.98] shrink-0";
+  "w-9 h-9 sm:w-8 sm:h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-tint hover:bg-tint-hover text-muted hover:text-strong flex items-center justify-center transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:active:scale-[0.98] shrink-0";
 
 /** Status pill (device state, job result): coloured 15% fill + 300 text. */
 export const STATUS_PILL = "inline-flex items-center gap-1.5 h-6 px-2 rounded-full text-chrome font-medium whitespace-nowrap";
@@ -206,16 +206,16 @@ export const FORM_ACTIONS_STICKY = "sticky bottom-0 z-sticky -mx-4 sm:-mx-6 px-4
 export const FIELD_LABEL = "block text-ui font-medium text-muted mb-1";
 
 /** Text size of a field you type in: 16px below `sm` (iOS Safari zooms the page on focus into a field under 16px and
- * never zooms back), the size of the component from `sm` up. Add it to every text-entry control. */
-export const FIELD_TEXT_PHONE = "max-sm:text-input";
+ * never zooms back) and, under a text size, on every touch width (17px, an iPad zooms too); the size of the component elsewhere. Add it to every text-entry control. */
+export const FIELD_TEXT_PHONE = "max-sm:text-input semi-touch:text-input";
 
 /** Form text input: 1.0 quiet field (bg-field, 1px field-line, radius 8; darker fill + field-line-focus on focus, no glow; 2px keyboard-only outline). */
 export const FIELD_INPUT =
-  "w-full h-field pointer-coarse:max-sm:min-h-11 bg-field border border-field-line rounded-control px-3 text-ui max-sm:text-input text-strong placeholder:text-muted focus:border-field-line-focus focus:bg-field-focus outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover disabled:opacity-40";
+  "w-full h-field pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) bg-field border border-field-line rounded-control px-3 text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted focus:border-field-line-focus focus:bg-field-focus outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover disabled:opacity-40";
 
 /** Form textarea: 1.0 quiet field matching FIELD_INPUT. */
 export const FIELD_TEXTAREA =
-  "w-full bg-field border border-field-line rounded-control px-3 py-2 text-ui max-sm:text-input text-strong placeholder:text-muted focus:border-field-line-focus focus:bg-field-focus outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover disabled:opacity-40";
+  "w-full bg-field border border-field-line rounded-control px-3 py-2 text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted focus:border-field-line-focus focus:bg-field-focus outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover disabled:opacity-40";
 
 /** The 1.0 shell frame (used by AppShell, #144): `canvas` with 8px padding and gap from sm, none on phones. */
 export const SHELL_OUTER =

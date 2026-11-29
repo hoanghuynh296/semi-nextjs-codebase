@@ -189,7 +189,7 @@ export function Command({
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKey}
           placeholder={placeholder ?? t.commandPlaceholder}
-          className={cn("flex-1 min-w-0 h-full bg-transparent text-strong placeholder:text-muted outline-none", lg ? "text-lead max-sm:text-input" : "text-ui max-sm:text-input")}
+          className={cn("flex-1 min-w-0 h-full bg-transparent text-strong placeholder:text-muted outline-none", lg ? "text-lead max-sm:text-input semi-touch:text-input" : "text-ui max-sm:text-input semi-touch:text-input")}
         />
         {inputEnd}
       </div>
