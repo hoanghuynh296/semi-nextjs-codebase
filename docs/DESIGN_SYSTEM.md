@@ -859,10 +859,10 @@ at the top of a wrapped title. **Scroll edge effect** (C-022): the body of `Moda
 (a short body shows none, the end of the scroll hides it). It fades with opacity in 150ms (`transition-hover`, none under
 reduced motion), from the panel colour to transparent (right in dark and light, no token of its own), never takes a
 click (`pointer-events-none`, `aria-hidden`); the system overlay scrollbar stays as it is. Your own scroller on
-`bg-panel` gets it with `useScrollEdges(ref)` (`top`, `bottom`, `scrolls`: focusable while it scrolls) and one
+`bg-panel` gets it with `useScrollEdges(ref)` (`top`, `bottom`, `scrolls`, `focusable`: while it scrolls or has focus) and one
 `SCROLL_EDGE.top` / `.bottom` span per edge in a `relative` wrapper (doc `scroll-edge`). It is the only gradient Semi
-allows: never copy its value (`semi-lint` `gradient` lets only the constant through). `confirmDialog` stays inside the
-screen (`max-h-[92dvh]`): a long message scrolls between the title and the buttons, which always show (#223).
+allows: never copy its value (`semi-lint` `gradient` stays an error for the forms 1.3 blocked; Tailwind 4's `bg-linear-*` / `bg-radial` / `bg-conic` and `conic-gradient` are the warning `gradient-form`; only Semi's own two `SCROLL_EDGE` lines pass both). An expanded long title is capped at 40dvh and scrolls, so it never pushes the footer off the screen. The fade is painted in the panel colour: a `Drawer` given another background (`bg-*` through `className`) must keep `bg-panel`. `confirmDialog` stays inside the
+screen (`max-h-[92dvh]`): the icon, title and message scroll together above the buttons, which always show (#223).
 Every overlay (modals, full-screen viewers, popups, numpad) uses this backdrop. Big detail views split into two columns
 from `md` (iPad). Confirmations go through `confirmDialog()` / `confirmDelete()` (mount `<ConfirmHost />` once in the root layout), never
 `window.confirm`; what to use when is §14c. Phones can use a bottom sheet for pickers and filter panels.

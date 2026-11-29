@@ -3335,7 +3335,7 @@
       "kind": "hook",
       "module": "src/scrollEdges.tsx",
       "client": true,
-      "summary": "Which edges of a vertically scrolling element have more content past them, for the scroll edge effect (`SCROLL_EDGE`): `top` once it is scrolled down, `bottom` until its end, both false when the content fits. `scrolls` tells when to make the element keyboard focusable (`tabIndex={0}`). The element may mount after the hook (a dialog that opens): it is picked up on the next render."
+      "summary": "Which edges of a vertically scrolling element have more content past them, for the scroll edge effect (`SCROLL_EDGE`): `top` once it is scrolled down, `bottom` until its end, both false when the content fits. `focusable` tells when to make the element keyboard focusable (`tabIndex={0}`); `scrolls` is the bare fact. Growth of any kind is seen (a child resizing, nodes added, text changed, `display: contents` wrappers). The element may mount after the hook (a dialog that opens) or be replaced (`key`): it is picked up on the next render and measured again."
     },
     {
       "name": "useTabParam",
@@ -3590,13 +3590,6 @@
       "module": "src/listQuery.ts",
       "client": false,
       "summary": "The rows in DataTable's order for `sort`: numbers by value, text in Vietnamese order with numbers inside compared as numbers (\"SO-9\" before \"SO-10\"), empty values (`null` / `undefined`) last in both directions, ties in their input order. No sort, or a key no column has, returns `rows` itself."
-    },
-    {
-      "name": "scrollEdgeFades",
-      "kind": "function",
-      "module": "src/scrollEdges.tsx",
-      "client": true,
-      "summary": "Internal (not exported from index): the two fades of `SCROLL_EDGE`, placed after the scrolling element inside its `relative` wrapper."
     },
     {
       "name": "currentSearch",

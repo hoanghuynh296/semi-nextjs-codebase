@@ -170,7 +170,6 @@ export const MODAL_PANEL =
   "bg-panel border-line max-sm:border-0 sm:border max-sm:rounded-none sm:rounded-panel w-full shadow-overlay max-sm:h-dvh max-sm:max-h-dvh sm:max-h-[92dvh] overflow-y-auto overscroll-contain flex flex-col";
 /** Modal header row: icon/title left, close button right. Includes safe-area padding on mobile. */
 export const MODAL_HEAD = "px-5 pt-4 max-sm:pt-[max(1rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-3 shrink-0";
-/** Modal title. */
 /** Modal title: wraps (never cut to one line, #222); `Modal` and `Drawer` clamp it to 3 lines with an expand toggle. */
 export const MODAL_TITLE = "min-w-0 text-lead font-medium text-strong tracking-tight break-words";
 /** Modal footer: buttons right-aligned; stretched on a phone with safe-area bottom padding. */

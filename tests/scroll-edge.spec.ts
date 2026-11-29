@@ -10,8 +10,8 @@ const VIEWPORTS = [
   { name: "landscape phone", width: 844, height: 390 },
 ] as const;
 const SURFACES = [
-  { name: "Modal", open: "Mở Modal", role: "dialog", button: "Đóng modal" },
-  { name: "Drawer", open: "Mở Drawer", role: "dialog", button: null },
+  { name: "Modal", open: "Mở Modal", role: "dialog", button: "Xong" },
+  { name: "Drawer", open: "Mở Drawer", role: "dialog", button: "Xong" },
   { name: "confirmDialog", open: "Mở Confirm", role: "alertdialog", button: "Xoá" },
 ] as const;
 
@@ -25,7 +25,7 @@ async function hydrated(page: Page) {
 async function openSurface(page: Page, id: "long" | "short", open: string, role: string) {
   await page.goto(`${BASE}/scroll-edge/${id}`);
   await hydrated(page);
-  await page.getByRole("button", { name: open }).click();
+  await page.getByRole("button", { name: open, exact: true }).click();
   const dialog = page.getByRole(role as "dialog" | "alertdialog");
   await expect(dialog).toBeVisible();
   return dialog;
@@ -94,7 +94,7 @@ for (const vp of VIEWPORTS) {
       await expect.poll(() => Promise.all([shown(dialog, "top"), shown(dialog, "bottom")])).toEqual([false, true]);
     });
 
-    test(`${s.name} at ${vp.name}: short content shows no edge and is not a scroll stop`, async ({ page }) => {
+    test(`${s.name} at ${vp.name}: short content shows no edge`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       const dialog = await openSurface(page, "short", s.open, s.role);
       await expect(edge(dialog, "top")).toHaveCount(1);
@@ -102,24 +102,29 @@ for (const vp of VIEWPORTS) {
       expect(await shown(dialog, "bottom")).toBe(false);
       await expect(edge(dialog, "top")).toHaveCSS("opacity", "0");
       await expect(edge(dialog, "bottom")).toHaveCSS("opacity", "0");
-      await expect(scroller(dialog)).not.toHaveAttribute("tabindex", /.*/);
+      // a confirm whose content fits is not a tab stop (the other two bodies never are)
+      if (s.name === "confirmDialog") await expect(scroller(dialog)).not.toHaveAttribute("tabindex", /.*/);
     });
   }
 }
 
-test("confirmDialog: the message is described by aria-describedby, focusable only while it scrolls, and arrow keys scroll it (#223)", async ({ page }) => {
+test("confirmDialog: title and message scroll together, named and described, focusable only while they scroll, arrow keys scroll them (#223)", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 700 });
   const dialog = await openSurface(page, "long", "Mở Confirm", "alertdialog");
-  const message = scroller(dialog);
-  const id = await message.getAttribute("id");
-  expect(id).toBeTruthy();
-  await expect(dialog).toHaveAttribute("aria-describedby", id!);
-  await expect(message).toHaveAttribute("tabindex", "0");
-  // the danger tone focuses Cancel first; Tab leaves the message only after it, so Shift+Tab from Cancel reaches it
+  const scrolling = scroller(dialog);
+  const heading = dialog.getByRole("heading");
+  const message = dialog.locator("p[id$='-desc']");
+  // the title is inside the scroller, so it scrolls away with the message
+  await expect(scrolling.getByRole("heading")).toHaveCount(1);
+  await expect(dialog).toHaveAttribute("aria-labelledby", (await heading.getAttribute("id"))!);
+  await expect(dialog).toHaveAttribute("aria-describedby", (await message.getAttribute("id"))!);
+  await expect(scrolling).toHaveAttribute("tabindex", "0");
+  await expect(scrolling).toHaveAttribute("aria-labelledby", (await heading.getAttribute("id"))!);
+  // the danger tone focuses Cancel first; Shift+Tab from it reaches the scroller
   await page.keyboard.press("Shift+Tab");
-  await expect(message).toBeFocused();
+  await expect(scrolling).toBeFocused();
   await page.keyboard.press("PageDown");
-  await expect.poll(() => message.evaluate((el) => el.scrollTop)).toBeGreaterThan(50);
+  await expect.poll(() => scrolling.evaluate((el) => el.scrollTop)).toBeGreaterThan(50);
   await expect.poll(() => shown(dialog, "top")).toBe(true);
   await page.keyboard.press("End");
   await expect.poll(() => shown(dialog, "bottom")).toBe(false);
@@ -130,12 +135,63 @@ test("confirmDialog: the message is described by aria-describedby, focusable onl
   await expect(dialog).toBeHidden();
 });
 
-test("confirmDialog without a long message: no tabindex, aria-describedby still names the message (#223)", async ({ page }) => {
+test("confirmDialog without a long message: not a tab stop, aria-describedby still names the message (#223)", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 700 });
   const dialog = await openSurface(page, "short", "Mở Confirm", "alertdialog");
-  const id = await scroller(dialog).getAttribute("id");
-  await expect(dialog).toHaveAttribute("aria-describedby", id!);
+  await expect(dialog).toHaveAttribute("aria-describedby", (await dialog.locator("p[id$='-desc']").getAttribute("id"))!);
   await expect(scroller(dialog)).not.toHaveAttribute("tabindex", /.*/);
+});
+
+for (const vp of [
+  { width: 844, height: 390 },
+  { width: 320, height: 180 },
+]) {
+  test(`confirmDialog with an icon and a 600+ character title, no message, at ${vp.width}x${vp.height}: buttons visible, the title scrolls and is reachable by keyboard (#223)`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    const dialog = await openSurface(page, "long", "Mở Confirm icon", "alertdialog");
+    const heading = dialog.getByRole("heading");
+    expect((await heading.textContent())!.length).toBeGreaterThan(600);
+    const box = (await dialog.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(-1);
+    expect(box.height).toBeLessThanOrEqual(vp.height * 0.92 + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(vp.height + 1);
+    for (const name of ["Huỷ", "Đồng ý"]) {
+      const b = (await dialog.getByRole("button", { name }).boundingBox())!;
+      expect(b.y).toBeGreaterThanOrEqual(box.y - 1);
+      expect(b.y + b.height).toBeLessThanOrEqual(box.y + box.height + 1);
+      expect(b.x + b.width).toBeLessThanOrEqual(vp.width + 1);
+    }
+    const scrolling = scroller(dialog);
+    expect(await scrolling.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    await expect(scrolling).toHaveAttribute("tabindex", "0");
+    await expect(dialog).toHaveAttribute("aria-labelledby", (await heading.getAttribute("id"))!);
+    expect(await dialog.getAttribute("aria-describedby")).toBeNull();
+    // the confirm button has focus (default tone): Shift+Tab twice passes Cancel and lands on the scroller
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(scrolling).toBeFocused();
+    await page.keyboard.press("End");
+    await expect.poll(() => shown(dialog, "bottom")).toBe(false);
+    expect(await shown(dialog, "top")).toBe(true);
+    // the last words of the title are readable: its end is inside the scroller's view
+    const sb = (await scrolling.boundingBox())!;
+    const hb = (await heading.boundingBox())!;
+    expect(hb.y + hb.height).toBeLessThanOrEqual(sb.y + sb.height + 1);
+  });
+}
+
+test("a confirm that replaces another starts at the top (scroller is keyed, #223)", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 500 });
+  const dialog = await openSurface(page, "long", "Mở Confirm A", "alertdialog");
+  await expect(dialog.getByRole("heading")).toHaveText("Confirm A");
+  const scrolling = scroller(dialog);
+  await scrolling.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect.poll(() => shown(dialog, "top")).toBe(true);
+  await page.evaluate(() => window.__edgeLab!.replaceConfirm());
+  await expect(dialog.getByRole("heading")).toHaveText("Confirm B");
+  await expect.poll(() => scroller(dialog).evaluate((el) => el.scrollTop)).toBe(0);
+  await expect.poll(() => shown(dialog, "top")).toBe(false);
+  await expect.poll(() => shown(dialog, "bottom")).toBe(true);
 });
 
 test("Modal and Drawer: the clamped title can be read in full with the toggle, by keyboard (#222)", async ({ page }) => {
@@ -180,3 +236,96 @@ for (const theme of ["light", "dark"] as const) {
     expect(image).toContain("rgba(0, 0, 0, 0)");
   });
 }
+
+declare global {
+  interface Window {
+    __edgeLab?: { replaceConfirm: () => void; setRows: (n: number) => void; setText: (n: number) => void; setOwnRows: (n: number) => void };
+  }
+}
+
+for (const vp of [
+  { width: 844, height: 390 },
+  { width: 360, height: 700 },
+]) {
+  for (const s of [
+    { name: "Modal", open: "Mở Modal" },
+    { name: "Drawer (side)", open: "Mở Drawer" },
+    { name: "Drawer (bottom sheet)", open: "Mở Sheet" },
+  ]) {
+    test(`${s.name} at ${vp.width}x${vp.height}: an expanded very long title is capped at 40dvh and scrolls, the footer stays on screen (#222)`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      const dialog = await openSurface(page, "huge", s.open, "dialog");
+      const heading = dialog.getByRole("heading").first();
+      const toggle = dialog.locator("button[aria-controls]").first();
+      await expect(toggle).toBeVisible();
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      const h = (await heading.boundingBox())!;
+      expect(h.height).toBeLessThanOrEqual(vp.height * 0.4 + 2);
+      expect(await heading.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+      await expect(heading).toHaveAttribute("tabindex", "0");
+      const foot = (await dialog.getByRole("button", { name: "Xong", exact: true }).boundingBox())!;
+      expect(foot.y).toBeGreaterThanOrEqual(0);
+      expect(foot.y + foot.height).toBeLessThanOrEqual(vp.height + 1);
+      // and by keyboard the title scrolls
+      await heading.focus();
+      await page.keyboard.press("End");
+      await expect.poll(() => heading.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    });
+  }
+}
+
+test("content that grows while a Modal is open shows the edge: nodes in a display:contents wrapper, and text in a text node", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 500 });
+  const dialog = await openSurface(page, "short", "Mở Grow", "dialog");
+  expect(await shown(dialog, "bottom")).toBe(false);
+  // at the height cap the box no longer changes size, so only the mutation is seen: scroll to the end, then grow
+  const end = () => scroller(dialog).evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await page.evaluate(() => window.__edgeLab!.setText(80));
+  await expect.poll(() => shown(dialog, "bottom")).toBe(true);
+  await end();
+  await expect.poll(() => shown(dialog, "bottom")).toBe(false);
+  await page.evaluate(() => window.__edgeLab!.setText(200));
+  await expect.poll(() => shown(dialog, "bottom")).toBe(true);
+  await page.evaluate(() => window.__edgeLab!.setText(1));
+  await page.evaluate(() => window.__edgeLab!.setRows(60));
+  await expect.poll(() => shown(dialog, "bottom")).toBe(true);
+  await end();
+  await expect.poll(() => shown(dialog, "bottom")).toBe(false);
+  await page.evaluate(() => window.__edgeLab!.setRows(160));
+  await expect.poll(() => shown(dialog, "bottom")).toBe(true);
+  await page.evaluate(() => window.__edgeLab!.setRows(0));
+  await expect.poll(() => shown(dialog, "bottom")).toBe(false);
+});
+
+test("reopening a Modal measures again: scrolled to the end, closed, opened: top edge gone, bottom edge back", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 500 });
+  let dialog = await openSurface(page, "long", "Mở Modal", "dialog");
+  await scroller(dialog).evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect.poll(() => Promise.all([shown(dialog, "top"), shown(dialog, "bottom")])).toEqual([true, false]);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "Mở Modal" }).click();
+  dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  expect(await scroller(dialog).evaluate((el) => el.scrollTop)).toBe(0);
+  await expect.poll(() => Promise.all([shown(dialog, "top"), shown(dialog, "bottom")])).toEqual([false, true]);
+});
+
+test("a scroller that stops scrolling while it has focus stays focusable (focus is not lost); it drops out of the tab order once left", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 500 });
+  await page.goto(`${BASE}/scroll-edge/long`);
+  await hydrated(page);
+  const own = page.getByTestId("own");
+  await expect(own).toHaveAttribute("tabindex", "0");
+  await own.focus();
+  await page.evaluate(() => window.__edgeLab!.setOwnRows(1));
+  await expect.poll(() => own.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+  await expect(own).toBeFocused();
+  await expect(own).toHaveAttribute("tabindex", "0");
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await expect(own).not.toHaveAttribute("tabindex", /.*/);
+});

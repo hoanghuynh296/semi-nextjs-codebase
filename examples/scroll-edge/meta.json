@@ -24,7 +24,7 @@
   ],
   "a11y": [
     "The fades are aria-hidden and pointer-events-none: they never take a click or a tap.",
-    "Make the scroller focusable while it scrolls (tabIndex={edges.scrolls ? 0 : undefined}) and name it, so arrow keys can scroll it.",
+    "Make the scroller focusable while it scrolls (tabIndex={edges.focusable ? 0 : undefined}) and name it, so arrow keys can scroll it; `focusable` also stays true while it has focus, so content that shrinks under a keyboard user does not drop their focus.",
     "The fade is an opacity change in 150ms (transition-hover), with no transition under reduced motion."
   ],
   "examples": [
@@ -34,7 +34,7 @@
     }
   ],
   "notes": [
-    "Never copy SCROLL_EDGE's value: semi-lint's gradient rule lets only the constant itself through.",
+    "Never copy SCROLL_EDGE's value: semi-lint warns (gradient-form) on the Tailwind gradient forms and fails the old ones; only Semi's own declaration passes.",
     "The fade goes from the panel colour to transparent: use it on bg-panel (dialogs, drawers, the content card). The system overlay scrollbar stays as it is."
   ]
 }

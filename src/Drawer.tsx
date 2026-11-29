@@ -7,7 +7,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
-import { scrollEdgeFades, useScrollEdges } from "./scrollEdges";
+import { useScrollEdges } from "./scrollEdges";
+import { scrollEdgeFades } from "./scrollEdgeFades";
 import { useDialog } from "./a11y";
 import { useSemiLocale } from "./locale";
 import { MODAL_CLOSE, MODAL_FOOT, MODAL_TITLE } from "../styles/surfaces";
@@ -65,7 +66,8 @@ export function Drawer({
       >
         <div className="px-5 pt-4 max-sm:pt-[max(1rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-3 border-b border-divider shrink-0">
           <div className="min-w-0 flex-1 min-h-9 sm:min-h-8 pointer-coarse:max-sm:min-h-11 flex items-center gap-1">
-            <h2 id={titleId} ref={clamp.ref} className={cn(MODAL_TITLE, "flex-1", !clamp.expanded && "line-clamp-3")}>
+            <h2 id={titleId} ref={clamp.ref} className={cn(MODAL_TITLE, "flex-1", !clamp.expanded && "line-clamp-3", clamp.expanded && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-control")}
+              tabIndex={clamp.expanded ? 0 : undefined}>
               {title}
             </h2>
             {clamp.cut && <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={titleId} className="self-start" />}
@@ -75,7 +77,7 @@ export function Drawer({
           </button>
         </div>
         <div className="relative flex-1 min-h-0 flex flex-col">
-          <div ref={bodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4">
+          <div ref={bodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-py-8 p-5 space-y-4">
             {children}
           </div>
           {scrollEdgeFades(edges)}

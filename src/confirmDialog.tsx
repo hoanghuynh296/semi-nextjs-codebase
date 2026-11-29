@@ -8,7 +8,8 @@ import { useSemiLocale } from "./locale";
 import type { ReactNode } from "react";
 import { MODAL_BTN_DANGER, MODAL_BTN_PRIMARY, MODAL_BTN_SUBTLE } from "../styles/buttons";
 import { cn } from "../styles/utils";
-import { scrollEdgeFades, useScrollEdges } from "./scrollEdges";
+import { useScrollEdges } from "./scrollEdges";
+import { scrollEdgeFades } from "./scrollEdgeFades";
 
 export interface ConfirmOptions {
   title: string;
@@ -107,33 +108,36 @@ export function ConfirmHost() {
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={message ? descId : undefined}
-        // At most 92% of the screen: a long message scrolls between the title and the buttons, which always show (#223).
+        // At most 92% of the screen: the title and message scroll above the buttons, which always show (#223).
         className="bg-panel border border-line rounded-panel w-full max-w-sm max-h-[92dvh] flex flex-col shadow-overlay overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={cn("px-5 pt-5 space-y-2 shrink-0", message ? "pb-2" : "pb-4", c.icon ? "text-center" : undefined)}>
-          {c.icon && <div className="flex justify-center pb-1">{c.icon}</div>}
-          <h3 id={titleId} className="text-lead font-medium text-strong break-words">
-            {title}
-          </h3>
-        </div>
-        {message && (
-          <div className="relative min-h-0 flex flex-col">
-            <div
-              ref={messageRef}
-              id={descId}
-              // focusable only while it scrolls, so arrow keys can scroll it
-              tabIndex={edges.scrolls ? 0 : undefined}
-              className={cn(
-                "min-h-0 overflow-y-auto overscroll-contain px-5 pb-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
-                c.icon ? "text-center" : undefined,
-              )}
-            >
-              <p className="text-ui text-muted leading-relaxed whitespace-pre-line break-words">{message}</p>
-            </div>
-            {scrollEdgeFades(edges)}
+        <div className="relative min-h-0 flex flex-col">
+          {/* Icon, title and message scroll together between the panel's top and the buttons (#223); keyed so a confirm that replaces another starts at the top. */}
+          <div
+            key={c.id}
+            ref={messageRef}
+            // focusable while it scrolls (and while it has focus), so arrow keys can scroll it
+            tabIndex={edges.focusable ? 0 : undefined}
+            role={edges.focusable ? "group" : undefined}
+            aria-labelledby={edges.focusable ? titleId : undefined}
+            className={cn(
+              "min-h-0 overflow-y-auto overscroll-contain scroll-py-8 px-5 pt-5 space-y-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
+              c.icon ? "text-center" : undefined,
+            )}
+          >
+            {c.icon && <div className="flex justify-center pb-1">{c.icon}</div>}
+            <h3 id={titleId} className="text-lead font-medium text-strong break-words">
+              {title}
+            </h3>
+            {message && (
+              <p id={descId} className="text-ui text-muted leading-relaxed whitespace-pre-line break-words">
+                {message}
+              </p>
+            )}
           </div>
-        )}
+          {scrollEdgeFades(edges)}
+        </div>
         <div
           className={`px-5 pb-5 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-2 shrink-0 ${c.icon ? "*:flex-1" : "justify-end max-sm:*:flex-1"}`}
         >
