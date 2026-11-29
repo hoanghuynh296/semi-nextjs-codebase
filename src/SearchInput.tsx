@@ -5,6 +5,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useSemiLocale } from "./locale";
 import { Icon } from "./Icon";
+import { useRefocus } from "./useRefocus";
 
 /**
  * The toolbar search: an icon button that opens into a field. `value` is the text in the box. A search applied on Enter
@@ -37,7 +38,7 @@ export function SearchInput({
   onClear?: () => void;
   /** A search is applied: an empty box stays open with its clear button. */
   active?: boolean;
-  /** Lock the box, its clear button and the folded icon button, e.g. while the list reloads. */
+  /** Lock the box, its clear button and the folded icon button, e.g. while the list reloads. A focused box gets the focus back on unlock. */
   disabled?: boolean;
 }) {
   const t = useSemiLocale();
@@ -50,6 +51,22 @@ export function SearchInput({
   useEffect(() => {
     if (value) setIsOpen(true);
   }, [value]);
+
+  const refocus = useRefocus(
+    disabled,
+    () => inputRef.current !== null && document.activeElement === inputRef.current,
+    () => inputRef.current,
+  );
+
+  // The applied search was dropped from outside (a "clear filters" button, Back) and no text is left: fold the box,
+  // unless the user is in it (or gets back into it when it is unlocked). Without `active` nothing folds by itself.
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (active) wasActive.current = true;
+    if (active || value || !wasActive.current || refocus.current) return;
+    wasActive.current = false;
+    if (!containerRef.current?.contains(document.activeElement)) setIsOpen(false);
+  }, [active, value, disabled, refocus]);
 
   // Click outside: if empty (and no search is applied), collapse back to icon button
   useEffect(() => {

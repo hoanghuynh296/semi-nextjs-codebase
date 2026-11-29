@@ -495,7 +495,8 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   filter that is still on (#228).
 - **Pager:** `Pagination` hides itself with one page or none, but stays when `page` is past the last page (deleted rows,
   a stale `?page=` link): no current page, and Previous goes to the last one (#227). Render it under an empty page too.
-  While a page or the list reloads, `disabled` locks `Pagination` (#240) and `SearchInput`.
+  While a page or the list reloads, `disabled` locks `Pagination` (#240) and `SearchInput`; on unlock
+  the box (or the pager's current page) gets its focus back unless the user moved on.
 - **A `SubpageToolbar` page** (a page with filters but no search bar) gets the same on phones with `filters` (typed: up
   to two as chips, more collapse into "Bộ lọc"), or `collapseFilters` for its `left`, and `secondaryActions`.
 - The app-wide "Tìm hoặc tạo" box is one `CommandPalette` in the root layout (⌘K / Ctrl+K, `openCommandPalette()`):

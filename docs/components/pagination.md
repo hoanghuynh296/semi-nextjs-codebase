@@ -118,13 +118,13 @@ stale `?page=` link): then it stays, with no current page, and Previous goes to 
 | `page` * | `number` |  | Current page, 1-based. It may be past `pages`: no button is current then, and Previous goes to the last page. |
 | `pages` * | `number` |  | Total number of pages. |
 | `onChange` * | `(page: number) => void` |  |  |
-| `disabled` | `boolean` | `false` | Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`. |
+| `disabled` | `boolean` | `false` | Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`, and gets the focus back on unlock if the pager had it. |
 | `className` | `string` | `""` |  |
 
 ## Accessibility
 
 - A nav landmark; the current page has aria-current="page"; arrows are labelled.
-- A page past the last one has no current page; Previous goes to the last page. disabled uses the native attribute, so a locked button takes no click and no focus.
+- A page past the last one has no current page; Previous goes to the last page. disabled uses the native attribute, so a locked button takes no click and no focus; on unlock the current page (else Previous) gets the focus the pager had.
 
 ## Notes
 

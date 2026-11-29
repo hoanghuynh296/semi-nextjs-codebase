@@ -153,6 +153,15 @@ for (const touch of [false, true]) {
     await open(page, FIXTURE);
     const far = page.getByTestId("far");
     await expect(far.getByRole("button")).toHaveText(touch ? ["", "1", "12", ""] : ["", "1", "8", "9", "10", "11", "12", ""]);
+    // page 2 of none: only the arrows, Previous leads back
+    const none = page.getByTestId("none").getByRole("button");
+    await expect(none).toHaveText(["", ""]);
+    await expect(none.nth(0)).toHaveAccessibleName("Trang trước");
+    await expect(none.nth(0)).toBeEnabled();
+    await expect(none.nth(1)).toHaveAccessibleName("Trang sau");
+    await expect(none.nth(1)).toBeDisabled();
+    // page 0: no "0" button
+    await expect(page.getByTestId("zero").getByRole("button")).toHaveText(touch ? ["", "1", "12", ""] : ["", "1", "2", "3", "4", "5", "12", ""]);
     for (const [id, want] of [["far", "12"], ["three", "3"], ["none", "1"]]) {
       const box = page.getByTestId(id);
       await expect(box.locator("[aria-current]")).toHaveCount(0);
@@ -178,4 +187,124 @@ test("SearchInput: disabled folded box, server HTML of an active one, Enter in a
   await form.getByRole("searchbox").fill("");
   await page.keyboard.press("Tab");
   await expect(form.getByRole("button", { name: "Xoá tìm kiếm" })).toBeFocused();
+});
+
+test("SearchInput without onSubmit: Enter still submits the form around it", async ({ page }) => {
+  await open(page, FIXTURE);
+  const form = page.getByTestId("plain-form");
+  await form.getByRole("searchbox").focus();
+  await page.keyboard.press("Enter");
+  await expect(form.locator("output")).toHaveText("1");
+});
+
+test.describe("focus while locked (#228, #240)", () => {
+  const parts = (page: Page) => {
+    const box = page.getByTestId("locking");
+    return {
+      input: box.getByRole("searchbox"),
+      folded: box.getByRole("button", { name: "Tìm và khoá" }),
+      nav: box.locator("nav"),
+      other: box.getByRole("button", { name: "Xoá lọc" }),
+      past: box.getByRole("button", { name: "Quá trang cuối" }),
+      // without focusing the button, as the app's request would
+      unlock: () => box.getByRole("button", { name: "Mở khoá" }).evaluate((b: HTMLElement) => b.click()),
+      drop: () => box.getByRole("button", { name: "Xoá lọc" }).evaluate((b: HTMLElement) => b.click()),
+    };
+  };
+  const onBody = (page: Page) => page.waitForFunction(() => document.activeElement === document.body);
+  test.beforeEach(async ({ page }) => {
+    await open(page, FIXTURE);
+  });
+
+  test("SearchInput: the box gets focus back after Enter, without scrolling", async ({ page }) => {
+    const { input, unlock } = parts(page);
+    await input.focus();
+    await page.keyboard.press("Enter");
+    await expect(input).toBeDisabled();
+    await onBody(page);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const y = await page.evaluate(() => window.scrollY);
+    expect(y).toBeGreaterThan(0);
+    await unlock();
+    await expect(input).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(y);
+  });
+
+  test("SearchInput: Escape drops the search; the box stays for its focus, the next Escape folds it", async ({ page }) => {
+    const { input, folded, unlock } = parts(page);
+    await input.focus();
+    await page.keyboard.press("Escape");
+    await onBody(page);
+    await expect(input).toHaveValue("");
+    await unlock();
+    await expect(input).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(folded).toBeVisible();
+  });
+
+  test("Pagination: after a page by keyboard the current page gets focus back; past the end, Previous", async ({ page }) => {
+    const { nav, past, unlock } = parts(page);
+    await nav.getByRole("button", { name: "Trang 5", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await onBody(page);
+    await unlock();
+    await expect(nav.locator('[aria-current="page"]')).toBeFocused();
+    await expect(nav.locator('[aria-current="page"]')).toHaveText("5");
+    // locked on page 20 of 12 when it is unlocked: nothing is current
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter"); // page 6
+    await onBody(page);
+    await past.evaluate((b: HTMLElement) => b.click());
+    await unlock();
+    await expect(nav.getByRole("button", { name: "Trang trước" })).toBeFocused();
+  });
+
+  test("focus the user moved meanwhile is never taken, and a lock without focus takes none", async ({ page }) => {
+    const { input, nav, past, unlock } = parts(page);
+    await input.focus();
+    await page.keyboard.press("Enter");
+    await past.focus();
+    await unlock();
+    await expect(input).toBeEnabled();
+    await expect(past).toBeFocused();
+    await nav.getByRole("button", { name: "Trang trước" }).focus();
+    await page.keyboard.press("Enter");
+    await past.focus();
+    await unlock();
+    await expect(input).toBeEnabled();
+    await expect(past).toBeFocused();
+    // the pager had focus, the search did not: only the pager gets it
+    await nav.getByRole("button", { name: "Trang 1", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await onBody(page);
+    await unlock();
+    await expect(nav.locator('[aria-current="page"]')).toBeFocused();
+  });
+
+  test("SearchInput folds when the search is dropped from outside, not while it has focus", async ({ page }) => {
+    const { input, folded, past, drop } = parts(page);
+    await input.focus();
+    await drop();
+    await expect(input).toHaveValue("");
+    await expect(input).toBeFocused();
+    await page.reload();
+    await hydrated(page);
+    await input.focus();
+    await past.focus();
+    await expect(input).toBeVisible();
+    await drop();
+    await expect(folded).toBeVisible();
+    await expect(past).toBeFocused();
+  });
+
+  test("SearchInput folds on unlock when the search was dropped while locked and the user moved on", async ({ page }) => {
+    const { input, folded, past, unlock, drop } = parts(page);
+    await input.focus();
+    await page.keyboard.press("Enter");
+    await past.focus();
+    await drop();
+    await unlock();
+    await expect(folded).toBeVisible();
+    await expect(past).toBeFocused();
+  });
 });

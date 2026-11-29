@@ -1,9 +1,10 @@
 "use client";
 
 // Page-number pager: ‹ 1 … 4 [5] 6 … 12 ›. Current page = primary tint, others neutral (Dashboard style).
-import React, { useSyncExternalStore } from "react";
+import React, { useRef, useSyncExternalStore } from "react";
 import { useSemiLocale } from "./locale";
 import { Icon } from "./Icon";
+import { useRefocus } from "./useRefocus";
 
 /** Page numbers to show around `page` (1-based); `null` = an ellipsis. */
 export function pageWindow(page: number, pages: number): (number | null)[] {
@@ -20,7 +21,7 @@ export function pageWindow(page: number, pages: number): (number | null)[] {
 
 /** Phone window (a touch phone, below sm): first, current, last, so the 44px buttons fit one 320px row. */
 function phonePageWindow(current: number, pages: number): (number | null)[] {
-  const page = Math.min(current, pages); // a page past the end has no button of its own
+  const page = Math.min(Math.max(current, 1), pages); // a page outside 1..pages has no button of its own
   if (pages <= 4) return Array.from({ length: pages }, (_, i) => i + 1);
   const out: (number | null)[] = [1];
   if (page > 2) out.push(null);
@@ -63,12 +64,22 @@ export function Pagination({
   /** Total number of pages. */
   pages: number;
   onChange: (page: number) => void;
-  /** Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`. */
+  /**
+   * Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`, and gets
+   * the focus back on unlock if the pager had it.
+   */
   disabled?: boolean;
   className?: string;
 }) {
   const t = useSemiLocale();
   const phone = usePhoneTouch();
+  const navRef = useRef<HTMLElement>(null);
+  const prevRef = useRef<HTMLButtonElement>(null);
+  useRefocus(
+    disabled,
+    () => Boolean(navRef.current?.contains(document.activeElement)),
+    () => navRef.current?.querySelector<HTMLElement>("[aria-current]") ?? prevRef.current,
+  );
   if (pages <= 1 && page <= 1) return null;
   const last = Math.max(1, pages);
   const go = (p: number) => p >= 1 && p <= last && p !== page && onChange(p);
@@ -93,8 +104,9 @@ export function Pagination({
       ),
     );
   return (
-    <nav data-semi="Pagination" aria-label={t.pagination} className={`flex items-center justify-center gap-1 pointer-coarse:max-sm:gap-0 flex-wrap ${className}`}>
+    <nav ref={navRef} data-semi="Pagination" aria-label={t.pagination} className={`flex items-center justify-center gap-1 pointer-coarse:max-sm:gap-0 flex-wrap ${className}`}>
       <button
+        ref={prevRef}
         type="button"
         aria-label={t.prevPage}
         disabled={disabled || page <= 1}

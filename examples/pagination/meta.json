@@ -19,7 +19,7 @@
   ],
   "a11y": [
     "A nav landmark; the current page has aria-current=\"page\"; arrows are labelled.",
-    "A page past the last one has no current page; Previous goes to the last page. disabled uses the native attribute, so a locked button takes no click and no focus."
+    "A page past the last one has no current page; Previous goes to the last page. disabled uses the native attribute, so a locked button takes no click and no focus; on unlock the current page (else Previous) gets the focus the pager had."
   ],
   "examples": [
     {

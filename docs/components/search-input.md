@@ -98,12 +98,12 @@ never folds away while a filter is on.
 | `onSubmit` | `(value: string) => void` |  | Called on Enter with the text in the box (not while an input method is composing). A form around it is not submitted. |
 | `onClear` | `() => void` |  | Called when the user clears the search: the clear button, or Escape on a box with text (and, with `active`, on an empty one). Runs after `onChange("")`. Lets a search-on-Enter caller drop the applied query. |
 | `active` | `boolean` | `false` | A search is applied: an empty box stays open with its clear button. |
-| `disabled` | `boolean` | `false` | Lock the box, its clear button and the folded icon button, e.g. while the list reloads. |
+| `disabled` | `boolean` | `false` | Lock the box, its clear button and the folded icon button, e.g. while the list reloads. A focused box gets the focus back on unlock. |
 
 ## Accessibility
 
 - The icon button and the field are labelled by label (default: the placeholder); Escape clears the text, and folds an empty box (with active it calls onClear instead).
-- Enter and Escape are left to the input method while it is composing. disabled uses the native attribute.
+- Enter and Escape are left to the input method while it is composing. disabled uses the native attribute; on unlock the field gets its focus back unless the user moved on.
 
 ## Notes
 

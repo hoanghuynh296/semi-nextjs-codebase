@@ -17,7 +17,7 @@
   ],
   "a11y": [
     "The icon button and the field are labelled by label (default: the placeholder); Escape clears the text, and folds an empty box (with active it calls onClear instead).",
-    "Enter and Escape are left to the input method while it is composing. disabled uses the native attribute."
+    "Enter and Escape are left to the input method while it is composing. disabled uses the native attribute; on unlock the field gets its focus back unless the user moved on."
   ],
   "examples": [
     {

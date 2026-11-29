@@ -902,7 +902,8 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   filter that is still on (#228).
 - **Pager:** `Pagination` hides itself with one page or none, but stays when `page` is past the last page (deleted rows,
   a stale `?page=` link): no current page, and Previous goes to the last one (#227). Render it under an empty page too.
-  While a page or the list reloads, `disabled` locks `Pagination` (#240) and `SearchInput`.
+  While a page or the list reloads, `disabled` locks `Pagination` (#240) and `SearchInput`; on unlock
+  the box (or the pager's current page) gets its focus back unless the user moved on.
 - **A `SubpageToolbar` page** (a page with filters but no search bar) gets the same on phones with `filters` (typed: up
   to two as chips, more collapse into "Bộ lọc"), or `collapseFilters` for its `left`, and `secondaryActions`.
 - The app-wide "Tìm hoặc tạo" box is one `CommandPalette` in the root layout (⌘K / Ctrl+K, `openCommandPalette()`):
@@ -6381,12 +6382,12 @@ never folds away while a filter is on.
 | `onSubmit` | `(value: string) => void` |  | Called on Enter with the text in the box (not while an input method is composing). A form around it is not submitted. |
 | `onClear` | `() => void` |  | Called when the user clears the search: the clear button, or Escape on a box with text (and, with `active`, on an empty one). Runs after `onChange("")`. Lets a search-on-Enter caller drop the applied query. |
 | `active` | `boolean` | `false` | A search is applied: an empty box stays open with its clear button. |
-| `disabled` | `boolean` | `false` | Lock the box, its clear button and the folded icon button, e.g. while the list reloads. |
+| `disabled` | `boolean` | `false` | Lock the box, its clear button and the folded icon button, e.g. while the list reloads. A focused box gets the focus back on unlock. |
 
 ## Accessibility
 
 - The icon button and the field are labelled by label (default: the placeholder); Escape clears the text, and folds an empty box (with active it calls onClear instead).
-- Enter and Escape are left to the input method while it is composing. disabled uses the native attribute.
+- Enter and Escape are left to the input method while it is composing. disabled uses the native attribute; on unlock the field gets its focus back unless the user moved on.
 
 ## Notes
 
@@ -10503,13 +10504,13 @@ stale `?page=` link): then it stays, with no current page, and Previous goes to 
 | `page` * | `number` |  | Current page, 1-based. It may be past `pages`: no button is current then, and Previous goes to the last page. |
 | `pages` * | `number` |  | Total number of pages. |
 | `onChange` * | `(page: number) => void` |  |  |
-| `disabled` | `boolean` | `false` | Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`. |
+| `disabled` | `boolean` | `false` | Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`, and gets the focus back on unlock if the pager had it. |
 | `className` | `string` | `""` |  |
 
 ## Accessibility
 
 - A nav landmark; the current page has aria-current="page"; arrows are labelled.
-- A page past the last one has no current page; Previous goes to the last page. disabled uses the native attribute, so a locked button takes no click and no focus.
+- A page past the last one has no current page; Previous goes to the last page. disabled uses the native attribute, so a locked button takes no click and no focus; on unlock the current page (else Previous) gets the focus the pager had.
 
 ## Notes
 
