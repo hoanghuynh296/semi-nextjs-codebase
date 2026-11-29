@@ -213,25 +213,55 @@ test("#142 semi-lint --json flushes > 64 KB piped stdout without truncation and 
   rmSync(cleanDir, { recursive: true });
 });
 
-test("gradient (C-022): only Semi's SCROLL_EDGE declaration passes; a hand-written gradient or blur is caught anywhere", () => {
-  const dir = mkdtempSync(join(tmpdir(), "semi-lint-"));
-  mkdirSync(join(dir, "styles"));
-  const constant = 'export const SCROLL_EDGE = {\n  top: "pointer-events-none absolute inset-x-0 top-0 h-8 bg-linear-to-b from-panel to-transparent",\n  bottom: "absolute bottom-0 h-8 bg-linear-to-t from-panel to-transparent",\n} as const;\n';
-  const copy = 'export const FADE = "absolute bottom-0 h-8 bg-linear-to-t from-panel to-transparent";\n';
-  writeFileSync(join(dir, "styles/surfaces.ts"), constant + copy);
-  writeFileSync(join(dir, "edge.tsx"), constant);
-  writeFileSync(join(dir, "use.tsx"), '<span aria-hidden className={cn(SCROLL_EDGE.bottom, edges.bottom ? "opacity-100" : "opacity-0")} />\n');
-  const r = scan([join(dir, "styles/surfaces.ts"), join(dir, "edge.tsx"), join(dir, "use.tsx")], {}, dir);
-  const hits = r.hard.filter((h) => h.rule === "gradient").map((h) => `${h.file}:${h.line}`);
-  // the constant in Semi's surfaces.ts passes, the copy below it and the same block in an app file do not; using it is fine
-  assert.deepEqual(hits, ["styles/surfaces.ts:5", "edge.tsx:2", "edge.tsx:3"]);
-  // inside the constant's own lines, a fade from any colour but the panel surface is still caught
-  writeFileSync(join(dir, "styles/surfaces.ts"), constant.replace("bottom: \"absolute bottom-0 h-8 bg-linear-to-t from-panel", "bottom: \"absolute bottom-0 h-8 bg-linear-to-t from-primary"));
-  const edited = scan([join(dir, "styles/surfaces.ts")], {}, dir).hard.filter((h) => h.rule === "gradient").map((h) => h.line);
-  assert.deepEqual(edited, [3]);
-  rmSync(dir, { recursive: true });
-  for (const g of ["bg-gradient-to-b from-panel", "bg-linear-to-t from-panel to-transparent", "bg-radial from-app", "bg-conic-180 from-app", "style={{ background: 'linear-gradient(#000, transparent)' }}", "mask-image: radial-gradient(black, transparent)"])
+test("gradient (C-022): old forms stay errors, new forms warn, only Semi's own SCROLL_EDGE lines pass both", () => {
+  const TOP = '  top: "pointer-events-none absolute inset-x-0 top-0 h-8 bg-linear-to-b from-panel to-transparent transition-hover motion-reduce:transition-none",';
+  const BOTTOM = '  bottom: "pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-panel to-transparent transition-hover motion-reduce:transition-none",';
+  const decl = (top = TOP, bottom = BOTTOM) => `export const SCROLL_EDGE = {\n${top}\n${bottom}\n} as const;\n`;
+  const run = (files, pkgName) => {
+    const dir = mkdtempSync(join(tmpdir(), "semi-lint-"));
+    mkdirSync(join(dir, "styles"));
+    if (pkgName) writeFileSync(join(dir, "package.json"), JSON.stringify({ name: pkgName }));
+    const paths = Object.entries(files).map(([f, src]) => {
+      writeFileSync(join(dir, f), src);
+      return join(dir, f);
+    });
+    const r = scan(paths, {}, dir);
+    rmSync(dir, { recursive: true });
+    return { hard: r.hard.filter((h) => h.rule === "gradient").map((h) => `${h.file}:${h.line}`), warn: r.warnings.filter((w) => w.rule === "gradient-form").map((w) => `${w.file}:${w.line}`) };
+  };
+  // Semi's own declaration passes both
+  assert.deepEqual(run({ "styles/surfaces.ts": decl() }, "@semi/ui"), { hard: [], warn: [] });
+  // using it passes
+  assert.deepEqual(run({ "use.tsx": '<span aria-hidden className={cn(SCROLL_EDGE.bottom, edges.bottom ? "opacity-100" : "opacity-0")} />\n' }, "@semi/ui"), { hard: [], warn: [] });
+  // a consumer's own styles/surfaces.ts (another package name, or none) and a copy in another file are warned
+  assert.deepEqual(run({ "styles/surfaces.ts": decl() }, "my-app").warn, ["styles/surfaces.ts:2", "styles/surfaces.ts:3"]);
+  assert.deepEqual(run({ "styles/surfaces.ts": decl() }).warn, ["styles/surfaces.ts:2", "styles/surfaces.ts:3"]);
+  assert.deepEqual(run({ "edge.tsx": decl() }, "@semi/ui").warn, ["edge.tsx:2", "edge.tsx:3"]);
+  // the same constant copied again in Semi's file, outside the declaration
+  assert.deepEqual(run({ "styles/surfaces.ts": decl() + `export const FADE = {\n${TOP}\n};\n` }, "@semi/ui").warn, ["styles/surfaces.ts:6"]);
+  // anything added or changed on a line of the declaration is caught
+  const bypass = {
+    "extra via-": TOP.replace("from-panel", "from-panel via-primary"),
+    "extra to-": TOP.replace("to-transparent", "to-transparent to-primary"),
+    "other colour": TOP.replace("from-panel", "from-primary"),
+    "to-transparent-x": TOP.replace("to-transparent", "to-transparent-x"),
+    "arbitrary gradient": TOP.replace("bg-linear-to-b", "bg-[linear-gradient(red,blue)]"),
+    "other utility": TOP.replace("bg-linear-to-b", "bg-radial"),
+    "conic": TOP.replace("bg-linear-to-b", "bg-conic-180"),
+    "backdrop-blur": TOP.replace('top-0 h-8', "top-0 h-8 backdrop-blur-sm"),
+    "blur-xl": TOP.replace('top-0 h-8', "top-0 h-8 blur-xl"),
+  };
+  for (const [what, line] of Object.entries(bypass)) {
+    const r = run({ "styles/surfaces.ts": decl(line) }, "@semi/ui");
+    assert.ok(r.hard.includes("styles/surfaces.ts:2") || r.warn.includes("styles/surfaces.ts:2"), what);
+  }
+  // old forms still fail (errors), new forms only warn
+  for (const g of ["bg-gradient-to-b from-panel", "style={{ background: 'linear-gradient(#000, transparent)' }}", "mask-image: radial-gradient(black, transparent)", "from-primary-500 to-primary-700"])
     assert.ok(lint(`<div className="${g}" />`).includes("gradient"), g);
+  for (const g of ["bg-linear-to-t from-panel to-transparent", "bg-radial from-app", "bg-conic-180 from-app", "background: conic-gradient(red, blue)"]) {
+    assert.ok(!lint(`<div className="${g}" />`).includes("gradient"), `${g} is not an error`);
+    assert.deepEqual(run({ "x.tsx": `<div className="${g}" />\n` }).warn, ["x.tsx:1"], g);
+  }
   assert.ok(lint('<div className="absolute inset-x-0 bottom-0 h-8 blur-xl bg-panel" />').includes("glow"));
-  assert.deepEqual(lint('<div className="bg-linear-gradient-free bg-line" />').filter((r) => r === "gradient"), ["gradient"]);
+  assert.deepEqual(run({ "x.tsx": '<div className="bg-linear-gradient-free bg-line" />\n' }).warn, ["x.tsx:1"]);
 });
