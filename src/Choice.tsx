@@ -4,6 +4,8 @@
 // of the hit area, keyboard focus shows a ring, colours come from tokens (accent when on, field / line when off).
 import React, { useEffect, useId, useRef } from "react";
 import { Icon } from "./Icon";
+import { useField } from "./Field";
+import { fieldMessage } from "./fieldMessage";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
 
 const LABEL = "text-ui text-body";
@@ -180,7 +182,8 @@ export interface RadioOption<T extends string> {
   disabled?: boolean;
 }
 
-/** One choice of a few visible options (a radiogroup), vertical or horizontal. */
+/** One choice of a few visible options (a radiogroup), vertical or horizontal. Inside a `Field` it takes the Field's label
+ *  (unless it has a name of its own), hint, error and `required`. */
 export function RadioGroup<T extends string>({
   value,
   onChange,
@@ -188,9 +191,12 @@ export function RadioGroup<T extends string>({
   label,
   name: nameProp,
   direction = "vertical",
+  hint,
+  error,
   className,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledby,
+  "aria-describedby": ariaDescribedby,
 }: {
   value: T;
   onChange: (value: T) => void;
@@ -199,19 +205,40 @@ export function RadioGroup<T extends string>({
   label?: React.ReactNode;
   name?: string;
   direction?: "vertical" | "horizontal";
+  /** Without a `Field`: one short helper line under the options (hidden while an error shows). Inside a Field that shows
+   *  a message, the Field's wins. */
+  hint?: React.ReactNode;
+  /** Without a `Field`: the error under the options; marks the group aria-invalid and is announced. Inside a Field that
+   *  shows its own error, the Field's wins. */
+  error?: React.ReactNode;
   className?: string;
   /** Accessible name for the radiogroup when no visible `label` is rendered. `label` wins. */
   "aria-label"?: string;
   /** Id of the element that names the radiogroup when no visible `label` is rendered. `label` wins. */
   "aria-labelledby"?: string;
+  /** Id of a message the app renders itself; read together with the hint or error. */
+  "aria-describedby"?: string;
 }) {
   const auto = useId();
+  const field = useField();
   const name = nameProp ?? `radio-${auto}`;
+  // the surrounding Field's message wins, so nothing is shown or read twice
+  const ownError = error && !field?.invalid ? error : undefined;
+  const ownHint = hint && !ownError && !field?.describedBy ? hint : undefined;
+  // not `${name}-…`: those are the options' ids (an option may be called "error")
+  const errorId = ownError ? `radio-message-${auto}-error` : undefined;
+  const hintId = ownHint ? `radio-message-${auto}-hint` : undefined;
+  const ids = cn(ariaDescribedby, errorId, hintId, field?.describedBy).split(" ").filter(Boolean);
   return (
     <div data-semi="RadioGroup"
       role="radiogroup"
       aria-label={label ? undefined : ariaLabel}
-      aria-labelledby={label ? `${name}-label` : ariaLabelledby}
+      // The Field's id stays off the group (as before): its label cannot point at a group, and the Field may hold a text
+      // control that has the id.
+      aria-labelledby={label ? `${name}-label` : (ariaLabelledby ?? (ariaLabel ? undefined : field?.labelId))}
+      aria-describedby={[...new Set(ids)].join(" ") || undefined}
+      aria-invalid={Boolean(ownError || field?.invalid) || undefined}
+      aria-required={field?.required || undefined}
       className={className}
     >
       {label && (
@@ -247,6 +274,7 @@ export function RadioGroup<T extends string>({
           );
         })}
       </div>
+      {fieldMessage({ error: ownError, errorId, hint: ownHint, hintId })}
     </div>
   );
 }

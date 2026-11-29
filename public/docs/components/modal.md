@@ -5,12 +5,13 @@ The shared dialog: full screen on phones, a centred panel from sm up, with title
 ## When to use
 
 - A short task that needs the user's full attention (edit settings, create an item).
+- A confirmation that runs an action and must stay open until it is done, or on failure: role="alertdialog" with busy.
 
 ## Use something else when
 
 | Need | Use |
 |---|---|
-| Yes / no before a destructive action | confirmDialog() |
+| Yes / no before a destructive action that then runs on its own | confirmDialog() |
 | Filters or details beside the page | Drawer |
 | A short message after an action | toast() |
 
@@ -61,6 +62,82 @@ export default function ModalBasic() {
         </Field>
       </Modal>
     </>
+  );
+}
+```
+
+### Confirmation that runs an action
+
+role="alertdialog" with busy: the dialog stays open while the action runs and when it fails (the first try fails here). Closing a dialog after the 10 second limit does not cancel the action: report its result with a toast.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Alert, Button, Modal } from "@semi/ui";
+
+const save = (fail: boolean) => new Promise<void>((resolve, reject) => setTimeout(() => (fail ? reject(new Error()) : resolve()), 1200));
+
+export default function ModalConfirm() {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [tries, setTries] = useState(0);
+  const [published, setPublished] = useState(false);
+
+  const publish = async () => {
+    setBusy(true);
+    setError(false);
+    setTries(tries + 1);
+    try {
+      await save(tries === 0); // the first try fails, so the dialog stays open with the error
+      setOpen(false);
+      setPublished(true);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button
+        icon="upload"
+        onClick={() => {
+          setTries(0);
+          setError(false);
+          setPublished(false);
+          setOpen(true);
+        }}
+      >
+        Xuất bản
+      </Button>
+      <span role="status" className="text-ui text-muted">
+        {published ? "Đã xuất bản" : "Bản nháp"}
+      </span>
+      <Modal
+        role="alertdialog"
+        open={open}
+        onClose={() => setOpen(false)}
+        busy={busy}
+        title="Xuất bản bài viết?"
+        maxWidth="max-w-md"
+        footer={
+          <>
+            <Button size="modal" disabled={busy} onClick={() => setOpen(false)}>
+              Để sau
+            </Button>
+            <Button size="modal" variant="primary" loading={busy} onClick={publish}>
+              Xuất bản
+            </Button>
+          </>
+        }
+      >
+        <p className="text-ui text-body">Mọi người có đường dẫn sẽ đọc được bài viết này.</p>
+        {error && <Alert tone="danger" title="Chưa xuất bản được, thử lại." />}
+      </Modal>
+    </div>
   );
 }
 ```
@@ -174,14 +251,19 @@ export default function ModalLongContent() {
 | `maxWidth` | `string` | `"max-w-lg"` | Width class on >= sm screens (e.g. "max-w-md", "max-w-lg", "max-w-2xl"). |
 | `closeOnBackdrop` | `boolean` | `true` | Close when the backdrop is clicked (turn off for forms that would lose input). |
 | `autoFocusFirstField` | `boolean` | `true` | Focus the first text-like field when opening on devices with a physical keyboard (`(hover: hover) and (pointer: fine)`). Touch phones keep the keyboard closed. |
+| `role` | `'dialog' \| 'alertdialog'` | `"dialog"` | "alertdialog" for a question the user must answer (confirm an action): the description and the body are read with the title, and the X goes (see `closeButton`). Put the safe button first in `footer`, or mark it `data-autofocus`. |
+| `closeButton` | `boolean` |  | Show the X in the header. Default: shown, except in an `alertdialog` with a `footer` (its buttons answer it). With `false`, the dialog needs a button that closes it: on a phone there is no backdrop to tap and no Escape key. |
+| `busy` | `boolean` |  | An action is running: holds the dialog open (Escape, the backdrop and the X do nothing) and keeps focus in it while its buttons are disabled. The hold ends when `busy` is false again, or after 10 seconds: then Escape, the backdrop and an X call `onClose` again, so an action that never settles cannot trap the user. Closing does not cancel the action. |
 | `children` * | `React.ReactNode` |  |  |
 
 ## Accessibility
 
-- role="dialog" + aria-modal, labelled by the title; Escape and the close button close it; focus trap and focus return built in; page scroll is locked.
+- role="dialog" (or "alertdialog") + aria-modal, labelled by the title; Escape and the close button close it; focus trap and focus return built in; page scroll is locked.
 - Autofocuses the first field on devices with a physical keyboard ((hover: hover) and (pointer: fine)) unless autoFocusFirstField={false}; touch phones keep the on-screen keyboard closed.
 - Layers inside it (CustomSelect, Popover, Menu, DatePicker, Tooltip) handle Escape first: Escape closes the open layer, a second Escape closes the Modal. Tab in a portaled layer stays with that layer; focus that leaves the Modal comes back.
 - A title longer than 3 lines gets an expand button (aria-expanded, aria-controls the title). The scroll edges are aria-hidden.
 - An expanded title is capped at 40dvh and scrolls (focusable), so a very long title never pushes the footer off the screen.
+- role="alertdialog": the description and the body are read with the title (aria-describedby); no close button when there is a footer (closeButton overrides). Focus starts on the first button, or on the one marked data-autofocus: put the safe one first.
+- busy: Escape, the backdrop and the close button do nothing; a focused button that gets disabled hands focus to the panel, and gets it back when busy ends. The hold ends with busy, or after 10 seconds: then Escape, the backdrop and a close button work again and "Vẫn đang xử lý…" is announced.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/modal/ and the types in src/ -->

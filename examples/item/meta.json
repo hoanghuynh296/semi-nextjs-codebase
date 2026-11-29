@@ -7,7 +7,8 @@
     "ItemGroup"
   ],
   "when": [
-    "Settings lists, files, members, notifications, linked records."
+    "Settings lists, files, members, notifications, linked records.",
+    "A locked row (a lesson, a plan feature): aria-disabled with disabledReason, so it can still be reached and says why."
   ],
   "instead": [
     {
@@ -20,12 +21,18 @@
     }
   ],
   "a11y": [
-    "A linked row is one link (the whole row is clickable through a stretched link); actions stay separate buttons; ItemGroup is a labelled section."
+    "A linked row is one link (the whole row is clickable through a stretched link); actions stay separate buttons; ItemGroup is a labelled section.",
+    "aria-label gives the row's link or button one clear name instead of its title, description and meta read in one go; start it with the visible title.",
+    "aria-disabled: the row stays in the tab order and is announced as unavailable; click, Enter and Space do nothing, and a link has no target. selectable and actions keep working."
   ],
   "examples": [
     {
       "file": "settings",
       "title": "Settings list"
+    },
+    {
+      "file": "locked",
+      "title": "Own name and locked rows"
     }
   ]
 }

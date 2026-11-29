@@ -1122,7 +1122,7 @@
       "kind": "component",
       "module": "src/Choice.tsx",
       "client": true,
-      "summary": "One choice of a few visible options (a radiogroup), vertical or horizontal.",
+      "summary": "One choice of a few visible options (a radiogroup), vertical or horizontal. Inside a `Field` it takes the Field's label (unless it has a name of its own), hint, error and `required`.",
       "props": [
         "value",
         "onChange",
@@ -1130,9 +1130,12 @@
         "label",
         "name",
         "direction",
+        "hint",
+        "error",
         "className",
         "aria-label",
-        "aria-labelledby"
+        "aria-labelledby",
+        "aria-describedby"
       ],
       "doc": "docs/components/radio-group.md"
     },
@@ -1819,6 +1822,9 @@
         "onCheckedChange",
         "selectLabel",
         "selected",
+        "aria-label",
+        "aria-disabled",
+        "disabledReason",
         "className"
       ],
       "doc": "docs/components/item.md"
@@ -2004,6 +2010,9 @@
         "maxWidth",
         "closeOnBackdrop",
         "autoFocusFirstField",
+        "role",
+        "closeButton",
+        "busy",
         "children"
       ],
       "doc": "docs/components/modal.md"

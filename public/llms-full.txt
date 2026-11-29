@@ -253,7 +253,7 @@ control drawn under 24px gets `HIT_AREA` · UI text in shared components comes f
   - States (§13, §13c): `EmptyState variant="first-use"` (one icon, one sentence, one primary action) or `"no-results"` (+ `onClearFilters` → "Xoá lọc"); hide the title-row primary while the empty state shows its own; `ErrorState onRetry`, `NotFound`, `Forbidden` (link home). Each route group ships `loading.tsx` (`<PageSkeleton shape inShell />`), `error.tsx` (`<ErrorState headingLevel={1} onRetry={reset} />`), `not-found.tsx` (`<NotFound />`), plus root `app/error.tsx` and `app/global-error.tsx`; `npx semi example states`.
   - Shell and loading: `AppShell` once in `app/(app)/layout.tsx` (never in a page, `app-shell-in-page`); items routed by `href` (`shell-nav-href`); the session check once in that layout, best on the server; before the layout is known `if (!session) return <BootLoader />` (centred spinner, layouts only, `boot-loader-place`); content loading is a `loading.tsx` beside the layout with `PageSkeleton`, never a skeleton around the shell (`shell-gate`).
   - Forms (§9b): `FormActions` (Huỷ ghost, then Lưu / Tạo; `destructive` on the left; sticky on a page, `placement="modal"` in a Modal footer), `useUnsavedGuard(dirty)` (+ `<ConfirmHost />`; `confirmLeave(() => router.push(…))` for your own navigation), `<Field kind="email|tel|number|money|url|search|password">`, `useFormValidation` (error on blur, then change) + `FormErrorSummary`; page forms `max-w-2xl`; a field problem is never a toast. Lint warnings `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`; `npx semi example form-actions`.
-  - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`.
+  - Confirmations: `confirmDialog({ title, message, confirmLabel, tone, icon })` + `<ConfirmHost />`, never `window.confirm`; one that stays open while its action runs: `Modal role="alertdialog" busy={…}`.
   - Feedback (§14c): one toast API: `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` (reversible destructive: Hoàn tác, 8 s), `toast.promise(p, { loading, success, error })`, `updateToast`; irreversible: `confirmDelete({ name })` (names the object, red Xoá, Huỷ); success once, never a modal; no toast libraries or local wrappers (`local-toast`, warning).
   - AI chat (§14b): `<AIChat messages busy onSend onStop onRetry onNewChat empty toolbar />` (or `ChatPanel` > `ChatView` > `ChatList` + `ChatComposer` with `UserMessage` / `AssistantMessage` / `ChatError` / `ChatThinking` / `ChatIntro` / `ChatSuggestion`). UI only: the app keeps messages and streaming; the provider → model → effort chips are `toolbar={<ChatModelPicker providers models efforts … />}`. Never a local composer or bubbles.
 - **Style Constants (`@semi/ui/styles`):**
@@ -1280,7 +1280,13 @@ allows: never copy its value (`semi-lint` `gradient` stays an error for the form
 screen (`max-h-[92dvh]`): the icon, title and message scroll together above the buttons, which always show (#223).
 Every overlay (modals, full-screen viewers, popups, numpad) uses this backdrop. Big detail views split into two columns
 from `md` (iPad). Confirmations go through `confirmDialog()` / `confirmDelete()` (mount `<ConfirmHost />` once in the root layout), never
-`window.confirm`; what to use when is §14c. Phones can use a bottom sheet for pickers and filter panels.
+`window.confirm`; what to use when is §14c. A confirmation that runs an action and must stay open while it runs, or when it
+fails, is a `Modal` with `role="alertdialog"` and `busy` (#224): its description and body are read with the title, and it has
+no X when it has a `footer` (`closeButton` overrides; without an X or a footer button a phone user could not close it). Put the
+safe button first or mark it `data-autofocus`. `busy` holds the dialog (Escape, the backdrop and the X do nothing) and keeps
+focus in it while its buttons are disabled; focus goes back to the pressed button when `busy` ends. **How the hold ends:** with
+`busy`, or after 10 seconds at most: then Escape, the backdrop and an X call `onClose` again and the locale's `stillWorking` is
+announced, so an action that never settles cannot trap the user. Closing does not cancel the action; report its result with a toast. Phones can use a bottom sheet for pickers and filter panels.
 
 **Feature intro** (`FeatureIntro`, L14, #106): the first visit of a new or reworked feature gets one small dialog: a
 16:9 visual, a title, one line, dots, "Bỏ qua" and "Tiếp" / "Bắt đầu" (a bottom sheet on phones). It shows once per user
@@ -1442,7 +1448,7 @@ with `aria-describedby`, sets `aria-invalid` and announces the error (`role="ale
 ```
 
 Input surface: `FIELD_INPUT` (quiet 1.0 field: `bg-field border border-field-line rounded-control px-3 h-field text-ui max-sm:text-input`; on focus `border-field-line-focus bg-field-focus`, no glow ring; on keyboard focus `:focus-visible` a 2px `outline-focus` outline shared with buttons); invalid adds `border-danger-fg` (`danger-border` is too faint for an input's edge). Never `outline-none` without a visible focus indicator. Choices: `Checkbox` (with `indeterminate`), `Switch` (settings that apply at once), `RadioGroup` (2–5 exclusive
-options; more → `CustomSelect`), `OptionCards` (selectable radio-group cards with neutral `item-selected`, 8px gap), `MultiCombobox` (searchable multi-select with removable chips and option groups). A `Switch` or `Checkbox` without a visible `label` (on a card whose title names it, a
+options; more → `CustomSelect`; it reads its `Field`: label, hint, error, `required`; without one pass `hint` / `error`, #233), `OptionCards` (selectable radio-group cards with neutral `item-selected`, 8px gap), `MultiCombobox` (searchable multi-select with removable chips and option groups). A `Switch` or `Checkbox` without a visible `label` (on a card whose title names it, a
 table row) gets `aria-labelledby` (the title's id) or `aria-label`; `label` wins, and in development an unnamed one logs
 a warning. Both get `HIT_AREA`: a 24 × 24 px click area (44 × 44 px on touch screens) from a pseudo-element, so the
 visible size (`size="sm" | "md"`) and the layout stay the same.
@@ -1497,7 +1503,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Code to read or copy | `CodeBlock` (`title`, copy button) |
 | A code a phone scans (VietQR, link) | `QRCode` (`value`, `label`, `errorCorrection`, `caption`, `copyValue`, `print` for receipts). Modules are always black on white with a 4-module quiet zone, in both themes: a documented exception, never recolour |
 | Long-form text (articles, Markdown) | `Prose` |
-| List rows | `Item` (icon / media, title, description, meta, actions, `href`) in an `ItemGroup` |
+| List rows | `Item` (icon / media, title, description, meta, actions, `href`) in an `ItemGroup`. `aria-label` gives a row one clear name; a locked row is `aria-disabled` with `disabledReason` (stays reachable, does nothing, no hover, #241) |
 
 The full inventory with props is generated into `components.json` (`npm run build:manifest`).
 
@@ -4769,7 +4775,7 @@ Multi-line text on the field surface (FIELD_TEXTAREA), with optional reply-box a
 
 ## Accessibility
 
-- Field links label (htmlFor), hint and error (aria-describedby) and sets aria-invalid on error.
+- Field links label (htmlFor), hint and error (aria-describedby) and sets aria-invalid on error. A RadioGroup inside takes the label, the message and aria-invalid too.
 - The error is announced when it appears; required adds a visible mark and aria-required.
 - kind sets inputMode (the keyboard), autoComplete (autofill) and enterKeyHint (the Enter key label); a prop on the control wins, e.g. autoComplete="new-password" on a sign-up password.
 
@@ -6322,11 +6328,68 @@ export default function RadioGroupBasic() {
 }
 ```
 
+### Hint and error
+
+In a Field, or with its own hint / error. The Field's message wins when both have one, so nothing shows or is read twice.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Field, RadioGroup } from "@semi/ui";
+
+type Speed = "standard" | "fast";
+type Pay = "" | "card" | "transfer";
+
+export default function RadioGroupMessages() {
+  const [speed, setSpeed] = useState<Speed>("standard");
+  const [pay, setPay] = useState<Pay>("");
+  const [invoice, setInvoice] = useState<"" | "yes" | "no">("");
+  return (
+    <div className="space-y-5">
+      <Field label="Giao hàng" hint="Giao nhanh tính thêm phí.">
+        <RadioGroup
+          value={speed}
+          onChange={setSpeed}
+          options={[
+            { value: "standard", label: "Tiêu chuẩn" },
+            { value: "fast", label: "Nhanh" },
+          ]}
+        />
+      </Field>
+      <Field label="Thanh toán" required error={pay ? undefined : "Chọn một cách thanh toán."}>
+        <RadioGroup
+          value={pay}
+          onChange={setPay}
+          options={[
+            { value: "card", label: "Thẻ" },
+            { value: "transfer", label: "Chuyển khoản" },
+          ]}
+        />
+      </Field>
+      <RadioGroup
+        label="Xuất hoá đơn"
+        direction="horizontal"
+        value={invoice}
+        onChange={setInvoice}
+        hint="Hoá đơn gửi qua email."
+        error={invoice ? undefined : "Chọn có hoặc không."}
+        options={[
+          { value: "yes", label: "Có" },
+          { value: "no", label: "Không" },
+        ]}
+      />
+    </div>
+  );
+}
+```
+
 ## API
 
 ### RadioGroup
 
-One choice of a few visible options (a radiogroup), vertical or horizontal.
+One choice of a few visible options (a radiogroup), vertical or horizontal. Inside a `Field` it takes the Field's label
+(unless it has a name of its own), hint, error and `required`.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -6336,14 +6399,18 @@ One choice of a few visible options (a radiogroup), vertical or horizontal.
 | `label` | `React.ReactNode` |  | Group label (announced for the whole group). |
 | `name` | `string` |  |  |
 | `direction` | `'horizontal' \| 'vertical'` | `"vertical"` |  |
+| `hint` | `React.ReactNode` |  | Without a `Field`: one short helper line under the options (hidden while an error shows). Inside a Field that shows a message, the Field's wins. |
+| `error` | `React.ReactNode` |  | Without a `Field`: the error under the options; marks the group aria-invalid and is announced. Inside a Field that shows its own error, the Field's wins. |
 | `className` | `string` |  |  |
 | `aria-label` | `string` |  | Accessible name for the radiogroup when no visible `label` is rendered. `label` wins. |
 | `aria-labelledby` | `string` |  | Id of the element that names the radiogroup when no visible `label` is rendered. `label` wins. |
+| `aria-describedby` | `string` |  | Id of a message the app renders itself; read together with the hint or error. |
 
 ## Accessibility
 
 - A native radio group with a group label: arrow keys move and select.
 - Each option is one label row: a tap on its text selects it; on a touch phone the row is at least 44px tall.
+- Inside a Field, the Field's label names the group (unless it has its own), its hint or error describes it, and its error and required set aria-invalid / aria-required. Without a Field pass hint / error: same look, same links.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/radio-group/ and the types in src/ -->
 
@@ -7243,6 +7310,7 @@ confirmDialog() asks one yes / no question and resolves to true or false; confir
 | Need | Use |
 |---|---|
 | A form or several fields | Modal |
+| A confirmation that stays open while its action runs, or on failure | Modal role="alertdialog" with busy |
 | Undo instead of asking (reversible actions) | toast.undo() |
 
 ## Import
@@ -8153,12 +8221,13 @@ The shared dialog: full screen on phones, a centred panel from sm up, with title
 ## When to use
 
 - A short task that needs the user's full attention (edit settings, create an item).
+- A confirmation that runs an action and must stay open until it is done, or on failure: role="alertdialog" with busy.
 
 ## Use something else when
 
 | Need | Use |
 |---|---|
-| Yes / no before a destructive action | confirmDialog() |
+| Yes / no before a destructive action that then runs on its own | confirmDialog() |
 | Filters or details beside the page | Drawer |
 | A short message after an action | toast() |
 
@@ -8209,6 +8278,82 @@ export default function ModalBasic() {
         </Field>
       </Modal>
     </>
+  );
+}
+```
+
+### Confirmation that runs an action
+
+role="alertdialog" with busy: the dialog stays open while the action runs and when it fails (the first try fails here). Closing a dialog after the 10 second limit does not cancel the action: report its result with a toast.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Alert, Button, Modal } from "@semi/ui";
+
+const save = (fail: boolean) => new Promise<void>((resolve, reject) => setTimeout(() => (fail ? reject(new Error()) : resolve()), 1200));
+
+export default function ModalConfirm() {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [tries, setTries] = useState(0);
+  const [published, setPublished] = useState(false);
+
+  const publish = async () => {
+    setBusy(true);
+    setError(false);
+    setTries(tries + 1);
+    try {
+      await save(tries === 0); // the first try fails, so the dialog stays open with the error
+      setOpen(false);
+      setPublished(true);
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button
+        icon="upload"
+        onClick={() => {
+          setTries(0);
+          setError(false);
+          setPublished(false);
+          setOpen(true);
+        }}
+      >
+        Xuất bản
+      </Button>
+      <span role="status" className="text-ui text-muted">
+        {published ? "Đã xuất bản" : "Bản nháp"}
+      </span>
+      <Modal
+        role="alertdialog"
+        open={open}
+        onClose={() => setOpen(false)}
+        busy={busy}
+        title="Xuất bản bài viết?"
+        maxWidth="max-w-md"
+        footer={
+          <>
+            <Button size="modal" disabled={busy} onClick={() => setOpen(false)}>
+              Để sau
+            </Button>
+            <Button size="modal" variant="primary" loading={busy} onClick={publish}>
+              Xuất bản
+            </Button>
+          </>
+        }
+      >
+        <p className="text-ui text-body">Mọi người có đường dẫn sẽ đọc được bài viết này.</p>
+        {error && <Alert tone="danger" title="Chưa xuất bản được, thử lại." />}
+      </Modal>
+    </div>
   );
 }
 ```
@@ -8322,15 +8467,20 @@ export default function ModalLongContent() {
 | `maxWidth` | `string` | `"max-w-lg"` | Width class on >= sm screens (e.g. "max-w-md", "max-w-lg", "max-w-2xl"). |
 | `closeOnBackdrop` | `boolean` | `true` | Close when the backdrop is clicked (turn off for forms that would lose input). |
 | `autoFocusFirstField` | `boolean` | `true` | Focus the first text-like field when opening on devices with a physical keyboard (`(hover: hover) and (pointer: fine)`). Touch phones keep the keyboard closed. |
+| `role` | `'dialog' \| 'alertdialog'` | `"dialog"` | "alertdialog" for a question the user must answer (confirm an action): the description and the body are read with the title, and the X goes (see `closeButton`). Put the safe button first in `footer`, or mark it `data-autofocus`. |
+| `closeButton` | `boolean` |  | Show the X in the header. Default: shown, except in an `alertdialog` with a `footer` (its buttons answer it). With `false`, the dialog needs a button that closes it: on a phone there is no backdrop to tap and no Escape key. |
+| `busy` | `boolean` |  | An action is running: holds the dialog open (Escape, the backdrop and the X do nothing) and keeps focus in it while its buttons are disabled. The hold ends when `busy` is false again, or after 10 seconds: then Escape, the backdrop and an X call `onClose` again, so an action that never settles cannot trap the user. Closing does not cancel the action. |
 | `children` * | `React.ReactNode` |  |  |
 
 ## Accessibility
 
-- role="dialog" + aria-modal, labelled by the title; Escape and the close button close it; focus trap and focus return built in; page scroll is locked.
+- role="dialog" (or "alertdialog") + aria-modal, labelled by the title; Escape and the close button close it; focus trap and focus return built in; page scroll is locked.
 - Autofocuses the first field on devices with a physical keyboard ((hover: hover) and (pointer: fine)) unless autoFocusFirstField={false}; touch phones keep the on-screen keyboard closed.
 - Layers inside it (CustomSelect, Popover, Menu, DatePicker, Tooltip) handle Escape first: Escape closes the open layer, a second Escape closes the Modal. Tab in a portaled layer stays with that layer; focus that leaves the Modal comes back.
 - A title longer than 3 lines gets an expand button (aria-expanded, aria-controls the title). The scroll edges are aria-hidden.
 - An expanded title is capped at 40dvh and scrolls (focusable), so a very long title never pushes the footer off the screen.
+- role="alertdialog": the description and the body are read with the title (aria-describedby); no close button when there is a footer (closeButton overrides). Focus starts on the first button, or on the one marked data-autofocus: put the safe one first.
+- busy: Escape, the backdrop and the close button do nothing; a focused button that gets disabled hands focus to the panel, and gets it back when busy ends. The hold ends with busy, or after 10 seconds: then Escape, the backdrop and a close button work again and "Vẫn đang xử lý…" is announced.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/modal/ and the types in src/ -->
 
@@ -13784,6 +13934,7 @@ A list row — leading icon / avatar / image, title and description, meta on the
 ## When to use
 
 - Settings lists, files, members, notifications, linked records.
+- A locked row (a lesson, a plan feature): aria-disabled with disabledReason, so it can still be reached and says why.
 
 ## Use something else when
 
@@ -13816,6 +13967,47 @@ export default function ItemSettings() {
 }
 ```
 
+### Own name and locked rows
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Badge, Item, ItemGroup } from "@semi/ui";
+
+export default function ItemLocked() {
+  const [opened, setOpened] = useState("");
+  return (
+    <div className="max-w-lg space-y-2">
+      <ItemGroup label="Bài học" showLabel>
+        <Item
+          icon="check"
+          title="Bài 1"
+          description="Làm quen với màu sắc và tương phản"
+          meta={<Badge size="sm">Đã học</Badge>}
+          aria-label="Bài 1, đã học: Làm quen với màu sắc và tương phản"
+          onClick={() => setOpened("Bài 1")}
+        />
+        <Item icon="block" title="Bài 2" description="Bố cục trang" aria-disabled disabledReason="Làm xong bài tập của Bài 1 để mở." onClick={() => setOpened("Bài 2")} />
+        <Item
+          icon="block"
+          title="Bài 3"
+          description="Chữ"
+          meta={<Badge size="sm">Gói Pro</Badge>}
+          aria-label="Bài 3: Chữ"
+          aria-disabled
+          disabledReason="Có trong gói Pro."
+          href="#lesson-3"
+        />
+      </ItemGroup>
+      <p role="status" className="text-ui text-muted">
+        {opened ? `Đang mở: ${opened}` : "Chưa mở bài nào"}
+      </p>
+    </div>
+  );
+}
+```
+
 ## API
 
 ### Item
@@ -13835,6 +14027,9 @@ export default function ItemSettings() {
 | `onCheckedChange` | `(checked: boolean) => void` |  | Called when the selection checkbox changes. |
 | `selectLabel` | `string` |  | Accessible name for the selection checkbox (defaults to `"Chọn <title>"` when `title` is text). |
 | `selected` | `boolean` | `false` | Open / active record state (`bg-item-selected`, `aria-current="true"`). |
+| `aria-label` | `string` |  | One clear name for the row's link / button, instead of its title, description and meta read in one go. |
+| `aria-disabled` | `boolean \| 'true' \| 'false'` | `false` | A locked row (with `href` or `onClick`): it stays in the tab order and is announced as unavailable, but does not act, has no hover and no chevron, and its title is muted. `selectable` and `actions` keep working. |
+| `disabledReason` | `React.ReactNode` |  | Why the row is locked; shows under the description (wraps) and is read with the row. Only with `aria-disabled`. |
 | `className` | `string` |  |  |
 
 ### ItemGroup
@@ -13851,6 +14046,8 @@ Rows in a card with dividers; `label` names the list for screen readers (and sho
 ## Accessibility
 
 - A linked row is one link (the whole row is clickable through a stretched link); actions stay separate buttons; ItemGroup is a labelled section.
+- aria-label gives the row's link or button one clear name instead of its title, description and meta read in one go; start it with the visible title.
+- aria-disabled: the row stays in the tab order and is announced as unavailable; click, Enter and Space do nothing, and a link has no target. selectable and actions keep working.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/item/ and the types in src/ -->
 
