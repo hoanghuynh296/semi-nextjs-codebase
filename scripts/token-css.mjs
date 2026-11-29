@@ -7,6 +7,97 @@
  */
 export const toRem = (key, v) => (/^text-[a-z-]+$/.test(key) && /^\d+(\.\d+)?px$/.test(v) ? `${+(parseFloat(v) / 16).toFixed(4)}rem` : v);
 
+/** The product's text sizes (tokens.json product.textSize): ["dense", "standard"]. */
+export const textSizeIds = (tokens) => Object.keys(tokens.product.textSize).filter((k) => !k.startsWith("$"));
+
+/** "15px/22px" → { size: 15, line: 22 }; "16px" → { size: 16, line: null } (the token keeps its own line height). */
+const parseSize = (v) => {
+  const m = /^(\d+(?:\.\d+)?)px(?:\/(\d+(?:\.\d+)?)px)?$/.exec(v);
+  if (!m) throw new Error(`product.textSize: "${v}" must be "<px>px" or "<px>px/<px>px"`);
+  return { size: +m[1], line: m[2] ? +m[2] : null };
+};
+
+/** The size table of one text size: { "text-ui": { size, line } … } for "desktop" or "touch" ($shared + its own). */
+export function textSizeTable(tokens, id, device) {
+  const ts = tokens.product.textSize;
+  const merged = { ...ts.$shared[device], ...(ts[id][device] ?? {}) };
+  for (const k of Object.keys(merged)) if (!tokens.type[k]) throw new Error(`product.textSize: ${k} is not a type token`);
+  return Object.fromEntries(Object.entries(merged).map(([k, v]) => [k, parseSize(v)]));
+}
+
+/** Compact density under a text size: its own sizes on desktop, the plain table on touch. */
+export function textSizeCompact(tokens, id, device) {
+  const own = tokens.product.textSize.$compact.desktop;
+  const table = textSizeTable(tokens, id, device);
+  return Object.fromEntries(Object.keys(own).map((k) => [k, device === "desktop" ? parseSize(own[k]) : table[k]]));
+}
+
+/**
+ * The contrast type scale under a text size, on touch: each heading keeps contrast's size and line height, unless the
+ * table's is larger (hero and tab-xl below sm, where contrast steps down). `line: null` = the token's own line height.
+ */
+export function textSizeContrast(tokens, id, belowSm) {
+  const table = textSizeTable(tokens, id, "touch");
+  return Object.fromEntries(
+    Object.entries(tokens.product.typeScale.contrast.sizes).map(([k, v]) => {
+      const size = parseFloat((belowSm && tokens.type[k].below?.sm) || v);
+      return [k, table[k] && table[k].size > size ? table[k] : { size, line: null }];
+    }),
+  );
+}
+
+/**
+ * CSS of the product's text size (data-text-size, #249). Every selector needs the attribute, so with nothing set no rule
+ * applies. Density, type scale and text size may sit on <html> or on any wrapper, in any nesting: a text size publishes
+ * the sizes each combination takes as --semi-<token>-<compact|contrast|even>, and the combination's rules (one more
+ * attribute, so they win over a lone [data-density] / [data-type-scale]) read the nearest text size's.
+ */
+export function textSizeCss(tokens) {
+  const ids = textSizeIds(tokens);
+  const any = `:is(${ids.map((id) => `[data-text-size="${id}"]`).join(", ")})`;
+  const both = (attr) => [`${any}${attr}`, `${any} ${attr}`, `${attr} ${any}`].join(",\n");
+  const rem = (px) => `${+(px / 16).toFixed(4)}rem`;
+  const own = (k) => tokens.type[`${k}--line-height`];
+  // sizes of a table as declarations; `to` renames the variable, `lines`: also write a line height the table leaves out
+  const decls = (table, { suffix = "", lines = false } = {}) =>
+    Object.entries(table).flatMap(([k, { size, line }]) => {
+      const name = suffix ? `--semi-${k}-${suffix}` : `--${k}`;
+      const lh = line ? `calc(${line} / ${size})` : lines ? own(k) : null;
+      return [`${name}: ${rem(size)};`, ...(lh ? [`${name}--line-height: ${lh};`] : [])];
+    });
+  const read = (keys, suffix, lines = true) => keys.flatMap((k) => [`--${k}: var(--semi-${k}-${suffix});`, ...(lines ? [`--${k}--line-height: var(--semi-${k}-${suffix}--line-height);`] : [])]);
+  const rule = (sel, lines, pad = "") => (lines.length ? `${pad}${sel.split("\n").join(`\n${pad}`)} {\n${lines.map((l) => `${pad}  ${l}`).join("\n")}\n${pad}}\n` : "");
+  // what every text size shares goes on one rule, what differs on its own
+  const perId = (of, pad) => {
+    const all = ids.map((id) => of(id));
+    const shared = all[0].filter((l) => all.every((x) => x.includes(l)));
+    return rule(any, shared, pad) + ids.map((id, i) => rule(`[data-text-size="${id}"]`, all[i].filter((l) => !shared.includes(l)), pad)).join("");
+  };
+  const compactKeys = Object.keys(tokens.product.textSize.$compact.desktop);
+  const contrastKeys = Object.keys(tokens.product.typeScale.contrast.sizes);
+  const belowKeys = Object.keys(tokens.type).filter((k) => tokens.type[k].below?.sm);
+  const pick = (table, keys) => Object.fromEntries(keys.map((k) => [k, table[k]]));
+  let css = `/* Product: text size (data-text-size="${ids.join("|")}", opt-in): ${ids.map((id) => `${id} = ${tokens.product.textSize[id].note}`).join(" · ")} */\n`;
+  css += perId((id) => [...decls(textSizeTable(tokens, id, "desktop")), ...decls(textSizeCompact(tokens, id, "desktop"), { suffix: "compact", lines: true })], "");
+  css += rule(both('[data-density="compact"]'), read(compactKeys, "compact"));
+  css += `@media ${tokens.product.textSize.$touch} {\n`;
+  css += perId(
+    (id) => [
+      ...decls(textSizeTable(tokens, id, "touch")),
+      ...decls(textSizeCompact(tokens, id, "touch"), { suffix: "compact", lines: true }),
+      ...decls(pick(textSizeTable(tokens, id, "touch"), belowKeys), { suffix: "even" }).filter((l) => !/--line-height/.test(l)),
+      ...decls(textSizeContrast(tokens, id, false), { suffix: "contrast", lines: true }),
+    ],
+    "  ",
+  );
+  css += rule(both('[data-type-scale="contrast"]'), read(contrastKeys, "contrast"), "  ");
+  css += `}\n@media (width < 40rem) {\n`;
+  css += perId((id) => decls(pick(textSizeContrast(tokens, id, true), belowKeys), { suffix: "contrast", lines: true }), "  ");
+  // a type scale inside a text size: the step-down of [data-type-scale] below sm does not apply, the table's sizes do
+  css += rule(`${any} [data-type-scale]:not([data-type-scale="contrast"])`, read(belowKeys, "even", false), "  ");
+  return css + "}\n\n";
+}
+
 /** Style tokens that are a utility of their own instead of a Tailwind theme variable: key → [utility, CSS property]. */
 export const UTILITY_KEYS = { "card-border": ["border-card", "border"] };
 
