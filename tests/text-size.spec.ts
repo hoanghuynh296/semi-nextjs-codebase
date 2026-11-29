@@ -46,6 +46,7 @@ async function unset(browser: Browser) {
 test("text size · nothing set: every type utility computes to its v1.4.0 size, in every density and type scale", async ({ browser }) => {
   const now = await unset(browser);
   if (process.env.SEMI_TYPE_WRITE) writeFileSync(BASELINE, JSON.stringify(now, null, 1) + "\n");
+  expect(Object.values(now).map((v) => Object.keys(v).length)).toEqual(VIEWPORTS.map(() => DENSITIES.length * SCALES.length * 2));
   expect(now).toEqual(JSON.parse(readFileSync(BASELINE, "utf8")));
 });
 
