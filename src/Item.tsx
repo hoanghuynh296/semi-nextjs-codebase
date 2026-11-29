@@ -4,7 +4,7 @@
 // stacks rows in a card with dividers (settings lists, files, members, notifications).
 // 1.0 (#149): supports non-nested selection (`selectable` / `checked` / `onCheckedChange`, bg-item-checked) and the
 // open record state (`selected`, bg-item-selected) with keyboard-accessible sibling controls.
-import React from "react";
+import React, { useId } from "react";
 import Link from "next/link";
 import { Checkbox } from "./Choice";
 import { Icon, type IconName } from "./Icon";
@@ -26,6 +26,9 @@ export function Item({
   onCheckedChange,
   selectLabel,
   selected = false,
+  "aria-label": ariaLabel,
+  "aria-disabled": disabled = false,
+  disabledReason,
   className,
 }: {
   /** A leading icon (or pass `media` for an Avatar, IconTile or image). */
@@ -51,27 +54,51 @@ export function Item({
   selectLabel?: string;
   /** Open / active record state (`bg-item-selected`, `aria-current="true"`). */
   selected?: boolean;
+  /** One clear name for the row's link / button, instead of its title, description and meta read in one go. */
+  "aria-label"?: string;
+  /** A locked row (with `href` or `onClick`): it stays in the tab order and is announced as unavailable, but does not act,
+   *  has no hover and no chevron, and its title is muted. `selectable` and `actions` keep working. @default false */
+  "aria-disabled"?: boolean;
+  /** Why the row is locked; shows under the description (wraps) and is read with the row. Only with `aria-disabled`. */
+  disabledReason?: React.ReactNode;
   className?: string;
 }) {
   const t = useSemiLocale();
+  const reasonId = useId();
+  const rowActs = Boolean(href || onClick);
+  const locked = disabled && rowActs;
+  const reason = locked ? disabledReason : undefined;
   const main = (
     <>
       {media ?? (icon && <Icon name={icon} className="w-4 h-4 text-muted shrink-0" />)}
       <span className="min-w-0 flex-1">
-        <span className="block text-ui font-medium text-strong truncate">{title}</span>
+        <span className={cn("block text-ui font-medium truncate", locked ? "text-muted" : "text-strong")}>{title}</span>
         {description && <span className="block text-ui text-muted truncate">{description}</span>}
+        {reason && (
+          <span id={reasonId} className="block text-ui text-muted">
+            {reason}
+          </span>
+        )}
       </span>
       {meta && <span className="shrink-0 text-chrome text-muted tabular-nums">{meta}</span>}
-      {(href || onClick) && !actions && <Icon name="chevron" className="w-4 h-4 text-muted shrink-0" />}
+      {rowActs && !locked && !actions && <Icon name="chevron" className="w-4 h-4 text-muted shrink-0" />}
     </>
   );
   const rowCls = "flex items-center gap-3 min-w-0 flex-1 text-left";
   const checkboxName = selectLabel ?? (typeof title === "string" ? t.selectItem(title) : t.selectRow);
+  const hover = rowActs && !locked;
   const bgCls = selected
     ? "bg-item-selected"
     : checked
-      ? cn("bg-item-checked", (href || onClick) && "hover:bg-item-selected")
-      : (href || onClick) && "hover:bg-item-hover active:bg-item-hover";
+      ? cn("bg-item-checked", hover && "hover:bg-item-selected")
+      : hover && "hover:bg-item-hover active:bg-item-hover";
+  const control = {
+    "aria-label": ariaLabel,
+    "aria-current": selected ? ("true" as const) : undefined,
+    className: cn(rowCls, "after:absolute after:inset-0 rounded-control", locked && "cursor-not-allowed", FOCUS_RING),
+  };
+  // Without an aria-label the reason is already part of the name: describing the row with it would read it twice.
+  const lock = { "aria-disabled": true, "aria-describedby": reason && ariaLabel ? reasonId : undefined } as const;
   return (
     <div data-semi="Item" data-motion-item="" className={cn("relative flex items-center gap-3 px-4 py-3 transition-hover", bgCls, className)}>
       {selectable && (
@@ -79,12 +106,17 @@ export function Item({
           <Checkbox checked={checked} onChange={(on) => onCheckedChange?.(on)} aria-label={checkboxName} />
         </div>
       )}
-      {href ? (
-        <Link href={href} aria-current={selected ? "true" : undefined} className={cn(rowCls, "after:absolute after:inset-0 rounded-control", FOCUS_RING)}>
+      {href && locked ? (
+        // a link without a target: focusable, but nothing to follow (also not by middle click or "open in a new tab")
+        <a role="link" tabIndex={0} {...control} {...lock}>
+          {main}
+        </a>
+      ) : href ? (
+        <Link href={href} {...control}>
           {main}
         </Link>
       ) : onClick ? (
-        <button type="button" onClick={onClick} aria-current={selected ? "true" : undefined} className={cn(rowCls, "after:absolute after:inset-0 rounded-control", FOCUS_RING)}>
+        <button type="button" onClick={locked ? undefined : onClick} {...control} {...(locked && lock)}>
           {main}
         </button>
       ) : (
