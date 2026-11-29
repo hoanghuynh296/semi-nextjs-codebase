@@ -100,25 +100,28 @@ and `text-tone-*` are one fixed palette for every brand. Their text (light: the 
 | `text-lead` | 15 · lh 24 | lead text, card titles |
 | `text-input` | 16 · lh 24 | text you type in, below `sm` only (`max-sm:text-input`): iOS zooms into a field under 16px |
 | `text-ui` | **14 · lh 22, the content size** (13 compact) | list and table rows, form labels and help text, field values and placeholders, buttons, menu items, dialog text, body and reading copy |
-| `text-control` | 12 · lh 18 (the same as `text-chrome` until the app sets a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a filter chip, a breadcrumb link. Semi's own components still use `text-chrome` there (they move with the component PRs of #249) |
-| `text-chrome` | **12 · lh 18, the shell chrome size** | nav items, group-label rows, breadcrumb, route-header and toolbar compact buttons (`BTN_SM`), meta (timestamps, counts, hints, captions), kbd and the "/" hint, tooltips, status pills and badges |
+| `text-control` | 12 · lh 18 (the same as `text-chrome` until the app sets a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a filter chip, a breadcrumb link. Semi's own pressed chrome uses it (list below) |
+| `text-chrome` | **12 · lh 18, the shell chrome size** | group-label rows, meta (timestamps, counts, hints, captions), kbd and the "/" hint, tooltips, status pills and badges |
 | `text-tag` | 10 · 500 · +0.02em | tags, chips |
 | `text-badge` | 10 · 700 · lh 1 | count badges only |
 | `text-overline` | 11 · 600 · +0.1em · uppercase | section labels |
 | `text-nav-label` | 10 · 500 · normal tracking · uppercase · `text-faint` | AppShell nav and `SubNav` group labels |
 
-Two sizes for UI text (C-011, #155): **content is 14px, only the shell chrome is 12px.** 12px suits the frame around the
+Two sizes for UI text with nothing set (C-011, #155): **content is 14px, only the shell chrome is 12px**
+(`text-control` where it is pressed, `text-chrome` for the rest). 12px suits the frame around the
 work (nav, breadcrumb, toolbars, meta), but dense content at 12px reads poorly, Vietnamese diacritics most of all.
 `text-ui` keeps its pre-1.0 name and size (14px), so apps' content text does not change; `text-chrome` is new. When
 unsure, it is content: `text-ui`. (The 14px size is not called `text-body`: that is the body text colour, and one
 Tailwind `text-*` name cannot be both a size and a colour.)
 
-Which Semi piece uses which: **`text-chrome`**: the AppShell sidebar (nav items, sub-items, group labels, product name,
-create button, utilities), Breadcrumb, Kbd and SearchPill's "/" hint, the command palette's group labels, hints and
-footer, `BTN_SM`, `headerPrimary`, Badge, `STATUS_PILL` / `BADGE_BASE` / `COUNT_PILL` / `TAG`, Tooltip, the Menubar,
-ThemeToggle, table header cells, chart axes and tooltip labels, calendar weekday row, counts and timers (Tabs, Item meta,
+Which Semi piece uses which: **`text-control`** (12/18 until a text size is set): the AppShell nav items, sub-items,
+product name, CTA under the main action, and the phone drawer's section rows and bottom row; SubNav items, both breadcrumbs, the
+MinimalHeader link, `BTN_SM` / `BTN_XS` / `BTN_PILL`, `headerPrimary`, PillTabs, SegmentedControl, ThemeSwitcher, the
+Menubar, the model picker chips. **`text-chrome`**: the drawer's plain section labels, Kbd and SearchPill's "/" hint,
+the command palette's group labels, hints and footer, Badge, `STATUS_PILL` / `BADGE_BASE` / `COUNT_PILL` / `TAG`,
+Tooltip, table header cells, chart axes and tooltip labels, calendar weekday row, counts and timers (Tabs, Item meta,
 FileDrop sizes, DetailOverlay position, TaskHost timer, FilterChipRow / FilterPanel counts), menu-item descriptions and
-shortcuts, Separator labels, field-row hints of HintTextarea, MobileTabBar labels. **`text-ui`**: everything else that
+shortcuts, Separator labels, field-row hints of HintTextarea, MobileTabBar labels (11 under a text size). **`text-ui`**: everything else that
 is UI text: buttons (`BTN_*`, `MODAL_BTN_*`), Field labels, help and errors, inputs and placeholders, select / combobox /
 menu items, list and table rows (DataTable's folded column values too), dialogs and their subtitles (Modal,
 DetailOverlay, the WorkspaceLayout header), a field's help line (HintTextarea's hint under the field), toasts, empty
