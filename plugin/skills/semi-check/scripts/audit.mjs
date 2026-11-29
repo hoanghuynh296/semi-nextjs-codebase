@@ -11,6 +11,7 @@ import { HARD, RATCHET, isSkipped, loadConfig, scan as runSemiLintScan, skipReas
 import { analyse } from "./vendor/classes.mjs";
 import { detectTheme, migrateSource } from "./vendor/codemod.mjs";
 import { findGlobalsCss, missingFonts, readBrand, readLookState, semiFonts } from "../../semi-new-app/scripts/setup.mjs";
+import { findSemiGate } from "../../semi-new-app/scripts/gate.mjs";
 
 export const REPORT_FILE = "semi-check.md";
 /** The order /semi-check works in; each phase leaves the app building. */
@@ -600,17 +601,15 @@ export function auditSingleApp(cwd) {
         "manual",
       );
   if (!lintCfg._found) setup("semi-lint-config", "semi-lint.json", "chưa có semi-lint.json", "semi-lint.json + baseline lint");
-  // The gate outside Claude Code: semi-lint in the lint script and a CI workflow (semi-lint --ci + tsc).
+  // The gate outside Claude Code: semi-lint in the lint script, and `semi-lint --ci` in any CI workflow (#231).
   {
     let lintScript = "";
     try {
       lintScript = JSON.parse(readFileSync(join(cwd, "package.json"), "utf8")).scripts?.lint ?? "";
     } catch {}
-    let d = cwd;
-    let wf = false;
-    for (let k = 0; k < 4 && !wf; k++, d = dirname(d)) wf = existsSync(join(d, ".github", "workflows", "semi.yml"));
+    const wf = findSemiGate(cwd);
     if (!/\bsemi-lint\b/.test(lintScript) || !wf)
-      setup("semi-gate", "package.json", `luật Semi chỉ được kiểm khi có plugin Claude Code: thiếu ${[!/\bsemi-lint\b/.test(lintScript) && "semi-lint trong script lint", !wf && "CI .github/workflows/semi.yml"].filter(Boolean).join(", ")}`, "nối semi-lint vào lint + workflow CI (semi-lint --ci, tsc)");
+      setup("semi-gate", "package.json", `luật Semi chỉ được kiểm khi có plugin Claude Code: thiếu ${[!/\bsemi-lint\b/.test(lintScript) && "semi-lint trong script lint", !wf && "bước `semi-lint --ci` trong .github/workflows/*.yml"].filter(Boolean).join(", ")}`, "nối semi-lint vào lint + workflow CI (semi-lint --ci, tsc)");
   }
   // Agent rules: the Semi block in AGENTS.md, and CLAUDE.md importing it (Claude Code reads CLAUDE.md, not AGENTS.md).
   if (hasSemiUi) {

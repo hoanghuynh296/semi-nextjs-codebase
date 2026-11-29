@@ -183,7 +183,7 @@ if (mode === "foundation") {
     const look = readLookState(app.cwd);
     const missing = missingFonts(app.cwd);
     if (look.layout && missing.length) console.log(`${name}: ${fontHint(look.layout, appFonts(app.cwd))}`);
-    wireAgentsMd(root, installedSemiVersion(app.cwd) || "latest");
+    wireAgentsMd(root, installedSemiVersion(app.cwd) || "latest", appsOf(report).map((a) => a.cwd));
     if (todo.has("providers")) {
       const layout = app.issues.find((i) => i.check === "providers").file;
       const theme = appTheme(app, name);

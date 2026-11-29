@@ -101,7 +101,7 @@ for (const appDir of apps) {
 
   // Rules block in the app's AGENTS.md (and the workspace's, when the block lives there).
   const targets = [appDir, cwd].filter((d, i, a) => a.indexOf(d) === i && existsSync(join(d, "AGENTS.md")));
-  for (const d of targets.length ? targets : [cwd]) wireAgentsMd(d, to);
+  for (const d of targets.length ? targets : [cwd]) wireAgentsMd(d, to, d === appDir ? [appDir] : apps);
 
   // Everything below needs the new @semi/ui on disk.
   if (!installed) continue;

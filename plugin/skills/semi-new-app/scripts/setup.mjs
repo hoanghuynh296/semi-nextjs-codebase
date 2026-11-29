@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { findSemiGate } from "./gate.mjs";
 
 export const PLUGIN_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const REPO_URL = "https://github.com/hoanghuynh296/semi-nextjs-codebase.git";
@@ -45,8 +46,9 @@ const INSTALL = { npm: "npm ci", pnpm: "pnpm install --frozen-lockfile", yarn: "
 
 /**
  * The gate that holds outside Claude Code too (0.30.0): `lint` runs semi-lint first, and a CI workflow runs
- * `semi-lint --ci` (the baseline and skips may not grow) and `tsc` on every push and pull request. Idempotent; returns
- * what it changed. Not wired into `build`, so an urgent fix still builds.
+ * `semi-lint --ci` (the baseline and skips may not grow) and `tsc` on every push and pull request. The workflow is
+ * written only when none runs `semi-lint --ci` yet (#231). Idempotent; returns what it changed. Not wired into `build`,
+ * so an urgent fix still builds.
  */
 export function wireLintGate(appDir) {
   const changed = [];
@@ -60,7 +62,9 @@ export function wireLintGate(appDir) {
   if (changed.length) writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
   const root = gitRoot(appDir);
   const wf = join(root, ".github", "workflows", "semi.yml");
-  if (!existsSync(wf)) {
+  if (findSemiGate(appDir)) return changed;
+  if (existsSync(wf)) changed.push("chưa xong: .github/workflows/semi.yml có sẵn nhưng không có bước `semi-lint --ci`; thêm bước đó bằng tay (file không bị ghi đè)");
+  else {
     const rel = relative(root, resolve(appDir)).split(sep).join("/") || ".";
     const pm = detectPkgManager(appDir);
     mkdirSync(dirname(wf), { recursive: true });
@@ -626,22 +630,26 @@ export function wireBrand(appDir, rootDir, pkg) {
   return { ok: true, message: `${css.map((c) => relative(appDir, c)).join(", ")} ← @import "${pkg}/dist/brand.css", semi-lint.json ← "brand": "${pkg}", AGENTS.md ← luật của brand` };
 }
 
-export function wireAgentsMd(rootDir, version) {
+/**
+ * The managed Semi block in AGENTS.md (and CLAUDE.md importing it). `apps`: the app folders the block speaks for; the
+ * workflow it names is the one that runs `semi-lint --ci` for them (#231), semi.yml when there is none.
+ */
+export function wireAgentsMd(rootDir, version, apps = [rootDir]) {
   const rulesTemplatePath = join(PLUGIN_ROOT, "rules", "AGENTS.md");
   const baseBlock = existsSync(rulesTemplatePath)
     ? readFileSync(rulesTemplatePath, "utf8")
     : `<!-- semi-design-system:start -->\n# Semi Design System (\`@semi/ui\` v${version})\n<!-- semi-design-system:end -->\n`;
-  const stampedBlock = baseBlock.replace(
-    /\(`@semi\/ui`[^)]*\)/,
-    `(\`@semi/ui\` v${version}, repo \`https://github.com/hoanghuynh296/semi-nextjs-codebase\`)`,
-  );
+  const gate = apps.map((dir) => findSemiGate(dir)).find(Boolean) ?? ".github/workflows/semi.yml";
+  const stampedBlock = baseBlock
+    .replace(/\(`@semi\/ui`[^)]*\)/, `(\`@semi/ui\` v${version}, repo \`https://github.com/hoanghuynh296/semi-nextjs-codebase\`)`)
+    .replaceAll(".github/workflows/semi.yml", () => gate);
 
   const agentsPath = join(rootDir, "AGENTS.md");
   if (!existsSync(agentsPath)) writeFileSync(agentsPath, stampedBlock);
   else {
     let content = readFileSync(agentsPath, "utf8");
     if (content.includes("<!-- semi-design-system:start -->")) {
-      content = content.replace(/<!-- semi-design-system:start -->[\s\S]*?<!-- semi-design-system:end -->/, stampedBlock.trim());
+      content = content.replace(/<!-- semi-design-system:start -->[\s\S]*?<!-- semi-design-system:end -->/, () => stampedBlock.trim());
     } else {
       content = `${content.trimEnd()}\n\n${stampedBlock}`;
     }

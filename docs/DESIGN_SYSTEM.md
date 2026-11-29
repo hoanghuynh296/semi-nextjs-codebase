@@ -1283,7 +1283,8 @@ catches and what it must not:
 
 **The baseline only shrinks.** `semi-lint --update-baseline` lowers it to what is left and refuses new hits;
 `--accept-new` records them only after a Semi upgrade (`/semi-sync` runs it) or with the user's OK. `semi-lint --ci`
-(the app's `.github/workflows/semi.yml`, wired by `/semi-new-app` and `/semi-check`) also fails when the baseline, a
+(a step of any workflow in the app's `.github/workflows`; `/semi-new-app` and `/semi-check` write `semi.yml` when none
+has it) also fails when the baseline, a
 `skip` or a disabled rule grew against the base branch. The edit hook lints `.css` too and flags any edit of
 `semi-lint.json` or the baseline.
 
