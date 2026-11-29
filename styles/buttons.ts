@@ -58,7 +58,7 @@ export const BTN_LG = "!h-10 !px-4 !text-ui";
 export const BTN_PILL = "!h-6 !px-2.5 !text-control !rounded-full";
 
 /** Dialog / full-width commit: 44px and 15px text on phones, h-control from sm. */
-const MODAL_BASE = `${CORE} max-sm:h-11 sm:h-control px-4 sm:px-3 max-sm:text-lead text-ui gap-2`;
+const MODAL_BASE = `${CORE} max-sm:h-11 semi-touch:min-h-(--semi-touch-target) sm:h-control px-4 sm:px-3 max-sm:text-lead text-ui gap-2`;
 
 /** Surface / inverse / ghost at dialog size. */
 export const MODAL_BTN_SURFACE = `${MODAL_BASE} bg-raised hover:bg-raised-2 text-strong`;

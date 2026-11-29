@@ -105,7 +105,7 @@ export function useDetailParam(key = "open"): DetailParamState {
 
 /** The round icon button of the header (close, copy link, ‹ ›). */
 const NAV =
-  "w-9 h-9 shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-focus";
+  "w-9 h-9 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
 export function DetailOverlay({
   open,

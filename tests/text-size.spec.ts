@@ -263,34 +263,35 @@ test("text size · nothing set: every class constant (buttons, fields, hit areas
   for (const [name, sizes] of Object.entries(then)) expect.soft(now[name], name).toEqual(sizes);
 });
 
-test("text size · dense and standard: buttons, icon buttons and fields are at least 44px and typed text is 17 on every touch width, also compact; nothing grows on desktop", async ({ browser }) => {
-  const all = await constants();
-  const sheet = await classCss(process.cwd(), Object.values(all));
-  const targets = Object.keys(all).filter((n) => /^(buttonClass .*|BTN_HIT|HEADER_ICON_BTN|MODAL_CLOSE|FIELD_INPUT)$/.test(n));
-  expect(targets.length).toBe(16);
-  const num = (s: string, re: RegExp) => parseFloat(re.exec(s)![1]);
-  for (const v of VIEWPORTS)
-    await at(browser, v, async (page) => {
-      for (const size of ["dense", "standard"])
-        for (const density of ["", "compact"]) {
-          await renderConstants(page, sheet, all, set({ "data-text-size": size, "data-density": density }));
-          const got = await constantSizes(page);
-          const where = `${v[0]} ${size} ${density}`;
-          for (const n of targets) {
-            const h = num(got[n], / h ([\d.]+)/);
-            if (isTouch(v)) expect.soft(h, `${where} ${n}: ${got[n]}`).toBeGreaterThanOrEqual(44);
-            else expect.soft(h, `${where} ${n}: ${got[n]}`).toBeLessThanOrEqual(40);
+for (const entry of ["base", "scoped"] as const)
+  test(`text size · dense and standard (${entry}.css): buttons, icon buttons and fields are at least 44px and typed text is 17 on every touch width, also compact; nothing grows on desktop`, async ({ browser }) => {
+    const all = await constants();
+    const sheet = await classCss(process.cwd(), [...Object.values(all), "block", "h-control"], entry);
+    const targets = Object.keys(all).filter((n) => /^(buttonClass .*|MODAL_BTN_\w+|BTN_HIT|HEADER_ICON_BTN|MODAL_CLOSE|FIELD_INPUT)$/.test(n));
+    expect(targets.length).toBe(25);
+    const num = (s: string, re: RegExp) => parseFloat(re.exec(s)![1]);
+    for (const v of VIEWPORTS)
+      await at(browser, v, async (page) => {
+        for (const size of ["dense", "standard"])
+          for (const density of ["", "compact"]) {
+            await renderConstants(page, sheet, all, set({ "data-text-size": size, "data-density": density }));
+            const got = await constantSizes(page);
+            const where = `${v[0]} ${size} ${density}`;
+            for (const n of targets) {
+              const h = num(got[n], / h ([\d.]+)/);
+              if (isTouch(v)) expect.soft(h, `${where} ${n}: ${got[n]}`).toBeGreaterThanOrEqual(44);
+              else expect.soft(h, `${where} ${n}: ${got[n]}`).toBeLessThanOrEqual(40);
+            }
+            const typed = isTouch(v) ? "17/22" : density ? "14/22" : "15/22";
+            for (const n of ["FIELD_INPUT", "FIELD_TEXTAREA"]) expect.soft(got[n].split(" ")[0], `${where} ${n}`).toBe(typed);
+            if (isTouch(v)) expect.soft(got.HIT_AREA, where).toContain("::before 44×44");
           }
-          const typed = isTouch(v) ? "17/22" : density ? "14/22" : "15/22";
-          for (const n of ["FIELD_INPUT", "FIELD_TEXTAREA"]) expect.soft(got[n].split(" ")[0], `${where} ${n}`).toBe(typed);
-          if (isTouch(v)) expect.soft(got.HIT_AREA, where).toContain("::before 44×44");
-        }
-      // a kit's larger control, a nested theme and a text size on a wrapper
-      await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body><div data-text-size="dense" style="--semi-spacing-control: 50px"><i class="block h-control" id="kit"></i><div data-theme="light"><i class="block h-control" id="theme"></i><i class="block" style="height: var(--spacing-control)" id="var"></i></div></div><i class="block h-control" id="out"></i></body></html>`);
-      const height = (id: string) => page.locator(`#${id}`).evaluate((el) => parseFloat(getComputedStyle(el).height));
-      expect([await height("kit"), await height("theme"), await height("var"), await height("out")], v[0]).toEqual(isTouch(v) ? [50, 44, 44, 34] : [50, 34, 34, 34]);
-    });
-});
+        // a kit's larger control, a nested theme and a text size on a wrapper
+        await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body><div data-text-size="dense" style="--semi-spacing-control: 50px"><i class="block h-control" id="kit"></i><div data-theme="light"><i class="block h-control" id="theme"></i><i class="block" style="height: var(--spacing-control)" id="var"></i></div></div><i class="block h-control" id="out"></i></body></html>`);
+        const height = (id: string) => page.locator(`#${id}`).evaluate((el) => parseFloat(getComputedStyle(el).height));
+        expect([await height("kit"), await height("theme"), await height("var"), await height("out")], v[0]).toEqual(isTouch(v) ? [50, 44, 44, 34] : [50, 34, 34, 34]);
+      });
+  });
 
 test("text size · docs: pressed chrome and the MobileTabBar take the table's sizes; with nothing set they are as before", async ({ browser }) => {
   const font = (page: Page, sel: string) => page.locator(`main [data-example] ${sel}`).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));

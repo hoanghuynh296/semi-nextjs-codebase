@@ -231,7 +231,7 @@ function ToastCard({ item, scale }: { item: ToastItem; scale: number }) {
               if (item.undo) drop([item], true); // undone: nothing to commit
               else dismissToast(item.id);
             }}
-            className={cn("mt-1.5 text-ui font-medium text-strong hover:text-strong transition cursor-pointer rounded-chip", FOCUS_RING)}
+            className={cn("mt-1.5 semi-touch:mt-0 semi-touch:inline-flex semi-touch:items-center semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) text-ui font-medium text-strong hover:text-strong transition cursor-pointer rounded-chip", FOCUS_RING)}
           >
             {act.label}
           </button>
@@ -241,7 +241,7 @@ function ToastCard({ item, scale }: { item: ToastItem; scale: number }) {
         type="button"
         aria-label={t.dismiss}
         onClick={() => dismissToast(item.id)}
-        className={cn("w-6 h-6 rounded-control text-muted hover:text-strong hover:bg-raised flex items-center justify-center transition shrink-0 cursor-pointer", FOCUS_RING)}
+        className={cn("w-6 h-6 semi-touch:size-(--semi-touch-target) semi-touch:-my-2.5 semi-touch:-mr-2.5 rounded-control text-muted hover:text-strong hover:bg-raised flex items-center justify-center transition shrink-0 cursor-pointer", FOCUS_RING)}
       >
         <Icon name="close" className="w-3.5 h-3.5" />
       </button>

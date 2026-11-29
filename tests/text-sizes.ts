@@ -82,9 +82,9 @@ export async function constants(root = process.cwd()): Promise<Record<string, st
   return out;
 }
 
-/** Semi's CSS (base.css) with every class of `classes`. */
-export const classCss = (root: string, classes: string[]) =>
-  build(`@import "tailwindcss" source(none);\n@import "./tokens/tokens.css";\n@import "./styles/base.css";\n@source inline("relative ${[...new Set(classes.flatMap((c) => c.split(/\s+/)))].filter((c) => c && !/["\\{}]/.test(c)).join(" ")}");`, root);
+/** Semi's CSS (base.css, or the scoped entry) with every class of `classes`. */
+export const classCss = (root: string, classes: string[], entry: "base" | "scoped" = "base") =>
+  build(`${entry === "scoped" ? '@import "./styles/scoped.css";' : '@import "tailwindcss" source(none);\n@import "./tokens/tokens.css";\n@import "./styles/base.css";'}\n@source inline("relative ${[...new Set(classes.flatMap((c) => c.split(/\s+/)))].filter((c) => c && !/["\\{}]/.test(c)).join(" ")}");`, root);
 
 /**
  * One element per constant (a field constant on an <input>, the rest on a <button>), each in a block of its own. Every

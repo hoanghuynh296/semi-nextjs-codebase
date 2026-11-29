@@ -270,7 +270,7 @@ const abbreviate = (label: string) => {
 export const NAV_WIDTH = 224;
 const MD = 768;
 const LG = 1024;
-/** A nav row (and the brand, the main action) on a touch width under a text size: 44px tall, and 44px wide in the rail (6px past each side of its 32px box). */
+/** A nav row (and the brand, the main action) on a touch width under a text size: 44px tall, and 44px wide in the rail (6px past each side of its 32px box). Its ::before lies over the row's in-flow content, so a control in the row is lifted above it (`semi-touch:relative`). */
 const NAV_HIT = "semi-touch:relative semi-touch:h-(--semi-touch-target) semi-touch:before:absolute semi-touch:before:inset-y-0 semi-touch:before:-inset-x-[6px]";
 
 const isAction = (a: unknown): a is ShellAction => !!a && typeof a === "object" && !React.isValidElement(a) && typeof (a as ShellAction).label === "string";
@@ -613,7 +613,7 @@ export function AppShell({
             className={cn(navItemClass, stateClass, "group", Boolean(item.right) && "pr-1.5 @max-[120px]/nav:pr-2")}
           >
             {inner}
-            {item.right && <span className={cn("flex items-center shrink-0 ml-auto", `@max-[120px]/nav:hidden`)}>{item.right}</span>}
+            {item.right && <span className={cn("flex items-center shrink-0 ml-auto semi-touch:relative", `@max-[120px]/nav:hidden`)}>{item.right}</span>}
           </Link>
         </Tooltip>
       );
@@ -1032,7 +1032,7 @@ export function AppShell({
                   aria-label={t.openMenu}
                   aria-haspopup="dialog"
                   aria-expanded={drawerOpen}
-                  className={cn("w-11 h-11 rounded-control flex items-center justify-center text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
+                  className={cn("w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
                 >
                   <Icon name="menu" className="w-5 h-5" />
                 </button>
@@ -1145,7 +1145,7 @@ export function AppShell({
                   <div className="grid grid-cols-2 gap-1.5">
                     {navItems.map((item) => {
                       const cls = cn(
-                        "flex items-center gap-2.5 h-10 px-3 rounded-card text-ui font-medium transition-hover",
+                        "flex items-center gap-2.5 h-10 semi-touch:min-h-(--semi-touch-target) px-3 rounded-card text-ui font-medium transition-hover",
                         activeTopId === item.id ? "bg-item-selected text-strong" : "bg-tint text-body hover:bg-tint-hover active:bg-tint-hover hover:text-strong",
                       );
                       const pick = () => {
@@ -1264,7 +1264,7 @@ function PhoneDrawer({
   };
 
   const row = cn(
-    "w-full flex items-center gap-3 min-h-12 px-3 rounded-control text-ui font-medium text-strong hover:bg-item-hover transition-hover cursor-pointer",
+    "w-full flex items-center gap-3 min-h-12 semi-touch:min-h-[max(--spacing(12),var(--semi-touch-target))] px-3 rounded-control text-ui font-medium text-strong hover:bg-item-hover transition-hover cursor-pointer",
     FOCUS_RING,
   );
   // A parent with its own page keeps it reachable: "Tất cả <label>" is the first row of its level.
@@ -1324,7 +1324,7 @@ function PhoneDrawer({
     <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className="md:hidden fixed inset-0 z-drawer bg-panel flex flex-col pt-[env(safe-area-inset-top)]">
       <div className="flex items-center gap-2 h-14 px-2 shrink-0">
         {level ? (
-          <button type="button" data-drawer-back="" onClick={back} className={cn("flex items-center gap-2 h-11 px-2 rounded-control text-ui font-semibold text-strong hover:bg-tint transition-hover cursor-pointer min-w-0", FOCUS_RING)}>
+          <button type="button" data-drawer-back="" onClick={back} className={cn("flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) px-2 rounded-control text-ui font-semibold text-strong hover:bg-tint transition-hover cursor-pointer min-w-0", FOCUS_RING)}>
             <Icon name="back" className="w-5 h-5 shrink-0" />
             <span id={titleId} className="truncate">
               {level.label}
@@ -1339,7 +1339,7 @@ function PhoneDrawer({
             </span>
           </span>
         )}
-        <button type="button" onClick={onClose} aria-label={t.closeMenu} className={cn("ml-auto w-11 h-11 shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-tint transition-hover motion-safe:active:scale-[0.98] cursor-pointer", FOCUS_RING)}>
+        <button type="button" onClick={onClose} aria-label={t.closeMenu} className={cn("ml-auto w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-tint transition-hover motion-safe:active:scale-[0.98] cursor-pointer", FOCUS_RING)}>
           <Icon name="close" className="w-5 h-5" />
         </button>
       </div>
@@ -1409,7 +1409,7 @@ function PhoneDrawer({
                       rows: menuRows("__create", create.items!, "plus"),
                     })
                   }
-                  className={cn("mx-1 flex items-center gap-2 h-11 px-3 rounded-control bg-primary text-on-primary hover:bg-primary-hover text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", FOCUS_RING)}
+                  className={cn("mx-1 flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) px-3 rounded-control bg-primary text-on-primary hover:bg-primary-hover text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", FOCUS_RING)}
                 >
                   <Icon name={create.icon ?? "plus"} className="w-4 h-4 shrink-0" />
                   <span className="flex-1 text-left">{create.label}</span>
@@ -1421,7 +1421,7 @@ function PhoneDrawer({
                   target={create.external ? "_blank" : undefined}
                   rel={create.external ? "noopener noreferrer" : undefined}
                   onClick={onClose}
-                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 rounded-control bg-primary text-on-primary hover:bg-primary-hover text-ui font-semibold transition-hover motion-safe:active:scale-[0.98]", FOCUS_RING)}
+                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control bg-primary text-on-primary hover:bg-primary-hover text-ui font-semibold transition-hover motion-safe:active:scale-[0.98]", FOCUS_RING)}
                 >
                   <Icon name={create.icon ?? "plus"} className="w-4 h-4" />
                   {create.label}
@@ -1433,7 +1433,7 @@ function PhoneDrawer({
                     onClose();
                     create.onClick?.();
                   }}
-                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 rounded-control bg-primary text-on-primary hover:bg-primary-hover text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", FOCUS_RING)}
+                  className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control bg-primary text-on-primary hover:bg-primary-hover text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", FOCUS_RING)}
                 >
                   <Icon name={create.icon ?? "plus"} className="w-4 h-4" />
                   {create.label}
@@ -1452,7 +1452,7 @@ function PhoneDrawer({
                       aria-expanded={open}
                       aria-controls={open ? listId : undefined}
                       onClick={() => onToggleSection(s, idx)}
-                      className={cn("w-full flex items-center justify-between gap-2 px-3 py-2 rounded-control text-control font-medium text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
+                      className={cn("w-full flex items-center justify-between gap-2 semi-touch:min-h-(--semi-touch-target) px-3 py-2 rounded-control text-control font-medium text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         {s.icon && <Icon name={s.icon} className="w-4 h-4 shrink-0" />}

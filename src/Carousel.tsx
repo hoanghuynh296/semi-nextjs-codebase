@@ -104,7 +104,7 @@ export function Carousel({
                 aria-label={t.goToSlide(i + 1)}
                 aria-current={i === index || undefined}
                 onClick={() => go(i)}
-                className={cn("group/dot flex items-center justify-center h-6 min-w-6 rounded-full any-pointer-coarse:size-11", FOCUS_RING)}
+                className={cn("group/dot flex items-center justify-center h-6 min-w-6 rounded-full any-pointer-coarse:size-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)", FOCUS_RING)}
               >
                 <span aria-hidden className={cn("block h-1.5 rounded-full transition-all", i === index ? "w-5 bg-inverted" : "w-1.5 bg-line-hover group-hover/dot:bg-muted")} />
               </button>

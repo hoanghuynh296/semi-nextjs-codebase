@@ -214,7 +214,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
           aria-label={t.openMenu}
           aria-haspopup="dialog"
           aria-expanded={menuExpanded}
-          className={cn("md:hidden -ml-3 w-11 h-11 shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
+          className={cn("md:hidden -ml-3 w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
         >
           <Icon name="menu" className="w-5 h-5" />
         </button>
