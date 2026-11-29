@@ -7,12 +7,13 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `semi-design` 
 ### Added
 
 - **Text size of a product, opt-in (#249, tokens only):** `data-text-size="dense"` or `"standard"` on `<html>` (or a wrapper; portaled overlays follow `<html>`), mirrored as `"textSize"` in `semi-lint.json`, switches the type tokens to Apple's scale per device (touch = `(width < 64rem), (pointer: coarse)`), in `rem`; generated from `tokens.json` `product.textSize`. Nothing set keeps every size of 1.4.0 (`tests/text-size.spec.ts` compares them). Compact density is 14 / 15 under it on desktop and follows the table on touch; the contrast scale keeps its larger headings. Semi's components do not use it fully yet (pressed chrome stays `text-chrome`, controls stay 34 / 36px on touch): a preview until the component PRs. Docs: `TOKENS.md` "Text size", Foundations › Text size.
-- **`text-label`** (12/18 like `text-chrome`; 13/18 and 15/20 under a text size): chrome you press. The name was a field-label size in 0.x, removed in 1.0; `text-label` and `--text-label` are valid again and no longer `removed-token`. A 0.x app still gets its old `text-label` rewritten by the `1.0.0-foundation` migration. A 1.x app with a leftover `text-label` (a class that did nothing since 1.0) gets 12/18 there: search for it before upgrading (`text-label-place` warns on labels, paragraphs, headings and cells).
-- **semi-lint warnings `text-size` and `text-label-place`** (#249): warnings only, in no baseline.
+- **`text-control`** (12/18 like `text-chrome`; 13/18 and 15/20 under a text size): the size of chrome you press. Semi's components move to it with the component PRs; app code waits for them. A new name: `text-label` stays removed (`removed-token`), and an app's own `text-label` is untouched.
+- **Known limit of the preview (#249):** fields take `text-input` only below `sm`, so on touch at 640px and wider (tablets) they stay at `text-ui`: 15 under `dense`, and an iPad may zoom into a field under 16px. Fixed with the component PRs; it blocks `dense` as the default.
+- **semi-lint warnings `text-size` and `text-control-place`** (#249): warnings only, in no baseline.
 
 ### Changed
 
-- **Density budget `type-mix`** (#249): inside `data-text-size`, `text-label` and `text-chrome` count as one size. Nothing set: unchanged.
+- **Density budget `type-mix`** (#249): inside `data-text-size`, `text-control` and `text-chrome` count as one size. Nothing set: unchanged.
 - **Brand kits** need no rebuild (no brand value changed).
 
 ## 1.4.0 - 2026-11-29

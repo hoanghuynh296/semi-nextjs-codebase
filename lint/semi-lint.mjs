@@ -44,7 +44,7 @@ export const HARD = [
   [
     "tw-text-size",
     /\btext-(xs|sm|base|lg|xl)\b/,
-    "use the type scale (docs/TOKENS.md): text-tag 10 · text-label 12 (chrome you press: nav item, toolbar button, tab) · text-chrome 12 (shell chrome: breadcrumb, meta) · text-ui 14 (content; compact 13) · text-lead 15 · max-sm:text-input 16 (a field you type in, below sm) · text-figure 18 · text-section 20 · text-tab-xl 28 · text-title-xl 44 · text-hero 36",
+    "use the type scale (docs/TOKENS.md): text-tag 10 · text-chrome 12 (shell chrome: nav, breadcrumb, meta) · text-ui 14 (content; compact 13) · text-lead 15 · max-sm:text-input 16 (a field you type in, below sm) · text-figure 18 · text-section 20 · text-tab-xl 28 · text-title-xl 44 · text-hero 36",
   ],
   ["grey-surface", /bg-gray-(800|900)|border-gray-700/, "use the surface tokens (bg-panel, border-line…)"],
   [
@@ -364,7 +364,7 @@ export const WARN = [
   ],
   // Text size (#249): warnings first.
   ["text-size", "The product's text size is data-text-size=\"dense\" or \"standard\" on <html>, mirrored as \"textSize\" in semi-lint.json (docs/TOKENS.md, Text size); nothing set keeps today's sizes."],
-  ["text-label-place", "text-label is for chrome you press (a nav item, a toolbar button, a tab, a segment, a chip): content (a form label, help text, a row, a paragraph) is text-ui, meta that is not pressed (a time, a count, a hint) is text-chrome."],
+  ["text-control-place", "text-control is for chrome you press (a nav item, a toolbar button, a tab, a segment, a chip): content (a form label, help text, a row, a paragraph) is text-ui, meta that is not pressed (a time, a count, a hint) is text-chrome."],
 ];
 /** Hard rules that read a whole JSX tag: [id, message]. */
 export const TAG_HARD = [["card-hover-actions-touch", "<CardActions> needs a label (\"Thao tác với <tên>\"): on a touch screen the ⋯ is the only control, and the label is its name."]];
@@ -691,6 +691,7 @@ const REMOVED_COLOR_RX = new RegExp(
 );
 const REMOVED_SIZE_MAP = {
   "text-caption": "text-chrome (12px shell chrome / meta)",
+  "text-label": "text-chrome (12px shell chrome / meta) or text-ui (14px content)",
   "text-copy": "text-ui (14px content)",
   "text-ui-lg": "text-lead (15px)",
   "text-title-lg": "text-lead (or max-sm:text-input on phone fields)",
@@ -702,7 +703,7 @@ const REMOVED_SIZE_MAP = {
   "text-kpi": "text-figure (18px)",
   "z-keypad": "z-sheet",
 };
-const REMOVED_CSS_VAR = /--(?:semi|color)-(?:accent(?:-[\w-]+)?|action(?:-[\w-]+)?|on-accent|on-action|text-contrast)\b|--color-contrast\b|--text-(?:caption|copy|ui-lg|title-lg|title|heading-sm|heading-lg|heading|display|kpi)\b/g;
+const REMOVED_CSS_VAR = /--(?:semi|color)-(?:accent(?:-[\w-]+)?|action(?:-[\w-]+)?|on-accent|on-action|text-contrast)\b|--color-contrast\b|--text-(?:caption|label|copy|ui-lg|title-lg|title|heading-sm|heading-lg|heading|display|kpi)\b/g;
 
 function removedClassReplacement(utility) {
   if (REMOVED_SIZE_MAP[utility]) return REMOVED_SIZE_MAP[utility];
@@ -723,12 +724,14 @@ const TEXT_SIZE_LIST = TEXT_SIZES.map((v) => `"${v}"`).join(" or ");
 export const textSizeConfigHit = (cfg) =>
   cfg.textSize === undefined || TEXT_SIZES.includes(cfg.textSize) ? null : `"textSize": ${JSON.stringify(cfg.textSize)} is not ${TEXT_SIZE_LIST}: leave it out to keep today's sizes`;
 
-/** Warnings [rule, line, message] of data-text-size in one source: an unknown value, and an <html> that does not say what semi-lint.json says. */
-export function textSizeHits(src, cfg) {
+/** The root layout of a Next app: app/layout.tsx, app/(group)/layout.tsx, src/app/[locale]/layout.tsx. An <html> anywhere else (an email or print template, a route handler) is not the product's page. */
+const ROOT_LAYOUT = /(?:^|\/)app\/(?:[^/]+\/)*layout\.(?:tsx|jsx|ts|js)$/;
+/** Warnings [rule, line, message] of data-text-size in one source: an unknown value, and a layout (`name`: the file) whose <html> does not say what semi-lint.json says. */
+export function textSizeHits(src, cfg, name = "") {
   const out = [];
   const code = src.split(/\r?\n/).map((r) => (isComment(r) ? "" : r)).join("\n");
-  // <html>: one tag; a value that is not a plain string ({size}, {...look}) is the app's own business
-  for (const m of code.matchAll(/<html(?=[\s>])/g)) {
+  // the first <html> of an app layout; a value that is not a plain string ({size}, {...look}) is the app's own business
+  for (const m of ROOT_LAYOUT.test(name) ? [...code.matchAll(/<html(?=[\s>])/g)].slice(0, 1) : []) {
     const tag = tagFrom(code, m.index).text;
     if (/\{\s*\.\.\./.test(tag)) continue;
     const has = /\sdata-text-size(?=[\s=/>])/.test(tag);
@@ -741,10 +744,10 @@ export function textSizeHits(src, cfg) {
   }
   for (const m of code.matchAll(/\bdata-text-size=(?:\{\s*)?(["'])([^"'{}]*)\1/g))
     if (!TEXT_SIZES.includes(m[2])) out.push(["text-size", lineOf(code, m.index), `data-text-size="${m[2]}" is not ${TEXT_SIZE_LIST}: it does nothing`]);
-  // text-label on an element that is never pressed (the 0.x text-label was a field label)
-  for (const m of code.matchAll(/(?<![\w-])text-label(?![\w-])/g)) {
+  // text-control on an element that is never pressed
+  for (const m of code.matchAll(/(?<![\w-])text-control(?![\w-])/g)) {
     const host = enclosingTag(code, m.index);
-    if (host && NEVER_PRESSED.test(host.name) && !/\s(?:onClick|href|tabIndex)=|\srole=/.test(host.text)) out.push(["text-label-place", lineOf(code, m.index)]);
+    if (host && NEVER_PRESSED.test(host.name) && !/\s(?:onClick|href|tabIndex)=|\srole=/.test(host.text)) out.push(["text-control-place", lineOf(code, m.index)]);
   }
   return out;
 }
@@ -1130,7 +1133,7 @@ export function scan(paths, cfg, cwd) {
     for (const [id, line] of shellHits(p, src, cwd)) if (!skipped(id, name)) add(id, name, line);
     for (const [id, line, detail] of warnHits(src))
       if (!skipped(id, name) && !isAllowedByComment(rows, line, id) && !(id === "gradient-form" && isSemiScrollEdge(name, rows, line - 1, cwd))) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
-    for (const [id, line, detail] of textSizeHits(src, cfg))
+    for (const [id, line, detail] of textSizeHits(src, cfg, name))
       if (!skipped(id, name) && !isAllowedByComment(rows, line, id)) warnings.push({ file: name, line, rule: id, message: detail || WARN.find(([w]) => w === id)[1] });
     for (const [id, line, text] of tagHardHits(src)) if (!skipped(id, name)) hard.push({ file: name, line, rule: id, message: TAG_HARD.find(([h]) => h === id)[1], text });
     rows.forEach((raw, i) => {

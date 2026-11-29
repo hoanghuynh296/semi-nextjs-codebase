@@ -100,7 +100,7 @@ and `text-tone-*` are one fixed palette for every brand. Their text (light: the 
 | `text-lead` | 15 · lh 24 | lead text, card titles |
 | `text-input` | 16 · lh 24 | text you type in, below `sm` only (`max-sm:text-input`): iOS zooms into a field under 16px |
 | `text-ui` | **14 · lh 22, the content size** (13 compact) | list and table rows, form labels and help text, field values and placeholders, buttons, menu items, dialog text, body and reading copy |
-| `text-label` | 12 · lh 18 (the same as `text-chrome` until the app sets a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a filter chip, a breadcrumb link. Semi's own components still use `text-chrome` there (they move with the component PRs of #249) |
+| `text-control` | 12 · lh 18 (the same as `text-chrome` until the app sets a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a filter chip, a breadcrumb link. Semi's own components still use `text-chrome` there (they move with the component PRs of #249) |
 | `text-chrome` | **12 · lh 18, the shell chrome size** | nav items, group-label rows, breadcrumb, route-header and toolbar compact buttons (`BTN_SM`), meta (timestamps, counts, hints, captions), kbd and the "/" hint, tooltips, status pills and badges |
 | `text-tag` | 10 · 500 · +0.02em | tags, chips |
 | `text-badge` | 10 · 700 · lh 1 | count badges only |
@@ -154,7 +154,7 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
 | `text-figure` | 18 | 18 | 20/25 | 20/25 |
 | `text-lead` | 15/24 | 16 | 17/22 | 17/22 |
 | `text-input` | 16/24 | 15/22 (as `text-ui`) | 17/22 | 17/22 |
-| `text-label` | 12/18 | 13/18 | 15/20 | 15/20 |
+| `text-control` | 12/18 | 13/18 | 15/20 | 15/20 |
 | `text-chrome` | 12/18 | 12/16 | 13/18 | 13/18 |
 | `text-overline` | 11 | 11 | 12/16 | 12/16 |
 | `text-nav-label`, `text-tag` | 10 | 11 | 12/16 | 12/16 |
@@ -170,16 +170,20 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
 - **Portaled overlays follow `<html>`, not the wrapper.** Dialogs, drawers, menus, popovers, selects, tooltips and toasts
   mount in `<body>`, so a wrapper around their trigger does not reach them (the same as density and type scale). Set a
   product's size on `<html>`; a wrapper is for a preview or an embedded region.
-- **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ) and `text-label-place`
-  (`text-label` on an element nobody presses), both warnings. Density's `type-mix` counts `text-label` and `text-chrome`
+- **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ) and `text-control-place`
+  (`text-control` on an element nobody presses), both warnings. Density's `type-mix` counts `text-control` and `text-chrome`
   as one size under a text size.
 - **Not yet:** Semi's components still use `text-chrome` for pressed chrome, and controls stay 34 / 36px on touch; both
-  come with the component PRs of #249. Until then a text size is a preview.
+  come with the component PRs of #249. Until then a text size is a preview: do not set it in a product, and do not use
+  `text-control` in app code.
+- **Known limit, until the component PRs:** fields take `text-input` only below `sm`, so on touch at 640px and wider
+  (tablets) they stay at `text-ui`: 15 under dense, and an iPad may zoom into a field under 16px. This blocks `dense` as
+  the default.
 
 Values: `tokens/tokens.json` "product.textSize"; every size side by side: the docs site's Foundations › Text size page.
 
-Removed sizes and their 1.0 names (the `1.0.0-foundation` migration rewrites them): `text-caption`, the 0.x `text-label` →
-`text-chrome` (a 0.x `text-label` is flagged; #249 brought the name back for chrome you press: a form label, help text or row is content, `text-ui`); `text-ui` is unchanged; `text-ui-lg`, `text-title`, `text-title-lg` → `text-lead` (`max-sm:text-title-lg`, the phone size of a field, → `max-sm:text-input`); `text-heading-sm`, `text-heading` →
+Removed sizes and their 1.0 names (the `1.0.0-foundation` migration rewrites them): `text-caption`, `text-label` →
+`text-chrome` (a `text-label` is flagged: a form label, help text or row is content, `text-ui`); `text-ui` is unchanged; `text-ui-lg`, `text-title`, `text-title-lg` → `text-lead` (`max-sm:text-title-lg`, the phone size of a field, → `max-sm:text-input`); `text-heading-sm`, `text-heading` →
 `text-section`; `text-heading-lg`, `text-display` → `text-tab-xl`; `text-kpi` → `text-figure`.
 
 ## Fonts

@@ -1,16 +1,17 @@
 // The product's text size (data-text-size, #249): nothing set = the sizes of v1.4.0; dense / standard = the issue's
 // table at phone, tablet, touch laptop width and desktop; density, type scale, wrappers, overlays.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { isTouch, render, sizes, TOKENS_CSS, TYPE_CLASSES, typeCss, VIEWPORTS, type Sizes } from "./text-sizes";
+import { allSizes, ENTRIES, isTouch, render, sizes, TYPE_CLASSES, typeCss, VIEWPORTS, type Entry, type Sizes } from "./text-sizes";
 
 const BASELINE = join(process.cwd(), "tests/fixtures/type-sizes-1.4.0.json");
 const DENSITIES = ["", "compact", "regular", "airy"];
 const SCALES = ["", "even", "contrast"];
+const ROOT = process.env.SEMI_TYPE_ROOT ?? process.cwd();
 let css = "";
 test.beforeAll(async () => {
-  css = await typeCss(process.env.SEMI_TYPE_TOKENS ?? TOKENS_CSS);
+  css = await typeCss(ROOT);
 });
 
 async function at(browser: Browser, [, width, height, touch]: (typeof VIEWPORTS)[number], run: (page: Page) => Promise<void>) {
@@ -21,42 +22,81 @@ async function at(browser: Browser, [, width, height, touch]: (typeof VIEWPORTS)
 }
 const set = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
 
-/** Every density × type scale, on <html> and on a wrapper, with no text size. */
-async function unset(browser: Browser) {
+const row = (got: Sizes) =>
+  Object.entries(got)
+    .filter(([c]) => c !== "text-control") // new: not in v1.4.0
+    .map(([c, [f, l]]) => `${c} ${f}/${l}`)
+    .join(" · ");
+const baseline = (): Record<string, unknown> => (existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, "utf8")) : {});
+/** Compare with what v1.4.0 (f89224f) measured, or record it (SEMI_TYPE_WRITE, with SEMI_TYPE_ROOT on its sources). */
+function same(key: string, now: unknown) {
+  if (process.env.SEMI_TYPE_WRITE) writeFileSync(BASELINE, JSON.stringify({ ...baseline(), [key]: now }, null, 1) + "\n");
+  expect(now).toEqual(baseline()[key]);
+}
+
+/** Every density × type scale, on <html> and (tokens only) on a wrapper, with no text size. */
+async function unset(browser: Browser, entry: Entry) {
+  const sheet = await typeCss(ROOT, entry);
   const out: Record<string, Record<string, string>> = {};
   for (const v of VIEWPORTS)
     await at(browser, v, async (page) => {
       for (const density of DENSITIES)
         for (const scale of SCALES)
-          for (const on of ["html", "wrapper"]) {
+          for (const on of entry === "tokens" ? ["html", "wrapper"] : ["html"]) {
             const a = set({ "data-density": density, "data-type-scale": scale });
-            await render(page, css, on === "html" ? a : {}, on === "html" ? [] : [a]);
-            const got = await sizes(page);
-            (out[v[0]] ??= {})[`${on} ${density || "-"} ${scale || "-"}`] = Object.entries(got)
-              .filter(([c]) => c !== "text-label")
-              .map(([c, [f, l]]) => `${c} ${f}/${l}`)
-              .join(" · ");
+            await render(page, sheet, on === "html" ? a : {}, on === "html" ? [] : [a]);
+            (out[v[0]] ??= {})[`${on} ${density || "-"} ${scale || "-"}`] = row(entry === "tokens" ? await sizes(page) : await allSizes(page));
           }
     });
   return out;
 }
 
-// The fixture was measured on v1.4.0 (f89224f), before the text size existed:
-//   git show f89224f:tokens/tokens.css > /tmp/t.css; SEMI_TYPE_TOKENS=/tmp/t.css SEMI_TYPE_WRITE=1 npx playwright test tests/text-size.spec.ts -g v1.4.0
-test("text size · nothing set: every type utility computes to its v1.4.0 size, in every density and type scale", async ({ browser }) => {
-  const now = await unset(browser);
-  if (process.env.SEMI_TYPE_WRITE) writeFileSync(BASELINE, JSON.stringify(now, null, 1) + "\n");
-  expect(Object.values(now).map((v) => Object.keys(v).length)).toEqual(VIEWPORTS.map(() => DENSITIES.length * SCALES.length * 2));
-  expect(now).toEqual(JSON.parse(readFileSync(BASELINE, "utf8")));
-});
+// The fixture was measured on v1.4.0 (f89224f), before the text size existed. From a checkout of it (with node_modules):
+//   SEMI_TYPE_ROOT=<checkout> SEMI_TYPE_WRITE=1 npx playwright test tests/text-size.spec.ts -g v1.4.0 --workers=1
+for (const entry of ENTRIES)
+  test(`text size · nothing set (${entry}.css): every type utility, bare field and text computes to its v1.4.0 size, in every density and type scale`, async ({ browser }) => {
+    const now = await unset(browser, entry);
+    expect(Object.values(now).map((v) => Object.keys(v).length)).toEqual(VIEWPORTS.map(() => DENSITIES.length * SCALES.length * (entry === "tokens" ? 2 : 1)));
+    same(entry, now);
+  });
 
-test("text size · an unknown value and an empty one change nothing; text-label is text-chrome until a text size is set", async ({ browser }) => {
+// text-label is not a Semi size (removed in 1.0): whatever an app does with the name stays the app's.
+const APP_LABEL: [string, string][] = [
+  ["theme size", "@theme { --text-label: 13px; --text-label--line-height: 1.2; }"],
+  ["theme colour", "@theme { --color-label: rgb(1, 2, 3); }"],
+  ["utility", "@utility text-label { font-size: 17px; line-height: 19px; }"],
+  ["class", ".text-label { font-size: 19px; line-height: 21px; }"],
+  ["leftover class, defined nowhere", ""],
+];
+for (const entry of ["base", "scoped"] as const)
+  test(`text size · an app's own text-label is as on v1.4.0 (${entry}.css), with nothing set and under a text size`, async ({ browser }) => {
+    const out: Record<string, Record<string, string>> = {};
+    for (const [name, app] of APP_LABEL) {
+      const sheet = await typeCss(ROOT, entry, app, "text-label");
+      for (const v of VIEWPORTS.slice(0, 4))
+        await at(browser, v, async (page) => {
+          for (const size of ["", "dense", "standard"]) {
+            await render(page, sheet, set({ "data-text-size": size }));
+            const label = await page.locator('[data-cls="text-label"]').evaluate((el) => {
+              const s = getComputedStyle(el);
+              return `${s.fontSize}/${s.lineHeight} ${s.color}`;
+            });
+            (out[name] ??= {})[`${v[0]} ${size || "-"}`] = label;
+          }
+        });
+    }
+    // a definition does something: the cases are not all one value by accident
+    expect(new Set(APP_LABEL.map(([n]) => out[n]["1440 -"])).size).toBeGreaterThan(3);
+    same(`text-label ${entry}`, out);
+  });
+
+test("text size · an unknown value and an empty one change nothing; text-control is text-chrome until a text size is set", async ({ browser }) => {
   for (const v of VIEWPORTS)
     await at(browser, v, async (page) => {
       await render(page, css, {});
       const plain = await sizes(page);
-      expect(plain["text-label"]).toEqual([12, 18]);
-      expect(plain["text-label"]).toEqual(plain["text-chrome"]);
+      expect(plain["text-control"]).toEqual([12, 18]);
+      expect(plain["text-control"]).toEqual(plain["text-chrome"]);
       for (const value of ["today", "", "Dense"]) {
         await render(page, css, { "data-text-size": value });
         expect(await sizes(page), value).toEqual(plain);
@@ -65,8 +105,8 @@ test("text size · an unknown value and an empty one change nothing; text-label 
 });
 
 // The issue's table: [size, line height]; a line height it leaves out is the token's own.
-const DESKTOP: Sizes = { "text-hero": [36, 39.6], "text-title-xl": [44, 52.8], "text-tab-xl": [28, 33.6], "text-section": [20, 26], "text-figure": [18, 22.5], "text-lead": [16, 25.6], "text-input": [15, 22], "text-ui": [15, 22], "text-label": [13, 18], "text-chrome": [12, 16], "text-tag": [11, 15.4], "text-badge": [11, 11], "text-overline": [11, 16.5], "text-nav-label": [11, 15.4] };
-const DENSE: Sizes = { "text-hero": [34, 41], "text-title-xl": [34, 41], "text-tab-xl": [28, 34], "text-section": [20, 25], "text-figure": [20, 25], "text-lead": [17, 22], "text-input": [17, 22], "text-ui": [15, 20], "text-label": [15, 20], "text-chrome": [13, 18], "text-tag": [12, 16], "text-badge": [11, 11], "text-overline": [12, 16], "text-nav-label": [12, 16] };
+const DESKTOP: Sizes = { "text-hero": [36, 39.6], "text-title-xl": [44, 52.8], "text-tab-xl": [28, 33.6], "text-section": [20, 26], "text-figure": [18, 22.5], "text-lead": [16, 25.6], "text-input": [15, 22], "text-ui": [15, 22], "text-control": [13, 18], "text-chrome": [12, 16], "text-tag": [11, 15.4], "text-badge": [11, 11], "text-overline": [11, 16.5], "text-nav-label": [11, 15.4] };
+const DENSE: Sizes = { "text-hero": [34, 41], "text-title-xl": [34, 41], "text-tab-xl": [28, 34], "text-section": [20, 25], "text-figure": [20, 25], "text-lead": [17, 22], "text-input": [17, 22], "text-ui": [15, 20], "text-control": [15, 20], "text-chrome": [13, 18], "text-tag": [12, 16], "text-badge": [11, 11], "text-overline": [12, 16], "text-nav-label": [12, 16] };
 const STANDARD: Sizes = { ...DENSE, "text-ui": [17, 22], "text-section": [22, 28] };
 const TABLE = { dense: DENSE, standard: STANDARD };
 const want = (id: "dense" | "standard", touch: boolean) => (touch ? TABLE[id] : DESKTOP);
@@ -186,4 +226,17 @@ test("text size · the docs page: its three columns measure today, dense and sta
       const clipped = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-specimen]")].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.dataset.specimen));
       expect(clipped, v[0]).toEqual([]);
     });
+});
+
+test("text size · dense and standard also apply through base.css and the scoped entry", async ({ browser }) => {
+  for (const entry of ["base", "scoped"] as const) {
+    const sheet = await typeCss(ROOT, entry);
+    for (const v of VIEWPORTS)
+      await at(browser, v, async (page) => {
+        for (const id of ["dense", "standard"] as const) {
+          await render(page, sheet, { "data-text-size": id });
+          expect(await sizes(page), `${entry} ${v[0]} ${id}`).toEqual(want(id, isTouch(v)));
+        }
+      });
+  }
 });

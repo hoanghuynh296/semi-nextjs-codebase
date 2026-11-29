@@ -171,7 +171,7 @@ export const FOUNDATIONS = {
       "size": "14px / 1.5715"
     },
     {
-      "cls": "text-label",
+      "cls": "text-control",
       "size": "12px / 1.5"
     },
     {
@@ -259,7 +259,7 @@ export const FOUNDATIONS = {
         "standard": "17 / 22"
       },
       {
-        "cls": "text-label",
+        "cls": "text-control",
         "today": "12 / 18",
         "desktop": "13 / 18",
         "dense": "15 / 20",

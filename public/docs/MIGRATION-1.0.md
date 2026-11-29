@@ -109,8 +109,6 @@ scale (`bg-primary-500`, `ring-primary-500/50` …), `tokens/styles/*.json` and 
 Owner decision C-011 (#155): content text is 14px (`text-ui`), only the shell chrome is 12px (`text-chrome`).
 `text-ui` did not change, so apps' content text stays as it was. `text-caption` and `text-label` became `text-chrome`
 (T1 table above); a `text-label` that is content goes back to `text-ui` by hand (the migration flags every file).
-A later 1.x (#249) uses the name `text-label` again, for chrome you press (`TOKENS.md` "Text size"): the migration runs
-first, so a 0.x `text-label` never meets the new one.
 Which Semi piece uses which: `TOKENS.md` "Type scale". Phones: fields you type in are 16px below `sm`
 (`max-sm:text-input`); touch rows stay 14.
 

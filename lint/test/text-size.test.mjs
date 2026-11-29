@@ -2,7 +2,7 @@
 // warnings. The computed sizes (nothing set = v1.4.0; the table per device) are in tests/text-size.spec.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { textSizeCompact, textSizeContrast, textSizeCss, textSizeIds, textSizeTable } from "../../scripts/token-css.mjs";
@@ -12,8 +12,9 @@ const root = join(import.meta.dirname, "../..");
 const tokens = JSON.parse(readFileSync(join(root, "tokens/tokens.json"), "utf8"));
 const css = readFileSync(join(root, "tokens/tokens.css"), "utf8");
 
-const warn = (code, { file = "layout.tsx", cfg = {} } = {}) => {
+const warn = (code, { file = "app/layout.tsx", cfg = {} } = {}) => {
   const dir = mkdtempSync(join(tmpdir(), "semi-text-size-"));
+  mkdirSync(join(dir, file, ".."), { recursive: true });
   writeFileSync(join(dir, file), code);
   const r = scan([join(dir, file)], cfg, dir);
   rmSync(dir, { recursive: true });
@@ -22,8 +23,8 @@ const warn = (code, { file = "layout.tsx", cfg = {} } = {}) => {
 const px = (table) => Object.fromEntries(Object.entries(table).map(([k, { size, line }]) => [k.slice(5), line ? `${size}/${line}` : `${size}`]));
 
 test("text size: the owner's table (C-025, C-027)", () => {
-  const desktop = { ui: "15/22", lead: "16", input: "15/22", label: "13/18", chrome: "12/16", overline: "11", "nav-label": "11", tag: "11", badge: "11" };
-  const touch = { hero: "34/41", "title-xl": "34/41", "tab-xl": "28/34", figure: "20/25", lead: "17/22", input: "17/22", label: "15/20", chrome: "13/18", overline: "12/16", "nav-label": "12/16", tag: "12/16", badge: "11" };
+  const desktop = { ui: "15/22", lead: "16", input: "15/22", control: "13/18", chrome: "12/16", overline: "11", "nav-label": "11", tag: "11", badge: "11" };
+  const touch = { hero: "34/41", "title-xl": "34/41", "tab-xl": "28/34", figure: "20/25", lead: "17/22", input: "17/22", control: "15/20", chrome: "13/18", overline: "12/16", "nav-label": "12/16", tag: "12/16", badge: "11" };
   assert.deepEqual(textSizeIds(tokens), ["dense", "standard"]);
   for (const id of ["dense", "standard"]) assert.deepEqual(px(textSizeTable(tokens, id, "desktop")), desktop);
   assert.deepEqual(px(textSizeTable(tokens, "dense", "touch")), { ...touch, ui: "15/20", section: "20/25" });
@@ -62,7 +63,7 @@ test("text size: a wrong entry in tokens.json fails the build", () => {
 
 test("semi-lint: knows the values of tokens.json; both rules are warnings", () => {
   assert.deepEqual(TEXT_SIZES, textSizeIds(tokens));
-  for (const id of ["text-size", "text-label-place"]) assert.ok(WARN.some(([w]) => w === id), id);
+  for (const id of ["text-size", "text-control-place"]) assert.ok(WARN.some(([w]) => w === id), id);
 });
 
 test("text-size: <html> and semi-lint.json say the same; unknown values; wrappers and dynamic values pass", () => {
@@ -96,22 +97,56 @@ test("text-size: <html> and semi-lint.json say the same; unknown values; wrapper
   assert.deepEqual(warn(`// semi-lint-allow text-size: print layout\n<html>`, { cfg: { textSize: "dense" } }), []);
 });
 
-test("text-label: a valid size again (not removed-token); on an element nobody presses it is a warning", () => {
-  const all = (code, file = "page.tsx") => {
-    const dir = mkdtempSync(join(tmpdir(), "semi-text-size-"));
-    writeFileSync(join(dir, file), code);
-    const r = scan([join(dir, file)], {}, dir);
-    rmSync(dir, { recursive: true });
-    return r;
+test("text-size: only the first <html> of an app layout is compared; email and print templates are not", () => {
+  const html = `export default () => <html lang="vi"><body /></html>;\n`;
+  const cfg = { textSize: "dense" };
+  for (const file of ["app/layout.tsx", "src/app/layout.jsx", "app/(site)/layout.tsx", "apps/web/app/[locale]/layout.tsx"]) assert.equal(warn(html, { file, cfg }).length, 1, file);
+  for (const file of ["emails/OrderEmail.tsx", "emails/layout.tsx", "lib/print/template.tsx", "app/api/invoice/route.tsx", "app/print/page.tsx", "components/app-layout.tsx", "app/mylayout.tsx"]) assert.deepEqual(warn(html, { file, cfg }), [], file);
+  assert.deepEqual(warn(`const PRINT = <html data-text-size="dense" />;\nconst EMAIL = <html />;\n`, { cfg }), []);
+  assert.equal(warn(`const A = <html />;\nconst B = <html data-text-size="dense" />;\n`, { cfg }).length, 1);
+  // an unknown value is told wherever it is
+  assert.equal(warn(`<html data-text-size="big" />`, { file: "emails/OrderEmail.tsx", cfg }).length, 1);
+});
+
+const all = (code, file = "page.tsx") => {
+  const dir = mkdtempSync(join(tmpdir(), "semi-text-size-"));
+  writeFileSync(join(dir, file), code);
+  const r = scan([join(dir, file)], {}, dir);
+  rmSync(dir, { recursive: true });
+  return r.warnings;
+};
+
+test("text-control: passes where it is pressed; on an element nobody presses it is a warning", () => {
+  for (const code of [`<button className="text-control">Lọc</button>`, `<Link className="text-control" href="/a">A</Link>`, `<span className="text-control">A</span>`, `<li className="text-control" onClick={go}>A</li>`, `<p role="tab" className="text-control">A</p>`, `const TAB = "h-8 text-control";`, `<p className="my-text-control-x text-control-line">A</p>`])
+    assert.deepEqual(all(code).filter((w) => /text-control|removed/.test(w.rule + w.message)), [], code);
+  for (const code of [`<label className="text-control">Tên</label>`, `<p className="text-control text-muted">Gợi ý</p>`, `<td className="px-2 text-control">1</td>`, `<h2 className={cn("text-control")}>A</h2>`])
+    assert.deepEqual(all(code).map((h) => h.rule), ["text-control-place"], code);
+  assert.deepEqual(all(`.a { @apply text-control; font-size: var(--text-control); }\n`, "globals.css"), []);
+});
+
+test("text-label stays removed: class, @apply and variable are removed-token, as in 1.0", () => {
+  for (const [code, file] of [[`<button className="text-label">A</button>`, "page.tsx"], [`.a { @apply text-label; }\n`, "globals.css"], [`.a { font-size: var(--text-label); }\n`, "globals.css"]])
+    assert.equal(all(code, file).filter((w) => w.rule === "removed-token" && /text-label/.test(w.message)).length, 1, code);
+  assert.ok(!("text-label" in tokens.type));
+  assert.doesNotMatch(css, /text-label/);
+});
+
+test("migrations: a rerun of 1.0.0-foundation, and of every migration of a 1.x release, changes nothing in a tree that uses text-control and data-text-size", async () => {
+  const tree = {
+    "app/layout.tsx": `export default function L({ children }) {\n  return <html lang="vi" data-text-size="dense"><body>{children}</body></html>;\n}\n`,
+    "app/page.tsx": `import { Button } from "@semi/ui";\nexport const TAB = cn("h-8 text-control max-sm:text-control hover:text-strong", on && "!text-control");\nexport default () => <Button className="text-control/6">A</Button>;\n`,
+    "app/globals.css": `.a { @apply text-control; font-size: var(--text-control); line-height: var(--text-control--line-height); }\n@theme { --text-control: 13px; }\n`,
   };
-  for (const code of [`<button className="text-label">Lọc</button>`, `<Link className="text-label" href="/a">A</Link>`, `<span className="text-label">A</span>`, `<li className="text-label" onClick={go}>A</li>`, `<p role="tab" className="text-label">A</p>`, `const TAB = "h-8 text-label";`, `<p className="my-text-label-x">A</p>`]) {
-    const r = all(code);
-    assert.deepEqual([...r.warnings.filter((w) => /text-label|removed/.test(w.rule))], [], code);
+  const names = readdirSync(join(root, "migrations")).filter((f) => /^1\.\d+\.\d+-.*\.mjs$/.test(f));
+  assert.ok(names.includes("1.0.0-foundation.mjs"));
+  for (const name of names) {
+    const { default: migrate } = await import(`../../migrations/${name}`);
+    for (const run of [1, 2]) {
+      const out = { ...tree };
+      const flags = [];
+      await migrate({ files: Object.keys(tree), read: (f) => out[f], write: (f, s) => (out[f] = s), flag: (...a) => flags.push(a) });
+      assert.deepEqual(out, tree, `${name} run ${run}`);
+      assert.deepEqual(flags.filter((f) => /text-control/.test(JSON.stringify(f))), [], name);
+    }
   }
-  for (const code of [`<label className="text-label">Tên</label>`, `<p className="text-label text-muted">Gợi ý</p>`, `<td className="px-2 text-label">1</td>`, `<h2 className={cn("text-label")}>A</h2>`]) {
-    const hits = all(code).warnings;
-    assert.deepEqual(hits.map((h) => h.rule), ["text-label-place"], code);
-  }
-  // CSS: the class and the variable are no longer "removed"
-  assert.deepEqual(all(`.a { @apply text-label; font-size: var(--text-label); }\n`, "globals.css").warnings, []);
 });

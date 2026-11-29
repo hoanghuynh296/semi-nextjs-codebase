@@ -103,13 +103,13 @@ test("density · lengths follow the density unit: compact allows less, airy asks
   expect(await page.evaluate(densityAudit, { scope: "main" })).toEqual([expect.objectContaining({ rule: "tight-box" })]);
 });
 
-test("density · type-mix: under a text size text-label and text-chrome are one step; nothing set changes nothing", async ({ page }) => {
+test("density · type-mix: under a text size text-control and text-chrome are one step; nothing set changes nothing", async ({ page }) => {
   const box = (label: number, extra = "") => `<div style="${BOX}padding:16px"${extra}>${[20, 16, 15, label, 12].map((s) => `<div style="font-size:${s}px">Aa ${s}</div>`).join("")}</div>`;
-  const vars = (label: number, chrome: number, ui: number) => ` data-text-size="dense" style="--text-label:${label}px;--text-chrome:${chrome}px;--text-ui:${ui}px"`;
+  const vars = (label: number, chrome: number, ui: number) => ` data-text-size="dense" style="--text-control:${label}px;--text-chrome:${chrome}px;--text-ui:${ui}px"`;
   expect(await audit(page, box(13))).toEqual(["type-mix"]); // five sizes, no text size
-  expect(await audit(page, `<div style="--text-label:13px;--text-chrome:12px;--text-ui:15px">${box(13)}</div>`)).toEqual(["type-mix"]); // the variables alone do nothing
+  expect(await audit(page, `<div style="--text-control:13px;--text-chrome:12px;--text-ui:15px">${box(13)}</div>`)).toEqual(["type-mix"]); // the variables alone do nothing
   expect(await audit(page, `<div${vars(13, 12, 15)}>${box(13)}</div>`)).toEqual([]); // label 13 counts as caption 12
-  expect(await audit(page, `<div data-text-size="today" style="--text-label:13px;--text-chrome:12px;--text-ui:15px">${box(13)}</div>`)).toEqual(["type-mix"]); // an unknown value
+  expect(await audit(page, `<div data-text-size="today" style="--text-control:13px;--text-chrome:12px;--text-ui:15px">${box(13)}</div>`)).toEqual(["type-mix"]); // an unknown value
   expect(await audit(page, `<div${vars(13, 12, 15)}>${box(14)}</div>`)).toEqual(["type-mix"]); // a fifth size that is not the label
   // touch dense: the label is the content size, so it stays a step of its own (it is already counted as text-ui)
   expect(await audit(page, `<div${vars(15, 13, 15)}>${box(13)}</div>`)).toEqual(["type-mix"]);
