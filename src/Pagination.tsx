@@ -1,9 +1,10 @@
 "use client";
 
 // Page-number pager: ‹ 1 … 4 [5] 6 … 12 ›. Current page = primary tint, others neutral (Dashboard style).
-import React, { useSyncExternalStore } from "react";
+import React, { useRef, useSyncExternalStore } from "react";
 import { useSemiLocale } from "./locale";
 import { Icon } from "./Icon";
+import { useRefocus } from "./useRefocus";
 
 /** Page numbers to show around `page` (1-based); `null` = an ellipsis. */
 export function pageWindow(page: number, pages: number): (number | null)[] {
@@ -19,7 +20,8 @@ export function pageWindow(page: number, pages: number): (number | null)[] {
 }
 
 /** Phone window (a touch phone, below sm): first, current, last, so the 44px buttons fit one 320px row. */
-function phonePageWindow(page: number, pages: number): (number | null)[] {
+function phonePageWindow(current: number, pages: number): (number | null)[] {
+  const page = Math.min(Math.max(current, 1), pages); // a page outside 1..pages has no button of its own
   if (pages <= 4) return Array.from({ length: pages }, (_, i) => i + 1);
   const out: (number | null)[] = [1];
   if (page > 2) out.push(null);
@@ -44,24 +46,44 @@ function usePhoneTouch(): boolean {
 // 32px drawn; on a touch phone (pointer-coarse + max-sm) each button grows to 44 × 44 (BTN_HIT: a dense row, so real
 // size rather than a pseudo-element that would cover a neighbour) and the phone window keeps them on one row (gap 0:
 // the 44px boxes touch, they do not overlap).
-const BTN = "min-w-[32px] h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 px-2 rounded-control text-ui font-medium tabular-nums inline-flex items-center justify-center transition-hover";
+const BTN = "min-w-[32px] h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 px-2 rounded-control text-ui font-medium tabular-nums inline-flex items-center justify-center transition-hover disabled:opacity-40 disabled:pointer-events-none";
 
+/**
+ * Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a
+ * stale `?page=` link): then it stays, with no current page, and Previous goes to the last page.
+ */
 export function Pagination({
   page,
   pages,
   onChange,
+  disabled = false,
   className = "",
 }: {
-  /** Current page, 1-based. */
+  /** Current page, 1-based. It may be past `pages`: no button is current then, and Previous goes to the last page. */
   page: number;
+  /** Total number of pages. */
   pages: number;
   onChange: (page: number) => void;
+  /**
+   * Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`, and the
+   * button that had focus gets it back on unlock (the current page when that button is gone or disabled).
+   */
+  disabled?: boolean;
   className?: string;
 }) {
   const t = useSemiLocale();
   const phone = usePhoneTouch();
-  if (pages <= 1) return null;
-  const go = (p: number) => p >= 1 && p <= pages && p !== page && onChange(p);
+  const navRef = useRef<HTMLElement>(null);
+  const prevRef = useRef<HTMLButtonElement>(null);
+  useRefocus(
+    disabled,
+    () => navRef.current?.querySelector<HTMLElement>(":focus") ?? null,
+    // the button that had it, unless it is gone or disabled (Next on the last page)
+    (held) => (held.isConnected && !held.matches(":disabled") ? held : (navRef.current?.querySelector<HTMLElement>("[aria-current]") ?? prevRef.current)),
+  );
+  if (pages <= 1 && page <= 1) return null;
+  const last = Math.max(1, pages);
+  const go = (p: number) => p >= 1 && p <= last && p !== page && onChange(p);
   const numbers = (items: (number | null)[]) =>
     items.map((p, i) =>
       p === null ? (
@@ -73,6 +95,7 @@ export function Pagination({
           key={p}
           type="button"
           aria-label={t.pageN(p)}
+          disabled={disabled}
           aria-current={p === page ? "page" : undefined}
           onClick={() => go(p)}
           className={`${BTN} ${p === page ? "bg-item-selected text-strong font-semibold" : "text-muted hover:text-strong hover:bg-raised"}`}
@@ -82,13 +105,14 @@ export function Pagination({
       ),
     );
   return (
-    <nav data-semi="Pagination" aria-label={t.pagination} className={`flex items-center justify-center gap-1 pointer-coarse:max-sm:gap-0 flex-wrap ${className}`}>
+    <nav ref={navRef} data-semi="Pagination" aria-label={t.pagination} className={`flex items-center justify-center gap-1 pointer-coarse:max-sm:gap-0 flex-wrap ${className}`}>
       <button
+        ref={prevRef}
         type="button"
         aria-label={t.prevPage}
-        disabled={page <= 1}
-        onClick={() => go(page - 1)}
-        className={`${BTN} text-muted hover:text-strong hover:bg-raised disabled:opacity-40 disabled:pointer-events-none`}
+        disabled={disabled || page <= 1}
+        onClick={() => go(Math.min(page - 1, last))}
+        className={`${BTN} text-muted hover:text-strong hover:bg-raised`}
       >
         <Icon name="back" className="w-4 h-4" />
       </button>
@@ -96,9 +120,9 @@ export function Pagination({
       <button
         type="button"
         aria-label={t.nextPage}
-        disabled={page >= pages}
+        disabled={disabled || page >= pages}
         onClick={() => go(page + 1)}
-        className={`${BTN} text-muted hover:text-strong hover:bg-raised disabled:opacity-40 disabled:pointer-events-none`}
+        className={`${BTN} text-muted hover:text-strong hover:bg-raised`}
       >
         <Icon name="chevron" className="w-4 h-4" />
       </button>

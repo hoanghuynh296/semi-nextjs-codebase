@@ -490,6 +490,14 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   holds the actions (one `SplitButton` or main button, icon buttons, a ⋯ `Menu`) then the facts. A palette item or a
   notification opens a record of the current route with `openDetail(id)`. Cards and media tiles in a grid get
   `CardActions`.
+- **Search on Enter** (a server-searched list): `SearchInput` gets the draft as `value`, plus `onSubmit` (Enter),
+  `onClear` (the clear button, Escape) and `active` while a query is applied, so an empty box never folds away over a
+  filter that is still on (#228).
+- **Pager:** `Pagination` hides itself with one page or none, but stays when `page` is past the last page (deleted rows,
+  a stale `?page=` link): no current page, and Previous goes to the last one (#227). Render it under an empty page too.
+  While a page or the list reloads, `disabled` locks `Pagination` (#240) and `SearchInput`; on unlock
+  the box, or the pager button that had it (the current page when that button is gone or disabled), gets its focus back
+  unless the user moved on.
 - **A `SubpageToolbar` page** (a page with filters but no search bar) gets the same on phones with `filters` (typed: up
   to two as chips, more collapse into "Bộ lọc"), or `collapseFilters` for its `left`, and `secondaryActions`.
 - The app-wide "Tìm hoặc tạo" box is one `CommandPalette` in the root layout (⌘K / Ctrl+K, `openCommandPalette()`):

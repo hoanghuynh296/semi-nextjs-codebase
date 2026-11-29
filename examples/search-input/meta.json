@@ -1,12 +1,13 @@
 {
   "title": "Search input",
   "group": "Forms",
-  "description": "The toolbar search: an icon button that opens into a field (clear button, h-control); it collapses again when empty and focus leaves. SubpageToolbar includes one.",
+  "description": "The toolbar search: an icon button that opens into a field (clear button, h-control); it collapses again on a click outside when empty and no search is applied. SubpageToolbar includes one.",
   "components": [
     "SearchInput"
   ],
   "when": [
-    "Filter the list or grid on the current page."
+    "Filter the list or grid on the current page.",
+    "A search applied on Enter (a server-searched list): onSubmit, onClear and active."
   ],
   "instead": [
     {
@@ -15,12 +16,22 @@
     }
   ],
   "a11y": [
-    "The icon button and the field are labelled by label (default: the placeholder); Escape clears and collapses it."
+    "The icon button and the field are labelled by label (default: the placeholder); Escape clears the text, and folds an empty box (with active it calls onClear instead).",
+    "Enter and Escape are left to the input method while it is composing. disabled uses the native attribute; on unlock the field gets its focus back unless the user moved on."
   ],
   "examples": [
     {
       "file": "basic",
       "title": "Basic"
+    },
+    {
+      "file": "on-enter",
+      "title": "Search on Enter"
     }
+  ],
+  "notes": [
+    "Live filtering: value is the applied search; nothing else is needed.",
+    "Search on Enter: value is the draft. Pass active (the applied query is not empty), so deleting the text never hides a filter that is still on, and drop the applied query in onClear (the clear button, or Escape).",
+    "onClear runs after onChange(\"\"): set the draft in onChange and the applied query in onClear. The clear button always calls it, also when there is nothing to clear."
   ]
 }
