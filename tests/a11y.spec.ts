@@ -116,3 +116,145 @@ test("a11y · a hit area centred with the translate property (Tailwind 4's -tran
   );
   expect(calc).toEqual([]);
 });
+
+// Browsers draw border and outline widths in whole device pixels, and report those: at 110% zoom a 1px border reads
+// 0.91px, at 90% a 1px and a 2px outline both read 1.11px. CSS zoom rounds them as the browser's own zoom does.
+const edges = async (page: Page, body: string, zoom: number, head = "") => {
+  await page.setContent(`<html lang="vi" style="zoom:${zoom}"><head>${HEAD}<style>
+    input{height:34px;border:1px solid rgba(0,0,0,.1);background:#fff;outline:none}
+    .quiet:focus-visible{outline:2px solid #222}.thin:focus-visible{outline:1px solid #222}.faint:focus-visible{outline:2px solid #ddd}
+  </style>${head}</head><body style="margin:0;padding:24px;background:#fff;color:#222">${body}</body></html>`);
+  return (await page.evaluate(a11yAudit, { only: ["edge"] })).map((h) => h.value);
+};
+
+for (const zoom of [0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]) {
+  test(`a11y · edge at ${Math.round(zoom * 100)}% zoom: a 1px quiet edge with a 2px focus outline passes, a 1px or faint outline and no edge do not (#234)`, async ({ page }) => {
+    const field = (attrs: string) => `<label>Ghi chú <input ${attrs}></label>`;
+    const body = field(`class="quiet"`);
+    expect(await edges(page, body, zoom)).toEqual([]);
+    expect(await page.locator("input").getAttribute("style"), "the zoom used to read widths is put back").toBeNull();
+    for (const cls of ["thin", "faint", ""]) expect(await edges(page, field(`class="${cls}"`), zoom), cls).toEqual([expect.stringMatching(/^quiet edge .* without a 2px/)]);
+    expect(await edges(page, field(`class="quiet" style="border:0"`), zoom)).toEqual(["no visible edge"]);
+  });
+
+  test(`a11y · edge at ${Math.round(zoom * 100)}% zoom: an app control that copies Semi's class or data-semi is judged by what it draws (#234)`, async ({ page }) => {
+    const copied = `class="bg-field border border-field-line rounded-control thin" data-semi="Input" data-semi-field data-field-frame`;
+    expect(await edges(page, `<label>Ghi chú <input ${copied}></label>`, zoom)).toEqual([expect.stringMatching(/^quiet edge .* without a 2px/)]);
+    expect(await edges(page, `<label>Ghi chú <input ${copied.replace(" thin", " quiet")} style="border-color:#f4f4f4"></label>`, zoom)).toEqual([expect.stringMatching(/^edge 1\.\d\d:1 against the surface, needs 3:1/)]);
+  });
+}
+
+test("a11y · edge: reading a width keeps the field's own inline zoom", async ({ page }) => {
+  expect(await edges(page, `<label>Ghi chú <input class="quiet" style="zoom: 1.2 !important; color: red;"></label>`, 1.1)).toEqual([]);
+  const style = await page.locator("input").evaluate((e: HTMLElement) => [e.style.getPropertyValue("zoom"), e.style.getPropertyPriority("zoom"), e.style.color]);
+  expect(style).toEqual(["1.2", "important", "red"]);
+});
+
+for (const theme of ["dark", "light"] as const)
+  test(`a11y · edge: Semi's own fields pass at every browser zoom, ${theme} (#234)`, async ({ page }) => {
+    for (const id of ["field", "number-input", "select", "combobox", "date-picker", "search-input", "input-group"]) {
+      await page.goto(`/components/${id}/`);
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      for (const zoom of [0.9, 1, 1.1, 1.25, 1.5]) {
+        await page.evaluate((z) => (document.documentElement.style.zoom = String(z)), zoom);
+        expect(await page.evaluate(a11yAudit, { scope: "main", only: ["edge"] }), `${id} ${zoom}`).toEqual([]);
+      }
+    }
+  });
+
+test("a11y · edge: an outline of 1.9px or 1.95px, drawn 1px, is not a 2px one (#234)", async ({ page }) => {
+  for (const zoom of [0.33, 1, 1.1])
+    for (const w of ["1.9px", "1.95px"])
+      expect(await edges(page, `<label>Ghi chú <input class="w"></label>`, zoom, `<style>.w:focus-visible{outline:${w} solid #222}</style>`), `${w} ${zoom}`).toEqual([expect.stringMatching(/^quiet edge .* without a 2px/)]);
+});
+
+test("a11y · edge: keyword and container widths, at every zoom (#234)", async ({ page }) => {
+  for (const zoom of [0.5, 0.9, 1, 1.1, 1.5]) {
+    const field = (outline: string) => edges(page, `<div style="container-type:inline-size;width:400px"><label>Ghi chú <input class="k"></label></div>`, zoom, `<style>.k:focus-visible{outline:${outline} #222}</style>`);
+    for (const ok of ["solid", "medium solid", "thick solid", "1cqi solid"]) expect(await field(ok), `${ok} ${zoom}`).toEqual([]);
+    expect(await field("thin solid"), `thin ${zoom}`).toEqual([expect.stringMatching(/^quiet edge .* without a 2px/)]);
+  }
+});
+
+// Firefox's misreading under the zoom (medium reads 0.03px), played in Chrome: the reported width is used instead.
+test("a11y · edge: a zoomed width that does not round to the reported one is not used (#234)", async ({ page }) => {
+  for (const zoom of [0.5, 0.67, 1.1, 1.5]) {
+    const lie = `<script>
+      const real = window.getComputedStyle;
+      window.getComputedStyle = (el, ps) => {
+        const s = real(el, ps);
+        if (s.zoom !== "100") return s;
+        return new Proxy(s, { get: (o, k) => (k === "outlineWidth" ? "0.03px" : typeof o[k] === "function" ? o[k].bind(o) : o[k]) });
+      };
+    </script>`;
+    expect(await edges(page, `<label>Ghi chú <input class="m"></label>`, zoom, `<style>input{border:3px solid rgba(0,0,0,.1)}.m:focus-visible{outline:solid #222}</style>${lie}`), String(zoom)).toEqual([]);
+  }
+});
+
+const geometry = (page: Page) =>
+  page.evaluate(() => [...document.querySelectorAll("body *")].map((e) => [e.tagName, ...[e.getBoundingClientRect()].flatMap((r) => [r.x, r.y, r.width, r.height]), e.scrollTop, e.scrollLeft, e.getAttribute("style")].join(" ")));
+const settled = async (page: Page, run: () => Promise<unknown>) => {
+  const before = await geometry(page);
+  await run();
+  for (const wait of [0, 120]) {
+    await page.waitForTimeout(wait);
+    expect(await geometry(page)).toEqual(before);
+  }
+};
+
+for (const zoom of [1, 1.1]) {
+  for (const [what, css, csp] of [
+    ["a page that blocks inline styles", "", true],
+    ["a more specific transition !important", "body form div{transition:all 5s!important}body form div input.quiet{transition:all 5s!important}body form span{transition:all 5s!important}", false],
+  ] as const)
+    test(`a11y · edge at ${Math.round(zoom * 100)}%: the audit leaves every box where it was: ${what}`, async ({ page }) => {
+      const sheet = `html{zoom:${zoom}}body{margin:0;padding:24px;background:#fff;color:#222}div{border:1px solid #eee;border-radius:6px}input{height:34px;border:1px solid rgba(0,0,0,.1);background:#fff;outline:none;transition:all 5s}div,span{transition:all 5s}.quiet:focus-visible{outline:2px solid #222}.box{border:0}${css}`;
+      await page.route("http://audit.test/**", (r) =>
+        r.request().url().endsWith(".css")
+          ? r.fulfill({ contentType: "text/css", body: sheet })
+          : r.fulfill({ contentType: "text/html", headers: csp ? { "content-security-policy": "style-src 'self'" } : {}, body: `<!doctype html><html lang="vi"><head>${HEAD}<link rel="stylesheet" href="/a.css"></head><body><form><input name="style" type="hidden"><label for="a">Ghi chú</label><div><span>đ</span><input id="a" class="quiet"></div><div class="box"><span><input aria-label="B" class="quiet"></span></div></form></body></html>` }),
+      );
+      await page.goto("http://audit.test/");
+      await settled(page, async () => expect((await page.evaluate(a11yAudit, { only: ["edge"] })).map((h) => h.value)).toEqual([]));
+    });
+}
+
+test("a11y · edge: scroll positions stay, a form control named style does not get in the way", async ({ page }) => {
+  const big = `<textarea class="quiet" aria-label="T" style="width:120px;height:80px;white-space:pre">${"dòng rất dài để cuộn ngang thật xa\n".repeat(60)}</textarea>`;
+  const html = `<div id="s" style="height:200px;width:300px;overflow:auto;scroll-behavior:smooth"><div style="width:900px;height:900px;padding:200px"><form style="display:block">${big}<input name="style" type="hidden"></form></div></div>`;
+  for (const zoom of [1, 1.1, 1.5]) {
+    expect(await edges(page, html, zoom)).toEqual([]);
+    await page.evaluate(() => {
+      document.querySelector("#s")!.scrollTo({ top: 150, left: 120, behavior: "instant" });
+      document.querySelector("textarea")!.scrollTo({ top: 300, left: 60, behavior: "instant" });
+    });
+    await settled(page, () => page.evaluate(a11yAudit, { only: ["edge"] }));
+  }
+});
+
+for (const [what, fails] of [
+  ["the read of the width", `k === "outlineWidth"`],
+  ["the flush after it", `k === "zoom" && s.transitionProperty === "none"`],
+] as const)
+  test(`a11y · edge: an error in ${what} leaves the element's style and scroll as they were (#234)`, async ({ page }) => {
+    const stub = `<script>
+      const real = window.getComputedStyle;
+      window.getComputedStyle = (el, ps) => {
+        const s = real(el, ps);
+        const inline = el.style && el.style.getPropertyPriority("transition-property") === "important";
+        if (!inline) return s;
+        return new Proxy(s, { get: (o, k) => { if (${fails}) throw new Error("clobbered"); return typeof o[k] === "function" ? o[k].bind(o) : o[k]; } });
+      };
+    </script>`;
+    const html = `<textarea class="quiet" aria-label="T" style="width: 120px; height: 80px; zoom: 1.2 !important;">${"dòng\n".repeat(60)}</textarea><input class="quiet" aria-label="B">`;
+    for (const bare of [html, html.replace(/ style="[^"]*"/, "")]) {
+      const run = edges(page, bare, 1.1, `<style>textarea{border:3px solid rgba(0,0,0,.1);outline:none}</style>${stub}`);
+      await expect(run).rejects.toThrow("clobbered");
+      const before = bare.includes("zoom: 1.2") ? "width: 120px; height: 80px; zoom: 1.2 !important;" : null;
+      expect(await page.locator("textarea").getAttribute("style")).toBe(before);
+      await page.locator("textarea").evaluate((e) => e.scrollTo({ top: 200, behavior: "instant" }));
+      const at = await page.locator("textarea").evaluate((e) => e.scrollTop);
+      await expect(page.evaluate(a11yAudit, { only: ["edge"] })).rejects.toThrow("clobbered");
+      expect(await page.locator("textarea").evaluate((e) => [e.scrollTop, e.getAttribute("style")])).toEqual([at, before]);
+    }
+  });

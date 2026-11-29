@@ -266,6 +266,87 @@ test("LetterAvatar: first letter in vi locale, '?' fallback when empty, accessib
   await expect(box.locator("span", { hasText: "?" }).first()).toBeVisible();
 });
 
+test("Avatar sizes: sm/md/lg as before, xl 64 and 2xl 96 with initials 3/8 of the circle in every density, type scale and text size (#235)", async ({ page }) => {
+  await open(page, "/components/avatar/", "light");
+  type Row = { w: number; h: number; font: number; inside: boolean; line: string };
+  const read = (): Promise<Record<string, Row[]>> =>
+    page.evaluate(() =>
+      Object.fromEntries(
+        ["sizes", "letter"].map((id) => [
+          id,
+          [...document.querySelectorAll<HTMLElement>(`[data-example="avatar/${id}"] [role=img]`)].map((el) => {
+            const r = el.getBoundingClientRect();
+            const inner = el.firstElementChild ?? el;
+            const t = inner.getBoundingClientRect();
+            const s = getComputedStyle(inner);
+            return { w: r.width, h: r.height, font: parseFloat(s.fontSize), line: s.lineHeight, inside: Math.hypot(t.width, inner === el ? 0 : t.height * 0.72) <= r.width };
+          }),
+        ]),
+      ),
+    );
+  const set = (a: Record<string, string>) =>
+    page.evaluate((o) => {
+      for (const k of ["data-density", "data-type-scale", "data-text-size"]) document.documentElement.removeAttribute(k);
+      for (const [k, v] of Object.entries(o)) if (v) document.documentElement.setAttribute(k, v);
+    }, a);
+
+  // As before the new sizes (measured on 1826a7d): 40 / 32 / 24px with 14/22, 12/18 and 12/18 text, no inner element.
+  await set({});
+  const plain = await read();
+  expect(plain.sizes.slice(2).map((r) => [r.w, r.h, r.font, Math.round(parseFloat(r.line))])).toEqual([[40, 40, 14, 22], [32, 32, 12, 18], [24, 24, 12, 18]]);
+  await expect(example(page, "avatar/sizes").getByRole("img", { name: "Semi Team" }).locator("*")).toHaveCount(0);
+
+  for (const density of ["", "compact", "regular", "airy"])
+    for (const scale of ["", "even", "contrast"])
+      for (const text of ["", "dense", "standard"])
+        for (const width of [1440, 390]) {
+          await page.setViewportSize({ width, height: 900 });
+          await set({ "data-density": density, "data-type-scale": scale, "data-text-size": text });
+          const now = await read();
+          for (const id of ["sizes", "letter"]) {
+            const at = `${id} ${density || "-"} ${scale || "-"} ${text || "-"} ${width}`;
+            expect(now[id].slice(0, 2).map((r) => [r.w, r.h]), at).toEqual([[96, 96], [64, 64]]);
+            expect(now[id][0].font / 96, at).toBeCloseTo(3 / 8, 2);
+            expect(now[id][1].font / 64, at).toBeCloseTo(3 / 8, 2);
+            expect(now[id].slice(0, 2).every((r) => r.inside), at).toBe(true);
+            expect([now[id][0].font, now[id][1].font], at).toEqual([plain[id][0].font, plain[id][1].font]);
+          }
+        }
+
+  // A width from className: the initials follow the circle.
+  await set({});
+  const grown = await example(page, "avatar/sizes").getByRole("img").first().evaluate((el: HTMLElement) => {
+    el.style.width = el.style.height = "8rem";
+    return parseFloat(getComputedStyle(el.firstElementChild!).fontSize);
+  });
+  expect(grown / 128).toBeCloseTo(3 / 8, 1);
+});
+
+test("Avatar profile example: Tab reaches the change-photo button, Enter and Space open the picker, the photo replaces the initials (#235)", async ({ page }) => {
+  await open(page, "/components/avatar/", "dark");
+  const box = example(page, "avatar/profile");
+  const button = box.getByRole("button", { name: "Đổi ảnh đại diện" });
+  await button.scrollIntoViewIfNeeded();
+  for (const key of ["Enter", "Space"]) {
+    // Back and forth with Tab: the button is in the tab order. Retried until React has hydrated.
+    await button.focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(button).not.toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(button).toBeFocused();
+    await expect(async () => {
+      const chooser = page.waitForEvent("filechooser", { timeout: 1000 });
+      await page.keyboard.press(key);
+      await (await chooser).setFiles({ name: "a.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
+    }).toPass({ timeout: 10_000 });
+    const img = box.locator("img");
+    await expect(img).toHaveAttribute("src", /^blob:/);
+    const r = (await img.boundingBox())!;
+    expect([r.width, r.height]).toEqual([96, 96]);
+    await expect(button).toBeFocused();
+  }
+});
+
 test("Reply box: auto-grows up to 50% of container, resizes via md+ separator (ArrowUp/ArrowDown/dblclick), hides handle on phone", async ({ page }) => {
   await open(page, "/components/field/", "dark");
   const box = example(page, "field/sections");

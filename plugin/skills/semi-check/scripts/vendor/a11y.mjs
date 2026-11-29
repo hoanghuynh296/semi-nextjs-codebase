@@ -13,7 +13,7 @@ import { chromium } from "./density.mjs";
 /** [id, rule]: the texts printed next to a hit. Keep them in step with DESIGN_SYSTEM.md §18. */
 export const A11Y_RULES = [
   ["contrast", "Text reaches 4.5:1 against what is under it (3:1 from 24px, or bold from 18.66px), in both themes: text-muted / text-faint / text-*-fg on their own surfaces, text-on-primary on bg-primary (WCAG 1.4.3)."],
-  ["edge", "A field you type in or pick from shows its edge against the surface around it: border-control-line (3:1, WCAG 1.4.11), or a quiet border-field-line edge backed by a 2px ≥ 3:1 :focus-visible outline."],
+  ["edge", "A field you type in or pick from shows its edge against the surface around it: border-control-line (3:1, WCAG 1.4.11), or a quiet border-field-line edge backed by a 2px ≥ 3:1 :focus-visible outline. A border of 1px or more as written never counts as absent, at any browser zoom."],
   ["name", "Every control has a name a screen reader can say: a visible text, a Field label, or aria-label on an icon-only control. A placeholder is not a label (WCAG 4.1.2, 1.3.1)."],
   ["focus-ring", "Every control shows where focus is when reached with Tab: FOCUS_RING, or a Semi component that draws it (WCAG 2.4.7)."],
   ["target-size", "Every control you click or tap is at least 24×24px, or keeps 24px from the next one (WCAG 2.5.8); Semi controls are h-control (44px touch target on phones via BTN_HIT)."],
@@ -150,8 +150,48 @@ export function a11yAudit(opts) {
 
   // ─── Field edges (1.4.11) ───────────────────────────────────────────────────────────────────────────────────────
   const FIELD = "input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), textarea, select, [role=combobox]";
-  const lineOf = (s, side, under) => {
-    if (parseFloat(s[`border${side}Width`]) < 1 || s[`border${side}Style`] === "none") return 1;
+  // A border or outline width before the browser rounds it. Browsers draw and report these in whole device pixels: at
+  // 110% zoom 1px reads 0.91px and 2px reads 1.82px, at 90% both read 1.11px (#234). Only at a scale that is not a whole
+  // number, the element is zoomed 100× for one style read (which reads its width to about 1/50px) and put back. The
+  // value is used only when rounding it at this scale gives what the browser reported: Firefox reads thin / medium /
+  // thick and cq units wrongly under the zoom, WebKit does not round at all.
+  const styleGet = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "style").get;
+  const authored = (el, prop) => {
+    const raw = parseFloat(getComputedStyle(el)[prop]);
+    const scale = window.devicePixelRatio * (el.currentCSSZoom || 1);
+    if ((scale > 0.99 && Math.abs(scale - Math.round(scale)) < 0.001) || !(el instanceof HTMLElement)) return raw;
+    const style = styleGet.call(el); // not el.style: a form control named "style" hides it
+    const styled = el.hasAttribute("style");
+    const was = style.cssText;
+    // What the zoom can move: scroll positions (WebKit clamps them), and transitions the freeze sheet does not stop (a
+    // CSP without inline styles, a more specific !important).
+    const scrolled = [];
+    for (let e = el; e; e = e.parentElement) scrolled.push(e);
+    scrolled.push(...el.querySelectorAll("*"));
+    const places = scrolled.filter((e) => e.scrollTop || e.scrollLeft).map((e) => [e, e.scrollTop, e.scrollLeft]);
+    let w;
+    try {
+      style.setProperty("transition", "none", "important");
+      style.setProperty("zoom", "100", "important");
+      w = parseFloat(getComputedStyle(el)[prop]);
+    } finally {
+      try {
+        style.cssText = was;
+        style.setProperty("transition", "none", "important");
+        void getComputedStyle(el).zoom; // the zoom goes back while nothing can transition
+      } finally {
+        style.cssText = was;
+        if (!styled && el.getAttribute("style") === "") el.removeAttribute("style");
+        for (const [e, top, left] of places) if (e.scrollTop !== top || e.scrollLeft !== left) e.scrollTo({ top, left, behavior: "instant" });
+      }
+    }
+    const rounds = (v) => Math.abs(Math.max(1, Math.floor(v * scale + 0.001)) / scale - raw) < 0.01;
+    return w >= 0.1 && (rounds(w) || rounds(w + 0.02)) ? w : raw;
+  };
+  const lineOf = (el, s, side, under) => {
+    const prop = `border${side}Width`;
+    const w = parseFloat(s[prop]);
+    if (!(w > 0) || s[`border${side}Style`] === "none" || (w < 1 && authored(el, prop) < 0.98)) return 1;
     const c = rgba(s[`border${side}Color`]);
     return c[3] > 0 ? ratio(blend(c, under), under) : 1;
   };
@@ -184,7 +224,7 @@ export function a11yAudit(opts) {
         const s = getComputedStyle(f);
         const under = bgOf(f.parentElement);
         const fill = rgba(s.backgroundColor);
-        const edge = Math.max(...["Top", "Right", "Bottom", "Left"].map((d) => lineOf(s, d, under)), fill[3] > 0 ? ratio(blend(fill, under), under) : 1);
+        const edge = Math.max(...["Top", "Right", "Bottom", "Left"].map((d) => lineOf(f, s, d, under)), fill[3] > 0 ? ratio(blend(fill, under), under) : 1);
         const drawn = edge > 1.05 || s.boxShadow !== "none";
         if (drawn) {
           framed = true;
@@ -211,7 +251,7 @@ export function a11yAudit(opts) {
         if (got === el && el.matches(":focus-visible")) {
           for (const f of frames) {
             const s = getComputedStyle(f);
-            if (s.outlineStyle === "none" || parseFloat(s.outlineWidth) < 1.9) continue;
+            if (s.outlineStyle === "none" || authored(f, "outlineWidth") < 1.97) continue;
             const oc = rgba(s.outlineColor);
             const under = bgOf(f.parentElement);
             if (oc[3] > 0 && ratio(blend(oc, under), under) >= 3) {

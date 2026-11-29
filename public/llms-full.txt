@@ -1413,7 +1413,7 @@ and is listed in `semi-lint.json` → `skip.inline-svg-path`.
 | `PageActions.tsx` | `PageActions` (a tab's header buttons), `PageActionsSlot` + `PageActionsProvider` |
 | `Skeleton.tsx` | `Skeleton`, `SkeletonCard`, `SkeletonGrid`, `SkeletonRows`, `SkeletonList`, `SkeletonTable`, `SkeletonDetail` (shaped: list rows, table rows, a record), `PageSkeleton` (`shape` cards / list / detail), `Loading`, `BootLoader` (boot / session gate only) (§13b) |
 | `FormActions.tsx`, `useUnsavedGuard.ts`, `formValidation.tsx`, `fieldKinds.ts` | `FormActions` (Huỷ + Lưu / Tạo, sticky on a page, `placement="modal"` footer), `useUnsavedGuard` (reload, tab close, link, back), `useFormValidation` + `FormErrorSummary` (blur, then change; Alert summary), `FIELD_KINDS` / `FieldKind` (§9b) |
-| `Feedback.tsx`, `States.tsx` | `Alert`, `Progress`, `Avatar` (`initials={1 \| 2}`, `tone="auto \| neutral"`), `LetterAvatar` (one-letter neutral avatar, `vi` locale), `EmptyState` (`variant` first-use / no-results, `onClearFilters`), `ErrorState`, `NotFound`, `Forbidden` (§13, §13c) |
+| `Feedback.tsx`, `States.tsx` | `Alert`, `Progress`, `Avatar` (`size` sm 24 · md 32 · lg 40 · xl 64 · 2xl 96, `initials={1 \| 2}`, `tone="auto \| neutral"`), `LetterAvatar` (one-letter neutral avatar, `vi` locale), `EmptyState` (`variant` first-use / no-results, `onClearFilters`), `ErrorState`, `NotFound`, `Forbidden` (§13, §13c) |
 | `FileDrop.tsx` | `FileDrop`, `DropZone` (compact FileDrop for a workspace panel), `DropZoneProps`, `FileDropItem`, `FileRejection`, `matchesAccept`, `formatFileSize`, `classifyFiles`, `FileRejectReason` (§13b uploads: `FileDrop` + `Progress`) |
 | `confirmDialog.tsx` | `confirmDialog()`, `confirmDelete()`, `ConfirmHost`, `ConfirmOptions`, `ConfirmDeleteOptions` (§14, §14c) |
 | `TaskHost.tsx` | `startTask()`, `TaskHost`, `TaskOptions`, `TaskHandle` (blocking task overlay, §13b) |
@@ -1476,7 +1476,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Compared rows | `Table` + `THead` / `TBody` / `TR` / `TH` / `TD numeric`; cells stay on one line and the table scrolls sideways on phones (`TD wrap` for a long-text column); entity overviews stay Bento `Card`s |
 | Progress / quota | `Progress` (determinate or indeterminate) |
 | Choose or drop files, per-file upload progress | `FileDrop` (controlled `items`; `onAdd` accepted files, `onReject` (type, size, directory, duplicate, multiple), `onRemove`, `onRetry`; `accept`, `maxSize`; inside `Field`). Never a native `<input type="file">` |
-| People | `Avatar` (photo or 1–2 initials on a stable tone), `LetterAvatar` (one letter upper-cased with `vi` locale, `?` when empty, neutral fill) |
+| People | `Avatar` (photo or 1–2 initials on a stable tone), `LetterAvatar` (one letter upper-cased with `vi` locale, `?` when empty, neutral fill); `size="xl" \| "2xl"` (64 / 96px) for a profile header, their initials sized from the circle |
 | Nothing to show yet | `EmptyState` (icon, one line, action) |
 | Related buttons as one control | `ButtonGroup` (‹ Hôm nay ›, zoom, view mode: G3); a main action with variants → `SplitButton` |
 | Pressed state / icon option sets | `Toggle` (one, `aria-pressed`); `ToggleGroup` (`type` single = radio group, multiple = toolbar). Text filter sets use `SegmentedControl` |
@@ -1593,7 +1593,7 @@ installed. Without Playwright, `--snippet` prints an expression to evaluate with
 | Rule | Fails when |
 |---|---|
 | `contrast` | Text is under 4.5:1 against the surface under it, translucent tints blended in (3:1 from 24px, or bold from 18.66px); disabled controls are exempt |
-| `edge` | A field you type in or pick from (input, textarea, select, combobox) shows no edge, or an edge below 3:1 without a quiet edge (≥ 1.2:1, `border-field-line`) backed by a 2px ≥ 3:1 `:focus-visible` outline; a wrapper hugging the field (an input group, a composer) counts as its edge; an open combobox (a command palette) is told apart by its list |
+| `edge` | A field you type in or pick from (input, textarea, select, combobox) shows no edge, or an edge below 3:1 without a quiet edge (≥ 1.2:1, `border-field-line`) backed by a 2px ≥ 3:1 `:focus-visible` outline; a wrapper hugging the field (an input group, a composer) counts as its edge; a border of 1px or more as written never counts as absent, also where the browser rounds it below 1px (110% zoom, a 125% display), and the 2px outline is judged before that rounding; an open combobox (a command palette) is told apart by its list |
 | `name` | A button, link, field or ARIA control has no name (text, `aria-label`, `aria-labelledby`, a label, `title`), or only a placeholder |
 | `focus-ring` | Focusing a control from the keyboard changes nothing on it, its three wrappers or its siblings (outline, shadow, border, fill, colour), compared with the control unfocused (the focus a dialog's trap already put on it is taken off first; a control that takes focus back on blur is reported as "could not be moved off", a control focus cannot land on while another element keeps it as "could not be moved onto"; the page behind an `aria-modal` dialog is left out) |
 | `target-size` | A control is smaller than 24 × 24 px (its `::before` / `::after` hit area included) and a 24px circle on its centre touches another target or another small target's circle; links in a sentence are exempt |
@@ -12827,6 +12827,7 @@ A person or team: their image, two initials on a stable tone (`Avatar`), or one 
 
 - Owners, assignees, customers in rows and cards (`Avatar`).
 - Neutral one-letter account or sender marks without a photo (`LetterAvatar`, used by the route header's account menu).
+- A profile header, an account page or a person's detail: `size="xl"` (64px) or `"2xl"` (96px). Their initials are 3/8 of the circle, whatever the density, text size or type scale.
 
 ## Import
 
@@ -12838,15 +12839,60 @@ import { Avatar, LetterAvatar } from "@semi/ui";
 
 ### Sizes
 
+sm 24, md 32 and lg 40 follow the density; xl 64 and 2xl 96 are fixed.
+
 ```tsx
 import { Avatar } from "@semi/ui";
 
 export default function AvatarSizes() {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
+      <Avatar name="Hoàng Huỳnh" size="2xl" />
+      <Avatar name="Minh Anh" size="xl" />
       <Avatar name="Hoàng Huỳnh" size="lg" />
       <Avatar name="Semi Team" />
       <Avatar name="Lan" size="sm" />
+    </div>
+  );
+}
+```
+
+### Profile header with a change-photo button
+
+A round icon Button pinned at the bottom-right opens the file picker and the avatar is the preview. Crop, size check and upload belong to the app.
+
+```tsx
+import { useEffect, useRef, useState } from "react";
+import { Avatar, Button } from "@semi/ui";
+
+export default function AvatarProfile() {
+  const [photo, setPhoto] = useState<string>();
+  const picker = useRef<HTMLInputElement>(null);
+  useEffect(() => () => void (photo && URL.revokeObjectURL(photo)), [photo]);
+
+  return (
+    <div className="flex items-center gap-4">
+      <div className="relative w-fit">
+        <span aria-hidden>
+          <Avatar name="Đặng Minh Anh" src={photo} size="2xl" />
+        </span>
+        <Button iconOnly icon="edit" size="sm" shape="round" variant="inverse" aria-label="Đổi ảnh đại diện" className="absolute -bottom-1 -right-1" onClick={() => picker.current?.click()} />
+        <input
+          ref={picker}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) setPhoto(URL.createObjectURL(file));
+            e.target.value = "";
+          }}
+        />
+      </div>
+      <div className="min-w-0">
+        <p className="text-section font-medium text-strong">Đặng Minh Anh</p>
+        <p className="text-ui text-muted">Quản lý kho</p>
+      </div>
     </div>
   );
 }
@@ -12861,7 +12907,9 @@ import { LetterAvatar } from "@semi/ui";
 
 export default function AvatarLetter() {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
+      <LetterAvatar name="Ẩn danh" size="2xl" />
+      <LetterAvatar name="Quỳnh" size="xl" />
       <LetterAvatar name="Đặng Minh Anh" size="lg" />
       <LetterAvatar name="Hoàng Huỳnh" />
       <LetterAvatar name="ánh dương" size="sm" />
@@ -12881,7 +12929,7 @@ Person or team mark: photo, else initials on a tone picked from the name (stable
 |---|---|---|---|
 | `name` * | `string` |  |  |
 | `src` | `string` |  |  |
-| `size` | `'sm' \| 'md' \| 'lg'` | `"md"` |  |
+| `size` | `'sm' \| 'md' \| 'lg' \| 'xl' \| '2xl'` | `"md"` | sm 24 · md 32 · lg 40 (rows, cards; they follow the density) · xl 64 · 2xl 96 (a profile header or a person's detail; fixed, initials 3/8 of the circle). |
 | `initials` | `1 \| 2` | `2` | Number of initials to draw: `2` (default) uses the last two words; `1` uses the first letter (`vi` locale, "?" when empty). |
 | `tone` | `'auto' \| 'neutral'` | `"auto"` | `auto` picks a stable category tone from the name; `neutral` uses the neutral raised fill (as in LetterAvatar). |
 | `className` | `string` |  |  |
@@ -12894,7 +12942,7 @@ One-letter neutral avatar: the name's first letter upper-cased with the `vi` loc
 |---|---|---|---|
 | `name` * | `string` |  |  |
 | `src` | `string` |  |  |
-| `size` | `'sm' \| 'md' \| 'lg'` | `"md"` |  |
+| `size` | `'sm' \| 'md' \| 'lg' \| 'xl' \| '2xl'` | `"md"` | As `Avatar`: sm 24 · md 32 · lg 40 · xl 64 · 2xl 96. |
 | `className` | `string` |  |  |
 
 ## Accessibility
