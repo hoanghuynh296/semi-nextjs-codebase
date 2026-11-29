@@ -47,7 +47,7 @@ export function textSizeContrast(tokens, id, belowSm) {
 }
 
 /** A shape token's value where it is used: the control sizes are never under the touch target (44px) a text size publishes on touch (nothing set: 0px, so the token itself). */
-export const shapeValue = (tokens, key) => (tokens.product.textSize.$target.raises.includes(key) ? `max(var(--semi-${key}), var(--semi-touch-target, 0px))` : `var(--semi-${key})`);
+export const shapeValue = (tokens, key) => (tokens.product.textSize.$target.raises.includes(key) ? `max(var(--semi-${key}), var(--semi-touch-target, 0rem))` : `var(--semi-${key})`);
 
 /**
  * CSS of the product's text size (data-text-size, #249). Every selector needs the attribute, so with nothing set no rule

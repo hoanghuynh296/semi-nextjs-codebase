@@ -131,7 +131,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [QR code](./components/qr-code/) ([markdown](./docs/components/qr-code.md)): A scannable QR code as one SVG: VietQR / EMVCo payment payloads, receipts (print variant), links. Fixed black modules on white with a 4-module quiet zone in both themes, four error-correction levels, optional caption and copy button. Components: QRCode.
 - [Separator](./components/separator/) ([markdown](./docs/components/separator.md)): A thin divider between groups of content: horizontal, vertical, or with a short label in the middle (“hoặc”). Components: Separator.
 - [Table](./components/table/) ([markdown](./docs/components/table.md)): A dense table for rows compared column by column. Cells stay on one line (the table scrolls sideways on phones); TD wrap for a long-text column, numeric for figures. Components: Table, THead, TBody, TR, TH, TD.
-- [Typography](./components/typography/) ([markdown](./docs/components/typography.md)): The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 for chrome you press, text-chrome 12 for the shell chrome and meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. The product picks a text size (data-text-size dense / standard, docs/TOKENS.md); nothing set keeps these sizes. Components: Prose.
+- [Typography](./components/typography/) ([markdown](./docs/components/typography.md)): The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 for chrome you press, text-chrome 12 for the shell chrome and meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. Text size (data-text-size dense / standard, docs/TOKENS.md) is a preview: no product sets it yet; nothing set keeps these sizes. Components: Prose.
 
 ### Feedback
 
@@ -1557,6 +1557,11 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   last on a touch phone, chosen after mount (one list; the server renders the full window). `tests/touch-targets.spec.ts`
   measures a sample of each at 390 × 844 (touch), taps near each edge of the 44px box with `elementFromPoint`, checks the
   Carousel dots on a touch tablet and with a mouse, and checks the drawn size at 1440.
+- Touch targets under a text size (#249): inside `data-text-size` every rule here applies on every touch width (tablets,
+  touch laptops, windows under 64rem), not only on a touch phone, and the size is 44px in every density: each
+  `pointer-coarse:max-sm:` class has a `semi-touch:` pair on `--semi-touch-target`, `h-control` / `h-field` are at least
+  44px, and nav rows, sub-items, crumbs, menu and select options, calendar days and small icon buttons grow too. Nothing
+  set: unchanged (`tests/text-size.spec.ts`).
 - Touch targets, selection controls (#187): items of a dense row grow to 44px on a touch phone (`BTN_HIT`,
   `pointer-coarse` + `max-sm`, real size, so neighbours never share a tap point): `SegmentedControl` (the track
   grows to 52px), `PillTabs`, `Tabs`, `TextTabs` (44px tall, the word stays on the baseline), `ToggleGroup` /
@@ -1605,7 +1610,7 @@ ways.
 **The product's look.** Colour (the two brand fills), fonts and voice come from the brand; shape, title weight and the
 font of big numbers are Semi's one look (`tokens.json` "shape"). Density, type scale and text size belong to each **product**, because one brand has a dense dashboard and a
 roomy store: `data-density` / `data-type-scale` / `data-text-size` on `<html>` (or any wrapper; portaled overlays follow `<html>`), mirrored as `"density"` /
-`"typeScale"` / `"textSize"` in `semi-lint.json`; density and type scale are picked in `/semi-new-app` by the kind of product.
+`"typeScale"` / `"textSize"` in `semi-lint.json`; density and type scale are picked in `/semi-new-app` by the kind of product; the text size is a preview (TOKENS.md "Text size"): no product sets it yet.
 
 | Choice | Set by | Token | Read by |
 |---|---|---|---|
@@ -3280,12 +3285,15 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
 - **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ) and `text-control-place`
   (`text-control` on an element nobody presses), both warnings. Density's `type-mix` counts `text-control` and `text-chrome`
   as one size under a text size.
-- **Not yet:** Semi's components still use `text-chrome` for pressed chrome, and controls stay 34 / 36px on touch; both
-  come with the component PRs of #249. Until then a text size is a preview: do not set it in a product, and do not use
-  `text-control` in app code.
-- **Known limit, until the component PRs:** fields take `text-input` only below `sm`, so on touch at 640px and wider
-  (tablets) they stay at `text-ui`: 15 under dense, and an iPad may zoom into a field under 16px. This blocks `dense` as
-  the default.
+
+- **Components** under a text size, on touch: chrome you press (nav items, SubNav, compact buttons, tabs, segments,
+  breadcrumb) is `text-control`; `MobileTabBar` labels are 11; a field you type in is `text-input` (17) on every touch
+  width, a bare `input` / `textarea` / `select` too; `h-control`, `h-field` and every hit area are at least 44px
+  (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too. The `semi-touch:`
+  variant (base.css) is this condition: touch, inside a text size. Nothing set: every size, height and area as before.
+- **Still a preview:** crowded layouts (nav labels, KPI deltas, file names, toolbars) are not fitted to the sizes yet and
+  the agent rules do not name it. Do not set it in a product, and do not use `text-control` in app code, until the last
+  PR of #249.
 
 Values: `tokens/tokens.json` "product.textSize"; every size side by side: the docs site's Foundations › Text size page.
 
@@ -14511,7 +14519,7 @@ A column header cell (`scope="col"`); `align` for numeric columns.
 
 # Typography
 
-The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 for chrome you press, text-chrome 12 for the shell chrome and meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. The product picks a text size (data-text-size dense / standard, docs/TOKENS.md); nothing set keeps these sizes.
+The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 for chrome you press, text-chrome 12 for the shell chrome and meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. Text size (data-text-size dense / standard, docs/TOKENS.md) is a preview: no product sets it yet; nothing set keeps these sizes.
 
 ## When to use
 

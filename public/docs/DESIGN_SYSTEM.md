@@ -1150,6 +1150,11 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   last on a touch phone, chosen after mount (one list; the server renders the full window). `tests/touch-targets.spec.ts`
   measures a sample of each at 390 × 844 (touch), taps near each edge of the 44px box with `elementFromPoint`, checks the
   Carousel dots on a touch tablet and with a mouse, and checks the drawn size at 1440.
+- Touch targets under a text size (#249): inside `data-text-size` every rule here applies on every touch width (tablets,
+  touch laptops, windows under 64rem), not only on a touch phone, and the size is 44px in every density: each
+  `pointer-coarse:max-sm:` class has a `semi-touch:` pair on `--semi-touch-target`, `h-control` / `h-field` are at least
+  44px, and nav rows, sub-items, crumbs, menu and select options, calendar days and small icon buttons grow too. Nothing
+  set: unchanged (`tests/text-size.spec.ts`).
 - Touch targets, selection controls (#187): items of a dense row grow to 44px on a touch phone (`BTN_HIT`,
   `pointer-coarse` + `max-sm`, real size, so neighbours never share a tap point): `SegmentedControl` (the track
   grows to 52px), `PillTabs`, `Tabs`, `TextTabs` (44px tall, the word stays on the baseline), `ToggleGroup` /
@@ -1198,7 +1203,7 @@ ways.
 **The product's look.** Colour (the two brand fills), fonts and voice come from the brand; shape, title weight and the
 font of big numbers are Semi's one look (`tokens.json` "shape"). Density, type scale and text size belong to each **product**, because one brand has a dense dashboard and a
 roomy store: `data-density` / `data-type-scale` / `data-text-size` on `<html>` (or any wrapper; portaled overlays follow `<html>`), mirrored as `"density"` /
-`"typeScale"` / `"textSize"` in `semi-lint.json`; density and type scale are picked in `/semi-new-app` by the kind of product.
+`"typeScale"` / `"textSize"` in `semi-lint.json`; density and type scale are picked in `/semi-new-app` by the kind of product; the text size is a preview (TOKENS.md "Text size"): no product sets it yet.
 
 | Choice | Set by | Token | Read by |
 |---|---|---|---|

@@ -173,12 +173,15 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
 - **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ) and `text-control-place`
   (`text-control` on an element nobody presses), both warnings. Density's `type-mix` counts `text-control` and `text-chrome`
   as one size under a text size.
-- **Not yet:** Semi's components still use `text-chrome` for pressed chrome, and controls stay 34 / 36px on touch; both
-  come with the component PRs of #249. Until then a text size is a preview: do not set it in a product, and do not use
-  `text-control` in app code.
-- **Known limit, until the component PRs:** fields take `text-input` only below `sm`, so on touch at 640px and wider
-  (tablets) they stay at `text-ui`: 15 under dense, and an iPad may zoom into a field under 16px. This blocks `dense` as
-  the default.
+
+- **Components** under a text size, on touch: chrome you press (nav items, SubNav, compact buttons, tabs, segments,
+  breadcrumb) is `text-control`; `MobileTabBar` labels are 11; a field you type in is `text-input` (17) on every touch
+  width, a bare `input` / `textarea` / `select` too; `h-control`, `h-field` and every hit area are at least 44px
+  (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too. The `semi-touch:`
+  variant (base.css) is this condition: touch, inside a text size. Nothing set: every size, height and area as before.
+- **Still a preview:** crowded layouts (nav labels, KPI deltas, file names, toolbars) are not fitted to the sizes yet and
+  the agent rules do not name it. Do not set it in a product, and do not use `text-control` in app code, until the last
+  PR of #249.
 
 Values: `tokens/tokens.json` "product.textSize"; every size side by side: the docs site's Foundations › Text size page.
 
