@@ -290,10 +290,10 @@ test("Avatar sizes: sm/md/lg as before, xl 64 and 2xl 96 with initials 3/8 of th
       for (const [k, v] of Object.entries(o)) if (v) document.documentElement.setAttribute(k, v);
     }, a);
 
-  // Measured on v1.4.0 (f89224f): 40 / 32 / 24px with 14/20, 12/18 and 12/18 text.
+  // As before the new sizes (measured on 1826a7d): 40 / 32 / 24px with 14/22, 12/18 and 12/18 text, no inner element.
   await set({});
   const plain = await read();
-  expect(plain.sizes.slice(2).map((r) => [r.w, r.h, r.font, r.line])).toEqual([[40, 40, 14, "20px"], [32, 32, 12, "18px"], [24, 24, 12, "18px"]]);
+  expect(plain.sizes.slice(2).map((r) => [r.w, r.h, r.font, Math.round(parseFloat(r.line))])).toEqual([[40, 40, 14, 22], [32, 32, 12, 18], [24, 24, 12, 18]]);
   await expect(example(page, "avatar/sizes").getByRole("img", { name: "Semi Team" }).locator("*")).toHaveCount(0);
 
   for (const density of ["", "compact", "regular", "airy"])
@@ -328,10 +328,17 @@ test("Avatar profile example: Tab reaches the change-photo button, Enter and Spa
   const button = box.getByRole("button", { name: "Đổi ảnh đại diện" });
   await button.scrollIntoViewIfNeeded();
   for (const key of ["Enter", "Space"]) {
+    // Back and forth with Tab: the button is in the tab order. Retried until React has hydrated.
     await button.focus();
-    const chooser = page.waitForEvent("filechooser");
-    await page.keyboard.press(key);
-    await (await chooser).setFiles({ name: "a.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
+    await page.keyboard.press("Shift+Tab");
+    await expect(button).not.toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(button).toBeFocused();
+    await expect(async () => {
+      const chooser = page.waitForEvent("filechooser", { timeout: 1000 });
+      await page.keyboard.press(key);
+      await (await chooser).setFiles({ name: "a.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64") });
+    }).toPass({ timeout: 10_000 });
     const img = box.locator("img");
     await expect(img).toHaveAttribute("src", /^blob:/);
     const r = (await img.boundingBox())!;

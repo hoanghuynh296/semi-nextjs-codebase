@@ -55,7 +55,7 @@ export default function AvatarProfile() {
         <span aria-hidden>
           <Avatar name="Đặng Minh Anh" src={photo} size="2xl" />
         </span>
-        <Button iconOnly icon="camera" size="sm" shape="round" variant="inverse" aria-label="Đổi ảnh đại diện" className="absolute -bottom-1 -right-1" onClick={() => picker.current?.click()} />
+        <Button iconOnly icon="edit" size="sm" shape="round" variant="inverse" aria-label="Đổi ảnh đại diện" className="absolute -bottom-1 -right-1" onClick={() => picker.current?.click()} />
         <input
           ref={picker}
           type="file"
