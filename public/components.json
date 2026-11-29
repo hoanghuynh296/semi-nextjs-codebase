@@ -2276,11 +2276,12 @@
       "kind": "component",
       "module": "src/Pagination.tsx",
       "client": true,
-      "summary": "Page-number pager: ‹ 1 … 4 [5] 6 … 12 ›.",
+      "summary": "Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a stale `?page=` link): then it stays, with no current page, and Previous goes to the last page.",
       "props": [
         "page",
         "pages",
         "onChange",
+        "disabled",
         "className"
       ],
       "doc": "docs/components/pagination.md"
@@ -2476,13 +2477,17 @@
       "kind": "component",
       "module": "src/SearchInput.tsx",
       "client": true,
-      "summary": "Collapsible search box: shows a search icon button by default; expands into the text field on click or when active (value is not empty).",
+      "summary": "The toolbar search: an icon button that opens into a field. `value` is the text in the box. A search applied on Enter keeps the applied query apart: pass `onSubmit`, `onClear` and `active` (the applied query is not empty), so the box never folds away while a filter is on.",
       "props": [
         "value",
         "onChange",
         "placeholder",
         "className",
-        "label"
+        "label",
+        "onSubmit",
+        "onClear",
+        "active",
+        "disabled"
       ],
       "doc": "docs/components/search-input.md"
     },

@@ -6,21 +6,43 @@ import React, { useEffect, useRef, useState } from "react";
 import { useSemiLocale } from "./locale";
 import { Icon } from "./Icon";
 
+/**
+ * The toolbar search: an icon button that opens into a field. `value` is the text in the box. A search applied on Enter
+ * keeps the applied query apart: pass `onSubmit`, `onClear` and `active` (the applied query is not empty), so the box
+ * never folds away while a filter is on.
+ */
 export function SearchInput({
   value,
   onChange,
   placeholder,
   className = "w-40 sm:w-48",
   label,
+  onSubmit,
+  onClear,
+  active = false,
+  disabled = false,
 }: {
+  /** The text in the box (with search on Enter: the draft, not the applied query). */
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
   className?: string;
   label?: string;
+  /** Called on Enter with the text in the box (not while an input method is composing). A form around it is not submitted. */
+  onSubmit?: (value: string) => void;
+  /**
+   * Called when the user clears the search: the clear button, or Escape on a box with text (and, with `active`, on an
+   * empty one). Runs after `onChange("")`. Lets a search-on-Enter caller drop the applied query.
+   */
+  onClear?: () => void;
+  /** A search is applied: an empty box stays open with its clear button. */
+  active?: boolean;
+  /** Lock the box, its clear button and the folded icon button, e.g. while the list reloads. */
+  disabled?: boolean;
 }) {
   const t = useSemiLocale();
   const [isOpen, setIsOpen] = useState(() => Boolean(value));
+  const expanded = isOpen || Boolean(value) || active;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -29,19 +51,19 @@ export function SearchInput({
     if (value) setIsOpen(true);
   }, [value]);
 
-  // Click outside: if empty, collapse back to icon button
+  // Click outside: if empty (and no search is applied), collapse back to icon button
   useEffect(() => {
     if (!isOpen) return;
     const onMouseDown = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        if (!value.trim()) {
+        if (!value.trim() && !active) {
           setIsOpen(false);
         }
       }
     };
     document.addEventListener("mousedown", onMouseDown);
     return () => document.removeEventListener("mousedown", onMouseDown);
-  }, [isOpen, value]);
+  }, [isOpen, value, active]);
 
   const handleOpen = () => {
     setIsOpen(true);
@@ -50,28 +72,33 @@ export function SearchInput({
 
   const handleClearOrClose = () => {
     onChange("");
+    onClear?.();
     setIsOpen(false);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Keys of an input method (Vietnamese Telex / VNI), including Safari's trailing keyCode 229 Enter, belong to it.
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === "Escape") {
       e.preventDefault(); // clears / collapses the search, not a Modal around it
-      if (value) {
-        onChange("");
-      } else {
-        setIsOpen(false);
-      }
+      if (value) onChange("");
+      if (value || active) onClear?.();
+      else setIsOpen(false);
+    } else if (e.key === "Enter" && onSubmit && !e.defaultPrevented) {
+      e.preventDefault(); // the search, not a form around it
+      onSubmit(value);
     }
   };
 
-  if (!isOpen && !value) {
+  if (!expanded) {
     return (
       <button data-semi="SearchInput"
         type="button"
+        disabled={disabled}
         onClick={handleOpen}
         aria-label={label || placeholder}
         title={label || placeholder}
-        className="w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 rounded-control bg-field border border-field-line hover:bg-item-hover text-muted hover:text-strong flex items-center justify-center transition-hover outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:active:scale-[0.98] shrink-0"
+        className="w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 rounded-control bg-field border border-field-line hover:bg-item-hover text-muted hover:text-strong flex items-center justify-center transition-hover outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:active:scale-[0.98] shrink-0 disabled:opacity-40 disabled:pointer-events-none"
       >
         <Icon name="search" className="w-3.5 h-3.5" />
       </button>
@@ -89,17 +116,21 @@ export function SearchInput({
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onFocus={() => setIsOpen(true)} // open by `active` alone: it does not fold under the user when `active` drops
         onKeyDown={handleKeyDown}
+        disabled={disabled}
+        enterKeyHint={onSubmit ? "search" : undefined}
         placeholder={placeholder}
         aria-label={label || placeholder}
-        className="w-full bg-field border border-field-line rounded-control pl-8 pr-7 h-control pointer-coarse:max-sm:min-h-11 text-ui max-sm:text-input text-strong placeholder:text-muted outline-none focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover [&::-webkit-search-cancel-button]:hidden"
+        className="w-full bg-field border border-field-line rounded-control pl-8 pr-7 h-control pointer-coarse:max-sm:min-h-11 text-ui max-sm:text-input text-strong placeholder:text-muted outline-none focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover [&::-webkit-search-cancel-button]:hidden disabled:opacity-40 disabled:cursor-not-allowed"
       />
       <button
         type="button"
+        disabled={disabled}
         onClick={handleClearOrClose}
-        aria-label={value ? t.clearSearch : t.closeSearch}
-        title={value ? t.clearSearch : t.closeSearch}
-        className="w-5 h-5 rounded-chip flex items-center justify-center text-muted hover:text-strong absolute right-1.5 top-1/2 -translate-y-1/2 transition-hover outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        aria-label={value || active ? t.clearSearch : t.closeSearch}
+        title={value || active ? t.clearSearch : t.closeSearch}
+        className="w-5 h-5 rounded-chip flex items-center justify-center text-muted hover:text-strong absolute right-1.5 top-1/2 -translate-y-1/2 transition-hover outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40 disabled:pointer-events-none"
       >
         <Icon name="close" className="w-3 h-3" />
       </button>

@@ -18,12 +18,25 @@
     }
   ],
   "a11y": [
-    "A nav landmark; the current page has aria-current=\"page\"; arrows are labelled."
+    "A nav landmark; the current page has aria-current=\"page\"; arrows are labelled.",
+    "A page past the last one has no current page; Previous goes to the last page. disabled uses the native attribute, so a locked button takes no click and no focus."
   ],
   "examples": [
     {
       "file": "basic",
       "title": "Basic"
+    },
+    {
+      "file": "past-end",
+      "title": "A page past the last one"
+    },
+    {
+      "file": "loading",
+      "title": "Locked while a page loads"
     }
+  ],
+  "notes": [
+    "Hidden when there is one page or none, unless page is past the last one (deleted rows, a stale ?page= link): then it stays as the way back. Render it on an empty page too, never behind your own pages > 1 check, and give it the real page count (while the count is not known yet, leave it out).",
+    "disabled while a page loads: a second click would race the first request."
   ]
 }

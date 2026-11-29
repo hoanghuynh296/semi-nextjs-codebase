@@ -222,7 +222,7 @@
     "id": "search-input",
     "title": "Search input",
     "group": "Forms",
-    "description": "The toolbar search: an icon button that opens into a field (clear button, h-control); it collapses again when empty and focus leaves. SubpageToolbar includes one.",
+    "description": "The toolbar search: an icon button that opens into a field (clear button, h-control); it collapses again on a click outside when empty and no search is applied. SubpageToolbar includes one.",
     "components": [
       "SearchInput"
     ]

@@ -59,7 +59,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Number input](./components/number-input/) ([markdown](./docs/components/number-input.md)): NumberInput: numbers with a touch keypad (NumPadPopup) on phones and tablets, plain typing elsewhere. Never type="number". Components: NumberInput, NumPadPopup.
 - [Option cards](./components/option-cards/) ([markdown](./docs/components/option-cards.md)): Selectable cards with radio-group semantics (arrow keys, single tab stop): icon, name, optional description, neutral selected state (`bg-item-selected` + `border-outline-line` + `text-strong`, no brand tint) and 8px grid gap. Components: OptionCards.
 - [Radio group](./components/radio-group/) ([markdown](./docs/components/radio-group.md)): Exactly one option of a few, each with an optional description; vertical by default. Components: RadioGroup.
-- [Search input](./components/search-input/) ([markdown](./docs/components/search-input.md)): The toolbar search: an icon button that opens into a field (clear button, h-control); it collapses again when empty and focus leaves. SubpageToolbar includes one. Components: SearchInput.
+- [Search input](./components/search-input/) ([markdown](./docs/components/search-input.md)): The toolbar search: an icon button that opens into a field (clear button, h-control); it collapses again on a click outside when empty and no search is applied. SubpageToolbar includes one. Components: SearchInput.
 - [Search pill](./components/search-pill/) ([markdown](./docs/components/search-pill.md)): The wide pill search of a list page (one per page), with an optional `trailing` slot for `<BarActions>` when pinned in StickyContextBar. Typing is debounced (250 ms), Escape and the clear button clear at once, an optional key (/) focuses it. Components: SearchPill.
 - [Select](./components/select/) ([markdown](./docs/components/select.md)): CustomSelect: pick one value from a list, in a field, in a toolbar, inline in a row or bare. Never the native <select>. Components: CustomSelect.
 - [Slider](./components/slider/) ([markdown](./docs/components/slider.md)): Pick a number in a range by dragging: one thumb, or two with range for a min–max pair. Components: Slider.
@@ -897,6 +897,12 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   holds the actions (one `SplitButton` or main button, icon buttons, a ⋯ `Menu`) then the facts. A palette item or a
   notification opens a record of the current route with `openDetail(id)`. Cards and media tiles in a grid get
   `CardActions`.
+- **Search on Enter** (a server-searched list): `SearchInput` gets the draft as `value`, plus `onSubmit` (Enter),
+  `onClear` (the clear button, Escape) and `active` while a query is applied, so an empty box never folds away over a
+  filter that is still on (#228).
+- **Pager:** `Pagination` hides itself with one page or none, but stays when `page` is past the last page (deleted rows,
+  a stale `?page=` link): no current page, and Previous goes to the last one (#227). Render it under an empty page too.
+  While a page or the list reloads, `disabled` locks `Pagination` (#240) and `SearchInput`.
 - **A `SubpageToolbar` page** (a page with filters but no search bar) gets the same on phones with `filters` (typed: up
   to two as chips, more collapse into "Bộ lọc"), or `collapseFilters` for its `left`, and `secondaryActions`.
 - The app-wide "Tìm hoặc tạo" box is one `CommandPalette` in the root layout (⌘K / Ctrl+K, `openCommandPalette()`):
@@ -6277,11 +6283,12 @@ One choice of a few visible options (a radiogroup), vertical or horizontal.
 
 # Search input
 
-The toolbar search: an icon button that opens into a field (clear button, h-control); it collapses again when empty and focus leaves. SubpageToolbar includes one.
+The toolbar search: an icon button that opens into a field (clear button, h-control); it collapses again on a click outside when empty and no search is applied. SubpageToolbar includes one.
 
 ## When to use
 
 - Filter the list or grid on the current page.
+- A search applied on Enter (a server-searched list): onSubmit, onClear and active.
 
 ## Use something else when
 
@@ -6311,21 +6318,81 @@ export default function SearchInputBasic() {
 }
 ```
 
+### Search on Enter
+
+```tsx
+"use client";
+
+import { useEffect, useState } from "react";
+import { SearchInput } from "@semi/ui";
+
+const CLASSES = ["Toán 6A", "Toán 7B", "Văn 6A", "Văn 8C", "Anh 9D"];
+
+export default function SearchInputOnEnter() {
+  const [draft, setDraft] = useState("toán"); // what is typed
+  const [query, setQuery] = useState("toán"); // what the list is filtered by (usually ?q=)
+  const [loading, setLoading] = useState(false);
+  // stands for the request that reloads the list
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(() => setLoading(false), 600);
+    return () => clearTimeout(timer);
+  }, [loading]);
+  const search = (q: string) => {
+    setQuery(q.trim());
+    setLoading(true);
+  };
+  const rows = CLASSES.filter((c) => c.toLowerCase().includes(query.toLowerCase()));
+  return (
+    <div className="space-y-3">
+      <SearchInput
+        value={draft}
+        onChange={setDraft}
+        onSubmit={search}
+        onClear={() => search("")}
+        active={query !== ""}
+        disabled={loading}
+        placeholder="Tìm lớp học…"
+        className="w-64"
+      />
+      <p role="status" className="text-ui text-body tabular-nums">
+        {loading ? "Đang tải…" : `${rows.length} lớp${query ? ` khớp “${query}”` : ""}`}
+      </p>
+    </div>
+  );
+}
+```
+
 ## API
 
 ### SearchInput
 
+The toolbar search: an icon button that opens into a field. `value` is the text in the box. A search applied on Enter
+keeps the applied query apart: pass `onSubmit`, `onClear` and `active` (the applied query is not empty), so the box
+never folds away while a filter is on.
+
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `value` * | `string` |  |  |
+| `value` * | `string` |  | The text in the box (with search on Enter: the draft, not the applied query). |
 | `onChange` * | `(v: string) => void` |  |  |
 | `placeholder` * | `string` |  |  |
 | `className` | `string` | `"w-40 sm:w-48"` |  |
 | `label` | `string` |  |  |
+| `onSubmit` | `(value: string) => void` |  | Called on Enter with the text in the box (not while an input method is composing). A form around it is not submitted. |
+| `onClear` | `() => void` |  | Called when the user clears the search: the clear button, or Escape on a box with text (and, with `active`, on an empty one). Runs after `onChange("")`. Lets a search-on-Enter caller drop the applied query. |
+| `active` | `boolean` | `false` | A search is applied: an empty box stays open with its clear button. |
+| `disabled` | `boolean` | `false` | Lock the box, its clear button and the folded icon button, e.g. while the list reloads. |
 
 ## Accessibility
 
-- The icon button and the field are labelled by label (default: the placeholder); Escape clears and collapses it.
+- The icon button and the field are labelled by label (default: the placeholder); Escape clears the text, and folds an empty box (with active it calls onClear instead).
+- Enter and Escape are left to the input method while it is composing. disabled uses the native attribute.
+
+## Notes
+
+- Live filtering: value is the applied search; nothing else is needed.
+- Search on Enter: value is the draft. Pass active (the applied query is not empty), so deleting the text never hides a filter that is still on, and drop the applied query in onClear (the clear button, or Escape).
+- onClear runs after onChange(""): set the draft in onChange and the applied query in onClear. The clear button always calls it, also when there is nothing to clear.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/search-input/ and the types in src/ -->
 
@@ -10352,20 +10419,102 @@ export default function PaginationBasic() {
 }
 ```
 
+### A page past the last one
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Button, Pagination } from "@semi/ui";
+
+// 21 rows, 20 a page; the user is on page 2 and deletes the last row, so only page 1 is left.
+export default function PaginationPastEnd() {
+  const [rows, setRows] = useState(21);
+  const [page, setPage] = useState(2);
+  const onPage = Math.max(0, Math.min(20, rows - (page - 1) * 20));
+  return (
+    <div className="space-y-3">
+      <p className="text-ui text-body text-center tabular-nums">{onPage > 0 ? `${onPage} dòng ở trang ${page}` : "Trang này không còn dòng nào"}</p>
+      <Pagination page={page} pages={Math.ceil(rows / 20)} onChange={setPage} />
+      <div className="flex justify-center">
+        {rows > 20 ? (
+          <Button onClick={() => setRows(20)}>Xoá dòng cuối</Button>
+        ) : (
+          <Button
+            onClick={() => {
+              setRows(21);
+              setPage(2);
+            }}
+          >
+            Đặt lại
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+```
+
+### Locked while a page loads
+
+```tsx
+"use client";
+
+import { useEffect, useState } from "react";
+import { Pagination } from "@semi/ui";
+
+export default function PaginationLoading() {
+  const [page, setPage] = useState(3);
+  const [loading, setLoading] = useState(false);
+  // stands for the request that loads the page
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setTimeout(() => setLoading(false), 1200);
+    return () => clearTimeout(timer);
+  }, [loading]);
+  return (
+    <div className="space-y-3">
+      <p role="status" className="text-ui text-body text-center tabular-nums">
+        {loading ? `Đang tải trang ${page}…` : `Trang ${page} / 12`}
+      </p>
+      <Pagination
+        page={page}
+        pages={12}
+        disabled={loading}
+        onChange={(p) => {
+          setPage(p);
+          setLoading(true);
+        }}
+      />
+    </div>
+  );
+}
+```
+
 ## API
 
 ### Pagination
 
+Page-number pager. Hidden while there is one page or none, unless `page` is past the last page (rows were deleted, a
+stale `?page=` link): then it stays, with no current page, and Previous goes to the last page.
+
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `page` * | `number` |  | Current page, 1-based. |
-| `pages` * | `number` |  |  |
+| `page` * | `number` |  | Current page, 1-based. It may be past `pages`: no button is current then, and Previous goes to the last page. |
+| `pages` * | `number` |  | Total number of pages. |
 | `onChange` * | `(page: number) => void` |  |  |
+| `disabled` | `boolean` | `false` | Lock every button (native `disabled`), e.g. while the next page loads. The current page keeps `aria-current`. |
 | `className` | `string` | `""` |  |
 
 ## Accessibility
 
 - A nav landmark; the current page has aria-current="page"; arrows are labelled.
+- A page past the last one has no current page; Previous goes to the last page. disabled uses the native attribute, so a locked button takes no click and no focus.
+
+## Notes
+
+- Hidden when there is one page or none, unless page is past the last one (deleted rows, a stale ?page= link): then it stays as the way back. Render it on an empty page too, never behind your own pages > 1 check, and give it the real page count (while the count is not known yet, leave it out).
+- disabled while a page loads: a second click would race the first request.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/pagination/ and the types in src/ -->
 
