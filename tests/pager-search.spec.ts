@@ -1,5 +1,8 @@
 // Pagination past the last page and while loading (#227, #240); SearchInput with search on Enter (#228).
 import { expect, test, type Page } from "@playwright/test";
+import { PRERENDER_PORT } from "../playwright.config";
+
+const FIXTURE = `http://127.0.0.1:${PRERENDER_PORT}/pager-search`;
 
 async function hydrated(page: Page) {
   await page.waitForFunction(() => {
@@ -142,4 +145,37 @@ test.describe("SearchInput on Enter (#228)", () => {
     await page.locator("h1").first().click();
     await expect(icon).toBeVisible();
   });
+});
+
+for (const touch of [false, true]) {
+  test(`Pagination far past the end${touch ? " · touch phone" : ""}: no inert page button, Previous clamps to the last page, all locked when disabled (#227, #240)`, async ({ browser }) => {
+    const page = await browser.newPage(touch ? { viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: true } : {});
+    await open(page, FIXTURE);
+    const far = page.getByTestId("far");
+    await expect(far.getByRole("button")).toHaveText(touch ? ["", "1", "12", ""] : ["", "1", "8", "9", "10", "11", "12", ""]);
+    for (const [id, want] of [["far", "12"], ["three", "3"], ["none", "1"]]) {
+      const box = page.getByTestId(id);
+      await expect(box.locator("[aria-current]")).toHaveCount(0);
+      await box.getByRole("button", { name: "Trang trước" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(box.locator("output")).toHaveText(want);
+    }
+    await expect(page.getByTestId("one").locator("nav")).toHaveCount(0);
+    await expect(page.getByTestId("locked").locator("button:enabled")).toHaveCount(0);
+    await page.close();
+  });
+}
+
+test("SearchInput: disabled folded box, server HTML of an active one, Enter in a form only searches (#228)", async ({ page, request }) => {
+  expect(await (await request.get(FIXTURE)).text()).toContain('placeholder="Tìm trong form"'); // open in the server HTML
+  await open(page, FIXTURE);
+  await expect(page.getByRole("button", { name: "Tìm đã khoá" })).toBeDisabled();
+  const form = page.getByTestId("form");
+  await form.getByRole("searchbox").fill("mực");
+  await page.keyboard.press("Enter");
+  await expect(form.locator("output")).toHaveText("0|mực");
+  // an active box with no text: Tab reaches the clear button, named "clear", not "close"
+  await form.getByRole("searchbox").fill("");
+  await page.keyboard.press("Tab");
+  await expect(form.getByRole("button", { name: "Xoá tìm kiếm" })).toBeFocused();
 });

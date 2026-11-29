@@ -94,14 +94,15 @@ test("touch phone: Pagination and ViewSwitch grow instead, on one row, and adjac
 
 test("touch phone: Pagination renders one list (first · current · last), steps by keyboard and fits 320px (#186)", async ({ browser, request }) => {
   // server HTML: one list, the full window (the phone window is chosen after mount)
-  const html = await (await request.get("/components/pagination/")).text();
+  const doc = await (await request.get("/components/pagination/")).text();
+  const html = doc.split('data-example="').find((part) => part.startsWith("pagination/basic"))!; // the first example only
   expect(html.split('aria-label="Trang 1"').length - 1).toBe(1);
   const page = await browser.newPage({ viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: true });
   await page.goto("/components/pagination/");
   await hydrated(page);
   const nav = page.locator('[data-example="pagination/basic"] nav');
   await expect(nav.getByRole("button")).toHaveText(["", "1", "3", "12", ""]);
-  expect(await page.locator('button[aria-label="Trang 1"]').count()).toBe(1); // no hidden duplicate
+  expect(await nav.locator('button[aria-label="Trang 1"]').count()).toBe(1); // no hidden duplicate
   // one row, inside the padded example card
   const fit = await nav.evaluate((n) => {
     const card = n.closest("[data-example]")!.querySelector(":scope > div:last-child") ?? n.parentElement!;
