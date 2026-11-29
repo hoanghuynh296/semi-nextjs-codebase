@@ -147,4 +147,5 @@ Since 1.0 Semi has one look for every brand (no Flat / Soft / Sharp styles; a le
 a product still chooses: density and type scale (the product's, not the brand's: one brand has a dense dashboard and a roomy store).
 "Gọn hơn", "thoáng hơn", "chữ tiêu đề to hơn": `node "<path-to-this-skill>/../semi-new-app/scripts/look.mjs" --cwd "<dir>"` with `--density compact|regular|airy` and / or
 `--type-scale even|contrast`; it sets `"density"` / `"typeScale"` in `semi-lint.json` and `data-density` /
-`data-type-scale` on `<html>`. Never change paddings or text sizes by hand for this.
+`data-type-scale` on `<html>`. "Chữ to hơn" for the whole product is the opt-in text size (`@semi/ui` with `TOKENS.md` "Text size"; a preview until
+its component PRs ship): `data-text-size="dense|standard"` on `<html>` and `"textSize"` in `semi-lint.json`, set by hand. Never change paddings or text sizes by hand for this.

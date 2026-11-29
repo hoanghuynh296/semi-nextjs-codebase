@@ -171,6 +171,10 @@ export const FOUNDATIONS = {
       "size": "14px / 1.5715"
     },
     {
+      "cls": "text-label",
+      "size": "12px / 1.5"
+    },
+    {
       "cls": "text-chrome",
       "size": "12px / 1.5"
     },
@@ -191,6 +195,113 @@ export const FOUNDATIONS = {
       "size": "10px / 1.4"
     }
   ],
+  "textSize": {
+    "touch": "(width < 64rem), (pointer: coarse)",
+    "ids": [
+      "dense",
+      "standard"
+    ],
+    "rows": [
+      {
+        "cls": "text-hero",
+        "today": "36 / 39.6 (32 dưới sm)",
+        "desktop": "36 / 39.6",
+        "dense": "34 / 41",
+        "standard": "34 / 41"
+      },
+      {
+        "cls": "text-title-xl",
+        "today": "44 / 52.8",
+        "desktop": "44 / 52.8",
+        "dense": "34 / 41",
+        "standard": "34 / 41"
+      },
+      {
+        "cls": "text-tab-xl",
+        "today": "28 / 33.6 (24 dưới sm)",
+        "desktop": "28 / 33.6",
+        "dense": "28 / 34",
+        "standard": "28 / 34"
+      },
+      {
+        "cls": "text-section",
+        "today": "20 / 26",
+        "desktop": "20 / 26",
+        "dense": "20 / 25",
+        "standard": "22 / 28"
+      },
+      {
+        "cls": "text-figure",
+        "today": "18 / 22.5",
+        "desktop": "18 / 22.5",
+        "dense": "20 / 25",
+        "standard": "20 / 25"
+      },
+      {
+        "cls": "text-lead",
+        "today": "15 / 24",
+        "desktop": "16 / 25.6",
+        "dense": "17 / 22",
+        "standard": "17 / 22"
+      },
+      {
+        "cls": "text-input",
+        "today": "16 / 24",
+        "desktop": "15 / 22",
+        "dense": "17 / 22",
+        "standard": "17 / 22"
+      },
+      {
+        "cls": "text-ui",
+        "today": "14 / 22",
+        "desktop": "15 / 22",
+        "dense": "15 / 20",
+        "standard": "17 / 22"
+      },
+      {
+        "cls": "text-label",
+        "today": "12 / 18",
+        "desktop": "13 / 18",
+        "dense": "15 / 20",
+        "standard": "15 / 20"
+      },
+      {
+        "cls": "text-chrome",
+        "today": "12 / 18",
+        "desktop": "12 / 16",
+        "dense": "13 / 18",
+        "standard": "13 / 18"
+      },
+      {
+        "cls": "text-tag",
+        "today": "10 / 14",
+        "desktop": "11 / 15.4",
+        "dense": "12 / 16",
+        "standard": "12 / 16"
+      },
+      {
+        "cls": "text-badge",
+        "today": "10 / 10",
+        "desktop": "11 / 11",
+        "dense": "11 / 11",
+        "standard": "11 / 11"
+      },
+      {
+        "cls": "text-overline",
+        "today": "11 / 16.5",
+        "desktop": "11 / 16.5",
+        "dense": "12 / 16",
+        "standard": "12 / 16"
+      },
+      {
+        "cls": "text-nav-label",
+        "today": "10 / 14",
+        "desktop": "11 / 15.4",
+        "dense": "12 / 16",
+        "standard": "12 / 16"
+      }
+    ]
+  },
   "z": [
     {
       "cls": "z-sticky",

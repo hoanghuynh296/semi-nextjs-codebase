@@ -90,7 +90,7 @@ decisions C-006, C-008.
   three frames inside each other, one line between two things (§4c).
 - **One look.** Every brand and app shares the same neutrals, radii, control sizes and type scale (`TOKENS.md`). There
   are no styles and no `data-style` since 1.0. A brand changes its two fills, its fonts, its logo and its voice; a
-  product changes its density and type scale (§19).
+  product changes its density, type scale and text size (§19).
 - **Phone first.** No horizontal page scroll at 375px; touch targets 44px; fields you type in are 16px below `sm`.
 - **No scrollbars.** Hidden everywhere (`base.css`); areas still scroll.
 - **App-styled controls only.** No native `<select>`, `<input type="date">` or `type="number"` (their OS popups ignore
@@ -110,6 +110,7 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 | Card title, lead text | `text-lead font-medium text-strong` (15) |
 | **Content**: list and table rows, form labels and help, field values, buttons, menu items, dialog text, body | `text-ui` (**14**) `text-body` / `text-muted` |
 | **Shell chrome**: nav, breadcrumb, route header, toolbar compact buttons, meta (times, counts, hints), kbd, badges, tooltips | `text-chrome` (**12**) `text-body` / `text-muted` |
+| Chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) in app code | `text-label` (12 like `text-chrome`; larger under a text size, §19). Semi's components still use `text-chrome` |
 | Group label, kbd hint, "Untitled" | `text-chrome text-faint`; the nav group label is `text-nav-label` (10 / 500 uppercase, normal tracking, faint; AppShell draws it) |
 | Section label in a form or detail panel ("MODEL", "PROMPT") | `text-overline text-muted` (11 / 600 / +0.1em uppercase) |
 | Tag, chip | `text-tag` (10 / 500 / +0.02em) |
@@ -444,7 +445,7 @@ padding that comes from three files.
 | Text in a box (card, panel, callout, tile ≥ 48px tall) sits ≥ 3 units (12px) from its sides and ≥ 2 units (8px) from top and bottom | `tight-box` | `p-card` (`<Card>` pads itself); a callout `px-3 py-2`, or `Alert` |
 | A row of a list or menu (three or more stacked alike, clickable or split by lines) is at least a control tall (`h-control`) when clickable, and keeps ≥ 1.5 units (6px) above and below its text | `tight-row` | `Item` / `ItemGroup`, `Menu`, `DataTable` |
 | At most three frames inside each other (page panel › card › tile) | `box-nesting` | white space, a divider or plain text instead of the fourth frame |
-| At most four text sizes in one box (title, body, label, caption) | `type-mix` | weight and colour (`font-medium`, `text-muted`) for the rest |
+| At most four text sizes in one box (title, body, label, caption; under `data-text-size`, `text-label` and `text-chrome` count as one) | `type-mix` | weight and colour (`font-medium`, `text-muted`) for the rest |
 | At most three colours in one box (brand and status; greys do not count) | `colour-noise` | neutral icons, a tone only where it means a state (§3) |
 | One filled brand button per view (page, dialog, form) | `primary-actions` | `Button` (`subtle`, `inverse` for a card's main action) or `ghost` for the rest |
 | Boxes side by side keep ≥ 2 units (8px) apart, or share an edge on purpose | `cramped-boxes` | `gap-group` between cards, `gap-stack` between tiles |
@@ -1188,19 +1189,20 @@ table; a landing page with a hero and three feature cards ("Fast / Secure / Dedi
 ways.
 
 **The product's look.** Colour (the two brand fills), fonts and voice come from the brand; shape, title weight and the
-font of big numbers are Semi's one look (`tokens.json` "shape"). Density and type scale belong to each **product**, because one brand has a dense dashboard and a
-roomy store: `data-density` / `data-type-scale` on `<html>` (or any wrapper), mirrored as `"density"` /
-`"typeScale"` in `semi-lint.json`, picked in `/semi-new-app` by the kind of product.
+font of big numbers are Semi's one look (`tokens.json` "shape"). Density, type scale and text size belong to each **product**, because one brand has a dense dashboard and a
+roomy store: `data-density` / `data-type-scale` / `data-text-size` on `<html>` (or any wrapper; portaled overlays follow `<html>`), mirrored as `"density"` /
+`"typeScale"` / `"textSize"` in `semi-lint.json`; density and type scale are picked in `/semi-new-app` by the kind of product.
 
 | Choice | Set by | Token | Read by |
 |---|---|---|---|
 | Density compact / regular / airy | product | `--spacing` (Tailwind's unit: every `p-*`, `gap-*`, `space-*`) | everything |
 | Type scale even / contrast | product | `--text-figure` … `--text-tab-xl` | `PageTitle`, `KpiCard`, headings |
+| Text size dense / standard (opt-in, `TOKENS.md` "Text size"; nothing set = the 1.x sizes) | product | every `--text-*` size | all text |
 | Title weight | shape | `font-title` (`--font-weight-title`) | `PageTitle`, `KpiCard` |
 | Font of big numbers | shape | `font-figure` | `KpiCard` |
 
 Titles are 500 (`font-title`, headings are not bold) and figures use the sans. Apps use `font-title`
-and `font-figure` for their own titles and big numbers, change density and type scale only through the attributes,
+and `font-figure` for their own titles and big numbers, change density, type scale and text size only through the attributes,
 and never override the variables (`brand-override`).
 
 **Composition rules** (agents and reviewers; `/semi-check` reviews them, `semi-lint` catches the colour one):
@@ -1275,7 +1277,9 @@ catches and what it must not:
 - **The 1.0 design rules (#145, warnings, fixtures in `lint/test/v1-rules.test.mjs`):**
   - **`one-brand-button`:** warns on a second filled brand button (`variant="primary"` / `"secondary"`, `BTN_PRIMARY`, `BTN_SECONDARY`, `MODAL_BTN_PRIMARY`, `MODAL_BTN_SECONDARY`) in the same standalone page or modal. `AppShell` `mainAction`, separate modals, neutral variants and mutually exclusive branches (`tab === "a" && (...)`, ternaries) are excluded. Fix by moving ordinary actions to neutral variants (`subtle`, `surface`, `inverse`, `outline`, `ghost`).
   - **`brand-colour-use`:** warns when brand utilities (`bg-primary`, `bg-secondary`, `text-primary`, `border-primary`, `bg-primary/10` …) are used outside 1.0's allowed places (main buttons, `AppShell` `mainAction`, active big-tab underline `decoration-primary`, `CountBadge`, `NewTag`). Fix with neutral tokens (`text-strong`, `bg-item-selected`, `border-outline-line`, `ring-focus`).
-  - **`removed-token`:** warns on tokens, classes, CSS variables and style attributes removed in 1.0 (`bg-accent-subtle`, `border-accent-line`, `text-accent-fg`, `text-contrast`, `text-caption`, `text-label`, `text-title*`, `text-heading*`, `text-kpi`, `z-keypad`, `data-style`, `@semi/ui/styles.json`), naming the 1.0 replacement from `docs/MIGRATION-1.0.md`.
+  - **`text-size`** (#249): warns on a `data-text-size` / `"textSize"` that is not `dense` or `standard`, and on an `<html>` that does not say what `semi-lint.json` says (a value the code computes is not checked).
+  - **`text-label-place`** (#249): warns on `text-label` on an element nobody presses (`label`, `p`, a heading, a cell …): content is `text-ui`, meta is `text-chrome`.
+  - **`removed-token`:** warns on tokens, classes, CSS variables and style attributes removed in 1.0 (`bg-accent-subtle`, `border-accent-line`, `text-accent-fg`, `text-contrast`, `text-caption`, `text-title*`, `text-heading*`, `text-kpi`, `z-keypad`, `data-style`, `@semi/ui/styles.json`), naming the 1.0 replacement from `docs/MIGRATION-1.0.md`.
   - **`one-large-button` (#189):** warns on a second `<Button size="lg">` (or `SplitButton`) inside the same page header (`RouteHeader`, `AppHeader`, `WorkspaceHeader`, `MinimalHeader`, `ReaderHeader`, `PageHeader` or a `<header>`: its props such as `actions={…}` and its children). `lg` is the one call to action; give the other actions `md`. Mutually exclusive branches count once; `lg` outside a header is not checked.
   - **`heading-weight`:** warns on `font-semibold` / `font-bold` (≥ 600) on `<h1>`–`<h6>`, `PageTitle`, or heading/display utilities (`text-hero`, `text-title-xl`, `text-tab-xl`, `text-section`), and `font-medium`+ on big `TextTabs` (`text-tab-xl`, weight 400). `text-overline` headings are exempt.
   - **Opt-in allowance (with a reason):** for owner-approved exceptions (e.g. a second brand button or a product-specific brand colour), add `// semi-lint-allow <rule-id>: <reason>` on the same or immediately preceding line, or name the file with a reason under `skip` in `semi-lint.json` (`"skip": { "one-brand-button": { "app/checkout/page.tsx": "owner: dual CTA" } }`). An allowance without a reason is ignored.

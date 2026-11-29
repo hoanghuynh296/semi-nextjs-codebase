@@ -121,6 +121,8 @@
       "text-input--line-height",
       "text-ui",
       "text-ui--line-height",
+      "text-label",
+      "text-label--line-height",
       "text-chrome",
       "text-chrome--line-height",
       "text-tag",

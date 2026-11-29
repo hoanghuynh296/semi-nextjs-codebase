@@ -307,7 +307,7 @@ dải của brand cùng cách sửa: chạy `/semi-brand update` trong repo bran
 
 **Mật độ và cỡ chữ không thuộc thương hiệu.** Một thương hiệu có nhiều sản phẩm: 3D Noobs có dashboard quản lý (cần
 gọn) và web bán hàng (cần thoáng, chữ tiêu đề lớn). Mỗi sản phẩm tự chọn khi tạo bằng `/semi-new-app` (theo loại sản
-phẩm), lưu ở `semi-lint.json` (`"density"`, `"typeScale"`) và `<html data-density data-type-scale>`; đổi sau bằng lời
+phẩm), lưu ở `semi-lint.json` (`"density"`, `"typeScale"`, tuỳ chọn `"textSize"`) và `<html data-density data-type-scale data-text-size>`; đổi sau bằng lời
 ("gọn hơn", "chữ tiêu đề to hơn"). Tab Ứng dụng của brand book cho thấy mỗi màn với lựa chọn thường gặp của nó. Quy
 tắc bố cục đi kèm (tránh giao diện "AI" chung chung): `DESIGN_SYSTEM.md` §19.
 

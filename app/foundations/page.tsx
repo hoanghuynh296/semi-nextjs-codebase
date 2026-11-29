@@ -95,6 +95,11 @@ export default function FoundationsPage() {
         </div>
         <p className="text-ui text-muted">
           Số đo, tiền, giờ luôn <code className="text-body">tabular-nums</code>. Tiêu đề trang dùng <code className="text-body">PageTitle</code> (text-hero, font-medium).
+          Sản phẩm chọn cỡ chữ{" "}
+          <Link href="/foundations/text-size/" className={`text-strong underline underline-offset-2 rounded-chip ${FOCUS_RING}`}>
+            dense hoặc standard
+          </Link>
+          .
         </p>
       </section>
     </>

@@ -100,6 +100,7 @@ and `text-tone-*` are one fixed palette for every brand. Their text (light: the 
 | `text-lead` | 15 · lh 24 | lead text, card titles |
 | `text-input` | 16 · lh 24 | text you type in, below `sm` only (`max-sm:text-input`): iOS zooms into a field under 16px |
 | `text-ui` | **14 · lh 22, the content size** (13 compact) | list and table rows, form labels and help text, field values and placeholders, buttons, menu items, dialog text, body and reading copy |
+| `text-label` | 12 · lh 18 (the same as `text-chrome` until the app sets a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a filter chip, a breadcrumb link. Semi's own components still use `text-chrome` there (they move with the component PRs of #249) |
 | `text-chrome` | **12 · lh 18, the shell chrome size** | nav items, group-label rows, breadcrumb, route-header and toolbar compact buttons (`BTN_SM`), meta (timestamps, counts, hints, captions), kbd and the "/" hint, tooltips, status pills and badges |
 | `text-tag` | 10 · 500 · +0.02em | tags, chips |
 | `text-badge` | 10 · 700 · lh 1 | count badges only |
@@ -136,8 +137,49 @@ Density and type scale (`data-density`, `data-type-scale` on `<html>`): compact 
 14; the contrast type scale raises figure 22, section 24, tab-xl 32, title-xl 52, hero 44 (hero and tab-xl still step
 down below sm).
 
-Removed sizes and their 1.0 names (the `1.0.0-foundation` migration rewrites them): `text-caption`, `text-label` →
-`text-chrome` (a `text-label` is flagged: a form label, help text or row is content, `text-ui`); `text-ui` is unchanged; `text-ui-lg`, `text-title`, `text-title-lg` → `text-lead` (`max-sm:text-title-lg`, the phone size of a field, → `max-sm:text-input`); `text-heading-sm`, `text-heading` →
+### Text size (`data-text-size`, opt-in, #249)
+
+A product picks its text size the way it picks its density: `data-text-size="dense"` or `"standard"` on `<html>`,
+mirrored as `"textSize"` in `semi-lint.json`. **Nothing set = the sizes above, unchanged.** There is no third value: an
+unknown or empty one does nothing. Values are size / line height in px, shipped in `rem`; a missing line height keeps
+the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a tablet both ways, a narrow window.
+
+| Utility | Nothing set | Desktop (both) | Touch, `dense` | Touch, `standard` |
+|---|---|---|---|---|
+| `text-ui` | 14/22 | 15/22 | 15/20 | 17/22 |
+| `text-section` | 20 | 20 | 20/25 | 22/28 |
+| `text-hero` | 36 (32 below sm) | 36 | 34/41 | 34/41 |
+| `text-title-xl` | 44 | 44 | 34/41 | 34/41 |
+| `text-tab-xl` | 28 (24 below sm) | 28 | 28/34 | 28/34 |
+| `text-figure` | 18 | 18 | 20/25 | 20/25 |
+| `text-lead` | 15/24 | 16 | 17/22 | 17/22 |
+| `text-input` | 16/24 | 15/22 (as `text-ui`) | 17/22 | 17/22 |
+| `text-label` | 12/18 | 13/18 | 15/20 | 15/20 |
+| `text-chrome` | 12/18 | 12/16 | 13/18 | 13/18 |
+| `text-overline` | 11 | 11 | 12/16 | 12/16 |
+| `text-nav-label`, `text-tag` | 10 | 11 | 12/16 | 12/16 |
+| `text-badge` | 10 | 11 | 11 | 11 |
+
+- **Compact density** under a text size: on desktop `text-ui` 14/22, `text-lead` 15/24 and `text-input` 14/22; on touch
+  it changes no size (`text-ui` 15 dense, 17 standard). Its spacing stays compact. Without a text size compact is 13 / 14.
+- **The contrast type scale** keeps its headings and their line heights (figure 22, section 24, tab-xl 32, title-xl 52,
+  hero 44), never under the table: below sm hero is 34/41 and tab-xl 28/34 (not 32 / 24).
+- **On a wrapper** it works in any nesting with `data-density` and `data-type-scale`; the nearest text size wins. Like
+  density, it changes what the `text-*` utilities resolve to inside: text that inherits its size from outside (no
+  `text-*` class of its own) stays.
+- **Portaled overlays follow `<html>`, not the wrapper.** Dialogs, drawers, menus, popovers, selects, tooltips and toasts
+  mount in `<body>`, so a wrapper around their trigger does not reach them (the same as density and type scale). Set a
+  product's size on `<html>`; a wrapper is for a preview or an embedded region.
+- **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ) and `text-label-place`
+  (`text-label` on an element nobody presses), both warnings. Density's `type-mix` counts `text-label` and `text-chrome`
+  as one size under a text size.
+- **Not yet:** Semi's components still use `text-chrome` for pressed chrome, and controls stay 34 / 36px on touch; both
+  come with the component PRs of #249. Until then a text size is a preview.
+
+Values: `tokens/tokens.json` "product.textSize"; every size side by side: the docs site's Foundations › Text size page.
+
+Removed sizes and their 1.0 names (the `1.0.0-foundation` migration rewrites them): `text-caption`, the 0.x `text-label` →
+`text-chrome` (a 0.x `text-label` is flagged; #249 brought the name back for chrome you press: a form label, help text or row is content, `text-ui`); `text-ui` is unchanged; `text-ui-lg`, `text-title`, `text-title-lg` → `text-lead` (`max-sm:text-title-lg`, the phone size of a field, → `max-sm:text-input`); `text-heading-sm`, `text-heading` →
 `text-section`; `text-heading-lg`, `text-display` → `text-tab-xl`; `text-kpi` → `text-figure`.
 
 ## Fonts

@@ -14,7 +14,7 @@ test.beforeAll(async () => {
 });
 
 async function at(browser: Browser, [, width, height, touch]: (typeof VIEWPORTS)[number], run: (page: Page) => Promise<void>) {
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width, height }, hasTouch: touch, isMobile: touch });
   const page = await context.newPage();
   await run(page);
   await context.close();
@@ -164,4 +164,25 @@ test("text size · portaled overlays follow <html>, never a wrapper around their
   await page.evaluate(() => document.documentElement.setAttribute("data-text-size", "standard"));
   dialog = await openModal();
   expect(await size(dialog)).toMatch(/^0?\.9375rem$/);
+});
+
+test("text size · the docs page: its three columns measure today, dense and standard, with no page overflow", async ({ browser }) => {
+  for (const v of VIEWPORTS.slice(0, 4))
+    await at(browser, v, async (page) => {
+      await page.goto("/foundations/text-size/");
+      await page.waitForLoadState("networkidle");
+      const columns = await page.evaluate(() =>
+        [...document.querySelectorAll("#live [data-density-skip]")].map((c) =>
+          Object.fromEntries([...c.querySelectorAll<HTMLElement>("[data-specimen]")].map((el) => [el.dataset.specimen!, Math.round(parseFloat(getComputedStyle(el).fontSize) * 10) / 10])),
+        ),
+      );
+      const fonts = (s: Sizes) => Object.fromEntries(Object.entries(s).map(([k, [f]]) => [k, f]));
+      expect(columns).toHaveLength(3);
+      expect(columns[0]["text-ui"]).toBe(14);
+      expect(columns[1]).toEqual(fonts(want("dense", isTouch(v))));
+      expect(columns[2]).toEqual(fonts(want("standard", isTouch(v))));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), v[0]).toBe(0);
+      const clipped = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-specimen]")].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.dataset.specimen));
+      expect(clipped, v[0]).toEqual([]);
+    });
 });
