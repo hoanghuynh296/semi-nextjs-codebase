@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // px → rem for font sizes, the style selectors and the utility-only keys are shared with the Design Lab (scripts/lab.mjs).
-import { aaErrors, SHAPE_SELECTORS, toRem, UTILITY_KEYS } from "./token-css.mjs";
+import { aaErrors, SHAPE_SELECTORS, textSizeCss, toRem, UTILITY_KEYS } from "./token-css.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = join(root, "tokens", "tokens.json");
@@ -35,7 +35,7 @@ const TITLES = {
   gray: "Neutral gray (exact hex, zero blue cast)",
   palette: "Tailwind palettes pinned to v3 hex (v4 OKLCH shifts hues)",
   scale: "v3 scale semantics for rounded / shadow / blur / ring; radius scale lg (controls) / xl (cards) / 2xl (panels)",
-  type: "Type scale (docs/TOKENS.md): text-hero 36 (32 below sm) · title-xl 44 · tab-xl 28 (24 below sm) · section 20 · figure 18 · lead 15 · ui 14 (content: rows, labels, fields, buttons, menus, body) · input 16 (typed text below sm) · chrome 12 (shell chrome: nav, breadcrumb, toolbar, meta) · tag 10 · badge 10 · overline 11 (section labels, uppercase) · nav-label 10 (the AppShell nav group label: uppercase, faint). Each size carries its line height; leading-* overrides it",
+  type: "Type scale (docs/TOKENS.md): text-hero 36 (32 below sm) · title-xl 44 · tab-xl 28 (24 below sm) · section 20 · figure 18 · lead 15 · ui 14 (content: rows, labels, fields, buttons, menus, body) · input 16 (typed text below sm) · label 12 (chrome you press) · chrome 12 (shell chrome: nav, breadcrumb, toolbar, meta) · tag 10 · badge 10 · overline 11 (section labels, uppercase) · nav-label 10 (the AppShell nav group label: uppercase, faint). Each size carries its line height; leading-* overrides it",
   motion: "Easing (ease-out-soft for entering, ease-in-soft for leaving); the motion-* tokens are plain variables below",
   z: "Global layers (utilities z-sticky … z-tooltip); local stacking inside a component keeps z-10 / z-20",
 };
@@ -159,6 +159,8 @@ if (darkVars.length > 0) {
   // Sizes that step down below sm (tokens.json type "below"): after the type scale, so they win on phones there too.
   const below = Object.entries(tokens.type).filter(([, raw]) => typeof raw === "object" && raw.below?.sm);
   if (below.length) out += `/* Type: below sm (40rem) */\n@media (width < 40rem) {\n  :root,\n  [data-type-scale] {\n${below.map(([k, raw]) => `    --${k}: ${toRem(k, raw.below.sm)};`).join("\n")}\n  }\n}\n\n`;
+  // after density, the type scale and the step-down below sm: on one element the text size wins by order
+  out += textSizeCss(tokens);
   out += zKeys.map((k) => `@utility ${k} {\n  z-index: var(--${k});\n}\n`).join("") + "\n";
 }
 

@@ -131,7 +131,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [QR code](./components/qr-code/) ([markdown](./docs/components/qr-code.md)): A scannable QR code as one SVG: VietQR / EMVCo payment payloads, receipts (print variant), links. Fixed black modules on white with a 4-module quiet zone in both themes, four error-correction levels, optional caption and copy button. Components: QRCode.
 - [Separator](./components/separator/) ([markdown](./docs/components/separator.md)): A thin divider between groups of content: horizontal, vertical, or with a short label in the middle (“hoặc”). Components: Separator.
 - [Table](./components/table/) ([markdown](./docs/components/table.md)): A dense table for rows compared column by column. Cells stay on one line (the table scrolls sideways on phones); TD wrap for a long-text column, numeric for figures. Components: Table, THead, TBody, TR, TH, TD.
-- [Typography](./components/typography/) ([markdown](./docs/components/typography.md)): The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-chrome 12 for the shell chrome, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. Components: Prose.
+- [Typography](./components/typography/) ([markdown](./docs/components/typography.md)): The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 for chrome you press, text-chrome 12 for the shell chrome and meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. The product picks a text size (data-text-size dense / standard, docs/TOKENS.md); nothing set keeps these sizes. Components: Prose.
 
 ### Feedback
 
@@ -497,7 +497,7 @@ decisions C-006, C-008.
   three frames inside each other, one line between two things (§4c).
 - **One look.** Every brand and app shares the same neutrals, radii, control sizes and type scale (`TOKENS.md`). There
   are no styles and no `data-style` since 1.0. A brand changes its two fills, its fonts, its logo and its voice; a
-  product changes its density and type scale (§19).
+  product changes its density, type scale and text size (§19).
 - **Phone first.** No horizontal page scroll at 375px; touch targets 44px; fields you type in are 16px below `sm`.
 - **No scrollbars.** Hidden everywhere (`base.css`); areas still scroll.
 - **App-styled controls only.** No native `<select>`, `<input type="date">` or `type="number"` (their OS popups ignore
@@ -851,7 +851,7 @@ padding that comes from three files.
 | Text in a box (card, panel, callout, tile ≥ 48px tall) sits ≥ 3 units (12px) from its sides and ≥ 2 units (8px) from top and bottom | `tight-box` | `p-card` (`<Card>` pads itself); a callout `px-3 py-2`, or `Alert` |
 | A row of a list or menu (three or more stacked alike, clickable or split by lines) is at least a control tall (`h-control`) when clickable, and keeps ≥ 1.5 units (6px) above and below its text | `tight-row` | `Item` / `ItemGroup`, `Menu`, `DataTable` |
 | At most three frames inside each other (page panel › card › tile) | `box-nesting` | white space, a divider or plain text instead of the fourth frame |
-| At most four text sizes in one box (title, body, label, caption) | `type-mix` | weight and colour (`font-medium`, `text-muted`) for the rest |
+| At most four text sizes in one box (title, body, label, caption; under `data-text-size`, `text-control` and `text-chrome` count as one) | `type-mix` | weight and colour (`font-medium`, `text-muted`) for the rest |
 | At most three colours in one box (brand and status; greys do not count) | `colour-noise` | neutral icons, a tone only where it means a state (§3) |
 | One filled brand button per view (page, dialog, form) | `primary-actions` | `Button` (`subtle`, `inverse` for a card's main action) or `ghost` for the rest |
 | Boxes side by side keep ≥ 2 units (8px) apart, or share an edge on purpose | `cramped-boxes` | `gap-group` between cards, `gap-stack` between tiles |
@@ -1603,19 +1603,20 @@ table; a landing page with a hero and three feature cards ("Fast / Secure / Dedi
 ways.
 
 **The product's look.** Colour (the two brand fills), fonts and voice come from the brand; shape, title weight and the
-font of big numbers are Semi's one look (`tokens.json` "shape"). Density and type scale belong to each **product**, because one brand has a dense dashboard and a
-roomy store: `data-density` / `data-type-scale` on `<html>` (or any wrapper), mirrored as `"density"` /
-`"typeScale"` in `semi-lint.json`, picked in `/semi-new-app` by the kind of product.
+font of big numbers are Semi's one look (`tokens.json` "shape"). Density, type scale and text size belong to each **product**, because one brand has a dense dashboard and a
+roomy store: `data-density` / `data-type-scale` / `data-text-size` on `<html>` (or any wrapper; portaled overlays follow `<html>`), mirrored as `"density"` /
+`"typeScale"` / `"textSize"` in `semi-lint.json`; density and type scale are picked in `/semi-new-app` by the kind of product.
 
 | Choice | Set by | Token | Read by |
 |---|---|---|---|
 | Density compact / regular / airy | product | `--spacing` (Tailwind's unit: every `p-*`, `gap-*`, `space-*`) | everything |
 | Type scale even / contrast | product | `--text-figure` … `--text-tab-xl` | `PageTitle`, `KpiCard`, headings |
+| Text size dense / standard (opt-in, `TOKENS.md` "Text size"; nothing set = the 1.x sizes) | product | every `--text-*` size | all text |
 | Title weight | shape | `font-title` (`--font-weight-title`) | `PageTitle`, `KpiCard` |
 | Font of big numbers | shape | `font-figure` | `KpiCard` |
 
 Titles are 500 (`font-title`, headings are not bold) and figures use the sans. Apps use `font-title`
-and `font-figure` for their own titles and big numbers, change density and type scale only through the attributes,
+and `font-figure` for their own titles and big numbers, change density, type scale and text size only through the attributes,
 and never override the variables (`brand-override`).
 
 **Composition rules** (agents and reviewers; `/semi-check` reviews them, `semi-lint` catches the colour one):
@@ -1690,6 +1691,8 @@ catches and what it must not:
 - **The 1.0 design rules (#145, warnings, fixtures in `lint/test/v1-rules.test.mjs`):**
   - **`one-brand-button`:** warns on a second filled brand button (`variant="primary"` / `"secondary"`, `BTN_PRIMARY`, `BTN_SECONDARY`, `MODAL_BTN_PRIMARY`, `MODAL_BTN_SECONDARY`) in the same standalone page or modal. `AppShell` `mainAction`, separate modals, neutral variants and mutually exclusive branches (`tab === "a" && (...)`, ternaries) are excluded. Fix by moving ordinary actions to neutral variants (`subtle`, `surface`, `inverse`, `outline`, `ghost`).
   - **`brand-colour-use`:** warns when brand utilities (`bg-primary`, `bg-secondary`, `text-primary`, `border-primary`, `bg-primary/10` …) are used outside 1.0's allowed places (main buttons, `AppShell` `mainAction`, active big-tab underline `decoration-primary`, `CountBadge`, `NewTag`). Fix with neutral tokens (`text-strong`, `bg-item-selected`, `border-outline-line`, `ring-focus`).
+  - **`text-size`** (#249): warns on a `data-text-size` / `"textSize"` that is not `dense` or `standard`, and on a root layout (the first `<html>` of an `app/**/layout` file; not email or print templates) that does not say what `semi-lint.json` says (a value the code computes is not checked).
+  - **`text-control-place`** (#249): warns on `text-control` on an element nobody presses (`label`, `p`, a heading, a cell …): content is `text-ui`, meta is `text-chrome`.
   - **`removed-token`:** warns on tokens, classes, CSS variables and style attributes removed in 1.0 (`bg-accent-subtle`, `border-accent-line`, `text-accent-fg`, `text-contrast`, `text-caption`, `text-label`, `text-title*`, `text-heading*`, `text-kpi`, `z-keypad`, `data-style`, `@semi/ui/styles.json`), naming the 1.0 replacement from `docs/MIGRATION-1.0.md`.
   - **`one-large-button` (#189):** warns on a second `<Button size="lg">` (or `SplitButton`) inside the same page header (`RouteHeader`, `AppHeader`, `WorkspaceHeader`, `MinimalHeader`, `ReaderHeader`, `PageHeader` or a `<header>`: its props such as `actions={…}` and its children). `lg` is the one call to action; give the other actions `md`. Mutually exclusive branches count once; `lg` outside a header is not checked.
   - **`heading-weight`:** warns on `font-semibold` / `font-bold` (≥ 600) on `<h1>`–`<h6>`, `PageTitle`, or heading/display utilities (`text-hero`, `text-title-xl`, `text-tab-xl`, `text-section`), and `font-medium`+ on big `TextTabs` (`text-tab-xl`, weight 400). `text-overline` headings are exempt.
@@ -2745,7 +2748,7 @@ dải của brand cùng cách sửa: chạy `/semi-brand update` trong repo bran
 
 **Mật độ và cỡ chữ không thuộc thương hiệu.** Một thương hiệu có nhiều sản phẩm: 3D Noobs có dashboard quản lý (cần
 gọn) và web bán hàng (cần thoáng, chữ tiêu đề lớn). Mỗi sản phẩm tự chọn khi tạo bằng `/semi-new-app` (theo loại sản
-phẩm), lưu ở `semi-lint.json` (`"density"`, `"typeScale"`) và `<html data-density data-type-scale>`; đổi sau bằng lời
+phẩm), lưu ở `semi-lint.json` (`"density"`, `"typeScale"`, tuỳ chọn `"textSize"`) và `<html data-density data-type-scale data-text-size>`; đổi sau bằng lời
 ("gọn hơn", "chữ tiêu đề to hơn"). Tab Ứng dụng của brand book cho thấy mỗi màn với lựa chọn thường gặp của nó. Quy
 tắc bố cục đi kèm (tránh giao diện "AI" chung chung): `DESIGN_SYSTEM.md` §19.
 
@@ -3204,6 +3207,7 @@ and `text-tone-*` are one fixed palette for every brand. Their text (light: the 
 | `text-lead` | 15 · lh 24 | lead text, card titles |
 | `text-input` | 16 · lh 24 | text you type in, below `sm` only (`max-sm:text-input`): iOS zooms into a field under 16px |
 | `text-ui` | **14 · lh 22, the content size** (13 compact) | list and table rows, form labels and help text, field values and placeholders, buttons, menu items, dialog text, body and reading copy |
+| `text-control` | 12 · lh 18 (the same as `text-chrome` until the app sets a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a filter chip, a breadcrumb link. Semi's own components still use `text-chrome` there (they move with the component PRs of #249) |
 | `text-chrome` | **12 · lh 18, the shell chrome size** | nav items, group-label rows, breadcrumb, route-header and toolbar compact buttons (`BTN_SM`), meta (timestamps, counts, hints, captions), kbd and the "/" hint, tooltips, status pills and badges |
 | `text-tag` | 10 · 500 · +0.02em | tags, chips |
 | `text-badge` | 10 · 700 · lh 1 | count badges only |
@@ -3239,6 +3243,51 @@ targets stay 44px.
 Density and type scale (`data-density`, `data-type-scale` on `<html>`): compact sets `text-ui` 13 and `text-lead`
 14; the contrast type scale raises figure 22, section 24, tab-xl 32, title-xl 52, hero 44 (hero and tab-xl still step
 down below sm).
+
+### Text size (`data-text-size`, opt-in, #249)
+
+A product picks its text size the way it picks its density: `data-text-size="dense"` or `"standard"` on `<html>`,
+mirrored as `"textSize"` in `semi-lint.json`. **Nothing set = the sizes above, unchanged.** There is no third value: an
+unknown or empty one does nothing. Values are size / line height in px, shipped in `rem`; a missing line height keeps
+the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a tablet both ways, a narrow window.
+
+| Utility | Nothing set | Desktop (both) | Touch, `dense` | Touch, `standard` |
+|---|---|---|---|---|
+| `text-ui` | 14/22 | 15/22 | 15/20 | 17/22 |
+| `text-section` | 20 | 20 | 20/25 | 22/28 |
+| `text-hero` | 36 (32 below sm) | 36 | 34/41 | 34/41 |
+| `text-title-xl` | 44 | 44 | 34/41 | 34/41 |
+| `text-tab-xl` | 28 (24 below sm) | 28 | 28/34 | 28/34 |
+| `text-figure` | 18 | 18 | 20/25 | 20/25 |
+| `text-lead` | 15/24 | 16 | 17/22 | 17/22 |
+| `text-input` | 16/24 | 15/22 (as `text-ui`) | 17/22 | 17/22 |
+| `text-control` | 12/18 | 13/18 | 15/20 | 15/20 |
+| `text-chrome` | 12/18 | 12/16 | 13/18 | 13/18 |
+| `text-overline` | 11 | 11 | 12/16 | 12/16 |
+| `text-nav-label`, `text-tag` | 10 | 11 | 12/16 | 12/16 |
+| `text-badge` | 10 | 11 | 11 | 11 |
+
+- **Compact density** under a text size: on desktop `text-ui` 14/22, `text-lead` 15/24 and `text-input` 14/22; on touch
+  it changes no size (`text-ui` 15 dense, 17 standard). Its spacing stays compact. Without a text size compact is 13 / 14.
+- **The contrast type scale** keeps its headings and their line heights (figure 22, section 24, tab-xl 32, title-xl 52,
+  hero 44), never under the table: below sm hero is 34/41 and tab-xl 28/34 (not 32 / 24).
+- **On a wrapper** it works in any nesting with `data-density` and `data-type-scale`; the nearest text size wins. Like
+  density, it changes what the `text-*` utilities resolve to inside: text that inherits its size from outside (no
+  `text-*` class of its own) stays.
+- **Portaled overlays follow `<html>`, not the wrapper.** Dialogs, drawers, menus, popovers, selects, tooltips and toasts
+  mount in `<body>`, so a wrapper around their trigger does not reach them (the same as density and type scale). Set a
+  product's size on `<html>`; a wrapper is for a preview or an embedded region.
+- **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ) and `text-control-place`
+  (`text-control` on an element nobody presses), both warnings. Density's `type-mix` counts `text-control` and `text-chrome`
+  as one size under a text size.
+- **Not yet:** Semi's components still use `text-chrome` for pressed chrome, and controls stay 34 / 36px on touch; both
+  come with the component PRs of #249. Until then a text size is a preview: do not set it in a product, and do not use
+  `text-control` in app code.
+- **Known limit, until the component PRs:** fields take `text-input` only below `sm`, so on touch at 640px and wider
+  (tablets) they stay at `text-ui`: 15 under dense, and an iPad may zoom into a field under 16px. This blocks `dense` as
+  the default.
+
+Values: `tokens/tokens.json` "product.textSize"; every size side by side: the docs site's Foundations › Text size page.
 
 Removed sizes and their 1.0 names (the `1.0.0-foundation` migration rewrites them): `text-caption`, `text-label` →
 `text-chrome` (a `text-label` is flagged: a form label, help text or row is content, `text-ui`); `text-ui` is unchanged; `text-ui-lg`, `text-title`, `text-title-lg` → `text-lead` (`max-sm:text-title-lg`, the phone size of a field, → `max-sm:text-input`); `text-heading-sm`, `text-heading` →
@@ -14462,7 +14511,7 @@ A column header cell (`scope="col"`); `align` for numeric columns.
 
 # Typography
 
-The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-chrome 12 for the shell chrome, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale.
+The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 for chrome you press, text-chrome 12 for the shell chrome and meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. The product picks a text size (data-text-size dense / standard, docs/TOKENS.md); nothing set keeps these sizes.
 
 ## When to use
 
@@ -14495,7 +14544,8 @@ export default function TypographyScale() {
       <div className="text-figure text-strong">Tiêu đề trang trong thẻ 18</div>
       <div className="text-lead text-strong font-medium">Tiêu đề thẻ 15</div>
       <div className="text-ui text-body">Nội dung 14: dòng, nhãn, nút, đoạn văn</div>
-      <div className="text-chrome text-muted">Khung ứng dụng 12: điều hướng, đường dẫn, thông tin phụ</div>
+      <div className="text-control text-body">Khung bấm được 12: mục nav, nút thanh công cụ, tab</div>
+      <div className="text-chrome text-muted">Khung ứng dụng 12: đường dẫn, thông tin phụ</div>
       <div className="text-tag text-muted">Thẻ 10</div>
     </div>
   );

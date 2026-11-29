@@ -14,7 +14,7 @@ export const DENSITY_RULES = [
   ["tight-box", "Text in a box (card, panel, callout, tile) sits at least 12px from its sides and 8px from top and bottom (p-card, or px-3 py-2 for a callout)."],
   ["tight-row", "A row in a list or menu is at least as tall as a control (h-control) when it is clickable, and its text keeps 6px above and below: use Item / ItemGroup, Menu, DataTable."],
   ["box-nesting", "At most three framed boxes inside each other (page panel › card › tile): a fourth frame is noise; use space, a divider or plain text instead."],
-  ["type-mix", "At most four text sizes in one box (title, body, label, caption): a fifth size makes the box read as a collage."],
+  ["type-mix", "At most four text sizes in one box (title, body, label, caption): a fifth size makes the box read as a collage. Under data-text-size, text-control and text-chrome count as one size."],
   ["colour-noise", "At most three colours (brand + status) in one box: colour means something (§3), so more reads as decoration."],
   ["primary-actions", "One filled brand button (primary / secondary) per standalone page or modal (the nav's mainAction is not counted): the rest are neutral (subtle, surface, inverse, outline, ghost)."],
   ["cramped-boxes", "Boxes side by side keep 8px or more between them (gap-group between cards, gap-stack between tiles), or share an edge on purpose (0)."],
@@ -38,6 +38,25 @@ export function densityAudit(opts) {
   (root.closest("[data-density]") || root).appendChild(probe);
   const u = probe.getBoundingClientRect().width / 4 || 4;
   const control = probe.getBoundingClientRect().height || 34;
+  // Under a product's text size (data-text-size, #249) pressed chrome (text-control) and meta (text-chrome) are two sizes
+  // of the one "caption" step of type-mix; with nothing set they are one size. Per scope: label px → chrome px.
+  const TEXT_SIZE = '[data-text-size="dense"], [data-text-size="standard"]';
+  const captions = new Map();
+  const caption = (el) => {
+    const scope = el.closest(TEXT_SIZE);
+    if (!scope) return null;
+    if (!captions.has(scope)) {
+      const p = document.createElement("div");
+      p.style.cssText = "position:absolute;visibility:hidden;left:0;top:0;box-sizing:content-box;width:var(--text-control, 0px);height:var(--text-chrome, 0px);margin-left:var(--text-ui, 0px)";
+      (scope === document.documentElement ? document.body : scope).appendChild(p);
+      const c = getComputedStyle(p);
+      const [label, chrome, ui] = [c.width, c.height, c.marginLeft].map((v) => Math.round(parseFloat(v) || 0));
+      p.remove();
+      // text-control at the content size (touch dense: both 15) is no step of its own
+      captions.set(scope, label && chrome && label !== ui ? [label, chrome] : null);
+    }
+    return captions.get(scope);
+  };
   const probeStyle = getComputedStyle(probe);
   const accentRaw = probeStyle.backgroundColor;
   const secondaryRaw = probeStyle.color;
@@ -297,7 +316,9 @@ export function densityAudit(opts) {
     for (const { el } of runs) {
       if (!box.contains(el) || inOtherView(box, el)) continue;
       const s = css(el);
-      sizes.add(Math.round(parseFloat(s.fontSize)));
+      const px = Math.round(parseFloat(s.fontSize));
+      const cap = caption(el);
+      sizes.add(cap && px === cap[0] ? cap[1] : px);
       mark(rgba(s.color));
     }
     for (const el of box.querySelectorAll("*")) {

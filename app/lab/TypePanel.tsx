@@ -37,6 +37,7 @@ const SAMPLE_CLASS: Record<string, string> = {
   "text-lead": "text-lead",
   "text-ui": "text-ui",
   "text-input": "text-input",
+  "text-control": "text-control",
   "text-chrome": "text-chrome",
   "text-tag": "text-tag",
   "text-badge": "text-badge",

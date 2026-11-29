@@ -4,6 +4,7 @@
 //   site/foundations.generated.ts   imported by app/foundations/page.tsx; written by build-manifest (do not edit)
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { textSizeIds, textSizeTable } from "./token-css.mjs";
 
 const SURFACES = [
   ["color-canvas", "bg-canvas", "Nền trang, khung quanh các panel"],
@@ -50,6 +51,26 @@ export function foundationsSource(root) {
         const px = typeof size === "string" ? size : size.value;
         return { cls, size: lh ? `${px} / ${typeof lh === "string" ? lh : lh.value}` : px };
       }),
+    // the text sizes (product.textSize): what each token is today, on desktop and on touch under each value
+    textSize: {
+      touch: tokens.product.textSize.$touch,
+      ids: textSizeIds(tokens),
+      rows: Object.entries(tokens.type)
+        .filter(([cls]) => !cls.includes("--"))
+        .map(([cls, raw]) => {
+          const base = parseFloat(raw.value);
+          const lh = parseFloat(tokens.type[`${cls}--line-height`]);
+          const show = ({ size, line }) => `${size} / ${+(line ?? size * lh).toFixed(1)}`;
+          const under = (id, device) => show(textSizeTable(tokens, id, device)[cls] ?? { size: base, line: null });
+          return {
+            cls,
+            today: show({ size: base, line: null }) + (raw.below?.sm ? ` (${parseFloat(raw.below.sm)} dưới sm)` : ""),
+            desktop: under(textSizeIds(tokens)[0], "desktop"),
+            dense: under("dense", "touch"),
+            standard: under("standard", "touch"),
+          };
+        }),
+    },
     z: Object.entries(tokens.z).filter(([, v]) => !v?.deprecated).map(([cls, v]) => ({ cls, value: typeof v === "string" ? v : v.value })),
     motion: Object.entries(tokens.motion)
       .filter(([name]) => !name.startsWith("$"))

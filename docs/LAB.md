@@ -46,6 +46,8 @@ Bản nháp chỉ chứa giá trị khác file nguồn, và chính nó là patch
 | `shape` | `tokens/tokens.json` → `shape` (đổi font thì `$fonts` đổi theo) |
 | `params` | `brand/params.mjs` → `PARAMS` (chỉ phần giữa `// <params>` và `// </params>`) |
 
+Cỡ chữ của sản phẩm (`product.textSize`, `data-text-size`) không chỉnh trong Lab: giá trị là bảng chủ sở hữu đã chốt (#249).
+
 ```bash
 npm run lab:apply -- lab-patch.json --dry
 ```

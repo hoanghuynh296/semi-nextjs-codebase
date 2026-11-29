@@ -5,7 +5,7 @@
   /* Monospace font (font-sans / font-display are shape tokens, below) */
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
 
-  /* Type scale (docs/TOKENS.md): text-hero 36 (32 below sm) · title-xl 44 · tab-xl 28 (24 below sm) · section 20 · figure 18 · lead 15 · ui 14 (content: rows, labels, fields, buttons, menus, body) · input 16 (typed text below sm) · chrome 12 (shell chrome: nav, breadcrumb, toolbar, meta) · tag 10 · badge 10 · overline 11 (section labels, uppercase) · nav-label 10 (the AppShell nav group label: uppercase, faint). Each size carries its line height; leading-* overrides it */
+  /* Type scale (docs/TOKENS.md): text-hero 36 (32 below sm) · title-xl 44 · tab-xl 28 (24 below sm) · section 20 · figure 18 · lead 15 · ui 14 (content: rows, labels, fields, buttons, menus, body) · input 16 (typed text below sm) · label 12 (chrome you press) · chrome 12 (shell chrome: nav, breadcrumb, toolbar, meta) · tag 10 · badge 10 · overline 11 (section labels, uppercase) · nav-label 10 (the AppShell nav group label: uppercase, faint). Each size carries its line height; leading-* overrides it */
   --text-hero: 2.25rem; /* Hero (font-display, 400). 32px below sm */
   --text-hero--letter-spacing: -0.01em;
   --text-hero--line-height: 1.1;
@@ -27,6 +27,8 @@
   --text-input--line-height: 1.5;
   --text-ui: 0.875rem; /* Content: list and table rows, form labels and help, field values, buttons, menu items, dialog text, body (14/22). 13px compact */
   --text-ui--line-height: 1.5715;
+  --text-control: 0.75rem; /* Chrome you press: nav items, toolbar and compact buttons, tabs, segments, filter chips, breadcrumb links (12/18, the same as text-chrome until the app sets data-text-size) */
+  --text-control--line-height: 1.5;
   --text-chrome: 0.75rem; /* Shell chrome only: nav items, group labels, breadcrumb, header and toolbar compact buttons, meta (timestamps, counts, hints), kbd (12/18) */
   --text-chrome--line-height: 1.5;
   --text-tag: 0.625rem; /* Tags and chips (500, +0.02em) */
@@ -910,6 +912,124 @@
   [data-type-scale] {
     --text-hero: 2rem;
     --text-tab-xl: 1.5rem;
+  }
+}
+
+/* Product: text size (data-text-size="dense|standard", opt-in): dense = Tools and dashboards: content 15 on every device · standard = Consumer, store, reading: content 15 on desktop, 17 on touch */
+:is([data-text-size="dense"], [data-text-size="standard"]) {
+  --text-ui: 0.9375rem;
+  --text-ui--line-height: calc(22 / 15);
+  --text-lead: 1rem;
+  --text-input: 0.9375rem;
+  --text-input--line-height: calc(22 / 15);
+  --text-control: 0.8125rem;
+  --text-control--line-height: calc(18 / 13);
+  --text-chrome: 0.75rem;
+  --text-chrome--line-height: calc(16 / 12);
+  --text-overline: 0.6875rem;
+  --text-nav-label: 0.6875rem;
+  --text-tag: 0.6875rem;
+  --text-badge: 0.6875rem;
+  --semi-text-ui-compact: 0.875rem;
+  --semi-text-ui-compact--line-height: calc(22 / 14);
+  --semi-text-lead-compact: 0.9375rem;
+  --semi-text-lead-compact--line-height: calc(24 / 15);
+  --semi-text-input-compact: 0.875rem;
+  --semi-text-input-compact--line-height: calc(22 / 14);
+}
+:is([data-text-size="dense"], [data-text-size="standard"])[data-density="compact"],
+:is([data-text-size="dense"], [data-text-size="standard"]) [data-density="compact"],
+[data-density="compact"] :is([data-text-size="dense"], [data-text-size="standard"]) {
+  --text-ui: var(--semi-text-ui-compact);
+  --text-ui--line-height: var(--semi-text-ui-compact--line-height);
+  --text-lead: var(--semi-text-lead-compact);
+  --text-lead--line-height: var(--semi-text-lead-compact--line-height);
+  --text-input: var(--semi-text-input-compact);
+  --text-input--line-height: var(--semi-text-input-compact--line-height);
+}
+@media (width < 64rem), (pointer: coarse) {
+  :is([data-text-size="dense"], [data-text-size="standard"]) {
+    --text-hero: 2.125rem;
+    --text-hero--line-height: calc(41 / 34);
+    --text-title-xl: 2.125rem;
+    --text-title-xl--line-height: calc(41 / 34);
+    --text-tab-xl: 1.75rem;
+    --text-tab-xl--line-height: calc(34 / 28);
+    --text-figure: 1.25rem;
+    --text-figure--line-height: calc(25 / 20);
+    --text-lead: 1.0625rem;
+    --text-lead--line-height: calc(22 / 17);
+    --text-input: 1.0625rem;
+    --text-input--line-height: calc(22 / 17);
+    --text-control: 0.9375rem;
+    --text-control--line-height: calc(20 / 15);
+    --text-chrome: 0.8125rem;
+    --text-chrome--line-height: calc(18 / 13);
+    --text-overline: 0.75rem;
+    --text-overline--line-height: calc(16 / 12);
+    --text-nav-label: 0.75rem;
+    --text-nav-label--line-height: calc(16 / 12);
+    --text-tag: 0.75rem;
+    --text-tag--line-height: calc(16 / 12);
+    --text-badge: 0.6875rem;
+    --semi-text-lead-compact: 1.0625rem;
+    --semi-text-lead-compact--line-height: calc(22 / 17);
+    --semi-text-input-compact: 1.0625rem;
+    --semi-text-input-compact--line-height: calc(22 / 17);
+    --semi-text-hero-even: 2.125rem;
+    --semi-text-tab-xl-even: 1.75rem;
+    --semi-text-figure-contrast: 1.375rem;
+    --semi-text-figure-contrast--line-height: 1.25;
+    --semi-text-section-contrast: 1.5rem;
+    --semi-text-section-contrast--line-height: 1.3;
+    --semi-text-tab-xl-contrast: 2rem;
+    --semi-text-tab-xl-contrast--line-height: 1.2;
+    --semi-text-title-xl-contrast: 3.25rem;
+    --semi-text-title-xl-contrast--line-height: 1.2;
+    --semi-text-hero-contrast: 2.75rem;
+    --semi-text-hero-contrast--line-height: 1.1;
+  }
+  [data-text-size="dense"] {
+    --text-ui: 0.9375rem;
+    --text-ui--line-height: calc(20 / 15);
+    --text-section: 1.25rem;
+    --text-section--line-height: calc(25 / 20);
+    --semi-text-ui-compact: 0.9375rem;
+    --semi-text-ui-compact--line-height: calc(20 / 15);
+  }
+  [data-text-size="standard"] {
+    --text-ui: 1.0625rem;
+    --text-ui--line-height: calc(22 / 17);
+    --text-section: 1.375rem;
+    --text-section--line-height: calc(28 / 22);
+    --semi-text-ui-compact: 1.0625rem;
+    --semi-text-ui-compact--line-height: calc(22 / 17);
+  }
+  :is([data-text-size="dense"], [data-text-size="standard"])[data-type-scale="contrast"],
+  :is([data-text-size="dense"], [data-text-size="standard"]) [data-type-scale="contrast"],
+  [data-type-scale="contrast"] :is([data-text-size="dense"], [data-text-size="standard"]) {
+    --text-figure: var(--semi-text-figure-contrast);
+    --text-figure--line-height: var(--semi-text-figure-contrast--line-height);
+    --text-section: var(--semi-text-section-contrast);
+    --text-section--line-height: var(--semi-text-section-contrast--line-height);
+    --text-tab-xl: var(--semi-text-tab-xl-contrast);
+    --text-tab-xl--line-height: var(--semi-text-tab-xl-contrast--line-height);
+    --text-title-xl: var(--semi-text-title-xl-contrast);
+    --text-title-xl--line-height: var(--semi-text-title-xl-contrast--line-height);
+    --text-hero: var(--semi-text-hero-contrast);
+    --text-hero--line-height: var(--semi-text-hero-contrast--line-height);
+  }
+}
+@media (width < 40rem) {
+  :is([data-text-size="dense"], [data-text-size="standard"]) {
+    --semi-text-hero-contrast: 2.125rem;
+    --semi-text-hero-contrast--line-height: calc(41 / 34);
+    --semi-text-tab-xl-contrast: 1.75rem;
+    --semi-text-tab-xl-contrast--line-height: calc(34 / 28);
+  }
+  :is([data-text-size="dense"], [data-text-size="standard"]) [data-type-scale]:not([data-type-scale="contrast"]) {
+    --text-hero: var(--semi-text-hero-even);
+    --text-tab-xl: var(--semi-text-tab-xl-even);
   }
 }
 
