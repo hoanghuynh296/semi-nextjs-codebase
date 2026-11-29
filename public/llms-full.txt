@@ -217,7 +217,7 @@ Chips (`Chip`, `chipClass(active)`): `rounded-full h-control px-3.5`, no border;
 leading dot or icon (`TONE_DOT`, `chipIconClass(tone)`). Card tiles keep their area tint. No gradients, no glow
 blobs, no `shadow-[0_0_…]` (status dots and power buttons too). Active card = `CARD_ACTIVE` (`border-outline-line`).
 
-**Type (`docs/TOKENS.md`):** `text-hero` 36 (32 below sm) · `text-title-xl` 44 · `text-tab-xl` 28 (24 below sm) · `text-section` 20 · `text-figure` 18 · `text-lead` 15 · **`text-ui` 14, the content size** (rows, form labels and help, fields, buttons, menu items, dialogs, body; compact 13) · `text-input` 16 (typed text below sm: `max-sm:text-input`) · **`text-chrome` 12, shell chrome only** (nav, breadcrumb, toolbar compact buttons, meta, kbd) · `text-tag` 10 · `text-badge` 10 · `text-overline` 11. `font-sans` (Geist or the brand's) everywhere; `font-display` (the brand's display face, else the sans) only for hero, reading-page titles, big tabs, editorial heads. Headings are not bold: 400 / 500 (`font-title` 500), 600 only overlines, 700 only count badges. `tabular-nums` for numbers, `font-mono` only for code. No `text-xs/sm`, no `text-[13px]` ·
+**Type (`docs/TOKENS.md`):** `text-hero` 36 (32 below sm) · `text-title-xl` 44 · `text-tab-xl` 28 (24 below sm) · `text-section` 20 · `text-figure` 18 · `text-lead` 15 · **`text-ui` 14, the content size** (rows, form labels and help, fields, buttons, menu items, dialogs, body; compact 13) · `text-input` 16 (typed text below sm: `max-sm:text-input`) · **`text-chrome` 12, shell chrome only** (meta, kbd; Semi's own nav, breadcrumb, toolbar compact buttons and tabs are `text-control`, also 12 until a text size is set) · `text-tag` 10 · `text-badge` 10 · `text-overline` 11. `font-sans` (Geist or the brand's) everywhere; `font-display` (the brand's display face, else the sans) only for hero, reading-page titles, big tabs, editorial heads. Headings are not bold: 400 / 500 (`font-title` 500), 600 only overlines, 700 only count badges. `tabular-nums` for numbers, `font-mono` only for code. No `text-xs/sm`, no `text-[13px]` ·
 sentence case, no ALL CAPS. The one exception is `text-overline` (uppercase, tracked) for section labels: a sidebar or drawer group, a palette group, a mega menu column, a form or detail section ("MODEL", "PROMPT"; never a single field's `<label>`) (C-032); anywhere but a plain, non-clickable label element it warns (`overline-place`).
 
 **Status, layers, elevation:** callouts / badges `bg-{danger,success,warning,info}-bg border-*-border text-*-fg` (`Alert`) ·
@@ -516,7 +516,8 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 | Section heading | `text-section text-strong` (20 / 500 from the token) |
 | Card title, lead text | `text-lead font-medium text-strong` (15) |
 | **Content**: list and table rows, form labels and help, field values, buttons, menu items, dialog text, body | `text-ui` (**14**) `text-body` / `text-muted` |
-| **Shell chrome**: nav, breadcrumb, route header, toolbar compact buttons, meta (times, counts, hints), kbd, badges, tooltips | `text-chrome` (**12**) `text-body` / `text-muted` |
+| **Shell chrome**: meta (times, counts, hints), kbd, badges, tooltips | `text-chrome` (**12**) `text-body` / `text-muted` |
+| **Shell chrome you press**, drawn by Semi: nav, breadcrumb, toolbar compact buttons, section tabs, segments | `text-control` (**12**, the same as `text-chrome` until a text size is set, §19) |
 | Group label, kbd hint, "Untitled" | `text-chrome text-faint`; the nav group label is `text-nav-label` (10 / 500 uppercase, normal tracking, faint; AppShell draws it) |
 | Section label in a form or detail panel ("MODEL", "PROMPT") | `text-overline text-muted` (11 / 600 / +0.1em uppercase) |
 | Tag, chip | `text-tag` (10 / 500 / +0.02em) |
@@ -525,7 +526,7 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 | Code | `font-mono`, only there |
 
 - **Two UI sizes (C-011):** content is 14px (`text-ui`); only the shell chrome around the work is 12px
-  (`text-chrome`). When unsure, it is content. `TOKENS.md` lists which Semi piece uses which.
+  (`text-chrome`; `text-control` where Semi's chrome is pressed). When unsure, it is content. `TOKENS.md` lists which Semi piece uses which.
 - **Headings are not bold.** 400 and 500 do almost everything (`font-title` is 500); 600 only for overlines, "n đã chọn"
   and a few emphasised labels; 700 only in count badges. Never `font-bold`.
 - **Two families.** `font-sans` (the UI face: brand `fonts.sans`, default Geist) for everything; `font-display` (brand
@@ -984,7 +985,7 @@ duration or easing that a token covers.
 Choose the tab or filter control mechanically from §0 "When to use which":
 
 - **`PillTabs`** (5+ sections of one page, or sections with icons, e.g. Cấu hình): no track; h30 fully round pills
-  (`rounded-full`), 16px icon + 4px + label in `text-chrome font-semibold` (12px/600; 11px / 500 under a text size), inactive `text-muted`, active
+  (`rounded-full`), 16px icon + 4px + label in `text-control font-semibold` (12px/600), inactive `text-muted`, active
   `text-strong`; one `bg-item-hover` pill slides behind the active tab in 300ms ease-out (`transition-slide`). WAI-ARIA
   `tablist` / `tab` / `tabpanel` with `id`, `aria-controls` and `aria-labelledby`, roving `tabIndex`, ←/→, Home / End.
 - **`SegmentedControl`** (2–5 filter values shown in full, with optional tabular-nums counts): `bg-raised` track
@@ -3297,8 +3298,9 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
 
 - **Components** under a text size, on touch: chrome you press (nav items, SubNav, compact buttons, tabs, segments,
   breadcrumb) is `text-control`; `MobileTabBar` labels are 11; a field you type in is `text-input` (17) on every touch
-  width, a bare `input` / `textarea` / `select` too; `h-control`, `h-field` and every hit area are at least 44px
-  (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too. The `semi-touch:`
+  width, a bare `input` / `textarea` / `select` too; `h-control`, `h-field`, buttons, rows and options are at least
+  44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too; a few small
+  controls are not yet (`ICON_BTN`, the `VIEWPORT_*` tools, Chat's jump button, NumPadPopup's keys, SearchPill's clear). The `semi-touch:`
   variant (base.css) is this condition: touch, inside a text size. Nothing set: every size, height and area as before.
 - **Still a preview:** crowded layouts (nav labels, KPI deltas, file names, toolbars) are not fitted to the sizes yet and
   the agent rules do not name it. Do not set it in a product, and do not use `text-control` in app code, until the last

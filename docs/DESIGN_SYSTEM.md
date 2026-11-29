@@ -109,7 +109,8 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 | Section heading | `text-section text-strong` (20 / 500 from the token) |
 | Card title, lead text | `text-lead font-medium text-strong` (15) |
 | **Content**: list and table rows, form labels and help, field values, buttons, menu items, dialog text, body | `text-ui` (**14**) `text-body` / `text-muted` |
-| **Shell chrome**: nav, breadcrumb, route header, toolbar compact buttons, meta (times, counts, hints), kbd, badges, tooltips | `text-chrome` (**12**) `text-body` / `text-muted` |
+| **Shell chrome**: meta (times, counts, hints), kbd, badges, tooltips | `text-chrome` (**12**) `text-body` / `text-muted` |
+| **Shell chrome you press**, drawn by Semi: nav, breadcrumb, toolbar compact buttons, section tabs, segments | `text-control` (**12**, the same as `text-chrome` until a text size is set, §19) |
 | Group label, kbd hint, "Untitled" | `text-chrome text-faint`; the nav group label is `text-nav-label` (10 / 500 uppercase, normal tracking, faint; AppShell draws it) |
 | Section label in a form or detail panel ("MODEL", "PROMPT") | `text-overline text-muted` (11 / 600 / +0.1em uppercase) |
 | Tag, chip | `text-tag` (10 / 500 / +0.02em) |
@@ -118,7 +119,7 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 | Code | `font-mono`, only there |
 
 - **Two UI sizes (C-011):** content is 14px (`text-ui`); only the shell chrome around the work is 12px
-  (`text-chrome`). When unsure, it is content. `TOKENS.md` lists which Semi piece uses which.
+  (`text-chrome`; `text-control` where Semi's chrome is pressed). When unsure, it is content. `TOKENS.md` lists which Semi piece uses which.
 - **Headings are not bold.** 400 and 500 do almost everything (`font-title` is 500); 600 only for overlines, "n đã chọn"
   and a few emphasised labels; 700 only in count badges. Never `font-bold`.
 - **Two families.** `font-sans` (the UI face: brand `fonts.sans`, default Geist) for everything; `font-display` (brand
@@ -577,7 +578,7 @@ duration or easing that a token covers.
 Choose the tab or filter control mechanically from §0 "When to use which":
 
 - **`PillTabs`** (5+ sections of one page, or sections with icons, e.g. Cấu hình): no track; h30 fully round pills
-  (`rounded-full`), 16px icon + 4px + label in `text-chrome font-semibold` (12px/600; 11px / 500 under a text size), inactive `text-muted`, active
+  (`rounded-full`), 16px icon + 4px + label in `text-control font-semibold` (12px/600), inactive `text-muted`, active
   `text-strong`; one `bg-item-hover` pill slides behind the active tab in 300ms ease-out (`transition-slide`). WAI-ARIA
   `tablist` / `tab` / `tabpanel` with `id`, `aria-controls` and `aria-labelledby`, roving `tabIndex`, ←/→, Home / End.
 - **`SegmentedControl`** (2–5 filter values shown in full, with optional tabular-nums counts): `bg-raised` track

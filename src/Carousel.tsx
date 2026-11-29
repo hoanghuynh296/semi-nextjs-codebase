@@ -95,8 +95,9 @@ export function Carousel({
             </button>
           </div>
           {/* a dot is drawn 6px inside a real button box, 24 × 24 with a mouse and 44 × 44 on any touch screen (phones, tablets,
-              touch laptops), no gap: neighbouring boxes touch and never overlap (no pseudo-element hit area) */}
-          <div className="mt-1 any-pointer-coarse:mt-0 flex justify-center">
+              touch laptops), no gap: neighbouring boxes touch and never overlap (no pseudo-element hit area). Many dots shrink;
+              under a text size they keep 44px and wrap */}
+          <div className="mt-1 any-pointer-coarse:mt-0 flex justify-center semi-touch:flex-wrap">
             {Array.from({ length: pages }, (_, i) => (
               <button
                 key={i}

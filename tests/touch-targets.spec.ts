@@ -213,6 +213,27 @@ test("text size dense: an open toast and detail overlay, and the carousel dots, 
     }
 });
 
+test("text size dense: the dots of a 12-slide carousel stay inside it and keep 44px at 390 and 320 touch (#249)", async ({ browser }) => {
+  for (const width of [390, 320])
+    for (const density of ["", "compact"]) {
+      const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+      await textSizePage(page, "dense", density);
+      const res = await page.locator('[data-semi="Carousel"]').evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const dots = [...el.querySelectorAll("button")].filter((b) => b.className.includes("group/dot")).map((b) => b.getBoundingClientRect());
+        return { box: [box.left, box.right], left: Math.min(...dots.map((d) => d.left)), right: Math.max(...dots.map((d) => d.right)), min: Math.min(...dots.map((d) => Math.min(d.width, d.height))), n: dots.length };
+      });
+      const where = `${width} ${density || "regular"}`;
+      expect(res.n, where).toBe(12);
+      expect(res.box[0], where).toBeGreaterThanOrEqual(0);
+      expect(res.box[1], where).toBeLessThanOrEqual(width);
+      expect(res.left, where).toBeGreaterThanOrEqual(res.box[0] - 0.5);
+      expect(res.right, where).toBeLessThanOrEqual(res.box[1] + 0.5);
+      expect(res.min, where).toBeGreaterThanOrEqual(43.9);
+      await page.close();
+    }
+});
+
 test("no text size: the same surfaces keep their v1.4.0 heights on touch (#249)", async ({ browser }) => {
   const heights = async (rows: Locator) => {
     await expect(rows.first()).toBeVisible();

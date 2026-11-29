@@ -1,9 +1,10 @@
 "use client";
 
 // The shell with what no docs page shows (#249): nav rows with a control in `right` (a link row and a button row), a
-// collapsible section, a mega menu, and the marketing nav with a plain link.
+// collapsible section, a mega menu, the marketing nav with a plain link, and a
+// carousel of 12 slides.
 import { useState } from "react";
-import { AppShell, NavigationMenu } from "@semi/ui";
+import { AppShell, Carousel, NavigationMenu } from "@semi/ui";
 import "./text-size.css";
 
 export default function TextSizeShell() {
@@ -49,6 +50,7 @@ export default function TextSizeShell() {
     >
       <output data-testid="pins">{pins}</output>
       <NavigationMenu label="Site" items={[{ label: "Products", links: [{ href: "/text-size?to=a", label: "Printers", icon: "printer" }] }, { label: "Prices", href: "/text-size?to=prices" }]} />
+      <Carousel label="Photos">{Array.from({ length: 12 }, (_, i) => <div key={i} className="h-20 bg-tint">{i + 1}</div>)}</Carousel>
     </AppShell>
   );
 }
