@@ -86,6 +86,13 @@ export default function ModalRadioItemFixture() {
   const radio = { value: v, onChange: setV, options: YES_NO };
   return (
     <main>
+      {/* This app has no Tailwind build: the few utilities the tests need (a backdrop around the panel, block lines). */}
+      <style>{`
+        .fixed { position: fixed; }
+        .inset-0 { inset: 0; }
+        [data-semi="Modal"] > div { width: 32rem; margin: auto; background: white; }
+        .block { display: block; }
+      `}</style>
       <Hung id="alert" role="alertdialog" />
       <Hung id="form" />
       <Plain id="plain" description="Mô tả" />
