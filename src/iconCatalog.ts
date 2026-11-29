@@ -2637,8 +2637,8 @@ export const ICON_CATALOG: Record<IconName, IconMeta> = {
   globe: {
     name: "globe",
     category: "status",
-    purpose: "Công khai, ai cũng xem được (Public / Visible to everyone)",
-    do: "Dùng cho trạng thái hiển thị công khai, đi cùng users (nội bộ) và lock (riêng tư).",
+    purpose: "Công khai, ai cũng xem được; hoặc phạm vi quốc tế (Public / Worldwide)",
+    do: "Dùng cho trạng thái hiển thị công khai, đi cùng users (nội bộ) và lock (riêng tư); hoặc lựa chọn quốc tế / xuất khẩu.",
     dont: "Không dùng cho link ra web ngoài (dùng external).",
     intents: ["công khai", "public", "mọi người"],
     lucideEquivalent: "globe",

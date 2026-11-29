@@ -1954,7 +1954,7 @@ Khi cần hiển thị biểu tượng cho một hành động hoặc trạng th
 | **Đang chờ người / hệ thống khác** | `hourglass` | `<Icon name="hourglass" />` | Chờ duyệt, chờ phản hồi, xếp hàng; mốc giờ, thời lượng, hết hạn là `clock`; đang tải là `Spinner` |
 | **Kết quả không đạt / Thua / Bị từ chối** | `circleX` | `<Icon name="circleX" />` | Chỉ là dấu kết quả. **CẤM** làm nút đóng (`close` đóng / huỷ) và cảnh báo (`alert` báo lỗi cần xử lý); xoá là `trash`, bị chặn là `block` |
 | **Bằng nhau / Hoà / Không đổi** | `equal` | `<Icon name="equal" />` | Kết quả hoà, chỉ số không đổi cạnh `trendingUp` / `trendingDown`; giảm số lượng là `minus` |
-| **Công khai (ai cũng xem được)** | `globe` | `<Badge icon="globe">` | Cùng bộ với `users` (nội bộ) và `lock` (riêng tư); link ra web ngoài là `external` |
+| **Công khai (ai cũng xem được) / Quốc tế** | `globe` | `<Badge icon="globe">` | Cùng bộ với `users` (nội bộ) và `lock` (riêng tư); link ra web ngoài là `external` |
 | **Đánh giá nội dung: tốt / chưa tốt** | `thumbsUp` / `thumbsDown` | `<Icon name="thumbsUp" />` trong `Toggle` | Luôn đi thành cặp, màu theo chữ của nút; yêu thích / wishlist là `heart`, chấm sao là `star` |
 
 ---
