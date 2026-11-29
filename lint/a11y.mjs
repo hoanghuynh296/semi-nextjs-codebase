@@ -169,15 +169,22 @@ export function a11yAudit(opts) {
     for (let e = el; e; e = e.parentElement) scrolled.push(e);
     scrolled.push(...el.querySelectorAll("*"));
     const places = scrolled.filter((e) => e.scrollTop || e.scrollLeft).map((e) => [e, e.scrollTop, e.scrollLeft]);
-    style.setProperty("transition", "none", "important");
-    style.setProperty("zoom", "100", "important");
-    const w = parseFloat(getComputedStyle(el)[prop]);
-    style.cssText = was;
-    style.setProperty("transition", "none", "important");
-    void getComputedStyle(el).zoom; // the zoom goes back while nothing can transition
-    style.cssText = was;
-    if (!styled && el.getAttribute("style") === "") el.removeAttribute("style");
-    for (const [e, top, left] of places) if (e.scrollTop !== top || e.scrollLeft !== left) e.scrollTo({ top, left, behavior: "instant" });
+    let w;
+    try {
+      style.setProperty("transition", "none", "important");
+      style.setProperty("zoom", "100", "important");
+      w = parseFloat(getComputedStyle(el)[prop]);
+    } finally {
+      try {
+        style.cssText = was;
+        style.setProperty("transition", "none", "important");
+        void getComputedStyle(el).zoom; // the zoom goes back while nothing can transition
+      } finally {
+        style.cssText = was;
+        if (!styled && el.getAttribute("style") === "") el.removeAttribute("style");
+        for (const [e, top, left] of places) if (e.scrollTop !== top || e.scrollLeft !== left) e.scrollTo({ top, left, behavior: "instant" });
+      }
+    }
     const rounds = (v) => Math.abs(Math.max(1, Math.floor(v * scale + 0.001)) / scale - raw) < 0.01;
     return w >= 0.1 && (rounds(w) || rounds(w + 0.02)) ? w : raw;
   };
@@ -244,7 +251,7 @@ export function a11yAudit(opts) {
         if (got === el && el.matches(":focus-visible")) {
           for (const f of frames) {
             const s = getComputedStyle(f);
-            if (s.outlineStyle === "none" || authored(f, "outlineWidth") < 1.98) continue;
+            if (s.outlineStyle === "none" || authored(f, "outlineWidth") < 1.97) continue;
             const oc = rgba(s.outlineColor);
             const under = bgOf(f.parentElement);
             if (oc[3] > 0 && ratio(blend(oc, under), under) >= 3) {

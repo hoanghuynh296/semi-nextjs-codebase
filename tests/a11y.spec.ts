@@ -127,7 +127,7 @@ const edges = async (page: Page, body: string, zoom: number, head = "") => {
   return (await page.evaluate(a11yAudit, { only: ["edge"] })).map((h) => h.value);
 };
 
-for (const zoom of [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]) {
+for (const zoom of [0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]) {
   test(`a11y · edge at ${Math.round(zoom * 100)}% zoom: a 1px quiet edge with a 2px focus outline passes, a 1px or faint outline and no edge do not (#234)`, async ({ page }) => {
     const field = (attrs: string) => `<label>Ghi chú <input ${attrs}></label>`;
     const body = field(`class="quiet"`);
@@ -162,8 +162,8 @@ for (const theme of ["dark", "light"] as const)
     }
   });
 
-test("a11y · edge at 100%: an outline of 1.9px or 1.95px, drawn 1px, is not a 2px one (#234)", async ({ page }) => {
-  for (const zoom of [1, 1.1])
+test("a11y · edge: an outline of 1.9px or 1.95px, drawn 1px, is not a 2px one (#234)", async ({ page }) => {
+  for (const zoom of [0.33, 1, 1.1])
     for (const w of ["1.9px", "1.95px"])
       expect(await edges(page, `<label>Ghi chú <input class="w"></label>`, zoom, `<style>.w:focus-visible{outline:${w} solid #222}</style>`), `${w} ${zoom}`).toEqual([expect.stringMatching(/^quiet edge .* without a 2px/)]);
 });
@@ -231,3 +231,30 @@ test("a11y · edge: scroll positions stay, a form control named style does not g
     await settled(page, () => page.evaluate(a11yAudit, { only: ["edge"] }));
   }
 });
+
+for (const [what, fails] of [
+  ["the read of the width", `k === "outlineWidth"`],
+  ["the flush after it", `k === "zoom" && s.transitionProperty === "none"`],
+] as const)
+  test(`a11y · edge: an error in ${what} leaves the element's style and scroll as they were (#234)`, async ({ page }) => {
+    const stub = `<script>
+      const real = window.getComputedStyle;
+      window.getComputedStyle = (el, ps) => {
+        const s = real(el, ps);
+        const inline = el.style && el.style.getPropertyPriority("transition-property") === "important";
+        if (!inline) return s;
+        return new Proxy(s, { get: (o, k) => { if (${fails}) throw new Error("clobbered"); return typeof o[k] === "function" ? o[k].bind(o) : o[k]; } });
+      };
+    </script>`;
+    const html = `<textarea class="quiet" aria-label="T" style="width: 120px; height: 80px; zoom: 1.2 !important;">${"dòng\n".repeat(60)}</textarea><input class="quiet" aria-label="B">`;
+    for (const bare of [html, html.replace(/ style="[^"]*"/, "")]) {
+      const run = edges(page, bare, 1.1, `<style>textarea{border:3px solid rgba(0,0,0,.1);outline:none}</style>${stub}`);
+      await expect(run).rejects.toThrow("clobbered");
+      const before = bare.includes("zoom: 1.2") ? "width: 120px; height: 80px; zoom: 1.2 !important;" : null;
+      expect(await page.locator("textarea").getAttribute("style")).toBe(before);
+      await page.locator("textarea").evaluate((e) => e.scrollTo({ top: 200, behavior: "instant" }));
+      const at = await page.locator("textarea").evaluate((e) => e.scrollTop);
+      await expect(page.evaluate(a11yAudit, { only: ["edge"] })).rejects.toThrow("clobbered");
+      expect(await page.locator("textarea").evaluate((e) => [e.scrollTop, e.getAttribute("style")])).toEqual([at, before]);
+    }
+  });
