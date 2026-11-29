@@ -4,6 +4,39 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `semi-design` 
 
 ## Unreleased
 
+## 1.4.0 - 2026-11-29
+
+**Summary.** Group "dialogs that fit + Windows and Workers fixes" (#214, #215, #216, #222, #223, plus the scroll edge effect C-022). Dialog titles wrap instead of being cut (Modal and Drawer: 3 lines and a "show full title" toggle), `confirmDialog` never grows past 92dvh and scrolls its message above the buttons, and Modal, Drawer and `confirmDialog` get a soft scroll edge (`SCROLL_EDGE`, `useScrollEdges`). `AccountMenu` works without `ThemeProvider` when the app owns its theme, `@semi/ui` type-checks in apps that also load the Cloudflare Workers types, and the plugin's scripts run on Windows without a shell. semi-lint gains a warning `gradient-form`.
+
+**What apps must do.** Run `/semi-sync` as usual (no migration script: nothing is renamed or removed). Then check by hand:
+1. `MODAL_TITLE` (public in `@semi/ui/styles`) now wraps (`break-words`) instead of truncating. An app that uses it on its own one-line heading adds `truncate`.
+2. Modal and Drawer titles wrap at 3 lines with a toggle; `confirmDialog` titles wrap. Snapshot or screenshot tests of long titles change; `confirmDialog` never exceeds 92dvh.
+3. A `Drawer` whose panel gets another `bg-*` (through `className`) needs `bg-panel` on it, so the scroll fade matches the panel.
+4. semi-lint reports the new warning `gradient-form` for Tailwind's `bg-linear-*`, `bg-radial`, `bg-conic` and for `conic-gradient`. It is a warning in 1.x and an error from the next major release; 1.3's gradient errors are unchanged, and nothing that passed on 1.3 fails now. For a scroll edge on your own scroller use `SCROLL_EDGE` + `useScrollEdges`, never a copy.
+5. Windows users: run `/semi-sync` to get the plugin fixes (#216).
+
+**Verified.** `npm run check` (exit 0, 291 unit tests) and `npm run build:storybook` on this release head, run locally; CI (`check` job incl. the `windows-latest` job, `test:ui`) on each merged PR as their authors reported; consumer trial of this head on a real app and a read-only semi-lint comparison on 9 apps (see the release PR).
+
+**UNVERIFIED:** a real iPhone and iPad (the dialog fit and the scroll edge ran in desktop Chromium with phone-sized viewports only), Firefox and Safari, dynamic browser bars (`dvh`) on a real phone, iOS overlay scrollbars, a real Windows machine outside CI (the `windows` CI job covers the win32 branch).
+
+### Added
+
+- **Scroll edge effect (C-022, #222, #223):** Modal body, Drawer body and the `confirmDialog` message show a soft fade only on the side that has more content, gone at the end (opacity in 150ms, none under reduced motion, `pointer-events-none`, `aria-hidden`, fading from `bg-panel`: no new token). For your own scroller: `SCROLL_EDGE` (`@semi/ui/styles`) and `useScrollEdges(ref)` (`@semi/ui`, with the type `ScrollEdgeState`; it sees text, `display: contents` and subtree growth, and returns `focusable`). New doc `scroll-edge`; examples for `modal`, `drawer` and `confirm-dialog` with long content. `SCROLL_EDGE` is the one gradient semi-lint allows (see Changed).
+- **Example "The app's own theme in the account menu" (#215):** `examples/app-shell/own-theme.tsx`: an app that owns its theme puts its own Light / Dark / System radio items in `account.items`.
+
+### Changed
+
+- **`MODAL_TITLE` wraps (#222):** `break-words` instead of truncating. It is a public constant, so an app that uses it on its own heading now gets wrapping text: add `truncate` where one line is wanted. `Modal` and `Drawer` clamp the title to 3 lines with the existing clamp toggle; an expanded very long title is capped at 40dvh and scrolls; the close button stays top-aligned.
+- **`confirmDialog` fits the screen (#223):** the panel is a flex column with `max-h-[92dvh]`; icon, title and message scroll together above the buttons, and the button row never shrinks. The scroller is keyboard-focusable while it scrolls and while it has focus, labelled by the title and described by the message.
+- **semi-lint `gradient-form` (#222):** the forms 1.3 did not cover (`bg-linear-*`, `bg-radial`, `bg-conic`, `conic-gradient`) are a warning, an error from the next major release; 1.3's gradient errors stay errors. Only Semi's own two exact `SCROLL_EDGE` lines pass, inside the `@semi/ui` package; an app's own `styles/surfaces.ts` gets no exemption. The plugin's vendored copy is synced.
+- **`AccountMenu` without `ThemeProvider` (#215):** `AccountMenu` / `header.account` with `theme: false` works with no provider. With `theme: true` and no provider it shows no choices and warns in development instead of crashing at render. `ThemeToggle`, `ThemeSwitcher` and `useThemeUtility` still need the provider.
+- **Repo-internal (#229, #243):** the Storybook deploy workflow is split into plan, build, 6 test shards and deploy, with one deploy per release; the repo gets a lean agent tool set. Nothing ships to apps.
+
+### Fixed
+
+- **`@semi/ui` type-checks under the Cloudflare Workers `Element` (#214):** the `AppShell` effect cleanup no longer returns an `Element`, and `focusFirstField` accepts `ParentNode | Element | Document | DocumentFragment | null` (existing callers still compile). `npm run check` now guards it (`tsconfig.workers.json`, `lint/test/workers-types.test.mjs`).
+- **Plugin scripts on Windows (#216):** `/semi-sync`, `/semi-new-app` and `/semi-brand` run npm, pnpm and the app's tools (tsc, semi-lint) through node with their JS entry instead of a `.cmd` (EINVAL since Node's CVE-2024-27980 fix). A tool that cannot start is reported as "could not run <bin>" with a non-zero exit. `/semi-sync` no longer says the lint baseline was written when semi-lint did not run, and prints the CHANGELOG of 1.x releases (`## 1.2.0 - date` headings) again. Windows users run `/semi-sync` to get this.
+
 ## 1.3.0 - 2026-11-27
 
 **Summary.** Group "editor icons + control feedback" (#217, #218). Every button and control now gives the same hover and press feedback (a 98% shrink while pressed, in the hover timing), rows and cards keep a fill instead of shrinking, `hover:` now follows `any-hover` so an iPad with a trackpad or mouse shows hover, and a warn-only lint rule `hand-press` flags hand-written `active:scale-*`. 62 new icons cover rich-text / WYSIWYG editor toolbars (domain `editor`; `hyperlink`, not `link`). The Storybook Icons page loses its colour chips.
