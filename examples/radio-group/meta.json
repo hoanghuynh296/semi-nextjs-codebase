@@ -20,12 +20,18 @@
   ],
   "a11y": [
     "A native radio group with a group label: arrow keys move and select.",
-    "Each option is one label row: a tap on its text selects it; on a touch phone the row is at least 44px tall."
+    "Each option is one label row: a tap on its text selects it; on a touch phone the row is at least 44px tall.",
+    "Inside a Field, the Field's label names the group (unless it has its own), its hint or error describes it, and its error and required set aria-invalid / aria-required. Without a Field pass hint / error: same look, same links."
   ],
   "examples": [
     {
       "file": "basic",
       "title": "Plans"
+    },
+    {
+      "file": "messages",
+      "title": "Hint and error",
+      "description": "In a Field, or with its own hint / error. The Field's message wins when both have one, so nothing shows or is read twice."
     }
   ]
 }
