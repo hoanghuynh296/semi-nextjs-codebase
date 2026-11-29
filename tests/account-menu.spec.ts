@@ -6,12 +6,21 @@ import { PRERENDER_PORT } from "../playwright.config";
 
 const BASE = `http://127.0.0.1:${PRERENDER_PORT}`;
 
+/** Waits until React has adopted the page, so the avatar's handlers are attached before the keyboard test starts. */
+async function hydrated(page: Page) {
+  await page.waitForFunction(() => {
+    const el = document.querySelector("main");
+    return !!el && Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
+  });
+}
+
 async function open(page: Page, id: string) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   // a React error (the old useTheme throw) shows as a page error or a console error; a 404 (favicon) is not one
   page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text()));
   await page.goto(`${BASE}/account-menu/${id}`);
+  await hydrated(page);
   return errors;
 }
 

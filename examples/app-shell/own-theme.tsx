@@ -9,8 +9,8 @@ import { AppShell, type MenuItem, type ShellNavSection } from "@semi/ui";
 type Mode = "light" | "dark" | "system";
 
 /** Stands in for the app's own theme hook (next-themes, a cookie, the host product's setting). */
-function useAppTheme() {
-  const [mode, setMode] = useState<Mode>("system");
+function useAppTheme(initialMode: Mode) {
+  const [mode, setMode] = useState<Mode>(initialMode);
   const choose = (next: Mode) => {
     setMode(next);
     document.cookie = `theme=${next}; path=/; max-age=31536000`;
@@ -29,8 +29,10 @@ const SECTIONS: ShellNavSection[] = [
   },
 ];
 
-export default function OwnThemeShell({ children }: { children?: React.ReactNode }) {
-  const { mode, choose } = useAppTheme();
+// `initialMode` is the cookie value the server read (in a Server Component: `(await cookies()).get("theme")?.value`),
+// so the right radio is checked on the first render and after a reload.
+export default function OwnThemeShell({ initialMode = "system", children }: { initialMode?: Mode; children?: React.ReactNode }) {
+  const { mode, choose } = useAppTheme(initialMode);
   const themeItems: MenuItem[] = [
     { label: "Sáng", icon: "sun", radio: true, checked: mode === "light", group: "Giao diện", onSelect: () => choose("light") },
     { label: "Tối", icon: "moon", radio: true, checked: mode === "dark", group: "Giao diện", onSelect: () => choose("dark") },
