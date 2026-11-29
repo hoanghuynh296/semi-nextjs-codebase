@@ -6,6 +6,7 @@ A person or team: their image, two initials on a stable tone (`Avatar`), or one 
 
 - Owners, assignees, customers in rows and cards (`Avatar`).
 - Neutral one-letter account or sender marks without a photo (`LetterAvatar`, used by the route header's account menu).
+- A profile header, an account page or a person's detail: `size="xl"` (64px) or `"2xl"` (96px). Their initials are 3/8 of the circle, whatever the density, text size or type scale.
 
 ## Import
 
@@ -17,15 +18,60 @@ import { Avatar, LetterAvatar } from "@semi/ui";
 
 ### Sizes
 
+sm 24, md 32 and lg 40 follow the density; xl 64 and 2xl 96 are fixed.
+
 ```tsx
 import { Avatar } from "@semi/ui";
 
 export default function AvatarSizes() {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
+      <Avatar name="Hoàng Huỳnh" size="2xl" />
+      <Avatar name="Minh Anh" size="xl" />
       <Avatar name="Hoàng Huỳnh" size="lg" />
       <Avatar name="Semi Team" />
       <Avatar name="Lan" size="sm" />
+    </div>
+  );
+}
+```
+
+### Profile header with a change-photo button
+
+A round icon Button pinned at the bottom-right opens the file picker and the avatar is the preview. Crop, size check and upload belong to the app.
+
+```tsx
+import { useEffect, useRef, useState } from "react";
+import { Avatar, Button } from "@semi/ui";
+
+export default function AvatarProfile() {
+  const [photo, setPhoto] = useState<string>();
+  const picker = useRef<HTMLInputElement>(null);
+  useEffect(() => () => void (photo && URL.revokeObjectURL(photo)), [photo]);
+
+  return (
+    <div className="flex items-center gap-4">
+      <div className="relative w-fit">
+        <span aria-hidden>
+          <Avatar name="Đặng Minh Anh" src={photo} size="2xl" />
+        </span>
+        <Button iconOnly icon="camera" size="sm" shape="round" variant="inverse" aria-label="Đổi ảnh đại diện" className="absolute -bottom-1 -right-1" onClick={() => picker.current?.click()} />
+        <input
+          ref={picker}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) setPhoto(URL.createObjectURL(file));
+            e.target.value = "";
+          }}
+        />
+      </div>
+      <div className="min-w-0">
+        <p className="text-section font-medium text-strong">Đặng Minh Anh</p>
+        <p className="text-ui text-muted">Quản lý kho</p>
+      </div>
     </div>
   );
 }
@@ -40,7 +86,9 @@ import { LetterAvatar } from "@semi/ui";
 
 export default function AvatarLetter() {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
+      <LetterAvatar name="Ẩn danh" size="2xl" />
+      <LetterAvatar name="Quỳnh" size="xl" />
       <LetterAvatar name="Đặng Minh Anh" size="lg" />
       <LetterAvatar name="Hoàng Huỳnh" />
       <LetterAvatar name="ánh dương" size="sm" />
@@ -60,7 +108,7 @@ Person or team mark: photo, else initials on a tone picked from the name (stable
 |---|---|---|---|
 | `name` * | `string` |  |  |
 | `src` | `string` |  |  |
-| `size` | `'sm' \| 'md' \| 'lg'` | `"md"` |  |
+| `size` | `'sm' \| 'md' \| 'lg' \| 'xl' \| '2xl'` | `"md"` | sm 24 · md 32 · lg 40 (rows, cards; they follow the density) · xl 64 · 2xl 96 (a profile header or a person's detail; fixed, initials 3/8 of the circle). |
 | `initials` | `1 \| 2` | `2` | Number of initials to draw: `2` (default) uses the last two words; `1` uses the first letter (`vi` locale, "?" when empty). |
 | `tone` | `'auto' \| 'neutral'` | `"auto"` | `auto` picks a stable category tone from the name; `neutral` uses the neutral raised fill (as in LetterAvatar). |
 | `className` | `string` |  |  |
@@ -73,7 +121,7 @@ One-letter neutral avatar: the name's first letter upper-cased with the `vi` loc
 |---|---|---|---|
 | `name` * | `string` |  |  |
 | `src` | `string` |  |  |
-| `size` | `'sm' \| 'md' \| 'lg'` | `"md"` |  |
+| `size` | `'sm' \| 'md' \| 'lg' \| 'xl' \| '2xl'` | `"md"` | As `Avatar`: sm 24 · md 32 · lg 40 · xl 64 · 2xl 96. |
 | `className` | `string` |  |  |
 
 ## Accessibility

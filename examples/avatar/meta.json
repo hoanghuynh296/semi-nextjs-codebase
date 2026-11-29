@@ -8,7 +8,8 @@
   ],
   "when": [
     "Owners, assignees, customers in rows and cards (`Avatar`).",
-    "Neutral one-letter account or sender marks without a photo (`LetterAvatar`, used by the route header's account menu)."
+    "Neutral one-letter account or sender marks without a photo (`LetterAvatar`, used by the route header's account menu).",
+    "A profile header, an account page or a person's detail: `size=\"xl\"` (64px) or `\"2xl\"` (96px). Their initials are 3/8 of the circle, whatever the density, text size or type scale."
   ],
   "a11y": [
     "The full name is the accessible label (`role=\"img\"` + `aria-label`); mark `aria-hidden` when placed next to the same visible name."
@@ -16,7 +17,13 @@
   "examples": [
     {
       "file": "sizes",
-      "title": "Sizes"
+      "title": "Sizes",
+      "description": "sm 24, md 32 and lg 40 follow the density; xl 64 and 2xl 96 are fixed."
+    },
+    {
+      "file": "profile",
+      "title": "Profile header with a change-photo button",
+      "description": "A round icon Button pinned at the bottom-right opens the file picker and the avatar is the preview. Crop, size check and upload belong to the app."
     },
     {
       "file": "letter",
