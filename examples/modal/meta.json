@@ -6,11 +6,12 @@
     "Modal"
   ],
   "when": [
-    "A short task that needs the user's full attention (edit settings, create an item)."
+    "A short task that needs the user's full attention (edit settings, create an item).",
+    "A confirmation that runs an action and must stay open until it is done, or on failure: role=\"alertdialog\" with busy."
   ],
   "instead": [
     {
-      "need": "Yes / no before a destructive action",
+      "need": "Yes / no before a destructive action that then runs on its own",
       "use": "confirmDialog()"
     },
     {
@@ -23,16 +24,23 @@
     }
   ],
   "a11y": [
-    "role=\"dialog\" + aria-modal, labelled by the title; Escape and the close button close it; focus trap and focus return built in; page scroll is locked.",
+    "role=\"dialog\" (or \"alertdialog\") + aria-modal, labelled by the title; Escape and the close button close it; focus trap and focus return built in; page scroll is locked.",
     "Autofocuses the first field on devices with a physical keyboard ((hover: hover) and (pointer: fine)) unless autoFocusFirstField={false}; touch phones keep the on-screen keyboard closed.",
     "Layers inside it (CustomSelect, Popover, Menu, DatePicker, Tooltip) handle Escape first: Escape closes the open layer, a second Escape closes the Modal. Tab in a portaled layer stays with that layer; focus that leaves the Modal comes back.",
     "A title longer than 3 lines gets an expand button (aria-expanded, aria-controls the title). The scroll edges are aria-hidden.",
-    "An expanded title is capped at 40dvh and scrolls (focusable), so a very long title never pushes the footer off the screen."
+    "An expanded title is capped at 40dvh and scrolls (focusable), so a very long title never pushes the footer off the screen.",
+    "role=\"alertdialog\": the description and the body are read with the title (aria-describedby); no close button when there is a footer (closeButton overrides). Focus starts on the first button, or on the one marked data-autofocus: put the safe one first.",
+    "busy: Escape, the backdrop and the close button do nothing; a focused button that gets disabled hands focus to the panel, and gets it back when busy ends. The hold ends with busy, or after 10 seconds: then Escape, the backdrop and a close button work again and \"Vẫn đang xử lý…\" is announced."
   ],
   "examples": [
     {
       "file": "basic",
       "title": "Form in a modal"
+    },
+    {
+      "file": "confirm",
+      "title": "Confirmation that runs an action",
+      "description": "role=\"alertdialog\" with busy: the dialog stays open while the action runs and when it fails (the first try fails here). Closing a dialog after the 10 second limit does not cancel the action: report its result with a toast."
     },
     {
       "file": "layers",

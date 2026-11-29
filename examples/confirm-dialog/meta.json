@@ -19,6 +19,10 @@
       "use": "Modal"
     },
     {
+      "need": "A confirmation that stays open while its action runs, or on failure",
+      "use": "Modal role=\"alertdialog\" with busy"
+    },
+    {
       "need": "Undo instead of asking (reversible actions)",
       "use": "toast.undo()"
     }

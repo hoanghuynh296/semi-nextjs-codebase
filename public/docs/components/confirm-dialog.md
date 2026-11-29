@@ -12,6 +12,7 @@ confirmDialog() asks one yes / no question and resolves to true or false; confir
 | Need | Use |
 |---|---|
 | A form or several fields | Modal |
+| A confirmation that stays open while its action runs, or on failure | Modal role="alertdialog" with busy |
 | Undo instead of asking (reversible actions) | toast.undo() |
 
 ## Import

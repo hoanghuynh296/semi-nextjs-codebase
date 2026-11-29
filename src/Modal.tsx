@@ -149,7 +149,7 @@ export function Modal({
         aria-describedby={describedBy}
         // focusable only for dialogs that can be busy: the panel holds focus while their buttons are disabled
         tabIndex={busy === undefined ? undefined : -1}
-        className={cn(`${MODAL_PANEL} ${maxWidth}`, busy !== undefined && "outline-none")}
+        className={cn(`${MODAL_PANEL} ${maxWidth}`, busy !== undefined && "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus")}
         onClick={(e) => e.stopPropagation()}
       >
         <div className={`${MODAL_HEAD} border-b border-divider`}>
