@@ -43,7 +43,7 @@ export const BTN_DANGER_SUBTLE = `${BASE} px-3 bg-danger-bg hover:bg-danger-bg-h
 
 /** Icon-only button: add to any BTN_* constant (square, h-control); keep `title` + `aria-label`. Carries the phone touch
  * size (BTN_HIT: 44 × 44px on a touch phone), so a hand-built icon button (`${BTN_SUBTLE} ${BTN_ICON}`) gets it too. */
-export const BTN_ICON = "w-control !px-0 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11";
+export const BTN_ICON = "w-control !px-0 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
 
 /** Compact (28px, text-control 12px) for dense rows and toolbars: add to any BTN_* constant. */
 export const BTN_SM = "!h-7 !px-2.5 !text-control";
@@ -90,7 +90,7 @@ export const MODAL_BTN_DANGER_SUBTLE = `${MODAL_BASE} bg-danger-bg hover:bg-dang
  * The shared touch-target pair (docs/DESIGN_SYSTEM.md "Touch targets"): BTN_HIT grows a control that sits in a dense row
  * (pager, view switch, step nav), HIT_AREA (styles/utils.ts) adds an invisible 44px area around an isolated small one.
  */
-export const BTN_HIT = "pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11";
+export const BTN_HIT = "pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
 
 export type ButtonVariantName = "subtle" | "surface" | "inverse" | "outline" | "ghost" | "primary" | "secondary" | "danger" | "danger-subtle";
 export type ButtonSizeName = "pill" | "xs" | "sm" | "md" | "lg" | "modal";

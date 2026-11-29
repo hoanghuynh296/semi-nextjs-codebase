@@ -97,7 +97,7 @@ export function useListSelection(initial: string[] = []) {
 }
 
 const CHIP =
-  "shrink-0 inline-flex items-center gap-1.5 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 px-3 rounded-full text-ui font-medium whitespace-nowrap transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer";
+  "shrink-0 inline-flex items-center gap-1.5 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-3 rounded-full text-ui font-medium whitespace-nowrap transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer";
 const CHIP_ON = "bg-inverted text-on-inverted hover:bg-inverted-hover";
 const CHIP_OFF = "bg-subtle-button text-body hover:text-strong hover:bg-tint-hover";
 
@@ -307,7 +307,7 @@ export function FilterChipRow({
             <button
               type="button"
               onClick={onClear}
-              className="shrink-0 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 px-2 rounded-control text-ui font-medium text-muted hover:text-strong transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+              className="shrink-0 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-control text-ui font-medium text-muted hover:text-strong transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
             >
               {t.clearFilters}
             </button>

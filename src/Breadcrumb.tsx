@@ -12,7 +12,7 @@ import { FOCUS_RING, cn } from "../styles/utils";
 
 // touch phones (pointer-coarse + max-sm): every link and the "…" button is a 44 × 44px target; the trail grows taller
 // rather than giving its links areas that overlap the chevrons and each other (#187)
-const LINK_HIT = "pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 pointer-coarse:max-sm:justify-center";
+const LINK_HIT = "pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 pointer-coarse:max-sm:justify-center semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:justify-center";
 
 export interface BreadcrumbItem {
   label: string;

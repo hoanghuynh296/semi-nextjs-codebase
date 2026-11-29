@@ -201,7 +201,7 @@ export function Sources({ sources, defaultOpen = false, className }: { sources: 
  * (mx-1), so [1][2] touch and never overlap; a chip is at least 16px, so the area is at least 24px wide. Not
  * HIT_AREA, whose 44px square would cover the neighbouring chip. */
 const CITATION_HIT =
-  "before:absolute before:-inset-x-1.25 before:top-1/2 before:-translate-y-1/2 before:h-6 pointer-coarse:max-sm:before:h-11";
+  "before:absolute before:-inset-x-1.25 before:top-1/2 before:-translate-y-1/2 before:h-6 pointer-coarse:max-sm:before:h-11 semi-touch:before:h-(--semi-touch-target)";
 
 /** A numbered citation inside answer text, linking to its source; hover or focus shows the title. */
 export function Citation({ n, source }: { /** 1-based, matching the Sources list. */ n: number; source: Source }) {

@@ -38,7 +38,7 @@ const COMPOSER_BOX =
   "flex flex-col gap-1 bg-field border border-field-line rounded-card p-1.5 pl-2 focus-within:border-field-line-focus focus-within:bg-field-focus has-[textarea:focus-visible]:outline-solid has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-focus transition-colors min-w-0";
 /** The question field: grows with the text up to 45% of the screen, then scrolls inside. */
 const COMPOSER_FIELD =
-  "flex-1 min-w-0 block resize-none max-h-[45dvh] overflow-y-auto bg-transparent px-1.5 py-1.5 text-ui max-sm:text-input text-strong placeholder:text-muted outline-none disabled:opacity-40";
+  "flex-1 min-w-0 block resize-none max-h-[45dvh] overflow-y-auto bg-transparent px-1.5 py-1.5 text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted outline-none disabled:opacity-40";
 const SMALL_ACTION = cn("w-7 h-7 rounded-control text-muted hover:text-strong hover:bg-raised flex items-center justify-center transition shrink-0", FOCUS_RING);
 
 // ─── Messages ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -462,7 +462,7 @@ export function ChatComposer({
 
 /** A compact chip select under the composer field (provider, model, thinking effort). */
 export const CHAT_PICK_CHIP = cn(
-  "inline-flex items-center gap-1 h-6 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 px-2 rounded-full bg-field hover:bg-raised border border-line text-control font-medium text-body hover:text-strong transition min-w-0 max-w-[150px] truncate",
+  "inline-flex items-center gap-1 h-6 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-full bg-field hover:bg-raised border border-line text-control font-medium text-body hover:text-strong transition min-w-0 max-w-[150px] truncate",
   FOCUS_RING,
 );
 

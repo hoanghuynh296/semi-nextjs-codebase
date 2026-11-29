@@ -80,7 +80,7 @@ export function SegmentedControl<T extends string = string>({
           aria-label={label}
           onKeyDown={onListKeyDown}
           onBlur={onListBlur}
-          className="relative inline-flex items-center gap-1 p-1 h-[32px] pointer-coarse:max-sm:h-auto w-max rounded-control bg-raised"
+          className="relative inline-flex items-center gap-1 p-1 h-[32px] pointer-coarse:max-sm:h-auto semi-touch:h-auto w-max rounded-control bg-raised"
         >
           {pill && (
             <span

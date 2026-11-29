@@ -115,7 +115,7 @@ export function SearchInput({
         onClick={handleOpen}
         aria-label={label || placeholder}
         title={label || placeholder}
-        className="w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 rounded-control bg-field border border-field-line hover:bg-item-hover text-muted hover:text-strong flex items-center justify-center transition-hover outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:active:scale-[0.98] shrink-0 disabled:opacity-40 disabled:pointer-events-none"
+        className="w-control h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control bg-field border border-field-line hover:bg-item-hover text-muted hover:text-strong flex items-center justify-center transition-hover outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:active:scale-[0.98] shrink-0 disabled:opacity-40 disabled:pointer-events-none"
       >
         <Icon name="search" className="w-3.5 h-3.5" />
       </button>
@@ -139,7 +139,7 @@ export function SearchInput({
         enterKeyHint={onSubmit ? "search" : undefined}
         placeholder={placeholder}
         aria-label={label || placeholder}
-        className="w-full bg-field border border-field-line rounded-control pl-8 pr-7 h-control pointer-coarse:max-sm:min-h-11 text-ui max-sm:text-input text-strong placeholder:text-muted outline-none focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover [&::-webkit-search-cancel-button]:hidden disabled:opacity-40 disabled:cursor-not-allowed"
+        className="w-full bg-field border border-field-line rounded-control pl-8 pr-7 h-control pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted outline-none focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover [&::-webkit-search-cancel-button]:hidden disabled:opacity-40 disabled:cursor-not-allowed"
       />
       <button
         type="button"

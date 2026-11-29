@@ -77,7 +77,7 @@ export function Modal({
       >
         <div className={`${MODAL_HEAD} border-b border-divider`}>
           {/* As tall as the close button, so a one-line title stays centred on it and a wrapped one starts at its top. */}
-          <div className="min-w-0 flex-1 min-h-9 sm:min-h-8 pointer-coarse:max-sm:min-h-11 flex flex-col justify-center">
+          <div className="min-w-0 flex-1 min-h-9 sm:min-h-8 pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) flex flex-col justify-center">
             <div className="flex items-start gap-1">
               <h2 id={titleId} ref={clamp.ref} className={cn(MODAL_TITLE, "flex-1", !clamp.expanded && "line-clamp-3", clamp.expanded && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-control")}
               tabIndex={clamp.expanded ? 0 : undefined}>
