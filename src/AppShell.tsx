@@ -628,7 +628,7 @@ export function AppShell({
         aria-current={item.onClick ? undefined : active ? "page" : undefined}
         {...expanded}
         title={title}
-        className={item.right ? "flex-1 min-w-0 h-full flex items-center gap-2 text-left cursor-pointer overflow-hidden focus:outline-none semi-touch:@max-[120px]/nav:-mx-[14px] semi-touch:@max-[120px]/nav:px-[14px]" : cn(navItemClass, stateClass)}
+        className={item.right ? "flex-1 min-w-0 h-full flex items-center gap-2 text-left cursor-pointer overflow-hidden focus:outline-none semi-touch:@max-[120px]/nav:-mx-4 semi-touch:@max-[120px]/nav:px-4" : cn(navItemClass, stateClass)}
       >
         {inner}
       </button>
