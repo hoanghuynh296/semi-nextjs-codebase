@@ -292,18 +292,16 @@ test("text size · dense and standard: buttons, icon buttons and fields are at l
     });
 });
 
-test("text size · docs: pressed chrome, MobileTabBar and fields take the table's sizes; with nothing set they are as before", async ({ browser }) => {
+test("text size · docs: pressed chrome and the MobileTabBar take the table's sizes; with nothing set they are as before", async ({ browser }) => {
   const font = (page: Page, sel: string) => page.locator(`main [data-example] ${sel}`).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   const CASES: [string, string, (touch: boolean) => [number, number]][] = [
     // [docs page, selector, device → [nothing set, under a text size]]
-    ["segmented-control", '[role="tab"]', (t) => [12, t ? 15 : 13]],
+    ["segmented-control", '[role="radio"]', (t) => [12, t ? 15 : 13]],
     ["pill-tabs", '[role="tab"]', (t) => [12, t ? 15 : 13]],
-    ["mobile-tab-bar", "nav button span:last-child, nav a span:last-child", () => [12, 11]],
   ];
   for (const v of VIEWPORTS.slice(0, 4))
     await at(browser, v, async (page) => {
       for (const [doc, sel, want] of CASES) {
-        if (doc === "mobile-tab-bar" && v[0] !== "390") continue;
         await page.goto(`/components/${doc}/`);
         await page.waitForLoadState("networkidle");
         const [unset, sized] = want(isTouch(v));
@@ -312,6 +310,16 @@ test("text size · docs: pressed chrome, MobileTabBar and fields take the table'
           await page.evaluate((s) => document.documentElement.setAttribute("data-text-size", s), size);
           expect(await font(page, sel), `${v[0]} ${doc} ${size}`).toBe(sized);
         }
+      }
+      if (v[0] !== "390") return;
+      await page.goto("/demo/example/workspace-layout/in-shell/");
+      await page.waitForLoadState("networkidle");
+      const label = page.locator('[data-semi="MobileTabBar"] span.text-chrome').first();
+      const read = () => label.evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).lineHeight, getComputedStyle(el).fontWeight, el.scrollHeight <= el.clientHeight]);
+      expect(await read()).toEqual(["12px", "18px", "500", true]);
+      for (const size of ["dense", "standard"]) {
+        await page.evaluate((s) => document.documentElement.setAttribute("data-text-size", s), size);
+        expect(await read(), size).toEqual(["11px", "16.5px", "500", true]);
       }
     });
 });

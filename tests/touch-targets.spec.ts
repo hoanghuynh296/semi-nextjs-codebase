@@ -74,6 +74,38 @@ test("touch phone 390x844: icon-only buttons and small dismiss / remove controls
   await page.close();
 });
 
+for (const size of ["dense", "standard"])
+  test(`text size ${size}: at 820 and 1180 touch the same controls, the shell's nav and crumbs have a 44 × 44 hit area (#249)`, async ({ browser }) => {
+    for (const [width, height] of [[820, 1180], [1180, 820]]) {
+      const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
+      let at = "";
+      const open = async (path: string) => {
+        await page.goto(path);
+        await page.waitForLoadState("networkidle");
+        await page.evaluate((s) => document.documentElement.setAttribute("data-text-size", s), size);
+      };
+      for (const [doc, sel, name] of CONTROLS) {
+        if (doc !== at) await open(`/components/${(at = doc)}/`);
+        const el = page.locator("main").locator(sel).first();
+        if (!(await el.isVisible())) continue; // a phone-only control
+        const box = await hitBox(el);
+        expect.soft(Math.min(box.w, box.h), `${width} ${name}`).toBeGreaterThanOrEqual(43.5);
+        expect.soft(box.lands, `${width} ${name}: a tap near each edge lands on it`).toBe(true);
+      }
+      // the shell: every nav row, tool and crumb (the rail at 820, the full nav at 1180)
+      await open("/demo/app-shell/");
+      const rows = page.locator("nav").locator("a:visible, button:visible");
+      await expect(rows.nth(5)).toBeVisible();
+      const n = await rows.count();
+      for (let i = 0; i < n; i++) {
+        const box = await hitBox(rows.nth(i));
+        expect.soft(Math.min(box.w, box.h), `${width} shell ${i}: ${await rows.nth(i).getAttribute("aria-label")} ${await rows.nth(i).innerText()}`).toBeGreaterThanOrEqual(43.5);
+        expect.soft(box.lands, `${width} shell ${i} ${await rows.nth(i).innerText()}`).toBe(true);
+      }
+      await page.close();
+    }
+  });
+
 test("touch phone: Pagination and ViewSwitch grow instead, on one row, and adjacent hit areas do not overlap (#186)", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   for (const [doc, group] of [["pagination", "main nav[aria-label]"], ["view-switch", 'main [role="group"]']]) {
