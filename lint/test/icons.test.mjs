@@ -1,7 +1,7 @@
 // Every icon has a catalog entry; every alias points at a real icon; the rich-text editor set (#217) resolves.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..", "..");
@@ -58,4 +58,42 @@ test("every editor icon is drawn on the 24 grid", () => {
     assert.ok(d, n);
     assert.match(d, /^M/, n);
   }
+});
+
+test("#236 #239 result, visibility and feedback icons: on the grid, in the catalog, aliases resolve; older terms keep their icon", () => {
+  const NEW = { hourglass: "hourglass", circleX: "circle-x", equal: "equal", globe: "globe", thumbsUp: "thumbs-up", thumbsDown: "thumbs-down" };
+  for (const [n, lucide] of Object.entries(NEW)) {
+    assert.match(iconSrc.match(new RegExp(`^  ${n}:\\s*"([^"]+)"`, "m"))?.[1] ?? "", /^M/, n);
+    const entry = catBlock.slice(catBlock.indexOf(`  ${n}: {`), catBlock.indexOf("\n  },", catBlock.indexOf(`  ${n}: {`)));
+    assert.match(entry, new RegExp(`lucideEquivalent: "${lucide}"`), n);
+  }
+  const expected = {
+    waiting: "hourglass", pending: "hourglass", "sand-timer": "hourglass",
+    "x-circle": "circleX", failed: "circleX", lost: "circleX", rejected: "circleX",
+    equals: "equal", draw: "equal", tie: "equal", unchanged: "equal",
+    public: "globe", world: "globe", thumbs_up: "thumbsUp", dislike: "thumbsDown", thumbs_down: "thumbsDown",
+    x: "close", cross: "close", cancel: "close", error: "alert", like: "heart", link: "external", decrease: "minus",
+  };
+  for (const [k, t] of Object.entries(expected)) assert.equal(aliases[k], t, k);
+  // circleX's guide says what it is not (docs/ICONS.md §2.3)
+  const row = readFileSync(join(root, "docs/ICONS.md"), "utf8").split("\n").find((l) => l.includes("| `circleX` | `<Icon"));
+  assert.match(row, /`close`.*`alert`/);
+});
+
+test("#239 every icon name an OptionCards example gives exists (a name that does not is drawn as text)", () => {
+  const dir = join(root, "examples/option-cards");
+  for (const f of readdirSync(dir).filter((x) => x.endsWith(".tsx")))
+    for (const [, n] of readFileSync(join(dir, f), "utf8").matchAll(/\bicon: "(\w+)"/g)) assert.ok(icons.has(n), `${f}: ${n}`);
+});
+
+test("#236 #239 short terms match as whole words only, and older terms keep their icon (suggestIcon)", async () => {
+  const ts = (await import("typescript")).default;
+  const js = ts.transpileModule(catSrc, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const code = js.replace(/^import .*"\.\/Icon";$/m, `const ICONS = ${JSON.stringify(Object.fromEntries([...icons].map((n) => [n, ""])))};`);
+  const { suggestIcon } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+  const none = ["activities", "withdraw", "republic", "lostandfound", "sand", "thousand", "worldly", "underworld", "spending", "glass", "lobe", "eject"];
+  for (const w of none) assert.equal(suggestIcon(w), undefined, w);
+  const same = { helpful: "info", timer: "heart", "hoà": "undo", "đánh giá tốt": "star", like: "heart", "thích": "heart", "thất bại": "packageX" };
+  const better = { tie: "equal", lost: "circleX", draw: "equal", world: "globe", public: "globe", "không thích": "thumbsDown", "đồng hồ cát": "hourglass", "công khai": "globe" };
+  for (const [w, n] of Object.entries({ ...same, ...better })) assert.equal(suggestIcon(w), n, w);
 });

@@ -373,7 +373,7 @@ wireNextConfig(webDir, opts.staticExport);
 writeFileSync(join(webDir, "app", "globals.css"), `@import "tailwindcss";\n`);
 wireGlobalsCss(webDir);
 wireSemiLintConfig(webDir);
-wireAgentsMd(opts.cwd, installedVersion);
+wireAgentsMd(opts.cwd, installedVersion, [webDir]);
 if (brandPkg) {
   const wired = wireBrand(webDir, opts.cwd, brandPkg);
   console.log(wired.message);

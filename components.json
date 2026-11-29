@@ -417,7 +417,13 @@
     "formula",
     "comment",
     "findReplace",
-    "spellcheck"
+    "spellcheck",
+    "hourglass",
+    "circleX",
+    "equal",
+    "globe",
+    "thumbsUp",
+    "thumbsDown"
   ],
   "components": [
     {

@@ -140,7 +140,13 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
    `semi-lint` and `tsc`; exit 1 while anything is left. Then run the build, and `npx semi-lint --update-baseline` so
    the baseline shrinks (it never grows: new hits are fixed, not recorded; only `/semi-sync` records a new rule's
    debt with `--accept-new`). The foundation phase also wires the gate outside Claude Code: `semi-lint` in the `lint`
-   script and `.github/workflows/semi.yml` (`semi-lint --ci` + `tsc`). Check changed screens in both themes when a browser is available.
+   script and, when no workflow in `.github/workflows` runs `semi-lint --ci` for the app yet (directly or through a
+   package script, in the app's folder or a parent), a `.github/workflows/semi.yml` (`semi-lint --ci` + `tsc`;
+   `semi-<app>.yml` when semi.yml belongs to a sibling app). A step that is switched off or allowed to fail does not
+   count. Not read: `make` and other wrappers outside `package.json`, composite actions, reusable workflows of other
+   repositories, flow-style steps (`- { run: … }`), `yarn workspace`, a checkout `path:`. An app gated that way makes
+   the finding go away with a plain `- run: npx semi-lint --ci` step (or a package script that wraps it) in that
+   workflow; do not run the foundation fix for it, which would add a second workflow. Check changed screens in both themes when a browser is available.
 12. **Report** in a few lines: issues before → after per phase (density and accessibility: hits per page before → after), what was kept (and why), what is left, and whether
    `semi-check.md` was deleted. Do not commit unless the user asks.
 
