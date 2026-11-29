@@ -86,12 +86,16 @@ export async function constants(root = process.cwd()): Promise<Record<string, st
 export const classCss = (root: string, classes: string[]) =>
   build(`@import "tailwindcss" source(none);\n@import "./tokens/tokens.css";\n@import "./styles/base.css";\n@source inline("relative ${[...new Set(classes.flatMap((c) => c.split(/\s+/)))].filter((c) => c && !/["\\{}]/.test(c)).join(" ")}");`, root);
 
-/** One element per constant (a field constant on an <input>, the rest on a <button>), each in a block of its own. */
+/**
+ * One element per constant (a field constant on an <input>, the rest on a <button>), each in a block of its own. Every
+ * element is 20px wide unless its classes ask for more: a box as wide as its glyph (and so its ::before) is 0.2px wider
+ * on Linux than on a Mac.
+ */
 export async function renderConstants(page: Page, css: string, all: Record<string, string>, html: Attrs) {
-  const row = ([name, cls]: [string, string]) => `<div style="position:relative;width:600px;height:400px">${/FIELD_(?:INPUT|TEXTAREA|TEXT)/.test(name) ? `<input data-const="${name}" class="${cls}">` : `<button data-const="${name}" class="${name === "HIT_AREA" ? "relative " : ""}${cls}">Ẩ</button>`}</div>`;
+  const row = ([name, cls]: [string, string]) => `<div style="position:relative;width:600px;height:400px">${/FIELD_(?:INPUT|TEXTAREA|TEXT)/.test(name) ? `<input data-const="${name}" class="${cls}" style="width:20px">` : `<button data-const="${name}" class="${name === "HIT_AREA" ? "relative " : ""}${cls}" style="width:20px">Ẩ</button>`}</div>`;
   await page.setContent(`<!doctype html><html${attrs(html)}><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body>${Object.entries(all).map(row).join("")}</body></html>`);
 }
-/** "font/line min-width×min-height height, ::before w×h" of each: what a text size may change and an unset app may not see. The box width follows the text, so only its minimum is kept. */
+/** "font/line min-width×min-height height, ::before w×h" of each: what a text size may change and an unset app may not see. The box width is the test's own, so only its minimum is kept. */
 export const constantSizes = (page: Page): Promise<Record<string, string>> =>
   page.evaluate(() =>
     Object.fromEntries(
