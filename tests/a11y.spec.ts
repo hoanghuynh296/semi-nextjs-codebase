@@ -116,3 +116,48 @@ test("a11y · a hit area centred with the translate property (Tailwind 4's -tran
   );
   expect(calc).toEqual([]);
 });
+
+// Browsers draw border and outline widths in whole device pixels, and report those: at 110% zoom a 1px border reads
+// 0.91px, at 90% a 1px and a 2px outline both read 1.11px. CSS zoom rounds them as the browser's own zoom does.
+const edges = async (page: Page, body: string, zoom: number, head = "") => {
+  await page.setContent(`<html lang="vi" style="zoom:${zoom}"><head>${HEAD}<style>
+    input{height:34px;border:1px solid rgba(0,0,0,.1);background:#fff;outline:none}
+    .quiet:focus-visible{outline:2px solid #222}.thin:focus-visible{outline:1px solid #222}.faint:focus-visible{outline:2px solid #ddd}
+  </style>${head}</head><body style="margin:0;padding:24px;background:#fff;color:#222">${body}</body></html>`);
+  return (await page.evaluate(a11yAudit, { only: ["edge"] })).map((h) => h.value);
+};
+
+for (const zoom of [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]) {
+  test(`a11y · edge at ${Math.round(zoom * 100)}% zoom: a 1px quiet edge with a 2px focus outline passes, a 1px or faint outline and no edge do not (#234)`, async ({ page }) => {
+    const field = (attrs: string) => `<label>Ghi chú <input ${attrs}></label>`;
+    const body = field(`class="quiet"`);
+    expect(await edges(page, body, zoom)).toEqual([]);
+    expect(await page.locator("input").getAttribute("style"), "the zoom used to read widths is put back").toBeNull();
+    for (const cls of ["thin", "faint", ""]) expect(await edges(page, field(`class="${cls}"`), zoom), cls).toEqual([expect.stringMatching(/^quiet edge .* without a 2px/)]);
+    expect(await edges(page, field(`class="quiet" style="border:0"`), zoom)).toEqual(["no visible edge"]);
+  });
+
+  test(`a11y · edge at ${Math.round(zoom * 100)}% zoom: an app control that copies Semi's class or data-semi is judged by what it draws (#234)`, async ({ page }) => {
+    const copied = `class="bg-field border border-field-line rounded-control thin" data-semi="Input" data-semi-field data-field-frame`;
+    expect(await edges(page, `<label>Ghi chú <input ${copied}></label>`, zoom)).toEqual([expect.stringMatching(/^quiet edge .* without a 2px/)]);
+    expect(await edges(page, `<label>Ghi chú <input ${copied.replace(" thin", " quiet")} style="border-color:#f4f4f4"></label>`, zoom)).toEqual([expect.stringMatching(/^edge 1\.\d\d:1 against the surface, needs 3:1/)]);
+  });
+}
+
+test("a11y · edge: reading a width keeps the field's own inline zoom", async ({ page }) => {
+  expect(await edges(page, `<label>Ghi chú <input class="quiet" style="zoom: 1.2 !important; color: red;"></label>`, 1.1)).toEqual([]);
+  const style = await page.locator("input").evaluate((e: HTMLElement) => [e.style.getPropertyValue("zoom"), e.style.getPropertyPriority("zoom"), e.style.color]);
+  expect(style).toEqual(["1.2", "important", "red"]);
+});
+
+for (const theme of ["dark", "light"] as const)
+  test(`a11y · edge: Semi's own fields pass at every browser zoom, ${theme} (#234)`, async ({ page }) => {
+    for (const id of ["field", "number-input", "select", "combobox", "date-picker", "search-input", "input-group"]) {
+      await page.goto(`/components/${id}/`);
+      await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      for (const zoom of [0.9, 1, 1.1, 1.25, 1.5]) {
+        await page.evaluate((z) => (document.documentElement.style.zoom = String(z)), zoom);
+        expect(await page.evaluate(a11yAudit, { scope: "main", only: ["edge"] }), `${id} ${zoom}`).toEqual([]);
+      }
+    }
+  });

@@ -13,7 +13,7 @@ import { chromium } from "./density.mjs";
 /** [id, rule]: the texts printed next to a hit. Keep them in step with DESIGN_SYSTEM.md §18. */
 export const A11Y_RULES = [
   ["contrast", "Text reaches 4.5:1 against what is under it (3:1 from 24px, or bold from 18.66px), in both themes: text-muted / text-faint / text-*-fg on their own surfaces, text-on-primary on bg-primary (WCAG 1.4.3)."],
-  ["edge", "A field you type in or pick from shows its edge against the surface around it: border-control-line (3:1, WCAG 1.4.11), or a quiet border-field-line edge backed by a 2px ≥ 3:1 :focus-visible outline."],
+  ["edge", "A field you type in or pick from shows its edge against the surface around it: border-control-line (3:1, WCAG 1.4.11), or a quiet border-field-line edge backed by a 2px ≥ 3:1 :focus-visible outline. Widths count as written, at any browser zoom."],
   ["name", "Every control has a name a screen reader can say: a visible text, a Field label, or aria-label on an icon-only control. A placeholder is not a label (WCAG 4.1.2, 1.3.1)."],
   ["focus-ring", "Every control shows where focus is when reached with Tab: FOCUS_RING, or a Semi component that draws it (WCAG 2.4.7)."],
   ["target-size", "Every control you click or tap is at least 24×24px, or keeps 24px from the next one (WCAG 2.5.8); Semi controls are h-control (44px touch target on phones via BTN_HIT)."],
@@ -150,8 +150,23 @@ export function a11yAudit(opts) {
 
   // ─── Field edges (1.4.11) ───────────────────────────────────────────────────────────────────────────────────────
   const FIELD = "input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), textarea, select, [role=combobox]";
-  const lineOf = (s, side, under) => {
-    if (parseFloat(s[`border${side}Width`]) < 1 || s[`border${side}Style`] === "none") return 1;
+  // The width as the stylesheet says it. A browser draws (and reports) border and outline widths in whole device
+  // pixels: at 110% zoom 1px reads 0.91px and 2px reads 1.82px, at 90% both read 1.11px (#234). An element zoomed 100×
+  // reads its own width to 1/50px; nothing is painted before the zoom is put back.
+  const authored = (el, prop) => {
+    const styled = el.hasAttribute("style");
+    const [was, prio] = [el.style.getPropertyValue("zoom"), el.style.getPropertyPriority("zoom")];
+    el.style.setProperty("zoom", "100", "important");
+    const w = parseFloat(getComputedStyle(el)[prop]);
+    if (was) el.style.setProperty("zoom", was, prio);
+    else el.style.removeProperty("zoom");
+    if (!styled && el.getAttribute("style") === "") el.removeAttribute("style");
+    return w;
+  };
+  const lineOf = (el, s, side, under) => {
+    const prop = `border${side}Width`;
+    const w = parseFloat(s[prop]);
+    if (!(w > 0) || s[`border${side}Style`] === "none" || (w < 1 && authored(el, prop) < 0.98)) return 1;
     const c = rgba(s[`border${side}Color`]);
     return c[3] > 0 ? ratio(blend(c, under), under) : 1;
   };
@@ -184,7 +199,7 @@ export function a11yAudit(opts) {
         const s = getComputedStyle(f);
         const under = bgOf(f.parentElement);
         const fill = rgba(s.backgroundColor);
-        const edge = Math.max(...["Top", "Right", "Bottom", "Left"].map((d) => lineOf(s, d, under)), fill[3] > 0 ? ratio(blend(fill, under), under) : 1);
+        const edge = Math.max(...["Top", "Right", "Bottom", "Left"].map((d) => lineOf(f, s, d, under)), fill[3] > 0 ? ratio(blend(fill, under), under) : 1);
         const drawn = edge > 1.05 || s.boxShadow !== "none";
         if (drawn) {
           framed = true;
@@ -211,7 +226,7 @@ export function a11yAudit(opts) {
         if (got === el && el.matches(":focus-visible")) {
           for (const f of frames) {
             const s = getComputedStyle(f);
-            if (s.outlineStyle === "none" || parseFloat(s.outlineWidth) < 1.9) continue;
+            if (s.outlineStyle === "none" || authored(f, "outlineWidth") < 1.9) continue;
             const oc = rgba(s.outlineColor);
             const under = bgOf(f.parentElement);
             if (oc[3] > 0 && ratio(blend(oc, under), under) >= 3) {
