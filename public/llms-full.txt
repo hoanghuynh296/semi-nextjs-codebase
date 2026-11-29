@@ -1690,7 +1690,8 @@ catches and what it must not:
 
 **The baseline only shrinks.** `semi-lint --update-baseline` lowers it to what is left and refuses new hits;
 `--accept-new` records them only after a Semi upgrade (`/semi-sync` runs it) or with the user's OK. `semi-lint --ci`
-(the app's `.github/workflows/semi.yml`, wired by `/semi-new-app` and `/semi-check`) also fails when the baseline, a
+(a step of any workflow in the app's `.github/workflows`; `/semi-new-app` and `/semi-check` write `semi.yml` when none
+has it) also fails when the baseline, a
 `skip` or a disabled rule grew against the base branch. The edit hook lints `.css` too and flags any edit of
 `semi-lint.json` or the baseline.
 
@@ -1950,6 +1951,11 @@ Khi cần hiển thị biểu tượng cho một hành động hoặc trạng th
 | **Hiện nội dung / mật khẩu** | `eye` | `<Icon name="eye" />` | Hiển thị mật khẩu, bật hiển thị layer hoặc thông tin ẩn |
 | **Ẩn nội dung / mật khẩu** | `eyeOff` | `<Icon name="eyeOff" />` | Che giấu mật khẩu, ẩn layer hoặc tắt hiển thị |
 | **Tính năng AI / Tự động thông minh** | `sparkles` | `<Icon name="sparkles" />` | AI Chat, trợ lý thông minh, gợi ý tự động |
+| **Đang chờ người / hệ thống khác** | `hourglass` | `<Icon name="hourglass" />` | Chờ duyệt, chờ phản hồi, xếp hàng; mốc giờ, thời lượng, hết hạn là `clock`; đang tải là `Spinner` |
+| **Kết quả không đạt / Thua / Bị từ chối** | `circleX` | `<Icon name="circleX" />` | Chỉ là dấu kết quả. **CẤM** làm nút đóng (`close` đóng / huỷ) và cảnh báo (`alert` báo lỗi cần xử lý); xoá là `trash`, bị chặn là `block` |
+| **Bằng nhau / Hoà / Không đổi** | `equal` | `<Icon name="equal" />` | Kết quả hoà, chỉ số không đổi cạnh `trendingUp` / `trendingDown`; giảm số lượng là `minus` |
+| **Công khai (ai cũng xem được)** | `globe` | `<Badge icon="globe">` | Cùng bộ với `users` (nội bộ) và `lock` (riêng tư); link ra web ngoài là `external` |
+| **Đánh giá nội dung: tốt / chưa tốt** | `thumbsUp` / `thumbsDown` | `<Icon name="thumbsUp" />` trong `Toggle` | Luôn đi thành cặp, màu theo chữ của nút; yêu thích / wishlist là `heart`, chấm sao là `star` |
 
 ---
 
@@ -2390,6 +2396,12 @@ Khi lập trình, nếu viết các từ khoá sau thì `semi-lint` hoặc `tsc`
 | `viettel_telecom` | `viettel` | Tập đoàn Viettel dùng `viettel` |
 | `vin_fast`, `vingroup` | `vinfast` | Thương hiệu VinFast dùng `vinfast` |
 | `thegioididong`, `dienmayxanh`, `bachhoaxanh`, `mwg` | `tgdd` | Thế Giới Di Động dùng `tgdd` |
+| `waiting`, `pending`, `sand-timer` | `hourglass` | Đang chờ người / hệ thống khác dùng `hourglass` |
+| `x-circle`, `failed`, `lost`, `rejected` | `circleX` | Kết quả không đạt dùng `circleX` (`x`, `cross`, `cancel` vẫn là `close`; `error` vẫn là `alert`) |
+| `equals`, `draw`, `tie`, `unchanged` | `equal` | Hoà / không đổi dùng `equal` |
+| `public`, `world`, `earth` | `globe` | Công khai dùng `globe` |
+| `thumb_up`, `thumbs_up` | `thumbsUp` | Đánh giá nội dung tốt dùng `thumbsUp` (`like` vẫn là `heart`) |
+| `dislike`, `thumb_down`, `thumbs_down` | `thumbsDown` | Đánh giá nội dung chưa tốt dùng `thumbsDown` |
 
 ---
 
@@ -2407,7 +2419,7 @@ Nếu một dự án mới thực sự cần một icon mới chưa có trong da
 
 ## 5. Nguồn hình và giấy phép (Icon sources & licence)
 
-Hình học các icon Lucide-derived lấy từ [Lucide](https://lucide.dev) (ISC), vẽ lại cùng lưới 24 và nét 1.75 của Semi; vài icon vẽ riêng cho cùng lưới (`textColor`, `horizontalRule`, `pageBreak`, `footnote`, `quote`, `table`, `tableDeleteRow`, `tableDeleteColumn`, `tableDelete`, `tableHeaderRow`). Bộ soạn thảo (§2.12) đối chiếu thêm với Material Symbols (`format_*`), Tabler, Phosphor, Font Awesome và thanh công cụ của Tiptap, TinyMCE, CKEditor 5, Quill, Lexical, Google Docs, Notion để chọn đủ tên; chỉ hình học Lucide (ISC / MIT) được sao chép. Icon bắt nguồn từ Feather (`italic`, `type`→`fontFamily`, `link`→`hyperlink`, `smile`→`emoji`, `at-sign`→`mention`, `code`, `search`…) theo giấy phép MIT.
+Hình học các icon Lucide-derived lấy từ [Lucide](https://lucide.dev) (ISC), vẽ lại cùng lưới 24 và nét 1.75 của Semi; vài icon vẽ riêng cho cùng lưới (`textColor`, `horizontalRule`, `pageBreak`, `footnote`, `quote`, `table`, `tableDeleteRow`, `tableDeleteColumn`, `tableDelete`, `tableHeaderRow`). `hourglass`, `circleX`, `equal`, `globe`, `thumbsUp`, `thumbsDown` là hình Lucide (ISC); vòng tròn của `circleX` và `globe` thu về bán kính 9 như `clock`, `block`. Bộ soạn thảo (§2.12) đối chiếu thêm với Material Symbols (`format_*`), Tabler, Phosphor, Font Awesome và thanh công cụ của Tiptap, TinyMCE, CKEditor 5, Quill, Lexical, Google Docs, Notion để chọn đủ tên; chỉ hình học Lucide (ISC / MIT) được sao chép. Icon bắt nguồn từ Feather (`italic`, `type`→`fontFamily`, `link`→`hyperlink`, `smile`→`emoji`, `at-sign`→`mention`, `code`, `search`…) theo giấy phép MIT.
 
 > Lucide: ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Feather: MIT License, Copyright (c) 2013-present Cole Bemis. Permission to use, copy, modify, and/or distribute these icons is granted provided that the above copyright notices and the licence permission notices (ISC and MIT) are retained in all copies; the icons are provided "as is", without warranty.
 
