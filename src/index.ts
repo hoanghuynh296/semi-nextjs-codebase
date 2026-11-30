@@ -32,7 +32,7 @@ export * from "./PageEnter";
 export * from "./ListReader";
 export * from "./paneHideOptions";
 export * from "./PageTitle";
-export { LargeTitleScope } from "./largeTitle";
+export * from "./LargeTitleScope";
 export * from "./SubpageToolbar";
 export * from "./SearchPill";
 export * from "./FilterChipRow";

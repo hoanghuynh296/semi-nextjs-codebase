@@ -305,8 +305,8 @@
 [data-sticky-bar][data-stuck] {
   box-shadow: var(--shadow-card);
 }
-/* Under a sticky RouteHeader in the document scroller the frame sets --semi-bar-top, the header's height, in its style
-   attribute (#246). A Page fixed does not scroll under it. */
+/* Under a sticky RouteHeader in the document scroller (#246) the frame sets --semi-bar-top, the header's height, in its
+   style attribute. A Page fixed does not scroll under it. */
 [style*="--semi-bar-top:"] [data-sticky-bar]:not([data-page-fixed] *) {
   top: var(--semi-bar-top);
 }

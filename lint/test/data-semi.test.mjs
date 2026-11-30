@@ -9,7 +9,7 @@ const root = join(import.meta.dirname, "..", "..");
 const { components } = JSON.parse(readFileSync(join(root, "components.json"), "utf8"));
 
 /** Render no element of their own: context providers and the inline theme script. */
-const NO_DOM = new Set(["ThemeProvider", "ThemeScript", "SemiLocaleProvider", "PageActionsProvider"]);
+const NO_DOM = new Set(["ThemeProvider", "ThemeScript", "SemiLocaleProvider", "PageActionsProvider", "LargeTitleScope"]);
 
 test("every exported component carries data-semi with its name", () => {
   const missing = [];

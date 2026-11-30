@@ -50,6 +50,13 @@
     padding-top: 0.12em;
     margin-top: -0.12em;
   }
+  /* A large page title (semi-large:, #246): its lines are tighter still, with no text size too. */
+  @media (width < 64rem), (pointer: coarse) {
+    .semi-large-title {
+      padding-top: 0.2em;
+      margin-top: -0.2em;
+    }
+  }
 }
 
 @layer base {

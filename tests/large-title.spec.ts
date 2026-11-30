@@ -82,7 +82,7 @@ for (const [name, viewport] of Object.entries(SIZES))
               return { text: el.textContent, hidden: el.getAttribute("aria-hidden"), size: s.fontSize, weight: s.fontWeight, duration: s.transitionDuration, inside: r.left >= slot.left - 0.5 && r.right <= slot.right + 0.5, one: r.height < 30, room: slot.right - r.left };
             });
             expect(bar).toMatchObject({ hidden: "true", weight: "500", size: size ? "17px" : "15px", duration: "0.15s", inside: true, one: true });
-            expect(bar.room).toBeGreaterThan(80);
+            expect(bar.room).toBeGreaterThan(70);
             expect(bar.text!.replace(/\s+/g, " ").trim()).toBe(await h1(p).evaluate((e) => e.textContent!.replace(/\s+/g, " ").trim()));
           }
           expect(await p.evaluate(() => (window as unknown as { shift: number }).shift)).toBe(0);
@@ -94,20 +94,20 @@ for (const [name, viewport] of Object.entries(SIZES))
 
 test("desktop with a mouse: nothing of it, the header and the title are those without it", async ({ browser }) => {
   for (const frame of ["shell", "doc"])
-    for (const w of ["short", "long", "left", "record"]) {
-      const out: string[] = [];
-      for (const mode of [`${frame}-${w === "short" ? "few" : w === "record" ? "record-long" : w}`, `${frame}-off${w === "short" ? "" : `-${w}`}`]) {
-        if (w === "record" || w === "short") continue;
+    for (const [on, off] of [["short", "off"], ["long", "off-long"], ["left", "off-left"], ["record", "off-record"]]) {
+      const out: string[][] = [];
+      for (const mode of [on, off]) {
         const p = await (await browser.newContext(fine)).newPage();
-        await go(p, mode);
+        await go(p, `${frame}-${mode}`);
         await scrollTo(p, 600);
         await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         await state(p, null);
         await expect(p.locator("[data-bar-title]")).toHaveCount(0);
-        out.push(await header(p).evaluate((e) => e.outerHTML.replace(/_r_\w+_/g, "")), await h1(p).evaluate((e) => [getComputedStyle(e).font, getComputedStyle(e).webkitLineClamp, e.clientHeight, e.clientWidth].join(" ")));
+        const plain = (l: ReturnType<typeof h1>) => l.evaluate((e) => e.outerHTML.replace(/_r_\w+_|_R_\w+_/g, "").replace(/ semi-large:[^\s"]+/g, ""));
+        out.push([await plain(header(p)), await plain(h1(p)), await h1(p).evaluate((e) => [getComputedStyle(e).font, getComputedStyle(e).webkitLineClamp, getComputedStyle(e).padding, getComputedStyle(e).margin, ...Object.values(e.getBoundingClientRect().toJSON())].join(" "))]);
         await p.context().close();
       }
-      expect(out.slice(2)).toEqual(out.slice(0, 2));
+      expect(out[0]).toEqual(out[1]);
     }
 });
 

@@ -1883,6 +1883,17 @@
       "doc": "docs/components/kpi-card.md"
     },
     {
+      "name": "LargeTitleScope",
+      "kind": "component",
+      "module": "src/LargeTitleScope.tsx",
+      "client": true,
+      "summary": "Joins a `RouteHeader` and the page under it, so a `largeTitle` collapses into that bar. `AppShell` has one; only a frame that composes its own column (a sticky `RouteHeader` over the document scroller) needs it. Adds no element.",
+      "props": [
+        "children"
+      ],
+      "doc": "docs/components/page-title.md"
+    },
+    {
       "name": "ReaderHeader",
       "kind": "component",
       "module": "src/ListReader.tsx",
@@ -2225,6 +2236,8 @@
         "hideSubNav",
         "title",
         "titleVariant",
+        "largeTitle",
+        "barTitle",
         "actions",
         "tabs",
         "intro",
@@ -2292,6 +2305,8 @@
         "title",
         "actions",
         "variant",
+        "largeTitle",
+        "barTitle",
         "className"
       ],
       "doc": "docs/components/page-title.md"

@@ -6,6 +6,7 @@ PageTitle is the 18 / 400 UI sans heading of a work page on the same row as the 
 
 - The first line of every page (PageTitle).
 - A list page's title row: the title and the page's action (one `inverse` or `primary` button, plus RefreshButton or ⋯ Menu) above a StickyContextBar (PageTitle actions).
+- A title that is large on touch and collapses into the route header while the page scrolls (PageTitle / Page largeTitle, opt-in, 1.5.0+).
 
 ## Use something else when
 
@@ -20,7 +21,7 @@ PageTitle is the 18 / 400 UI sans heading of a work page on the same row as the 
 ## Import
 
 ```tsx
-import { PageTitle } from "@semi/ui";
+import { PageTitle, LargeTitleScope } from "@semi/ui";
 ```
 
 ## Examples
@@ -75,6 +76,47 @@ export default function PageTitleLong() {
 }
 ```
 
+### Large on touch, collapsing into the route header
+
+```tsx
+"use client";
+
+import { AppShell, Badge, Button, Item, ItemGroup, Page, toast } from "@semi/ui";
+
+export default function PageTitleLargeExample() {
+  return (
+    <AppShell
+      productName="Xưởng in"
+      sections={[{ items: [{ id: "orders", label: "Đơn hàng", icon: "bag" }, { id: "stock", label: "Kho", icon: "box" }] }]}
+      activeId="orders"
+      header={{ crumbs: [{ label: "Bán hàng", href: "#ban-hang" }, { label: "Đơn hàng" }] }}
+    >
+      {/* under 1024px or with a coarse pointer: large at rest, in the route header once scrolled away */}
+      <Page
+        largeTitle
+        barTitle="Đơn hàng"
+        title={
+          <>
+            Đơn hàng <Badge tone="amber">12 chờ duyệt</Badge>
+          </>
+        }
+        actions={
+          <Button variant="inverse" icon="plus" onClick={() => toast({ title: "Tạo đơn" })}>
+            Tạo đơn
+          </Button>
+        }
+      >
+        <ItemGroup label="Đơn hàng">
+          {Array.from({ length: 24 }, (_, i) => (
+            <Item key={i} title={`Đơn DH-${2041 + i}`} description="Chờ duyệt" onClick={() => toast({ title: `Mở đơn DH-${2041 + i}` })} />
+          ))}
+        </ItemGroup>
+      </Page>
+    </AppShell>
+  );
+}
+```
+
 ### Reading page (44 / 500 display)
 
 ```tsx
@@ -101,13 +143,25 @@ display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the 
 | `title` * | `React.ReactNode` |  | A work title that is plain text takes two lines at most: a string, a number, fragments of them, and `b`, `strong`, `em`, `i`, `mark`, `span`, `time` without a class or style around them. Any other title (a component such as `Badge`, an element with a class or style, a block, a picture, `br`) is cut on one line (two on touch under a text size). |
 | `actions` | `React.ReactNode` |  | The page's own action at the right end of the title row: one `<Button variant="inverse">` (or `primary` when it is the page's one commit action) with an icon and text, optionally a `RefreshButton` or `•••` `Menu` before it. Leave it out on a page whose `SubpageToolbar` carries the actions. |
 | `variant` | `'work' \| 'reading'` | `"work"` | `"work"` (default): 18 / 400 UI sans (`text-figure`), for lists, workspaces and two-column pages. `"reading"`: 44 / 500 display face (`text-title-xl`, lh 1.2, −0.01em), for one-column reading pages only. |
+| `largeTitle` | `boolean` | `false` | On touch (under 1024px, or a coarse pointer at any width) the title is large (`text-hero`) at rest, and the route header shows the same text on one line once it has scrolled away (1.5.0+). A long title of plain text takes three lines, with the toggle past that. The header's copy is hidden from assistive technology: this `h1` stays the one heading. `variant="reading"` keeps its size and only collapses. Elsewhere nothing changes. Needs a `RouteHeader` in the same `AppShell` or `LargeTitleScope`. |
+| `barTitle` | `string` |  | The text in the route header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). |
 | `className` | `string` | `""` |  |
+
+### LargeTitleScope
+
+Joins a `RouteHeader` and the page under it, so a `largeTitle` collapses into that bar. `AppShell` has one; only a
+frame that composes its own column (a sticky `RouteHeader` over the document scroller) needs it. Adds no element.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `children` * | `React.ReactNode` |  | The bar and the page. |
 
 ## Accessibility
 
 - PageTitle is the page h1; its actions follow it in the reading and tab order.
 - The toggle of a clamped title is a button after the heading (aria-expanded, aria-controls the h1, 44px on touch): the heading's name is always the whole text.
 - On touch from 640px two or more icon-only actions are 44px from centre to centre (TOUCH_ROW); a row with one, or only text buttons, keeps 8px.
+- largeTitle: the h1 stays the one heading; the route header's copy is aria-hidden and only its opacity changes (none under reduced motion). Crumbs the copy covers stay in the accessibility tree and come back on keyboard focus.
 
 ## Notes
 
@@ -115,5 +169,6 @@ display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the 
 - A long work title wraps to two lines (1.5.0); a longer one is clamped, with the toggle of Modal and Drawer titles beside it (rendered after mount, only while the title is cut). No prop turns it off: never truncate a page title yourself. The two lines are for plain text: a string, a number, fragments of them, and b / strong / em / i / mark / span / time without a class or style. Any other title (a component such as a Badge, an element with a className or style, a block, a picture, br) is cut on one line (two on touch under a text size), without a toggle: pass a long title as a string or plain text. A reading title shows every line.
 - Actions stay on the same row as the title and wrap only when out of width.
 - A page whose SubpageToolbar carries the actions leaves `actions` out.
+- largeTitle (1.5.0+): under 1024px or with a coarse pointer (a narrow desktop window too) the title is text-hero 400, three lines at most, its actions under it when it does not fit beside them; elsewhere nothing changes. Give barTitle when the title holds a Badge. AppShell needs nothing else; a frame of your own puts its sticky RouteHeader and the page inside LargeTitleScope and, with a StickyContextBar, sets style={{ "--semi-bar-top": "3.5rem" }}. Page fixed ignores it.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/page-title/ and the types in src/ -->

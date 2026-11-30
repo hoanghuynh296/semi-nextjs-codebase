@@ -3,7 +3,7 @@
 // A large page title that collapses into the top bar on touch (#246). The page's h1 is the only heading; the bar draws an
 // aria-hidden copy of its text that fades in (opacity only) once the h1 has gone under the bar. The two meet in a scope:
 // AppShell has one, a frame of its own wraps its bar and page in `LargeTitleScope`.
-import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { cn } from "../styles/utils";
 
 /** The condition of `semi-large:` (styles/base-global.css). */
@@ -21,7 +21,7 @@ export type LargeTitleState = {
   collapsed: boolean;
 } | null;
 
-class LargeTitleStore {
+export class LargeTitleStore {
   bar: HTMLElement | null = null;
   private state: LargeTitleState = null;
   /** The large titles on screen, oldest first: the newest has the bar, and when it goes the one before has it again. */
@@ -56,23 +56,15 @@ class LargeTitleStore {
   }
 }
 
-const Ctx = createContext<LargeTitleStore | null>(null);
-
-/**
- * Joins a `RouteHeader` and the page under it, so a `largeTitle` collapses into that bar. `AppShell` has one; only a
- * frame that composes its own column (a sticky RouteHeader over the document scroller) needs it. Adds no element.
- */
-export function LargeTitleScope({ children }: { children: React.ReactNode }) {
-  const [store] = useState(() => new LargeTitleStore());
-  return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
-}
+/** Internal: the scope (`LargeTitleScope`). */
+export const LargeTitleContext = createContext<LargeTitleStore | null>(null);
 
 const noSub = () => () => {};
 const none = () => null;
 
 /** The bar's side: what to draw, and the ref of the bar's element. */
 export function useLargeTitleBar() {
-  const store = useContext(Ctx);
+  const store = useContext(LargeTitleContext);
   return { large: useSyncExternalStore<LargeTitleState>(store?.subscribe ?? noSub, store?.get ?? none, none), barRef: store?.setBar };
 }
 
@@ -85,7 +77,7 @@ export const repeatsTitle = (label: string, large: LargeTitleState) => !!large &
  * without it the heading's own text. On desktop nothing is observed and nothing is reported.
  */
 export function useLargeTitle(enabled: boolean, text?: string) {
-  const store = useContext(Ctx);
+  const store = useContext(LargeTitleContext);
   const label = useRef(text);
   const report = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {

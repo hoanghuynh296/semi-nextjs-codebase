@@ -8,10 +8,11 @@ import { Badge } from "../../../../../src/Badge";
 import { Button } from "../../../../../src/Button";
 import { Drawer } from "../../../../../src/Drawer";
 import { Item, ItemGroup } from "../../../../../src/Item";
-import { LargeTitleScope } from "../../../../../src/largeTitle";
+import { LargeTitleScope } from "../../../../../src/LargeTitleScope";
 import { Page } from "../../../../../src/Page";
 import { PageTitle } from "../../../../../src/PageTitle";
 import { RouteHeader, type RouteCrumb } from "../../../../../src/RouteHeader";
+import { RouteHeaderBanner } from "../../../../../src/RouteHeaderBanner";
 import { StickyContextBar } from "../../../../../src/SearchPill";
 
 const LONG = "Đơn hàng của khách sỉ chờ duyệt giá và xác nhận lịch giao trong tuần này";
@@ -39,6 +40,7 @@ export function TitleLab({ id }: { id: string }) {
   const crumbs: RouteCrumb[] = is("record")
     ? [{ label: "Bán hàng", href: "#a" }, { label: "Đơn hàng khách sỉ", href: "#b" }, { label: "DH-1042" }]
     : [{ label: "Bán hàng", href: "#a" }, { label: typeof title === "string" ? title : "Đơn hàng" }];
+  const banner = is("banner") ? { id: "t246", text: "Đã có báo cáo doanh thu theo ca và theo nhân viên bán hàng", cta: { label: "Xem thử", href: "#x" } } : undefined;
   const head = {
     left: is("left") ? <Button variant="outline" data-left="">Về đơn hàng</Button> : undefined,
     actions: <Button iconOnly icon="settings" aria-label="Tuỳ chọn" />,
@@ -84,7 +86,7 @@ export function TitleLab({ id }: { id: string }) {
       <LargeTitleScope>
         <div style={is("top") ? ({ "--semi-bar-top": "3.5rem" } as React.CSSProperties) : undefined}>
           {is("notice") && <div className="h-10">Thông báo</div>}
-          {header && <RouteHeader className="sticky top-0 z-sticky bg-canvas" crumbs={crumbs} left={head.left} actions={head.actions} account={head.account} />}
+          {header && <RouteHeader className="sticky top-0 z-sticky bg-canvas" crumbs={crumbs} left={head.left} middle={banner && <RouteHeaderBanner {...banner} />} actions={head.actions} account={head.account} />}
           <main id="main">{body}</main>
         </div>
       </LargeTitleScope>
@@ -97,7 +99,7 @@ export function TitleLab({ id }: { id: string }) {
         page={is("inner") ? "fixed" : "scroll"}
         sections={[{ items: [{ id: "orders", label: "Đơn hàng", icon: "bag" }] }]}
         activeId="orders"
-        header={{ crumbs, ...head, banner: is("banner") ? { id: "t246", text: "Đã có báo cáo doanh thu theo ca và theo nhân viên bán hàng", cta: { label: "Xem thử", href: "#x" } } : undefined }}
+        header={{ crumbs, ...head, banner }}
       >
         {is("wrapper") ? body : wrapped}
       </AppShell>
