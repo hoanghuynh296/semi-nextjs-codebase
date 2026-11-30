@@ -94,6 +94,7 @@ export function InsetLab({ mode }: { mode: string }) {
               items: [
                 { id: "orders", label: "Đơn hàng", icon: "bag", onClick: () => setNav("orders") },
                 { id: "stock", label: "Kho", icon: "box", onClick: () => setNav("stock"), children: [{ id: "in", label: "Nhập kho", href: "#in" }, { id: "out", label: "Xuất kho", href: "#out" }] },
+                { id: "dialog", label: "Mở từ menu", icon: "info", onClick: () => setModal(true) },
                 ...Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, label: `Mục ${i + 1}`, icon: "folder" as const })),
               ],
             },
