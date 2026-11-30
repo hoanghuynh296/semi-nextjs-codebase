@@ -275,8 +275,8 @@ test("a long title: three lines at rest and the toggle; it opens in full and kee
     await state(p, "rest");
     await expect(h1(p)).toHaveCSS("-webkit-line-clamp", "3");
     // room for the marks of a stacked capital on the first line (Ẫ, Ổ), taken back by the margin
-    expect(await h1(p).evaluate((e) => { const s = getComputedStyle(e); return [parseFloat(s.paddingTop) / parseFloat(s.fontSize), parseFloat(s.marginTop) / parseFloat(s.fontSize)].map((n) => n.toFixed(2)); })).toEqual(["0.20", "-0.20"]);
-    const lines = () => h1(p).evaluate((e) => { const s = getComputedStyle(e); return Math.round((e.clientHeight - parseFloat(s.paddingTop)) / parseFloat(s.lineHeight)); });
+    expect(await h1(p).evaluate((e) => { const s = getComputedStyle(e); return [s.paddingTop, s.marginTop, s.paddingBottom, s.marginBottom].map((v) => parseFloat(v) / parseFloat(s.fontSize)).map((n) => n.toFixed(2)); })).toEqual(["0.20", "-0.20", "0.10", "-0.10"]);
+    const lines = () => h1(p).evaluate((e) => { const s = getComputedStyle(e); return Math.round((e.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)) / parseFloat(s.lineHeight)); });
     expect(await lines()).toBe(3);
     const toggle = p.locator("[data-title-toggle]");
     await toggle.focus();
@@ -350,6 +350,9 @@ test("what changes while it is on screen: title, bar text, the prop, the heading
   await state(p, "bar");
   await act("large");
   await state(p, null);
+  await scrollTo(p, 0);
+  await scrollTo(p, 400);
+  await state(p, null); // nothing is watched any more
   await act("large");
   await scrollTo(p, 400);
   await state(p, "bar");
