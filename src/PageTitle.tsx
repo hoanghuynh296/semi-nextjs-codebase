@@ -23,7 +23,7 @@ export function PageTitle({
 }: {
   /**
    * Text of a work title (a string, or the inline text of a node) takes two lines at most. A node's own boxes (blocks, a
-   * flex row, a picture) and a title with `<br>` stay whole.
+   * flex row, a picture) keep one line each, cut when it does not fit: pass a long title as a string or inline text.
    */
   title: React.ReactNode;
   /**
