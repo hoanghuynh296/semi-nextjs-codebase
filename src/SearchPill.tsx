@@ -10,7 +10,7 @@ import { Menu, Tooltip } from "./Overlay";
 import { useSemiLocale } from "./locale";
 import { useStickyBarPin } from "./stickyBar";
 import { STICKY_TOOLBAR } from "../styles/surfaces";
-import { cn } from "../styles/utils";
+import { cn, TOUCH_ROW } from "../styles/utils";
 import { holdPending, subscribeUrl } from "./urlState";
 
 /** A sort choice shown by FilterChipRow / PhoneFilterBar (a menu) and FilterPanel (a row of chips). */
@@ -70,7 +70,7 @@ export function BarActions({
   const overflowLabel = moreLabel ?? t.moreActions;
 
   return (
-    <div data-semi="BarActions" data-bar-actions="" className={cn("semi-bar-actions", className)}>
+    <div data-semi="BarActions" data-bar-actions="" className={cn("semi-bar-actions", TOUCH_ROW, className)}>
       {rest.length > 0 && (
         <Menu
           label={overflowLabel}

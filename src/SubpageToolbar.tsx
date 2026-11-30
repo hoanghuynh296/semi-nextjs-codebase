@@ -20,7 +20,7 @@ import { Drawer } from "./Drawer";
 import { FilterChip } from "./FilterChipRow";
 import { FilterPanel } from "./FilterPanel";
 import { activeFilterCount, type FilterDef } from "./filterParams";
-import { cn } from "../styles/utils";
+import { cn, TOUCH_ROW } from "../styles/utils";
 
 /** Typed filters of a SubpageToolbar (see `filters`). */
 export interface ToolbarFilters {
@@ -146,7 +146,7 @@ export function SubpageToolbar({
               .map((f) => <FilterChip key={f.key} def={f} onChange={(sel) => filters.onChange(f.key, sel)} />)}
         </div>
       )}
-      <div className={cn("flex flex-wrap items-center gap-2 ml-auto shrink-0 max-sm:w-full max-sm:justify-end", phoneLayout && "max-sm:flex-nowrap")}>
+      <div className={cn("flex flex-wrap items-center gap-2 ml-auto shrink-0 max-sm:w-full max-sm:justify-end", TOUCH_ROW, phoneLayout && "max-sm:flex-nowrap")}>
         {(collapseFilters || filters) && filterButton("sm:hidden max-sm:mr-auto")}
         {right}
         {secondaryActions?.filter((a) => !a.hidden).map((a, i) => (

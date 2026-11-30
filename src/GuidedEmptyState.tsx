@@ -9,7 +9,7 @@ import { Icon, IconTile, type IconName, type TileTone } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { useOverflowing } from "./useOverflowing";
 import { EMPTY_PHONE_CAP } from "../styles/surfaces";
-import { cn, FOCUS_RING } from "../styles/utils";
+import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 export interface GuideStep {
   title: string;
@@ -43,7 +43,7 @@ export interface GuideTemplateGroup {
 }
 
 const NAV = cn(
-  "w-8 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-tint",
+  "semi-icon-btn w-8 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-tint",
   FOCUS_RING,
 );
 const TILE = cn("flex items-start gap-3 p-card rounded-card bg-card text-left hover:bg-tint-hover transition-colors min-w-0", FOCUS_RING);
@@ -118,7 +118,7 @@ export function GuidedEmptyState({
                 <H2 className="text-lead font-medium text-strong">{s.title}</H2>
                 <p className="text-ui text-body">{s.body}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+              <div className={cn("flex flex-wrap items-center gap-2 pt-1", TOUCH_ROW)}>
                 {steps.length > 1 && (
                   <>
                     <button ref={prevRef} type="button" className={NAV} onClick={() => go(at - 1)} disabled={at === 0} aria-label={t.prevStep} title={t.prevStep}>

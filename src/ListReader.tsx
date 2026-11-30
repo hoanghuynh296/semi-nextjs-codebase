@@ -22,7 +22,7 @@ import { useSemiLocale } from "./locale";
 import { PaneToggle, usePaneHide, visibleToggle } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
 import { CARD } from "../styles/surfaces";
-import { cn } from "../styles/utils";
+import { cn, TOUCH_ROW } from "../styles/utils";
 
 // The width (container query on the layout, not the viewport) from which list and reader sit side by side: the list
 // width + the 16px gap + a 360px reader (#188). Below it the reader replaces the list (with ReaderHeader's Back).
@@ -142,7 +142,7 @@ export function ReaderHeader({
         {meta && <div className="text-chrome text-muted mt-0.5">{meta}</div>}
       </div>
       {(moreActions?.length || action) && (
-        <div data-reader-actions="" className="shrink-0 ml-auto flex items-center gap-2">
+        <div data-reader-actions="" className={cn("shrink-0 ml-auto flex items-center gap-2", TOUCH_ROW)}>
           {moreActions && moreActions.length > 0 && (
             <Menu
               label={moreLabel ?? t.moreActions}

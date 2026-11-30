@@ -1,8 +1,8 @@
-import { Button, Tooltip } from "@semi/ui";
+import { Button, TOUCH_ROW, Tooltip } from "@semi/ui";
 
 export default function TooltipIconButton() {
   return (
-    <div className="flex gap-2">
+    <div className={`flex gap-2 ${TOUCH_ROW}`}>
       <Tooltip content="Đồng bộ lại dữ liệu">
         <Button iconOnly icon="refresh" aria-label="Làm mới" />
       </Tooltip>

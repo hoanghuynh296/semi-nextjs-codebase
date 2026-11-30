@@ -10,7 +10,7 @@ import { Checkbox } from "./Choice";
 import { Icon, type IconName } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { CARD } from "../styles/surfaces";
-import { FOCUS_RING, cn } from "../styles/utils";
+import { FOCUS_RING, cn, TOUCH_ROW } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
 
 export function Item({
@@ -130,7 +130,7 @@ export function Item({
       ) : (
         <div className={rowCls}>{main}</div>
       )}
-      {actions && <div className="relative z-10 flex shrink-0 items-center gap-1">{actions}</div>}
+      {actions && <div className={cn("relative z-10 flex shrink-0 items-center gap-1", TOUCH_ROW)}>{actions}</div>}
     </div>
   );
 }
