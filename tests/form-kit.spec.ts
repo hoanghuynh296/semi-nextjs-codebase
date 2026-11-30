@@ -157,17 +157,35 @@ test("useUnsavedGuard · a clean form never asks", async ({ page }) => {
   expect(prevented).toBe(false);
 });
 
+/**
+ * Waits until the browser's own history has the guard's entry: the current entry and the one before it are both the form.
+ * `fill` can return before the browser has taken the entry the guard added while the field changed, and `goBack` counts
+ * from the browser's list: too early, it goes back from the form itself and there is nothing to ask about.
+ */
+async function guardEntry(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await expect
+    .poll(async () => {
+      const { currentIndex, entries } = await cdp.send("Page.getNavigationHistory");
+      return entries.slice(currentIndex - 1, currentIndex + 1).map((e) => new URL(e.url).pathname.endsWith(PAGE));
+    })
+    .toEqual([true, true]);
+  await cdp.detach();
+}
+
 test("useUnsavedGuard · back and forward: asked once, Ở lại stays on the form, Rời đi goes back", async ({ page }) => {
   await page.goto("/components/button/");
   await clickNav(page, "Forms", "/components/form-actions/");
   await expect(page).toHaveURL(/\/components\/form-actions\/$/);
   await nameField(page).fill("Bambu P1S");
+  await guardEntry(page);
   await page.goBack();
   const ask = page.getByRole("alertdialog", { name: "Rời khỏi trang?" });
   await expect(ask).toBeVisible();
   await ask.getByRole("button", { name: "Ở lại" }).click();
   await expect(page).toHaveURL(/\/components\/form-actions\/$/);
   await expect(nameField(page)).toHaveValue("Bambu P1S");
+  await guardEntry(page);
   await page.goBack();
   await page.getByRole("alertdialog", { name: "Rời khỏi trang?" }).getByRole("button", { name: "Rời đi" }).click();
   await expect(page).toHaveURL(/\/components\/button\/$/);
