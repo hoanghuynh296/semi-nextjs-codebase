@@ -39,7 +39,7 @@ export function WorkspaceLayout({
   panelLabel?: string;
   /** Name of the result region (default "Kết quả"). */
   resultLabel?: string;
-  /** Classes of the outer box, whose width decides side by side or stacked: size, placement, gap. In a parent that shrinks to fit it takes the room there is: limit it with `max-w-*`. Not a grid or flex of yours: the two regions are two boxes further in. */
+  /** Classes of the outer box, whose width inside its padding decides side by side or stacked: size, placement, gap. In a parent that shrinks to fit it takes the room there is, beside a neighbour too: limit it with `max-w-*`. Not a grid or flex of yours: the two regions are two boxes further in. */
   className?: string;
 }) {
   const t = useSemiLocale();

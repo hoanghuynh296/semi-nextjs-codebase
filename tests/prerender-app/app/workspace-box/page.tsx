@@ -47,6 +47,10 @@ const CASES: { id: string; parent?: CSSProperties; className?: string; side?: bo
   { id: "float", className: "float-left" },
 ];
 
+const row: CSSProperties = { display: "flex" };
+/** Alignment classes on the outer box: they reach the regions, never the box they sit in. */
+const ALIGN = ["h-full", "h-full items-center", "h-full justify-items-center", "h-full place-items-center", "h-full content-center", "h-full place-content-center"];
+
 function Cases({ prefix }: { prefix: string }) {
   return CASES.map(({ id, parent, className, side }) => (
     <div key={id} data-box={`${prefix}-${id}`} style={{ display: "flow-root" }}>
@@ -84,6 +88,53 @@ export default function WorkspaceBoxPage() {
         <div style={{ width: "fit-content" }}>
           <Box id="fit-600" />
         </div>
+      </div>
+      {/* a parent 700px high, wide and narrow: the regions stay at the top and as wide as the room */}
+      {ALIGN.flatMap((c) =>
+        [900, 600].map((w) => (
+          <div key={`${c} ${w}`} data-box={`${c} ${w}`} style={{ width: w, maxWidth: "100%", height: 700 }}>
+            <Box id={`${c} ${w}`} short className={c} />
+          </div>
+        )),
+      )}
+      {/* the same classes in a parent as wide as the page: 24px on each side */}
+      {["justify-items-center", "place-items-center"].map((c) => (
+        <div key={c} data-box={c} style={{ padding: "0 24px" }}>
+          <Box id={c} className={c} />
+        </div>
+      ))}
+      {/* the width inside the padding decides: 850 - 2 * 16 */}
+      <div data-box="pad" style={{ width: 850, maxWidth: "100%" }}>
+        <Box id="pad" className="p-4" />
+      </div>
+      {/* neighbours in a row: one that may shrink gives way to its longest word, `shrink-0` and a width keep it */}
+      {[
+        { id: "row-text", style: {}, text: LONG },
+        { id: "row-text-kept", style: { flexShrink: 0, width: 300 }, text: LONG },
+        { id: "row-short", style: { flexShrink: 0, width: 200 }, text: "Side", short: true },
+        { id: "row-wrap", style: { flexShrink: 0, width: 200 }, text: "Side", short: true, wrap: true },
+      ].map(({ id, style, text, short, wrap }) => (
+        <div key={id} className="@container" style={{ padding: "0 24px" }}>
+          <div data-box={id} style={{ ...row, flexWrap: wrap ? "wrap" : undefined }}>
+            <Box id={id} short={short} />
+            <div data-side="" style={style}>
+              {text}
+            </div>
+          </div>
+        </div>
+      ))}
+      {/* a parent wider than its container: the layout is as wide as the container, a block as wide as the parent */}
+      <div className="@container overflow-x-auto" style={{ width: 600, maxWidth: "100%" }}>
+        <div data-box="wider-row" style={{ ...row, width: 1000 }}>
+          <Box id="wider-row" />
+        </div>
+        <div data-box="wider-block" style={{ width: 1000 }}>
+          <Box id="wider-block" />
+        </div>
+      </div>
+      {/* a panel that is sticky beside a long result */}
+      <div data-box="sticky" style={{ width: 900, maxWidth: "100%", position: "relative" }}>
+        <WorkspaceLayout panelLabel="Panel sticky" resultLabel="Result sticky" panel="One" result={<div style={{ height: 2000 }}>Long</div>} />
       </div>
       {/* as in a Page (a container around it), and without any container */}
       <div className="@container" style={{ padding: "0 24px" }}>

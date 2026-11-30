@@ -143,6 +143,75 @@ for (const js of [true, false])
     await ctx.close();
   });
 
+test("alignment classes, neighbours, padding and wide parents: the regions stay where they were", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`http://127.0.0.1:${PRERENDER_PORT}/workspace-box`);
+  const layout = (id: string) => page.locator(`[data-box="${id}"] [data-semi=WorkspaceLayout]`);
+  const rect = async (l: Locator) => (await l.boundingBox())!;
+  const room = async (id: string) => {
+    const r = await rect(layout(id));
+    return `${Math.round(r.x)}+${Math.round(r.width)}`;
+  };
+  // 700px high: nothing moves down, the panes fill the height, and items-center works where they are stacked
+  const align = async (c: string, w: number) => {
+    const l = layout(`${c} ${w}`);
+    const [outer, panes, panel] = [await rect(l), await rect(l.locator("[data-workspace-panes]")), await rect(l.locator("section").first())];
+    return { height: outer.height, panes: [panes.x - outer.x, panes.y - outer.y, panes.width, panes.height], panel: panel.y - outer.y, a: (await arrangement(l)).text };
+  };
+  for (const c of ["h-full", "h-full items-center", "h-full justify-items-center", "h-full place-items-center", "h-full content-center", "h-full place-content-center"]) {
+    expect(await align(c, 900), c).toEqual({ height: 700, panes: [0, 0, 900, 700], panel: 0, a: "side 380+504" });
+    const { a, ...narrow } = await align(c, 600);
+    expect(narrow, c).toEqual({ height: 700, panes: [0, 0, 600, 700], panel: 0 });
+    if (/ (place-)?items-center/.test(c)) expect(a, c).not.toContain("600");
+    else expect(a, c).toBe("stack 600+600");
+  }
+  // neighbours in a row (v1.4.0: 681 and 1092, 508, 508): one that may shrink takes its text's width, a kept one does not
+  expect((await rect(layout("row-text"))).width).toBeLessThan(832);
+  expect(await room("row-text-kept")).toBe("24+1092");
+  expect((await arrangement(layout("row-text-kept"))).text).toBe("side 380+696");
+  expect(await room("row-short")).toBe("24+1192");
+  expect(await room("row-wrap")).toBe("24+1392");
+  const wrapped = await rect(page.locator('[data-box="row-wrap"] [data-side]'));
+  expect(wrapped.x).toBe(24);
+  // the padding counts
+  expect((await arrangement(layout("pad"))).text).toBe("stack 818+818");
+  expect((await rect(layout("pad"))).width).toBe(850);
+  // a parent wider than its container
+  expect((await rect(layout("wider-row"))).width).toBe(600);
+  expect((await rect(layout("wider-block"))).width).toBe(1000);
+  expect((await arrangement(layout("wider-block"))).text).toBe("side 380+604");
+  // the panel stays in view beside a long result
+  const panel = layout("sticky").locator("section").first();
+  await layout("sticky").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY + 500));
+  expect((await rect(layout("sticky"))).y).toBeLessThan(-400);
+  expect((await rect(panel)).y).toBe(16);
+  for (const [width, want] of [[1440, "24+1392"], [390, "24+342"], [320, "24+272"]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const c of ["justify-items-center", "place-items-center"]) {
+      expect(await room(c), `${width} ${c}`).toBe(want);
+      const panes = await rect(layout(c).locator("[data-workspace-panes]"));
+      expect(`${panes.x}+${panes.width}`, `${width} ${c}`).toBe(want);
+    }
+    await noOverflow(page);
+  }
+});
+
+test("a browser without contain-intrinsic-inline-size (Safari 16) gets the same widths", async ({ page }) => {
+  await page.goto(`http://127.0.0.1:${PRERENDER_PORT}/workspace-box`);
+  await page.addStyleTag({ content: "* { contain-intrinsic-size: none !important; contain-intrinsic-inline-size: none !important }" });
+  for (const [width, full] of [[1440, null], [390, 342], [320, 272]] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const prefix of ["page", "bare"])
+      for (const [id, wide] of Object.entries(WIDE)) {
+        const r = (await page.locator(`[data-box="${prefix}-${id}"] [data-semi=WorkspaceLayout]`).boundingBox())!;
+        const want = full === null ? wide : id === "block-mx" ? `40+${full - 32}` : id.endsWith("-side") || id === "grid-auto-auto" ? `24+${full - 200}` : `24+${full}`;
+        expect(`${Math.round(r.x)}+${Math.round(r.width)}`, `${width} ${prefix} ${id}`).toBe(want);
+      }
+    expect((await page.locator("[data-skeleton] [data-semi=PageSkeleton]").boundingBox())!.width, `${width}`).toBe(width);
+    await noOverflow(page);
+  }
+});
+
 test("PageSkeleton workspace switches where the layout does", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/components/skeleton/");
