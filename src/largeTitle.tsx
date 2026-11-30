@@ -88,11 +88,12 @@ export function useLargeTitle(enabled: boolean, text?: string) {
       let cover = 0;
       let collapsed = false;
 
+      const drawn = () => el.getClientRects().length > 0;
       const put = () => {
         const heading = plain(el.textContent ?? "");
         const copy = plain(label.current ?? "") || heading;
         // not on desktop, not a heading that is not drawn, not one in a dialog of its own (the bar is behind it)
-        const on = mq.matches && copy && el.getClientRects().length > 0 && el.closest('[role="dialog"]') === (store.bar ?? el).closest('[role="dialog"]');
+        const on = mq.matches && copy && drawn() && el.closest('[role="dialog"]') === (store.bar ?? el).closest('[role="dialog"]');
         store.put(owner, on ? { text: copy, heading, collapsed } : null);
       };
       /** False when the observer was made anew: its first answer comes next. */
@@ -101,6 +102,12 @@ export function useLargeTitle(enabled: boolean, text?: string) {
         if (!mq.matches) {
           io?.disconnect();
           io = null;
+          return false;
+        }
+        // in a pane or tab that is kept but hidden: what it was is forgotten, and it is watched anew once it is back
+        if (!drawn()) {
+          collapsed = false;
+          cover = -1;
           return false;
         }
         // how much of the screen's top the bar covers now (a sticky bar may first scroll up to it)
@@ -126,8 +133,9 @@ export function useLargeTitle(enabled: boolean, text?: string) {
 
       report.current = put;
       onChange();
-      // the bar's place (a rotation, a bar that mounts later); the heading's text
+      // the heading goes or comes back with its pane or tab; the bar's place (a rotation, a bar that mounts later); the text
       const ro = new ResizeObserver(onChange);
+      ro.observe(el);
       ro.observe(document.documentElement);
       const mo = new MutationObserver(put);
       mo.observe(el, { childList: true, characterData: true, subtree: true });

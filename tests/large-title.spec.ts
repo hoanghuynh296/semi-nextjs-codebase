@@ -248,7 +248,7 @@ test("slots: the app's own left, the banner and the actions keep their boxes", a
         await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         return p.evaluate(() => [...document.querySelectorAll("[data-semi=RouteHeader], [data-route-slot], [data-left], [data-route-slot=right] *, [data-route-slot=center] *")].map((e) => { const r = e.getBoundingClientRect(); return [e.tagName, r.x, r.y, r.width, r.height].join(" "); }));
       };
-      expect(await at(`${frame}-left`)).toEqual(await at(`${frame}-off-left`));
+      for (const mode of ["left", "fill"]) expect(await at(`${frame}-${mode}`)).toEqual(await at(`${frame}-off-${mode}`));
       await state(p, null);
     }
   }
@@ -278,6 +278,7 @@ test("a long title: three lines at rest and the toggle; it opens in full and kee
     expect(await h1(p).evaluate((e) => { const s = getComputedStyle(e); return [s.paddingTop, s.marginTop, s.paddingBottom, s.marginBottom].map((v) => parseFloat(v) / parseFloat(s.fontSize)).map((n) => n.toFixed(2)); })).toEqual(["0.20", "-0.20", "0.10", "-0.10"]);
     const lines = () => h1(p).evaluate((e) => { const s = getComputedStyle(e); return Math.round((e.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)) / parseFloat(s.lineHeight)); });
     expect(await lines()).toBe(3);
+    expect(await h1(p).evaluate((e) => (parseFloat(getComputedStyle(e).lineHeight) / parseFloat(getComputedStyle(e).fontSize)).toFixed(3))).toBe("1.206");
     const toggle = p.locator("[data-title-toggle]");
     await toggle.focus();
     await p.keyboard.press("Enter");
@@ -337,6 +338,109 @@ for (const mode of ["shell-inner", "shell-wrapper", "doc-wrapx", "doc-notice", "
     await scrollTo(p, 0);
     await state(p, "rest");
   });
+
+/** Every state the bar takes from now on. */
+const record = (p: Page) =>
+  p.evaluate(() => {
+    const el = document.querySelector("[data-semi=RouteHeader]")!;
+    const w = window as unknown as { states: (string | null)[] };
+    w.states = [];
+    new MutationObserver(() => w.states.push(el.getAttribute("data-large-title"))).observe(el, { attributes: true, attributeFilter: ["data-large-title"] });
+  });
+const states = (p: Page) => p.evaluate(() => (window as unknown as { states: (string | null)[] }).states);
+
+test("a list that a reader replaces in the shell gives the bar back, from collapsed and from rest", async ({ page: p }) => {
+  const list = p.locator("[data-list-reader] section").first();
+  const crumb = p.locator("[data-semi=RouteHeader] nav:not([aria-hidden]) [aria-current=page]");
+  await go(p, "shell-reader");
+  for (const y of [400, 0]) {
+    await list.evaluate((e, top) => void (e.scrollTop = top), y);
+    await state(p, y ? "bar" : "rest");
+    await p.getByRole("button", { name: "Đơn 2052" }).evaluate((e: HTMLElement) => e.click());
+    await expect(list).toBeHidden();
+    await state(p, null);
+    await expect(p.locator("[data-bar-title]")).toHaveCount(0);
+    await expect(crumb).toHaveText("Đơn 2052");
+    await expect(crumb).toHaveCSS("opacity", "1");
+    await p.getByRole("button", { name: /Về danh sách|Back to/i }).click();
+    await expect(crumb).toHaveText("Đơn hàng");
+    await state(p, (await list.evaluate((e) => e.scrollTop)) > 100 ? "bar" : "rest");
+  }
+});
+
+test("a hidden tab: from rest and from collapsed, shown again at either", async ({ page: p }) => {
+  /** The tab comes back scrolled to `y` in the same frame. */
+  const flip = (y?: number) =>
+    p.evaluate(async (top) => {
+      document.querySelector<HTMLElement>("[data-do=tab]")!.click();
+      await Promise.resolve();
+      if (top !== undefined) document.querySelector("[data-inner]")!.scrollTop = top;
+      for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+    }, y);
+  await go(p, "shell-tab");
+  for (const from of [0, 400])
+    for (const to of [0, 400]) {
+      await scrollTo(p, from);
+      await state(p, from ? "bar" : "rest");
+      await record(p);
+      await flip();
+      await state(p, null);
+      await expect(p.locator("[data-semi=RouteHeader] nav [aria-current=page]")).toHaveCSS("opacity", "1");
+      await flip(to);
+      await state(p, to ? "bar" : "rest");
+      // a title that is at rest when it comes back is never in the bar, not for one frame
+      expect((await states(p)).filter((x, i, all) => x !== all[i - 1]), `${from} ${to}`).toEqual(to ? [null, "rest", "bar"] : [null, "rest"]);
+      await scrollTo(p, to ? 0 : 400);
+      await state(p, to ? "rest" : "bar");
+    }
+});
+
+for (const frame of ["shell", "doc"])
+  test(`${frame}: no crumbs, the copy takes the whole left slot`, async ({ page: p }) => {
+    for (const viewport of Object.values(SIZES))
+      for (const mode of ["nocrumb", "nocrumb-long"]) {
+        await p.setViewportSize(viewport);
+        await go(p, `${frame}-${mode}`);
+        await state(p, "rest");
+        const rest = await boxes(p);
+        const head = await header(p).boundingBox();
+        await scrollTo(p, 500);
+        await state(p, "bar");
+        expect(await boxes(p)).toEqual(rest);
+        expect(await header(p).boundingBox()).toEqual(head);
+        await expect(copy(p)).toHaveText((await h1(p).textContent())!);
+        const at = await copy(p).evaluate((e) => {
+          const r = e.getBoundingClientRect(), t = e.firstElementChild!.getBoundingClientRect(), s = e.closest("[data-route-slot]")!.getBoundingClientRect();
+          return { left: r.left - s.left, right: r.right - s.right, off: Math.abs((t.top + t.bottom) / 2 - (s.top + s.bottom) / 2), text: t.width };
+        });
+        expect(at).toMatchObject({ left: 0, right: 0 });
+        expect(at.off).toBeLessThanOrEqual(1);
+        expect(at.text).toBeGreaterThan(mode === "nocrumb" ? 50 : 150);
+        expect(await overflow(p)).toBe(0);
+        await scrollTo(p, 0);
+        await state(p, "rest");
+      }
+  });
+
+test("the chevron before a hidden current crumb hides with it and comes back with it", async ({ page: p }) => {
+  const chevrons = p.locator("[data-semi=RouteHeader] nav li > svg");
+  await p.setViewportSize(SIZES.tablet);
+  const at = () => p.locator("[data-semi=RouteHeader] nav li :is(a, a *), [data-semi=RouteHeader] nav li > svg").evaluateAll((all) => all.map((e) => Object.values(e.getBoundingClientRect().toJSON()).join(" ")));
+  await go(p, "shell-off");
+  await expect(chevrons).toHaveCSS("opacity", "1");
+  const off = await at();
+  await go(p, "shell-short");
+  await state(p, "rest");
+  await expect(chevrons).toHaveCSS("opacity", "0");
+  expect(await at()).toEqual(off);
+  await scrollTo(p, 500);
+  await state(p, "bar");
+  await expect(chevrons).toHaveCSS("opacity", "1"); // between the parent and the copy
+  // a record: its crumb shows, so do all the chevrons
+  await go(p, "shell-record-long");
+  await state(p, "rest");
+  for (const c of await chevrons.all()) await expect(c).toHaveCSS("opacity", "1");
+});
 
 test("what changes while it is on screen: title, bar text, the prop, the heading, a second one, the bar itself", async ({ page: p }) => {
   const act = (name: string) => p.locator(`[data-do=${name}]`).dispatchEvent("click");
@@ -423,12 +527,13 @@ test("a title in a Drawer does not drive the bar behind it", async ({ page: p })
 
 test("the sticky bar: --semi-bar-top under a sticky header in the document, without it as before, not in a fixed Page", async ({ page: p }) => {
   const bar = p.locator("[data-sticky-bar]");
-  for (const viewport of [SIZES.phone, SIZES.tablet]) {
+  for (const viewport of [SIZES.phone, SIZES.tablet, SIZES.wide]) {
     await p.setViewportSize(viewport);
     await go(p, "doc-sticky-top");
     await scrollTo(p, 900);
     await state(p, "bar");
-    expect(await bar.evaluate((e) => Math.round(e.getBoundingClientRect().top))).toBe(56);
+    expect(await bar.evaluate((e) => e.getBoundingClientRect().top)).toBe(viewport.width >= 1024 ? 60 : 56);
+    expect((await header(p).boundingBox())!.height).toBe(viewport.width >= 1024 ? 60 : 56);
     await go(p, "doc-sticky");
     await expect(bar).toHaveCSS("top", "0px");
     await go(p, "doc-sticky-top-fixed");

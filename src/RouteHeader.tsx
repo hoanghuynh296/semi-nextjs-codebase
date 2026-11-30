@@ -143,6 +143,7 @@ function SlotSkeleton() {
  */
 function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: RouteCrumb[]; className?: string; label: string; hidden?: boolean; large?: LargeTitleState }) {
   const fade = large && "motion-safe:transition-opacity motion-safe:duration-150";
+  const replaced = !!crumbs.length && repeatsTitle(crumbs[crumbs.length - 1].label, large);
   const body = (
     <ol className={cn("flex flex-nowrap items-center gap-1 min-w-0 text-control font-normal text-muted", large && "group/trail")}>
       {crumbs.map((c, i) => {
@@ -174,14 +175,14 @@ function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: Rou
                 className={cn(
                   "inline-flex items-center gap-1 min-w-0",
                   last && fade,
-                  last && (large?.collapsed || repeatsTitle(c.label, large)) && "opacity-0",
+                  last && (large?.collapsed || replaced) && "opacity-0",
                   last && large?.collapsed && "@max-[28rem]/route-left:group-has-[:focus-visible]/trail:opacity-100",
                 )}
               >
                 {inner}
               </span>
             )}
-            {!last && <Icon name="chevron" size="sm" className="semi-touch:-mx-px shrink-0" />}
+            {!last && <Icon name="chevron" size="sm" className={cn("semi-touch:-mx-px shrink-0", fade, i === crumbs.length - 2 && replaced && !large?.collapsed && "opacity-0")} />}
             {large && last && !hidden && <BarTitle large={large} className="absolute inset-x-0 top-1/2 -translate-y-1/2 @max-[28rem]/route-left:group-has-[:focus-visible]/trail:opacity-0" />}
           </li>
         );
@@ -257,11 +258,12 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
           <>
             {left}
             {/* the app's own left slot stays; the title takes what is left of it */}
-            {large && <BarTitle large={large} className="flex-1 pl-2" />}
+            {large && <BarTitle large={large} className="flex-1 *:pl-2" />}
           </>
         ) : (
           <>
             <Trail key={key} crumbs={crumbs} label={t.breadcrumb} large={large} className={cn("min-w-0", large && "flex-1", animate && "animate-crumb-in")} />
+            {large && !crumbs.length && <BarTitle large={large} className="absolute inset-x-0 top-1/2 -translate-y-1/2" />}
             {leaving && <Trail key={`out-${leaving.key}`} crumbs={leaving.crumbs} label={t.breadcrumb} large={leaving.large} hidden className="semi-crumb-out absolute inset-y-0 left-0 flex items-center pointer-events-none" />}
           </>
         )}
