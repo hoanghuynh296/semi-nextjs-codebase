@@ -261,6 +261,11 @@ test("product look: what the app's code computes on <html> is left alone and nev
   assert.equal(run('<html onClick={() => go(a > b)} data-text-size="dense" lang="vi">', {}, { textSize: "standard" }).tag, '<html data-text-size="standard" onClick={() => go(a > b)} lang="vi">');
   assert.equal(run('<html className={() => x} data-density={"airy"}>', {}, { density: "compact" }).tag, '<html data-density="compact" className={() => x}>');
   assert.match(run("<html style={ { ...vars } } className={cn({ ...a })}>", {}, { textSize: "dense" }).tag, /^<html data-text-size="dense" style=/); // not a spread of <html>
+  // the message says what the code computes instead of a default
+  assert.match(run("<html data-density={d}>", {}, { textSize: "dense" }).message, /density do code tính, typeScale even, textSize dense$/);
+  assert.match(run("<html data-type-scale={s} data-text-size={t}>", {}, { density: "compact" }).message, /density compact, typeScale do code tính, textSize do code tính$/);
+  assert.match(run("<html data-density={d}>", { density: "airy" }, { textSize: "none" }).message, /<html \(không thêm thuộc tính\)>.*density do code tính/);
+  assert.match(run('<html lang="vi">', {}, { density: "regular" }).message, /mật độ vừa, thang chữ đều.*density regular, typeScale even, textSize không đặt$/);
   // a computed value of another attribute stays as it is
   assert.equal(run("<html data-density={d}>", { density: "compact" }, { textSize: "dense" }).tag, '<html data-text-size="dense" data-density={d}>');
 });

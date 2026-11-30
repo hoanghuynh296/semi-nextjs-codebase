@@ -17,7 +17,7 @@ Every rule, token and component below is shipped in 1.0.0; never build a local s
 ## 0. The 1.0 look in one page
 
 A **restrained product UI, dark and light**: a neutral grey frame, panels and cards that separate by tone (no borders,
-no shadows), compact 12px shell chrome around 14px content, headings that are not bold, ordinary actions in neutral
+no shadows), 12px meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around 14px content, headings that are not bold, ordinary actions in neutral
 buttons and the brand colour on very few things. Few words; icons where they help scanning.
 
 ### Brand colour rule

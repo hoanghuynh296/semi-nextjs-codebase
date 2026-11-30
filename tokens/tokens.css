@@ -5,7 +5,7 @@
   /* Monospace font (font-sans / font-display are shape tokens, below) */
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
 
-  /* Type scale (docs/TOKENS.md): text-hero 36 (32 below sm) · title-xl 44 · tab-xl 28 (24 below sm) · section 20 · figure 18 · lead 15 · ui 14 (content: rows, labels, fields, buttons, menus, body) · input 16 (typed text below sm) · control 12 (chrome you press: nav, breadcrumb, toolbar, tabs) · chrome 12 (meta) · tag 10 · badge 10 · overline 11 (section labels, uppercase) · nav-label 10 (the AppShell nav group label: uppercase, faint). Each size carries its line height; leading-* overrides it */
+  /* Type scale (docs/TOKENS.md): text-hero 36 (32 below sm) · title-xl 44 · tab-xl 28 (24 below sm) · section 20 · figure 18 · lead 15 · ui 14 (content: rows, labels, fields, buttons, menus, body) · input 16 (typed text below sm) · control 12 (1.5.0+; chrome you press: nav, breadcrumb, toolbar, tabs) · chrome 12 (meta) · tag 10 · badge 10 · overline 11 (section labels, uppercase) · nav-label 10 (the AppShell nav group label: uppercase, faint). Each size carries its line height; leading-* overrides it */
   --text-hero: 2.25rem; /* Hero (font-display, 400). 32px below sm */
   --text-hero--letter-spacing: -0.01em;
   --text-hero--line-height: 1.1;
@@ -27,9 +27,9 @@
   --text-input--line-height: 1.5;
   --text-ui: 0.875rem; /* Content: list and table rows, form labels and help, field values, buttons, menu items, dialog text, body (14/22). 13px compact */
   --text-ui--line-height: 1.5715;
-  --text-control: 0.75rem; /* Chrome you press: nav items, toolbar and compact buttons, tabs, segments, small chips, breadcrumb links, never a form label (12/18, the same as text-chrome until the app sets data-text-size) */
+  --text-control: 0.75rem; /* Chrome you press: nav items, toolbar and compact buttons, tabs, segments, small chips, breadcrumb links, never a form label (1.5.0+; 12/18, the same as text-chrome until the app sets data-text-size) */
   --text-control--line-height: 1.5;
-  --text-chrome: 0.75rem; /* Meta that is not pressed: group labels, timestamps, counts, hints, captions, kbd, badges, tooltips (12/18); chrome you press is text-control */
+  --text-chrome: 0.75rem; /* Meta that is not pressed: group labels, timestamps, counts, hints, captions, kbd, badges, tooltips (12/18); chrome you press is text-control (1.5.0+) */
   --text-chrome--line-height: 1.5;
   --text-tag: 0.625rem; /* Tags and chips (500, +0.02em) */
   --text-tag--letter-spacing: 0.02em;

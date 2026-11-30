@@ -8,7 +8,7 @@ or per-project `AGENTS.md`.
 
 Look (1.0, `DESIGN_SYSTEM.md` §0): restrained dark & light (`data-theme="dark|light"`), one look for every brand, flat
 (no gradients, no glow, no card borders or shadows), neutral grey frame (`bg-canvas`) around the nav panel and the
-content column, 12px shell chrome around 14px content, headings 400 / 500, minimal text. **Brand colour rule:** the
+content column, 12px meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around 14px content, headings 400 / 500, minimal text. **Brand colour rule:** the
 brand fill (`bg-primary`, optional `bg-secondary`) only for the one main button of a page or modal (at most one per
 page or modal), the nav's main action, the active big-tab underline, attention badges / "Mới" tags, or a case the app's owner asks for; every other
 action is a neutral button. **When to use which** (buttons, tabs, page layouts): `DESIGN_SYSTEM.md` §0. Moving from

@@ -565,7 +565,9 @@ export function wireProductLook(appDir, { density, typeScale, textSize } = {}) {
   if (textSize) tag = tag.replace(literal("text-size"), "");
   if (attrs) tag = tag.replace(/^<html\b/, `<html ${attrs}`);
   writeFileSync(join(appDir, layout), replaceHtmlTag(src, html, tag));
-  return { ok: true, layout, message: `${layout} ← <html ${attrs || "(mật độ vừa, thang chữ đều)"}>, semi-lint.json ← density ${cfg.density ?? "regular"}, typeScale ${cfg.typeScale ?? "even"}, textSize ${cfg.textSize ?? "không đặt"}` };
+  const said = (name, value) => (computed(name) ? "do code tính" : value); // not asked for: what <html> shows is the app's own
+  const none = computed("density") || computed("type-scale") ? "(không thêm thuộc tính)" : "(mật độ vừa, thang chữ đều)";
+  return { ok: true, layout, message: `${layout} ← <html ${attrs || none}>, semi-lint.json ← density ${said("density", cfg.density ?? "regular")}, typeScale ${said("type-scale", cfg.typeScale ?? "even")}, textSize ${said("text-size", cfg.textSize ?? "không đặt")}` };
 }
 
 /** next/font code for fonts: { importLine, decls, classNames } (classNames is a template-literal fragment). */

@@ -1,6 +1,6 @@
 # Typography
 
-The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 for chrome you press, text-chrome 12 for meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. Text size (data-text-size dense / standard on <html>, opt-in from 1.5.0, docs/TOKENS.md) makes them follow the device; nothing set keeps these sizes.
+The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 (1.5.0+) for chrome you press, text-chrome 12 for meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. Text size (data-text-size dense / standard on <html>, opt-in from 1.5.0, docs/TOKENS.md) makes them follow the device; nothing set keeps these sizes.
 
 ## When to use
 
@@ -33,8 +33,8 @@ export default function TypographyScale() {
       <div className="text-figure text-strong">Tiêu đề trang trong thẻ 18</div>
       <div className="text-lead text-strong font-medium">Tiêu đề thẻ 15</div>
       <div className="text-ui text-body">Nội dung 14: dòng, nhãn, nút, đoạn văn</div>
-      <div className="text-control text-body">Khung bấm được 12: mục nav, nút thanh công cụ, tab</div>
-      <div className="text-chrome text-muted">Khung ứng dụng 12: đường dẫn, thông tin phụ</div>
+      <div className="text-control text-body">Khung bấm được 12 (1.5.0+): mục nav, nút thanh công cụ, tab</div>
+      <div className="text-chrome text-muted">Thông tin phụ 12: thời gian, số đếm, gợi ý</div>
       <div className="text-tag text-muted">Thẻ 10</div>
     </div>
   );
