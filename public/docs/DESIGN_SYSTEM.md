@@ -1133,9 +1133,15 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   (`Input`, `NumberInput`, `Textarea`, `HintTextarea`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `DatePicker`,
   `SearchInput`, `SearchPill`, `Command`, `InputGroup`, `InputOTP`) use the 1.0 quiet field style (`bg-field`, 1px
   `border-field-line`, `rounded-control`; on focus `border-field-line-focus` + `bg-field-focus`, no glow ring). Their
-  resting edge is below 3:1 by the owner's choice (C-007), backed by a keyboard-only (`:focus-visible`) 2px
+  resting edge is below 3:1 by the owner's choice (C-007; 3:1 under increased contrast, next point), backed by a keyboard-only (`:focus-visible`) 2px
   `outline-focus` outline (≥ 3:1 in both themes, shared with buttons). The chosen segment of a segmented control
   (`Toggle`, theme switcher) uses `SEGMENT_ON`: its inset ring marks which one is on.
+- Increase contrast (`prefers-contrast: more`, #245, 1.5.0+): the tokens follow the system setting in both themes, apps
+  and components do nothing. Secondary text moves one tier up, hairlines, field borders (the quiet resting edge included)
+  and other control borders reach 3:1 on every surface and item fill, the focus ring stays, brand fills do not change (TOKENS.md
+  "Increase contrast"). Never draw a hairline or a grey as a hex (it would not follow), and write no `contrast-more:` variant for a Semi token.
+  `tests/prefers-contrast.spec.ts` runs the audit and a border check on every docs page under it. The inactive
+  `TextTabs` exception above stays under the setting.
 - Dialog autofocus: `Modal` and `Drawer` focus their first field only on devices with a physical keyboard
   (`(hover: hover) and (pointer: fine)`), never when focus already sits in a field, and opt out with
   `autoFocusFirstField={false}`; touch phones keep the on-screen keyboard closed. Use `focusFirstField(root)` for the

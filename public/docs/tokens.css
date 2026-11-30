@@ -704,6 +704,142 @@
   }
 }
 
+/* Increase contrast (tokens.json "contrast", #245): stronger lines and secondary text in both themes; no surface and no brand token changes */
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :root:root,
+  [data-theme="dark"][data-theme="dark"],
+  [data-theme="system"][data-theme="system"],
+  .dark.dark {
+    --semi-text-muted: #e3e3e3;
+    --semi-text-faint: #c4c4c4;
+    --semi-line: #9a9a9a;
+    --semi-line-fill: rgba(255, 255, 255, 0.12);
+    --semi-line-hover: #c4c4c4;
+    --semi-line-hover-fill: rgba(255, 255, 255, 0.2);
+    --semi-divider: color-mix(in oklab, var(--semi-contrast) 30%, transparent);
+    --semi-divider-fill: rgba(255, 255, 255, 0.05);
+    --semi-field-line: #a8a8a8;
+    --semi-field-line-fill: color-mix(in oklab, var(--semi-contrast) 10%, transparent);
+    --semi-field-line-focus: var(--semi-text-strong);
+    --semi-field-line-focus-fill: color-mix(in oklab, var(--semi-contrast) 25%, transparent);
+    --semi-outline-line: #a8a8a8;
+    --semi-outline-line-fill: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
+    --semi-control-line: #a8a8a8;
+    --semi-control-line-hover: var(--semi-text-strong);
+    --semi-danger-border: #fb7185;
+    --semi-danger-border-fill: color-mix(in oklab, var(--color-rose-500) 25%, transparent);
+    --semi-success-border: #34b76c;
+    --semi-success-border-fill: color-mix(in oklab, var(--color-emerald-500) 25%, transparent);
+    --semi-warning-border: #fbbf24;
+    --semi-warning-border-fill: color-mix(in oklab, var(--color-amber-500) 25%, transparent);
+    --semi-info-border: #38bdf8;
+    --semi-info-border-fill: color-mix(in oklab, var(--color-sky-500) 25%, transparent);
+    --semi-danger-fg: #fecdd3;
+    --semi-success-fg: #b8eccb;
+    --semi-warning-fg: #fde68a;
+    --semi-info-fg: #bae6fd;
+    --semi-tone-purple: #e9d5ff;
+    --semi-tone-violet: #ddd6ff;
+    --semi-tone-indigo: #c7d2fe;
+    --semi-tone-blue: #bfdbfe;
+    --semi-tone-sky: #bae6fd;
+    --semi-tone-cyan: #a5f3fc;
+    --semi-tone-teal: #99f6e4;
+    --semi-tone-emerald: #b8eccb;
+    --semi-tone-amber: #fde68a;
+    --semi-tone-orange: #fed7aa;
+    --semi-tone-rose: #fecdd3;
+    --semi-tone-pink: #fbcfe8;
+  }
+  [data-theme="light"][data-theme="light"],
+  .light.light {
+    --semi-text-muted: #2b2b2b;
+    --semi-text-faint: #454545;
+    --semi-line: #626262;
+    --semi-line-fill: rgba(0, 0, 0, 0.08);
+    --semi-line-hover: #454545;
+    --semi-line-hover-fill: rgba(0, 0, 0, 0.16);
+    --semi-divider: color-mix(in oklab, var(--semi-contrast) 35%, transparent);
+    --semi-divider-fill: rgba(0, 0, 0, 0.05);
+    --semi-field-line: #585858;
+    --semi-field-line-fill: color-mix(in oklab, var(--semi-contrast) 10%, transparent);
+    --semi-field-line-focus: var(--semi-text-strong);
+    --semi-field-line-focus-fill: color-mix(in oklab, var(--semi-contrast) 25%, transparent);
+    --semi-outline-line: #585858;
+    --semi-outline-line-fill: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
+    --semi-control-line: #585858;
+    --semi-control-line-hover: var(--semi-text-strong);
+    --semi-danger-border: #9f1239;
+    --semi-danger-border-fill: color-mix(in oklab, var(--color-rose-500) 30%, transparent);
+    --semi-success-border: #13502c;
+    --semi-success-border-fill: color-mix(in oklab, var(--color-emerald-500) 30%, transparent);
+    --semi-warning-border: #92400e;
+    --semi-warning-border-fill: color-mix(in oklab, var(--color-amber-500) 30%, transparent);
+    --semi-info-border: #075985;
+    --semi-info-border-fill: color-mix(in oklab, var(--color-sky-500) 30%, transparent);
+    --semi-danger-fg: #690b28;
+    --semi-success-fg: #073422;
+    --semi-warning-fg: #5e2708;
+    --semi-info-fg: #0a3c5b;
+    --semi-tone-purple: #491275;
+    --semi-tone-violet: #3e1281;
+    --semi-tone-indigo: #272465;
+    --semi-tone-blue: #1b2f6e;
+    --semi-tone-sky: #0a3c5b;
+    --semi-tone-cyan: #0f4053;
+    --semi-tone-teal: #0b3e3c;
+    --semi-tone-emerald: #073422;
+    --semi-tone-amber: #5e2708;
+    --semi-tone-orange: #5f200c;
+    --semi-tone-rose: #690b28;
+    --semi-tone-pink: #690f33;
+  }
+}
+@media (prefers-contrast: more) and (forced-colors: none) and (prefers-color-scheme: light) {
+  [data-theme="system"][data-theme="system"] {
+    --semi-text-muted: #2b2b2b;
+    --semi-text-faint: #454545;
+    --semi-line: #626262;
+    --semi-line-fill: rgba(0, 0, 0, 0.08);
+    --semi-line-hover: #454545;
+    --semi-line-hover-fill: rgba(0, 0, 0, 0.16);
+    --semi-divider: color-mix(in oklab, var(--semi-contrast) 35%, transparent);
+    --semi-divider-fill: rgba(0, 0, 0, 0.05);
+    --semi-field-line: #585858;
+    --semi-field-line-fill: color-mix(in oklab, var(--semi-contrast) 10%, transparent);
+    --semi-field-line-focus: var(--semi-text-strong);
+    --semi-field-line-focus-fill: color-mix(in oklab, var(--semi-contrast) 25%, transparent);
+    --semi-outline-line: #585858;
+    --semi-outline-line-fill: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
+    --semi-control-line: #585858;
+    --semi-control-line-hover: var(--semi-text-strong);
+    --semi-danger-border: #9f1239;
+    --semi-danger-border-fill: color-mix(in oklab, var(--color-rose-500) 30%, transparent);
+    --semi-success-border: #13502c;
+    --semi-success-border-fill: color-mix(in oklab, var(--color-emerald-500) 30%, transparent);
+    --semi-warning-border: #92400e;
+    --semi-warning-border-fill: color-mix(in oklab, var(--color-amber-500) 30%, transparent);
+    --semi-info-border: #075985;
+    --semi-info-border-fill: color-mix(in oklab, var(--color-sky-500) 30%, transparent);
+    --semi-danger-fg: #690b28;
+    --semi-success-fg: #073422;
+    --semi-warning-fg: #5e2708;
+    --semi-info-fg: #0a3c5b;
+    --semi-tone-purple: #491275;
+    --semi-tone-violet: #3e1281;
+    --semi-tone-indigo: #272465;
+    --semi-tone-blue: #1b2f6e;
+    --semi-tone-sky: #0a3c5b;
+    --semi-tone-cyan: #0f4053;
+    --semi-tone-teal: #0b3e3c;
+    --semi-tone-emerald: #073422;
+    --semi-tone-amber: #5e2708;
+    --semi-tone-orange: #5f200c;
+    --semi-tone-rose: #690b28;
+    --semi-tone-pink: #690f33;
+  }
+}
+
 /* --color-* runtime variables for app CSS (var(--color-panel)), re-resolved in every theme scope */
 :root,
 [data-theme],
@@ -839,6 +975,94 @@
 @utility text-nav-label {
   text-transform: uppercase;
   color: var(--color-faint);
+}
+
+@utility bg-line {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-line-fill);
+    }
+  }
+}
+
+@utility bg-line-hover {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-line-hover-fill);
+    }
+  }
+}
+
+@utility bg-divider {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-divider-fill);
+    }
+  }
+}
+
+@utility bg-raised {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(.h-px, .w-px) {
+      background-color: var(--semi-divider);
+    }
+  }
+}
+
+@utility bg-field-line {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-field-line-fill);
+    }
+  }
+}
+
+@utility bg-field-line-focus {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-field-line-focus-fill);
+    }
+  }
+}
+
+@utility bg-outline-line {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-outline-line-fill);
+    }
+  }
+}
+
+@utility bg-danger-border {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-danger-border-fill);
+    }
+  }
+}
+
+@utility bg-success-border {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-success-border-fill);
+    }
+  }
+}
+
+@utility bg-warning-border {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-warning-border-fill);
+    }
+  }
+}
+
+@utility bg-info-border {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-info-border-fill);
+    }
+  }
 }
 
 /* Card / hero / sidebar border (border-card): transparent, cards separate by tone (bg-card); the 1px box keeps hover borders from shifting the layout */

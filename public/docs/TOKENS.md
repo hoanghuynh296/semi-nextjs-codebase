@@ -67,6 +67,42 @@ Kept: `border-line`, `border-line-hover`, `border-divider`, `border-control-line
 move to `field-line`). Focus is neutral: `ring-focus` / `border-focus` are the strong text colour (≥ 3:1 on every
 surface), never the brand.
 
+### Increase contrast (`prefers-contrast: more`, #245, 1.5.0+)
+
+When the system asks for more contrast, these tokens take other values in both themes, however the theme is chosen
+(`data-theme`, `.dark` / `.light`, the system theme) and on any themed wrapper. Nothing to set and no class to add: the
+values are tokens.json "contrast", and `tokens.css` carries them in one media block (the scoped entry includes it).
+
+| Token | Dark: before, then under the setting | Light: before, then under the setting |
+|---|---|---|
+| `text-muted` (one tier up: body's value) | #b1b1b1, #e3e3e3 | #4f4f4f, #2b2b2b |
+| `text-faint` (one tier up, a step past muted's value) | #8a8a8a, #c4c4c4 | #656565, #454545 |
+| `border-line` | white 12%, #9a9a9a | black 8%, #626262 |
+| `border-line-hover` | white 20%, #c4c4c4 | black 16%, #454545 |
+| `border-divider` | white 5%, white 30% | black 5%, black 35% |
+| `border-field-line` | white 10%, #a8a8a8 | black 10%, #585858 |
+| `border-outline-line` | white 20%, #a8a8a8 | black 20%, #585858 |
+| `border-control-line` | muted 65%, #a8a8a8 | muted 80%, #585858 |
+| `border-field-line-focus`, `border-control-line-hover` | the strong text colour | the strong text colour |
+| `border-danger-border`, `-success-`, `-warning-`, `-info-` | tint 25%, the 400 shade | tint 30%, the 800 shade |
+| `text-*-fg`, `text-tone-*` | 300 / 400, the 200 shade | 800, halfway between 900 and 950 |
+
+- **Ratios**, checked by the token build on every surface (canvas to panel, card, card-field, field, field-focus,
+  raised; raised-2 without a fill over it) and on the item, tint and subtle-button fills over them: every text tier,
+  status and tone text 4.5:1 (status and tone text also on its own tint), every line but the divider 3:1, the divider
+  2:1. Lowest: text 4.92 dark / 4.88 light, control border 3.05 dark / 3.10 light (`border-line` on a selected row over
+  card-field). The "never" rules for `text-faint` and the selected-row limit above stay: they hold without the setting.
+- **Unchanged:** every surface and fill, `text-strong`, `text-body`, the focus ring (the strong text colour), brand fills
+  and the text on them, shapes, sizes. The build refuses a brand token in the group.
+- A line used as a **fill on a button or link** (`bg-line` on a pressed key) keeps its value without the setting
+  (`--semi-<line>-fill`), so the text on it stays readable; elsewhere `bg-line` is a line and gets stronger. A 1px
+  `bg-raised` box (a nav group's rule) takes the divider.
+- **Cascade:** each selector is doubled, so the block wins over a `brand.css` or an app's own `:root` / `[data-theme]`
+  rule that sets one of these tokens, whichever loads last. To keep an app's own value under the setting, put it in
+  the same media query with a doubled selector (and check its ratios).
+- **Forced colours** (Windows high contrast): the block does not apply there; the system's colours do, as before.
+- An app's own hard-coded lines and greys do not follow the setting: use the tokens.
+
 There is no brand-derived colour anywhere: `accent`, `accent-hover`, `on-accent`, `action*`, `accent-fg`,
 `accent-subtle(-hover)`, `accent-line` and the `primary-50…900` brand scale are removed.
 

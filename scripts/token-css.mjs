@@ -391,7 +391,7 @@ export function contrastPairs(tokens, theme) {
   for (const k of TEXT_TIERS) for (const [on, bg] of grounds) pairs.push({ kind: "text", fg: k, on, min: 4.5, ratio: contrastRatio(solid(k), bg) });
   for (const k of statusTokens(t)) {
     // on the surface, and on its own tint (a badge, a status pill, a toast, a danger button and its hover) over it
-    const palette = /var\(--color-([a-z]+)-/.exec(t.semantic[k][theme])[1];
+    const palette = /var\(--color-([a-z]+)-/.exec(tokens.semantic[k][theme])[1];
     const tint = resolveValue(t, `var(--color-${palette}-500)`, theme, [])[0];
     for (const [on, bg] of grounds)
       for (const a of [0, 0.1, 0.12, 0.15, 0.18]) pairs.push({ kind: "text", fg: k, on: a ? `its ${a * 100}% tint over ${on}` : on, min: 4.5, ratio: contrastRatio(solid(k), a ? composite([tint, a], bg) : bg) });

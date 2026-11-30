@@ -327,6 +327,10 @@ Từ 1.0 bộ sinh **chỉ** làm hai việc cho mỗi màu (`primary`, `seconda
 `--font-sans-family`, `--font-display-family` (chỉ khi có `fonts.display`). Không sinh thang màu, màu trung tính, chữ màu
 chính, nền chọn, focus hay màu trạng thái: đó là của Semi, giống nhau cho mọi thương hiệu (`docs/TOKENS.md`).
 
+**Tăng tương phản của hệ thống** (`prefers-contrast: more`, 1.5.0+): viền và chữ phụ đậm lên theo Semi ở cả hai theme, màu
+thương hiệu giữ nguyên. Kit dựng từ 1.0.0 trở đi có ngay khi app nâng Semi lên, không cần dựng lại hay ra tag mới. Nếu
+`brand.css` được sửa tay thêm màu trung tính, giá trị tăng tương phản của Semi vẫn thắng khi người dùng bật thiết lập này.
+
 **Báo cáo** (`dist/brand.json` → `report`, BRAND.md, trang preview): chữ trên nút và khi hover ≥ 4.5:1 (chặn build nếu
 không đạt); "nút tách khỏi nền" (canvas, app, panel của cả hai theme) ≥ 3:1 là mục *lưu ý*, không chặn build. Kit chưa
 có logo có cảnh báo.
