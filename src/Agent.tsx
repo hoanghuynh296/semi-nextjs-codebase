@@ -17,7 +17,7 @@ import { FOCUS_RING, cn } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
 
 const DISCLOSURE_ROW = cn("w-full semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 text-left rounded-control transition-hover", FOCUS_RING);
-const chevron = (open: boolean) => <Icon name="chevronDown" className={cn("w-3.5 h-3.5 text-muted shrink-0 semi-disclosure-chevron", !open && "-rotate-90")} />;
+const chevron = (open: boolean) => <Icon name="chevronDown" size="sm" className={cn("text-muted shrink-0 semi-disclosure-chevron", !open && "-rotate-90")} />;
 
 // ─── Reasoning ───────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -60,7 +60,7 @@ export function Reasoning({
         }}
         className={cn(DISCLOSURE_ROW, "w-auto py-1 text-ui text-muted hover:text-strong")}
       >
-        <Icon name="sparkles" className={cn("w-3.5 h-3.5 shrink-0", busy && "text-strong motion-safe:animate-pulse")} />
+        <Icon name="sparkles" size="md" className={cn("icon-unset-3.5 shrink-0", busy && "text-strong motion-safe:animate-pulse")} />
         <span>{busy ? t.reasoning : t.reasoned(duration)}</span>
         {chevron(open)}
       </button>
@@ -81,7 +81,7 @@ function StatusBadge({ status }: { status: ToolCallStatus }) {
   return (
     <Badge tone={TOOL_TONE[status]} size="sm" className="shrink-0">
       <span className="inline-flex items-center gap-1">
-        {status === "running" && <Spinner className="w-3 h-3" />}
+        {status === "running" && <Spinner className="icon-xs" />}
         {t.toolStatus[status]}
       </span>
     </Badge>
@@ -129,7 +129,7 @@ export function ToolCall({
   return (
     <div data-semi="ToolCall" className={cn("w-full rounded-card border border-line bg-panel", className)}>
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className={cn(DISCLOSURE_ROW, "px-3 py-2 hover:bg-raised rounded-card")}>
-        <Icon name={icon} className="w-4 h-4 text-muted shrink-0" />
+        <Icon name={icon} size="md" className="text-muted shrink-0" />
         <span className={cn("flex-1 min-w-0 truncate semi-marks text-ui font-medium text-strong", WRAP_TOUCH)}>{title ?? name}</span>
         <StatusBadge status={status} />
         {chevron(open)}
@@ -176,7 +176,7 @@ export function Sources({ sources, defaultOpen = false, className }: { sources: 
   return (
     <div data-semi="Sources" className={className}>
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className={cn(DISCLOSURE_ROW, "w-auto py-1 text-ui text-muted hover:text-strong")}>
-        <Icon name="fileText" className="w-3.5 h-3.5 shrink-0" />
+        <Icon name="fileText" size="md" className="icon-unset-3.5 shrink-0" />
         <span>{t.sources(sources.length)}</span>
         {chevron(open)}
       </button>
@@ -237,19 +237,19 @@ function TaskMark({ status }: { status: TaskStatus }) {
   if (status === "done")
     return (
       <span className={cn(box, "bg-inverted text-on-inverted")}>
-        <Icon name="check" className="w-2.5 h-2.5" />
+        <Icon name="check" size="xs" className="icon-unset-2.5" />
       </span>
     );
   if (status === "error")
     return (
       <span className={cn(box, "border", STATUS_ICON.danger.surface, STATUS_ICON.danger.fg)}>
-        <Icon name="close" className="w-2.5 h-2.5" />
+        <Icon name="close" size="xs" className="icon-unset-2.5" />
       </span>
     );
   if (status === "skipped")
     return (
       <span className={cn(box, "border border-line text-muted")}>
-        <Icon name="minus" className="w-2.5 h-2.5" />
+        <Icon name="minus" size="xs" className="icon-unset-2.5" />
       </span>
     );
   return <span className={cn(box, "border border-line-hover")} />;
@@ -328,7 +328,7 @@ export function ActionConfirmation({
   return (
     <div data-semi="ActionConfirmation" role="group" aria-labelledby={id} className={cn("w-full rounded-card border bg-panel p-3", state === "pending" ? s.surface : "border-line", className)}>
       <div className="flex gap-2.5">
-        <Icon name={icon} className={cn("w-4 h-4 mt-0.5 shrink-0", state === "pending" ? s.fg : "text-muted")} />
+        <Icon name={icon} size="md" className={cn("mt-0.5 shrink-0", state === "pending" ? s.fg : "text-muted")} />
         <div className="min-w-0 flex-1 space-y-2">
           <div id={id} className="text-ui font-medium text-strong">
             {title}
@@ -492,7 +492,7 @@ export function FileTree({
             className={cn("flex items-center gap-1.5 h-7 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:py-1 pr-2 rounded-control cursor-pointer select-none", isSel ? "bg-item-selected text-strong font-medium" : "text-body hover:bg-item-hover", FOCUS_RING)}
           >
             {isFolder ? chevron(open) : <span className="w-3.5 shrink-0" />}
-            <Icon name={isFolder ? (open ? "folderOpen" : "folder") : "file"} className="w-4 h-4 text-muted shrink-0" />
+            <Icon name={isFolder ? (open ? "folderOpen" : "folder") : "file"} size="md" className="text-muted shrink-0" />
             <span className={cn("flex-1 min-w-0 truncate semi-marks", WRAP_TOUCH, v.node.change === "deleted" && "line-through text-muted")}>{v.node.name}</span>
             {mark && (
               <span className="inline-flex items-center gap-1 text-chrome font-semibold text-muted tabular-nums">

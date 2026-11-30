@@ -203,7 +203,7 @@ export function NumPadPopup({ label, unit, initial, integer, allowPercent, onCom
             className="w-8 h-8 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control text-muted hover:text-strong flex items-center justify-center cursor-pointer"
             aria-label={strings.close}
           >
-            <Icon name="close" className="w-4 h-4" />
+            <Icon name="close" size="sm" className="icon-unset-4" />
           </button>
         </div>
 
@@ -227,7 +227,7 @@ export function NumPadPopup({ label, unit, initial, integer, allowPercent, onCom
           {renderKey(")", mute)}
           {allowPercent ? renderKey("%", mute) : renderKey("C", mute)}
           {renderKey("⌫", mute,
-            <Icon name="backspace" className="w-6 h-6" />,
+            <Icon name="backspace" size="xl" />,
             strings.delete,
           )}
         </div>
@@ -257,7 +257,7 @@ export function NumPadPopup({ label, unit, initial, integer, allowPercent, onCom
           className={cn(MODAL_BTN_PRIMARY, "mt-2 w-full !h-12 touch-manipulation")}
           aria-label={strings.confirm}
         >
-          <Icon name="check" className="w-6 h-6" />
+          <Icon name="check" size="xl" />
         </button>
       </div>
     </div>,

@@ -142,13 +142,13 @@ export function Calendar(props: CalendarProps) {
     <div data-semi="Calendar" className={cn("w-[264px] semi-touch:w-[308px] semi-touch:max-w-full flex flex-col gap-2", className)}>
       <div className="flex items-center justify-between">
         <button type="button" aria-label={t.prevMonth} disabled={!focus || !monthOpen(addMonths(focus, -1))} onClick={() => page(-1)} className={cn(navBtn, "disabled:opacity-30 disabled:pointer-events-none")}>
-          <Icon name="back" className="w-4 h-4" />
+          <Icon name="back" size="sm" className="icon-unset-4" />
         </button>
         <span className="text-ui font-medium text-strong tabular-nums" aria-live="polite">
           {monthLabel}
         </span>
         <button type="button" aria-label={t.nextMonth} disabled={!focus || !monthOpen(addMonths(focus, 1))} onClick={() => page(1)} className={cn(navBtn, "disabled:opacity-30 disabled:pointer-events-none")}>
-          <Icon name="chevron" className="w-4 h-4" />
+          <Icon name="chevron" size="sm" className="icon-unset-4" />
         </button>
       </div>
       <div ref={gridRef} role="grid" aria-label={monthLabel || undefined} onKeyDown={onKey} onPointerLeave={() => setHover(null)}>

@@ -40,7 +40,7 @@ export function Badge({
       {...props}
     >
       {dot && <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70 shrink-0" />}
-      {icon && <Icon name={icon} className="w-3 h-3 shrink-0" />}
+      {icon && <Icon name={icon} size="xs" className="shrink-0" />}
       <span>{children}</span>
     </span>
   );

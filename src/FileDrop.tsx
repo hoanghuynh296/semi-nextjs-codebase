@@ -213,7 +213,7 @@ export function FileDrop({
           "disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-line",
         )}
       >
-        <Icon name="upload" className="w-5 h-5 shrink-0" />
+        <Icon name="upload" size="md" className="icon-unset-5 shrink-0" />
         <span className={compact ? "text-ui font-medium text-strong" : "text-ui text-strong"}>{title ?? t.fileDropTitle}</span>
         {hint && <span className={compact ? "text-chrome text-muted" : "text-chrome text-muted"}>{hint}</span>}
       </button>
@@ -241,7 +241,7 @@ export function FileDrop({
         <ul className="mt-2 flex flex-col gap-2">
           {items.map((item) => (
             <li key={item.id} className="flex items-center gap-2 rounded-control border border-line bg-field px-3 py-2 min-w-0">
-              <Icon name="file" className={cn("w-4 h-4 shrink-0", item.status === "error" ? "text-danger-fg" : "text-muted")} />
+              <Icon name="file" size="md" className={cn("shrink-0", item.status === "error" ? "text-danger-fg" : "text-muted")} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2 min-w-0 semi-touch:flex-wrap semi-touch:gap-y-0">
                   <span className={cn("text-ui text-strong truncate semi-marks", WRAP_TOUCH)}>{item.name}</span>
@@ -252,7 +252,7 @@ export function FileDrop({
                 )}
                 {item.status === "error" && <p className="text-ui text-danger-fg mt-0.5">{item.error ?? t.fileFailed}</p>}
               </div>
-              {item.status === "done" && <Icon name="check" className="w-4 h-4 shrink-0 text-success-fg" title={t.fileDone} />}
+              {item.status === "done" && <Icon name="check" size="sm" className="icon-unset-4 shrink-0 text-success-fg" title={t.fileDone} />}
               {item.status === "error" && onRetry && (
                 <Button variant="subtle" size="sm" icon="refresh" onClick={() => onRetry(item.id)}>
                   {t.fileRetry}

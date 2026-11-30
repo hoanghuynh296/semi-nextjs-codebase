@@ -47,7 +47,7 @@ export function AppHeader({
     <>
       {logo ?? (
         <span className="w-6 h-6 rounded-control bg-field border border-line text-strong flex items-center justify-center shrink-0">
-          <Icon name={logoIcon} className="w-3.5 h-3.5 text-strong" />
+          <Icon name={logoIcon} size="sm" className="text-strong" />
         </span>
       )}
       <span

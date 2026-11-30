@@ -19,7 +19,7 @@ const CHIP_OFF = "bg-subtle-button text-body hover:text-strong hover:bg-tint-hov
 
 /** Leading check of a selected chip (the non-colour cue). A hand-built chip (CHIP_BASE + chipClass) adds it itself:
  * `{active && <Icon name="check" className={CHIP_CHECK} />}`. */
-export const CHIP_CHECK = "w-3.5 h-3.5 -ml-0.5";
+export const CHIP_CHECK = "icon-xs icon-unset-3.5 -ml-0.5";
 
 /** Colour classes of a filter chip (add CHIP_BASE + your own size; when active, a leading CHIP_CHECK icon). Same for every chip. */
 export const chipClass = (active: boolean) => (active ? CHIP_ON : CHIP_OFF);

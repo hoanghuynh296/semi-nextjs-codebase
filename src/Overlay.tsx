@@ -311,11 +311,14 @@ function MenuPanel({
               className: rowCls(it),
             };
             const lead = it.loading ? (
-              <Spinner className="w-3.5 h-3.5 shrink-0" />
+              <Spinner className="icon-md icon-unset-3.5 shrink-0" />
             ) : it.checked !== undefined ? (
-              <Icon name="check" className={cn("w-3.5 h-3.5 shrink-0", !it.checked && "invisible")} />
+              // in a box as wide as an icon or the spinner, so the labels of a mixed menu line up
+              <span className={cn("icon-md icon-unset-3.5 shrink-0 flex items-center justify-center", !it.checked && "invisible")}>
+                <Icon name="check" size="xs" className="icon-unset-3.5" />
+              </span>
             ) : (
-              it.icon && <Icon name={it.icon} className="w-3.5 h-3.5 shrink-0" />
+              it.icon && <Icon name={it.icon} size="md" className="icon-unset-3.5 shrink-0" />
             );
             const body = (
               <>
@@ -464,7 +467,7 @@ export function Menu({
         cloneTrigger(trigger, triggerProps)
       ) : (
         <button data-semi="Menu" type="button" aria-label={label} title={label} className={cn(BTN_SUBTLE, BTN_ICON)} {...triggerProps}>
-          <Icon name="more" className="w-4 h-4" />
+          <Icon name="more" size="md" />
         </button>
       )}
       {open !== false && pos && <MenuPanel id={id} items={items} label={label} pos={pos} initial={open} onClose={close} panelRef={menuRef} sheet={sheet} header={header} />}

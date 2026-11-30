@@ -208,7 +208,7 @@ export function CustomSelect({
           {selected?.icon}
           {showsText && <span className={`truncate semi-marks ${selected ? "" : "text-muted"}`}>{shown}</span>}
         </span>
-        <Icon name="chevronDown" className={`${variant === "bare" ? "hidden" : ""} w-3.5 h-3.5 text-muted [transition:transform_var(--motion-hover)] motion-reduce:transition-none shrink-0 ${open ? "rotate-180" : ""}`} />
+        <Icon name="chevronDown" size="sm" className={`${variant === "bare" ? "hidden" : ""} text-muted [transition:transform_var(--motion-hover)] motion-reduce:transition-none shrink-0 ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open &&
@@ -253,7 +253,7 @@ export function CustomSelect({
                       {iconsInList && opt.icon}
                       <span className="truncate semi-marks">{opt.label}</span>
                     </span>
-                    {isSelected && <Icon name="check" className="w-3.5 h-3.5 text-strong shrink-0" />}
+                    {isSelected && <Icon name="check" size="xs" className="icon-unset-3.5 text-strong shrink-0" />}
                   </button>
                 </React.Fragment>
               );

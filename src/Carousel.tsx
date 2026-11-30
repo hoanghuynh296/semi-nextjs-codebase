@@ -88,10 +88,10 @@ export function Carousel({
         <>
           <div className="pointer-events-none absolute inset-y-0 left-2 right-2 hidden sm:flex items-center justify-between">
             <button type="button" aria-label={t.prevSlide} disabled={index <= 0} onClick={() => go(index - 1)} className={cn(nav, "pointer-events-auto")}>
-              <Icon name="back" className="w-4 h-4" />
+              <Icon name="back" size="sm" className="icon-unset-4" />
             </button>
             <button type="button" aria-label={t.nextSlide} disabled={index >= pages - 1} onClick={() => go(index + 1)} className={cn(nav, "pointer-events-auto")}>
-              <Icon name="chevron" className="w-4 h-4" />
+              <Icon name="chevron" size="sm" className="icon-unset-4" />
             </button>
           </div>
           {/* a dot is drawn 6px inside a real button box, 24 × 24 with a mouse and 44 × 44 on any touch screen (phones, tablets,

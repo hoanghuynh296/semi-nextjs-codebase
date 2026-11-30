@@ -95,11 +95,11 @@ export function WorkspaceHeader({
       <div className="flex items-center gap-2 min-w-0">
         {backHref ? (
           <Link href={backHref} aria-label={label} title={label} className={round}>
-            <Icon name="back" className="w-4 h-4" />
+            <Icon name="back" size="sm" className="icon-unset-4" />
           </Link>
         ) : onBack ? (
           <button type="button" onClick={onBack} aria-label={label} title={label} className={round}>
-            <Icon name="back" className="w-4 h-4" />
+            <Icon name="back" size="sm" className="icon-unset-4" />
           </button>
         ) : null}
         <div className="min-w-0">
@@ -205,7 +205,7 @@ export function Stepper({
   return (
     <div data-semi="Stepper" className={cn("flex items-center gap-1 h-11 px-1 pointer-coarse:max-sm:px-0 semi-touch:px-0 rounded-control bg-tint", disabled && "opacity-60", className)}>
       <button type="button" tabIndex={-1} className={btn} onClick={() => set(value - step)} disabled={disabled || value <= min} aria-label={t.decrease(label)} title={t.decrease(label)}>
-        <Icon name="minus" className="w-4 h-4" />
+        <Icon name="minus" size="md" />
       </button>
       <span
         role="spinbutton"
@@ -222,7 +222,7 @@ export function Stepper({
         {text}
       </span>
       <button type="button" tabIndex={-1} className={btn} onClick={() => set(value + step)} disabled={disabled || value >= max} aria-label={t.increase(label)} title={t.increase(label)}>
-        <Icon name="plus" className="w-4 h-4" />
+        <Icon name="plus" size="md" />
       </button>
     </div>
   );

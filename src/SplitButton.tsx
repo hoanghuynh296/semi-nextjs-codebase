@@ -108,7 +108,7 @@ export function SplitButton({
             ) : (
               <Button variant={variant} size={size} icon={icon} fullWidth={fullWidth} disabled={disabled}>
                 {label}
-                <Icon name="chevronDown" className="w-3.5 h-3.5" />
+                <Icon name="chevronDown" size="sm" />
               </Button>
             )
           }

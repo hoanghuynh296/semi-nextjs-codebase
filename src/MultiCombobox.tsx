@@ -207,7 +207,7 @@ export function MultiCombobox({
             checked ? "bg-inverted border-transparent text-on-inverted" : "bg-field border-control-line",
           )}
         >
-          {checked && <Icon name="check" className="w-3 h-3" />}
+          {checked && <Icon name="check" size="xs" />}
         </span>
         <span className="flex-1 min-w-0">
           <span className="block truncate semi-marks">{opt.label}</span>
@@ -238,7 +238,7 @@ export function MultiCombobox({
             title={t.removeChoice(o.label)}
             className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed", HIT_AREA)}
           >
-            <Icon name="close" className="w-3 h-3" />
+            <Icon name="close" size="xs" />
           </button>
         </span>
       ))}

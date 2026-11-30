@@ -103,7 +103,7 @@ export function SubNav({
                                 FOCUS_RING,
                               )}
                             >
-                              <Icon name={act.icon} className="w-4 h-4" />
+                              <Icon name={act.icon} size="sm" className="icon-unset-4" />
                             </button>
                           </Tooltip>
                         ))
@@ -118,7 +118,7 @@ export function SubNav({
                 const stateCls = active ? "bg-item-selected text-strong" : "text-muted hover:bg-item-hover active:bg-item-hover hover:text-strong";
                 const inner = (
                   <>
-                    {item.icon && <Icon name={item.icon} className="w-4 h-4 shrink-0" />}
+                    {item.icon && <Icon name={item.icon} size="md-control" className="shrink-0" />}
                     <span className="flex-1 min-w-0 truncate semi-marks text-left">{item.label}</span>
                     {item.meta !== undefined && <span className="shrink-0 text-chrome tabular-nums text-muted">{item.meta}</span>}
                   </>
@@ -253,10 +253,10 @@ function SubNavSheet({ subNav }: { subNav: React.ReactElement<React.ComponentPro
           FOCUS_RING,
         )}
       >
-        {active?.icon && <Icon name={active.icon} className="w-4 h-4 shrink-0" />}
+        {active?.icon && <Icon name={active.icon} size="md-control" className="shrink-0" />}
         <span className="sr-only">{navLabel}: </span>
         <span className="truncate semi-marks">{active?.label ?? navLabel}</span>
-        <Icon name="chevronDown" className="w-4 h-4 shrink-0 text-muted" />
+        <Icon name="chevronDown" size="sm" className="icon-unset-4 shrink-0 text-muted" />
       </button>
       <Drawer open={open} onClose={() => setOpen(false)} title={navLabel} side="left" className="sm:max-w-xs">
         {/* choosing an item closes the sheet after the item's own handler (onSelect, or the item's onClick) ran */}

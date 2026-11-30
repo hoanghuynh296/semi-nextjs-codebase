@@ -103,7 +103,7 @@ export function GuidedEmptyState({
           {tutorial && (
             <Link href={tutorial.href} className={cn("max-sm:hidden shrink-0 semi-touch:min-h-(--semi-touch-target) inline-flex items-center gap-1 text-ui font-medium text-strong hover:underline rounded-chip", FOCUS_RING)}>
               {tutorial.label}
-              <Icon name="arrowRight" className="w-3.5 h-3.5" />
+              <Icon name="arrowRight" size="md" className="icon-unset-3.5" />
             </Link>
           )}
         </div>
@@ -122,10 +122,10 @@ export function GuidedEmptyState({
                 {steps.length > 1 && (
                   <>
                     <button ref={prevRef} type="button" className={NAV} onClick={() => go(at - 1)} disabled={at === 0} aria-label={t.prevStep} title={t.prevStep}>
-                      <Icon name="back" className="w-4 h-4" />
+                      <Icon name="back" size="sm" className="icon-unset-4" />
                     </button>
                     <button ref={nextRef} type="button" className={NAV} onClick={() => go(at + 1)} disabled={at === steps.length - 1} aria-label={t.nextStep} title={t.nextStep}>
-                      <Icon name="chevron" className="w-4 h-4" />
+                      <Icon name="chevron" size="sm" className="icon-unset-4" />
                     </button>
                   </>
                 )}
@@ -163,12 +163,12 @@ export function GuidedEmptyState({
               (g.seeAllHref ? (
                 <Link href={g.seeAllHref} className={cn("text-ui font-medium text-muted hover:text-strong semi-touch:min-h-(--semi-touch-target) inline-flex items-center gap-1 rounded-chip", FOCUS_RING)}>
                   {g.seeAllLabel ?? t.seeAll}
-                  <Icon name="chevron" className="w-3.5 h-3.5" />
+                  <Icon name="chevron" size="sm" />
                 </Link>
               ) : (
                 <button type="button" onClick={g.onSeeAll} className={cn("text-ui font-medium text-muted hover:text-strong semi-touch:min-h-(--semi-touch-target) inline-flex items-center gap-1 rounded-chip", FOCUS_RING)}>
                   {g.seeAllLabel ?? t.seeAll}
-                  <Icon name="chevron" className="w-3.5 h-3.5" />
+                  <Icon name="chevron" size="sm" />
                 </button>
               ))}
           </div>

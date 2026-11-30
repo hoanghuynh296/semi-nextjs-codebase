@@ -1,6 +1,7 @@
 // Shared inline stroke icons + tinted icon tiles (docs/DESIGN_SYSTEM.md §14–15).
 // No icon library is installed in web/: add a Lucide-style 24×24 path here instead of inlining another <svg>.
 import React from "react";
+import { cn } from "../styles/utils";
 
 export const ICONS = {
   // Apps / areas
@@ -408,26 +409,51 @@ export const BRAND_PATHS: Partial<Record<IconName, React.ReactNode>> = {
   ),
 };
 
+/** The class of each icon role: its box and stroke come from the tokens (docs/TOKENS.md, "Icon sizes"). */
+const ICON_SIZES = {
+  xs: "icon-xs",
+  sm: "icon-sm",
+  md: "icon-md",
+  "md-control": "icon-md-control",
+  lg: "icon-lg",
+  xl: "icon-xl",
+} as const;
+
+export type IconSize = keyof typeof ICON_SIZES;
+
 export function Icon({
   name,
-  className = "w-4 h-4",
-  strokeWidth = 1.75,
+  size,
+  className,
+  strokeWidth,
   title,
 }: {
   name: IconName;
+  /**
+   * Its role: `xs` in a tag or a check · `sm` chevron, close, in-field, meta · `md` beside `text-ui` (nav, button, menu) ·
+   * `md-control` beside `text-control` · `lg` icon-only bar button, tab bar · `xl` empty state. The size follows the text
+   * size of the app (12 / 14 / 16 / 16 / 20 / 24px without one). A `w-* h-*` or `size-*` class wins. Without `size` and
+   * `className` the icon is 16px.
+   */
+  size?: IconSize;
   className?: string;
+  /** In the 24 box. Default: 1.75, or the role's own under a text size. */
   strokeWidth?: number;
   title?: string;
 }) {
-  const isMonochrome = /\btext-(?!tone-)/.test(className);
+  const role = size ? ICON_SIZES[size] : undefined;
+  const cls = className ?? (role ? "" : "w-4 h-4");
+  const isMonochrome = /\btext-(?!tone-)/.test(cls);
   const brandContent = !isMonochrome ? BRAND_PATHS[name] : null;
 
   return (
     <svg data-semi="Icon"
-      className={`shrink-0 ${className}`}
+      className={cn("shrink-0", role, cls)}
       fill="none"
       stroke="currentColor"
-      strokeWidth={strokeWidth}
+      strokeWidth={strokeWidth ?? 1.75}
+      // a stroke the caller sets also wins over the role's (a role reads this variable first)
+      style={strokeWidth === undefined ? undefined : ({ "--semi-icon-stroke": strokeWidth } as React.CSSProperties)}
       viewBox="0 0 24 24"
       aria-hidden={!title}
       role={title ? "img" : undefined}

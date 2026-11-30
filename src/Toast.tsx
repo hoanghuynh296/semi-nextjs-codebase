@@ -217,7 +217,7 @@ function ToastCard({ item, scale }: { item: ToastItem; scale: number }) {
       className="pointer-events-auto w-full sm:w-[360px] bg-panel border border-line rounded-card shadow-overlay p-3 flex items-start gap-2.5"
     >
       <span className={cn("mt-px w-6 h-6 rounded-control border flex items-center justify-center shrink-0", s.surface, s.fg)}>
-        {item.pending ? <Spinner className="w-3.5 h-3.5" /> : <Icon name={s.icon} className="w-3.5 h-3.5" />}
+        {item.pending ? <Spinner className="icon-sm" /> : <Icon name={s.icon} size="sm" />}
       </span>
       <div className="flex-1 min-w-0">
         <div className="text-ui font-medium text-strong">{item.title}</div>
@@ -243,7 +243,7 @@ function ToastCard({ item, scale }: { item: ToastItem; scale: number }) {
         onClick={() => dismissToast(item.id)}
         className={cn("w-6 h-6 semi-touch:size-(--semi-touch-target) semi-touch:-my-2.5 semi-touch:-mr-2.5 rounded-control text-muted hover:text-strong hover:bg-raised flex items-center justify-center transition shrink-0 cursor-pointer", FOCUS_RING)}
       >
-        <Icon name="close" className="w-3.5 h-3.5" />
+        <Icon name="close" size="sm" />
       </button>
     </div>
   );

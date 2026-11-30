@@ -78,7 +78,7 @@ export function Item({
   const track = { ref: linkRef, onFocus: () => void (focused.current = true), onBlur: () => void (focused.current = false) };
   const main = (
     <>
-      {media ?? (icon && <Icon name={icon} className="w-4 h-4 text-muted shrink-0" />)}
+      {media ?? (icon && <Icon name={icon} size="md" className="text-muted shrink-0" />)}
       <span className="min-w-0 flex-1">
         <span className={cn("block text-ui font-medium truncate semi-marks", WRAP_TOUCH, locked ? "text-muted" : "text-strong")}>{title}</span>
         {description && <span className={cn("block text-ui text-muted truncate semi-marks", WRAP_TOUCH)}>{description}</span>}
@@ -89,7 +89,7 @@ export function Item({
         )}
       </span>
       {meta && <span className="shrink-0 text-chrome text-muted tabular-nums">{meta}</span>}
-      {rowActs && !locked && !actions && <Icon name="chevron" className="w-4 h-4 text-muted shrink-0" />}
+      {rowActs && !locked && !actions && <Icon name="chevron" size="sm" className="icon-unset-4 text-muted shrink-0" />}
     </>
   );
   const rowCls = "flex items-center gap-3 min-w-0 flex-1 text-left";

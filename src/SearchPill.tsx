@@ -259,7 +259,7 @@ export function SearchPill({
   };
   return (
     <div data-semi="SearchPill" data-field-frame="" className={cn("flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) pl-4 pr-1.5 rounded-full bg-field border border-field-line focus-within:border-field-line-focus focus-within:bg-field-focus has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-focus transition-colors", className)}>
-      <Icon name="search" className="w-[18px] h-[18px] text-muted shrink-0" />
+      <Icon name="search" size="sm" className="[--semi-icon-unset:18px] text-muted shrink-0" />
       <input
         ref={inputRef}
         type="search"
@@ -288,7 +288,7 @@ export function SearchPill({
           title={t.clearSearch}
           className="w-8 h-8 semi-touch:relative semi-touch:before:absolute semi-touch:before:top-1/2 semi-touch:before:left-1/2 semi-touch:before:size-(--semi-touch-target) semi-touch:before:-translate-1/2 shrink-0 rounded-full flex items-center justify-center text-muted hover:text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
-          <Icon name="close" className="w-4 h-4" />
+          <Icon name="close" size="sm" className="icon-unset-4" />
         </button>
       ) : (
         hint && (

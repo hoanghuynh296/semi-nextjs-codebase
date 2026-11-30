@@ -23,7 +23,7 @@ export function SidePanelToggle({ onClick }: { onClick: () => void }) {
       // a 44px square on a touch phone as real size (its row grows): a pseudo-element would cover the content under it
       className="w-7 h-7 -my-1 pointer-coarse:max-sm:size-11 pointer-coarse:max-sm:my-0 semi-touch:size-(--semi-touch-target) semi-touch:my-0 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-raised transition shrink-0"
     >
-      <Icon name="sidebar" className="w-3.5 h-3.5" />
+      <Icon name="sidebar" size="md" className="icon-unset-3.5" />
     </button>
   );
 }
@@ -72,7 +72,7 @@ export function SidePanel({
           title={t.expandPanel}
           className={cn("relative w-7 h-7 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-raised transition-hover", HIT_AREA)}
         >
-          <Icon name="sidebar" className="w-3.5 h-3.5" />
+          <Icon name="sidebar" size="md" className="icon-unset-3.5" />
         </button>
       </div>
 

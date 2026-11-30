@@ -176,7 +176,7 @@ export function Command({
   return (
     <div data-semi="Command" className={cn("flex flex-col min-h-0", className)}>
       <div data-field-frame="" className={cn("flex items-center bg-field border-b border-field-line focus-within:border-field-line-focus focus-within:bg-field-focus has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-2 has-[input:focus-visible]:outline-focus transition-colors shrink-0", lg ? "gap-3 px-4 h-14" : "gap-2 px-3 h-12")}>
-        <Icon name="search" className={cn("text-muted shrink-0", lg ? "w-5 h-5" : "w-4 h-4")} />
+        <Icon name="search" size="sm" className={cn("text-muted shrink-0", lg ? "icon-unset-5" : "icon-unset-4")} />
         <input
           role="combobox"
           aria-expanded
@@ -224,12 +224,12 @@ export function Command({
               >
                 {it.icon &&
                   (!lg ? (
-                    <Icon name={it.icon} className="w-4 h-4 text-muted shrink-0" />
+                    <Icon name={it.icon} size="md" className="text-muted shrink-0" />
                   ) : it.tone ? (
                     <IconTile name={it.icon} tone={it.tone} size="sm" />
                   ) : (
                     <span className="w-8 h-8 shrink-0 rounded-control bg-tint flex items-center justify-center text-muted">
-                      <Icon name={it.icon} className="w-4 h-4" />
+                      <Icon name={it.icon} size="md" />
                     </span>
                   ))}
                 {it.hint ? (

@@ -42,7 +42,8 @@ export function Collapsible({
       >
         <Icon
           name="chevronDown"
-          className={cn("w-4 h-4 text-muted shrink-0 semi-disclosure-chevron", !isOpen && "-rotate-90")}
+          size="sm"
+          className={cn("icon-unset-4 text-muted shrink-0 semi-disclosure-chevron", !isOpen && "-rotate-90")}
         />
         <span className="flex-1 min-w-0">{title}</span>
       </button>
@@ -141,7 +142,8 @@ export function Accordion({
                 <span className="flex-1 min-w-0">{it.title}</span>
                 <Icon
                   name="chevronDown"
-                  className={cn("w-4 h-4 text-muted shrink-0 semi-disclosure-chevron", isOpen && "rotate-180")}
+                  size="sm"
+                  className={cn("icon-unset-4 text-muted shrink-0 semi-disclosure-chevron", isOpen && "rotate-180")}
                 />
               </button>
             </H>

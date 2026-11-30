@@ -180,7 +180,7 @@ export function RouteHeaderBanner({
       onClick={dismiss}
       className={buttonClass("ghost", "sm", { iconOnly: true, round: true, hit: false, className: cn("shrink-0 ml-0.5", HIT_AREA) })}
     >
-      <Icon name="close" className="w-3.5 h-3.5" />
+      <Icon name="close" size="sm" />
     </button>
   );
 

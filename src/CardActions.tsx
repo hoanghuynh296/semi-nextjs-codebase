@@ -21,7 +21,7 @@ const ROUND =
 /** The ⋯ trigger: a plain element, so Menu can add its ref, handlers and aria-* to it. */
 const moreButton = (label: string) => (
   <button type="button" aria-label={label} title={label} className={cn("relative", ROUND, HIT_AREA)}>
-    <Icon name="more" className="w-4 h-4" />
+    <Icon name="more" size="md" />
   </button>
 );
 
@@ -47,7 +47,7 @@ export function CardActions({
       <div className="hidden [@media(hover:hover)]:flex gap-1.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 transition-opacity">
         {actions.map((a) => (
           <button key={a.label} type="button" onClick={a.onClick} aria-label={a.label} title={a.label} className={ROUND}>
-            <Icon name={a.icon} className="w-4 h-4" />
+            <Icon name={a.icon} size="md" />
           </button>
         ))}
         {menu && menu.some((m) => !m.hidden) && <Menu label={label} items={menu} trigger={moreButton(label)} />}
