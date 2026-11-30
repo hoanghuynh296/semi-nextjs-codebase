@@ -9,6 +9,21 @@ const YES_NO = [
   { value: "no", label: "Không" },
 ];
 
+/** A dialog that a timer closes. */
+function Timed() {
+  const [open, setOpen] = useState(false);
+  const start = () => {
+    setOpen(true);
+    setTimeout(() => setOpen(false), 300);
+  };
+  return (
+    <>
+      <Button onClick={start}>Mở timed</Button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Hộp timed">{null}</Modal>
+    </>
+  );
+}
+
 /** A dialog whose action never settles: only the 10 second limit of `busy` frees the user. */
 function Hung({ id, role, closeButton }: { id: string; role?: "dialog" | "alertdialog"; closeButton?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -241,6 +256,7 @@ export default function ModalRadioItemFixture() {
       `}</style>
       <Hung id="alert" role="alertdialog" />
       <Hung id="form" />
+      <Timed />
       <Plain id="plain" description="Mô tả" />
       <Plain id="both" role="alertdialog" description="Mô tả" footer={<Button>Xong</Button>} />
       <Plain id="empty" role="alertdialog" description="Mô tả" footer={<Button>Xong</Button>}>

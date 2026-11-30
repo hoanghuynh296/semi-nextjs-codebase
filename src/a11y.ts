@@ -163,7 +163,7 @@ export function useFocusTrap(
   // its first paint: until then it is on screen without Escape, the Tab trap or focus. A state update in a layout effect
   // makes React run all remaining effects before the paint, as it does for a dialog opened by a click.
   const [, setShown] = useState(false);
-  useLayoutEffect(() => setShown(active), [active]);
+  useLayoutEffect(() => setShown(!!active), [!!active]);
 
   useEffect(() => {
     if (!active) return;

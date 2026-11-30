@@ -1524,8 +1524,8 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   One explicit owner exception (#147): inactive tabs of big `TextTabs` render `text-strong` at `opacity-20` (hover
   raises opacity, keyboard `:focus-visible` restores full opacity).
 - Keyboard: every control is reachable and shows `FOCUS_RING` (`focus-visible` only); dialogs (`Modal`, `Drawer`,
-  `confirmDialog`, `NumPadPopup`) trap focus, close on Escape and return focus to the opener (`useDialog`), from their first
-  frame however they were opened (a click, a timer, a fetch); menus, tabs and comboboxes follow the WAI-ARIA keyboard patterns.
+  `confirmDialog`, `NumPadPopup`) trap focus, close on Escape and return focus to the opener (`useDialog`), in the
+  commit that sets `open`, whether a click, a timer or a fetch set it; menus, tabs and comboboxes follow the WAI-ARIA keyboard patterns.
 - Layers in a dialog: a select list, popover, menu, date picker or tooltip open inside a dialog gets Escape first
   (one Escape closes the layer, the next the dialog). A custom layer does the same by handling Escape in its own
   `onKeyDown` with `preventDefault()` (or `stopPropagation()`); the trap ignores a handled key. Layers portaled to
