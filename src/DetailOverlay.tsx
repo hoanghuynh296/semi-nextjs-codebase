@@ -124,7 +124,7 @@ function DetailLargeTitle({ id, title, subtitle, barTitle }: { id: string; title
   useLargeTitle(el, true, barTitle);
   return (
     <div data-detail-large-title="" className="hidden semi-large:block min-w-0">
-      <h2 ref={setEl} id={id} className="text-tab-xl font-medium text-strong break-words semi-marks">
+      <h2 ref={setEl} id={id} className="text-tab-xl font-normal text-strong break-words semi-marks">
         {title}
       </h2>
       {subtitle && <div className="mt-1 text-ui text-muted">{subtitle}</div>}

@@ -109,7 +109,8 @@ export function LargeTitleDraft() {
       actions={s.actions === "on" ? <Button variant="inverse" icon="plus">Tạo đơn</Button> : undefined}
       toolbar={
         s.sticky === "on" ? (
-          <StickyContextBar label="Tìm và lọc đơn hàng">
+          // over the document the bar sticks under the route header (56px); STICKY_TOOLBAR's own top is 0
+          <StickyContextBar label="Tìm và lọc đơn hàng" className={s.frame === "document" ? "top-14! before:hidden!" : undefined}>
             <SearchPill value={q} onChange={setQ} label="Tìm đơn hàng" />
             <FilterChipRow
               filters={[{ key: "status", label: "Trạng thái", options: [{ value: "open", label: "Đang xử lý" }, { value: "done", label: "Đã xong" }], selected: [] }]}

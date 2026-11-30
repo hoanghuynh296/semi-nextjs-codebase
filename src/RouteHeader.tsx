@@ -181,7 +181,7 @@ function Trail({ crumbs, className, label, hidden, large }: { crumbs: RouteCrumb
               </span>
             )}
             {!last && <Icon name="chevron" size="sm" className="semi-touch:-mx-px shrink-0" />}
-            {on && last && <BarTitle text={large.text!} shown={collapsed} className="absolute inset-y-0 left-0 right-0 group-focus-within/trail:@max-[28rem]/route-left:opacity-0!" />}
+            {on && last && <BarTitle text={large.text!} shown={collapsed} className="absolute -inset-y-2 left-0 right-0 group-focus-within/trail:@max-[28rem]/route-left:opacity-0!" />}
           </li>
         );
       })}
