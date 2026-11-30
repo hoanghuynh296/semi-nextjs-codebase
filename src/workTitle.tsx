@@ -13,6 +13,22 @@ import { cn } from "../styles/utils";
 // a title with line breaks of its own.
 const NODE = "**:content-start has-[br]:line-clamp-none";
 
+/**
+ * Whether the text has more than its two lines, as if the toggle were not there: the toggle takes 28px, so a title that
+ * fits again only without it would keep it. Put back before the frame is drawn; nothing here changes what the answer
+ * is read from, so the observers settle.
+ */
+function moreThanTwoLines(h1: HTMLElement): boolean {
+  const toggle = h1.nextElementSibling as HTMLElement | null;
+  if (toggle) toggle.style.position = "absolute"; // out of the row, still focused
+  const shown = h1.clientHeight;
+  h1.style.webkitLineClamp = "9999";
+  const all = h1.clientHeight;
+  h1.style.webkitLineClamp = "";
+  if (toggle) toggle.style.position = "";
+  return all > shown + 1;
+}
+
 export function WorkTitle({
   title,
   sticky = false,
@@ -25,7 +41,7 @@ export function WorkTitle({
   className?: string;
 }) {
   const id = useId();
-  const clamp = useClampToggle<HTMLHeadingElement>(typeof title === "string" ? title : null);
+  const clamp = useClampToggle<HTMLHeadingElement>(typeof title === "string" ? title : null, moreThanTwoLines);
   const scrolls = sticky && clamp.expanded;
   return (
     <div data-work-title="" className={cn("flex items-start gap-1 min-w-0", className)}>

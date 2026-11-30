@@ -21,6 +21,10 @@ export function PageTitle({
   variant = "work",
   className = "",
 }: {
+  /**
+   * Text of a work title (a string, or the inline text of a node) takes two lines at most. A node's own boxes (blocks, a
+   * flex row, a picture) and a title with `<br>` stay whole.
+   */
   title: React.ReactNode;
   /**
    * The page's own action at the right end of the title row: one `<Button variant="inverse">` (or `primary` when it is

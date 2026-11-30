@@ -222,6 +222,20 @@ test("the toggle depends on the width only: the same going down and up (#242)", 
   const up: string[] = [];
   for (const w of [...widths].reverse()) up.unshift(await at(w));
   expect(widths.filter((_, i) => seen[i] !== up[i])).toEqual([]);
+  // measuring again keeps the toggle's focus, and settles: nothing is measured while nothing changes
+  await page.setViewportSize({ width: 500, height: 900 });
+  const toggle = toggleOf(section(page, "title-long"));
+  await toggle.focus();
+  await page.setViewportSize({ width: 490, height: 900 });
+  const changes = await page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    let n = 0;
+    new MutationObserver((m) => (n += m.length)).observe(document.querySelector("main")!, { subtree: true, childList: true, attributes: true });
+    for (let i = 0; i < 20; i++) await new Promise(requestAnimationFrame);
+    return n;
+  });
+  expect(changes).toBe(0);
+  await expect(toggle).toBeFocused();
 });
 
 for (const [kind, opener] of [

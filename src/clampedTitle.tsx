@@ -8,12 +8,15 @@ import { Icon } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
 
+const overflows = (el: HTMLElement) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+
 /**
  * Whether the heading is cut (taller or wider than its box) and whether the user expanded it. `ref` is a callback ref,
  * so a heading that mounts later (an overlay that opens with the same title) is still measured. `resetKey` is a string
- * (the open item, a string title), never a node: a new key collapses the title again, a re-render does not.
+ * (the open item, a string title), never a node: a new key collapses the title again, a re-render does not. `isCut`
+ * (constant) measures the collapsed heading another way.
  */
-export function useClampToggle<T extends HTMLElement>(resetKey: string | number | null | undefined) {
+export function useClampToggle<T extends HTMLElement>(resetKey: string | number | null | undefined, isCut: (el: HTMLElement) => boolean = overflows) {
   const [el, setEl] = useState<T | null>(null);
   const ref = useCallback((node: T | null) => setEl(node), []);
   const [cut, setCut] = useState(false);
@@ -29,7 +32,7 @@ export function useClampToggle<T extends HTMLElement>(resetKey: string | number 
     const check = () => {
       // not in the fallback font: the toggle would come and go
       if (fonts?.status === "loading") return;
-      setCut(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+      setCut(isCut(el));
     };
     check();
     const ro = new ResizeObserver(check);
@@ -43,7 +46,7 @@ export function useClampToggle<T extends HTMLElement>(resetKey: string | number 
       mo.disconnect();
       fonts?.removeEventListener?.("loadingdone", check);
     };
-  }, [el, expanded, resetKey]);
+  }, [el, expanded, resetKey, isCut]);
   return { ref, cut: cut || expanded, expanded, toggle: () => setExpanded((v) => !v) };
 }
 
