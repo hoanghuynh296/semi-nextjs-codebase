@@ -253,6 +253,34 @@ test("WorkspaceLayout and FeatureIntro under Next's App Router: prerendered with
   await expect(page.getByRole("button", { name: "Send (4)" }).filter({ visible: true })).toBeVisible();
 });
 
+test("a dialog that opens by itself handles Escape and holds focus as soon as it is in the page (#106)", async ({ page }) => {
+  // Escape is sent from the MutationObserver that sees each intro arrive: before any later task, so a trap that starts
+  // only in a later one loses the key while the dialog is already in front of the user
+  await page.addInitScript(() => {
+    const seen: { title: string; inside: boolean; handled: boolean }[] = [];
+    (window as unknown as { __intros: typeof seen }).__intros = seen;
+    new MutationObserver((list) => {
+      for (const node of list.flatMap((m) => [...m.addedNodes])) {
+        const dialog = node instanceof HTMLElement ? node.querySelector('[role="dialog"][data-feature-intro]') : null;
+        if (!dialog) continue;
+        const entry = { title: dialog.querySelector("h2")?.textContent ?? "", inside: dialog.contains(document.activeElement), handled: false };
+        seen.push(entry);
+        const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+        entry.handled = !(document.activeElement ?? document.body).dispatchEvent(esc);
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/workspace/a`);
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __intros: unknown }).__intros))
+    .toEqual([
+      { title: "One screen per request", inside: true, handled: true },
+      { title: "Second intro", inside: true, handled: true },
+    ]);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("AppShell under Next's App Router (#144): prerendered with its header; a slot keeps one instance across a collapse, every breakpoint and a route change", async ({ page, request }) => {
   // a static route prerenders the shell; the middle that reads search params waits in its own Suspense
   const html = await (await request.get(`${BASE}/shell-guard`)).text();
