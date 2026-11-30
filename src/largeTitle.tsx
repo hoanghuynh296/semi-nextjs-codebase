@@ -119,15 +119,16 @@ export function useLargeTitle(enabled: boolean, text?: string) {
         if (io && next === cover) return true;
         io?.disconnect();
         cover = next;
-        // the window, whatever scrolls: what a scroller cuts off does not intersect it either
+        // the window, whatever scrolls: what a scroller cuts off does not intersect it either. A title further down counts
+        // as on screen, so a jump from there to past it is seen (in a scroller: engines with scrollMargin)
         io = new IntersectionObserver(
           (entries) => {
             if (!watch()) return;
             const { isIntersecting, boundingClientRect: box, rootBounds } = entries[entries.length - 1];
-            collapsed = !isIntersecting && box.height > 0 && !!rootBounds && box.top < rootBounds.top + rootBounds.height / 2; // above, not further down
+            collapsed = !isIntersecting && box.height > 0 && !!rootBounds && box.top < rootBounds.top + window.innerHeight / 2; // above, not further down
             put();
           },
-          { root: document, rootMargin: `-${cover}px 0px 0px 0px` },
+          { root: document, rootMargin: `-${cover}px 0px 100000px 0px`, scrollMargin: "0px 0px 100000px 0px" } as IntersectionObserverInit,
         );
         io.observe(el);
         return false;

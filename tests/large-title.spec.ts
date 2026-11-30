@@ -103,7 +103,7 @@ test("desktop with a mouse: nothing of it, the header and the title are those wi
         await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         await state(p, null);
         await expect(p.locator("[data-bar-title]")).toHaveCount(0);
-        const plain = (l: ReturnType<typeof h1>) => l.evaluate((e) => e.outerHTML.replace(/_r_\w+_|_R_\w+_/g, "").replace(/ semi-large:[^\s"]+/g, ""));
+        const plain = (l: ReturnType<typeof h1>) => l.evaluate((e) => e.outerHTML.replace(/_r_\w+_|_R_\w+_/g, "").replace(/ semi-large[:-][^\s"]+/g, ""));
         out.push([await plain(header(p)), await plain(h1(p)), await h1(p).evaluate((e) => [getComputedStyle(e).font, getComputedStyle(e).webkitLineClamp, getComputedStyle(e).padding, getComputedStyle(e).margin, ...Object.values(e.getBoundingClientRect().toJSON())].join(" "))]);
         await p.context().close();
       }
