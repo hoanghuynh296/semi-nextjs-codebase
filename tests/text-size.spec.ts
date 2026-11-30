@@ -228,7 +228,7 @@ test("text size · the docs page: its three columns measure today, dense and sta
     });
 });
 
-test("text size · the docs page: its icon columns draw what its icon table says, at most one line per role, and the icon example fits", async ({ browser }) => {
+test("text size · the docs page: its icon columns draw what its icon table says, and the icon example fits", async ({ browser }) => {
   const ICONS: [string, number, number, number, number, number][] = [
     ["icon-xs", 12, 12, 12, 12, 1.75],
     ["icon-sm", 14, 15, 16, 16, 1.6],
