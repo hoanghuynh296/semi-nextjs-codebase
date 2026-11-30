@@ -235,6 +235,7 @@ test("text size dense: the number pad's keys and close, SearchPill's clear and t
       }).toPass({ timeout: 10_000 });
       const sizes = await pad.locator("button").evaluateAll((els) => els.map((el) => [(el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight]));
       expect(sizes).toHaveLength(22); // close, 4 + 16 keys, confirm
+      await expect(pad.getByRole("button", { name: "Xoá", exact: true })).toBeVisible(); // the ⌫ key has a name
       if (size) for (const [i, [w, h]] of sizes.entries()) expect.soft(Math.min(w, h), `${where} pad ${i}`).toBeGreaterThanOrEqual(44);
       else expect.soft([sizes[0], sizes[1][1]], where).toEqual([[32, 32], width < 640 ? 48 : 56]);
 

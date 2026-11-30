@@ -175,8 +175,8 @@ export function NumPadPopup({ label, unit, initial, integer, allowPercent, onCom
     "h-12 sm:h-14 semi-touch:min-h-(--semi-touch-target) rounded-control bg-raised text-body text-figure font-medium active:bg-line transition-colors select-none touch-manipulation cursor-pointer flex items-center justify-center";
   const mute = "text-muted";
 
-  const renderKey = (k: string, cls = "", children?: React.ReactNode) => (
-    <button key={k} type="button" className={`${keyCls} ${cls}`} onClick={() => press(k)}>
+  const renderKey = (k: string, cls = "", children?: React.ReactNode, name?: string) => (
+    <button key={k} type="button" aria-label={name} className={`${keyCls} ${cls}`} onClick={() => press(k)}>
       {children ?? k}
     </button>
   );
@@ -227,7 +227,8 @@ export function NumPadPopup({ label, unit, initial, integer, allowPercent, onCom
           {renderKey(")", mute)}
           {allowPercent ? renderKey("%", mute) : renderKey("C", mute)}
           {renderKey("⌫", mute,
-            <Icon name="backspace" className="w-6 h-6" />
+            <Icon name="backspace" className="w-6 h-6" />,
+            strings.delete,
           )}
         </div>
 
