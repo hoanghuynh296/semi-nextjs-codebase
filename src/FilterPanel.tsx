@@ -78,7 +78,7 @@ export function PhoneFilterBar({
         data-selection-bar=""
         role="region"
         aria-label={t.bulkActions}
-        className={cn("h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1.5 px-2.5 rounded-full bg-tint min-w-0", className)}
+        className={cn("h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1.5 px-2.5 semi-touch:gap-1 semi-touch:pr-1 rounded-full bg-tint min-w-0", className)}
       >
         <span role="status" aria-live="polite" aria-atomic="true" className={cn("text-ui font-semibold text-strong tabular-nums truncate semi-marks pl-1 mr-auto", WRAP_TOUCH)}>
           {t.nSelected(selection.selected.length)}
