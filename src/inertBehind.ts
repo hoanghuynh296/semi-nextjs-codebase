@@ -1,9 +1,9 @@
-// Internal (not exported from index): `inert` on everything behind a dialog (#247 draft). ConfirmHost, TaskHost and
+// Internal (not exported from index): `inert` on everything behind a dialog (#247). ConfirmHost, TaskHost and
 // ToastHost live inside the app's own tree, so the app root cannot be inert as a whole: the walk goes round every open
-// dialog above this one, every floating layer and the live regions.
+// dialog above this one, every floating layer and the live regions (toasts).
 import { dialogStack } from "./dialogStack";
 
-const KEEP = '[data-semi-floating],[data-semi="ToastHost"],[aria-live]';
+const KEEP = '[data-semi-floating],[aria-live]';
 const layers: { root: HTMLElement; marked: HTMLElement[] }[] = [];
 
 function mark(node: Element, keep: Element[], out: HTMLElement[]) {

@@ -4,7 +4,7 @@
 // to the opener on close, the page behind does not scroll, Escape closes.
 import type React from "react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { dialogStack, isTopDialog } from "./dialogStack";
+import { dialogStack, isTopDialog, notifyDialogs } from "./dialogStack";
 import { refreshInert } from "./inertBehind";
 
 const FOCUSABLE =
@@ -200,8 +200,9 @@ export function useFocusTrap(
       first.focus({ preventScroll: true });
     }
     let last: HTMLElement = first;
-    const entry = { root };
+    const entry = { root, modal: () => modalRef.current };
     dialogStack.push(entry);
+    notifyDialogs();
     const isTop = () => isTopDialog(root);
 
     // Escape in the bubble phase: a layer inside that handled it (stopPropagation / preventDefault) wins
@@ -249,15 +250,22 @@ export function useFocusTrap(
       document.removeEventListener("keydown", onTab, true);
       document.removeEventListener("focusin", onFocusIn);
       dialogStack.splice(dialogStack.indexOf(entry), 1);
+      notifyDialogs();
       refreshInert();
       const at = document.activeElement;
       if (!modalRef.current && at && at !== document.body && !root.contains(at)) return; // the user is in the page
       if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
     };
   }, [active, ref, autoFocusFirstField]);
+
+  useEffect(() => {
+    if (active) notifyDialogs();
+  }, [active, modal]);
 }
 
-/** Everything a modal-like surface needs: focus trap, scroll lock, Escape, and an id for aria-labelledby. */
+/** Everything a modal-like surface needs: focus trap, scroll lock, Escape, and an id for aria-labelledby. `modal: false`
+ * (it may change while open) leaves the page usable: no trap and no lock, Escape only from inside, and closing gives
+ * focus back only when it was inside. */
 export function useDialog(
   ref: RefObject<HTMLElement | null>,
   open: boolean,

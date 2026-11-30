@@ -3,13 +3,14 @@
 // Side sheet for secondary tasks that keep the page in view (filters, record details, settings).
 // Right edge on desktop by default; `side="bottom"` gives a phone-style bottom sheet, `side="top"` one from the top.
 // Same dialog behaviour as Modal.
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useScrollEdges } from "./scrollEdges";
 import { scrollEdgeFades } from "./scrollEdgeFades";
 import { useDialog } from "./a11y";
+import { overModalDialog, subscribeDialogs } from "./dialogStack";
 import { inertBehind } from "./inertBehind";
 import { useSemiLocale } from "./locale";
 import { useSheetDrag, useSheetKeyboard, useSheetWidth, type DrawerDetent } from "./sheetDetents";
@@ -57,7 +58,7 @@ export function Drawer({
   /**
    * Resting heights of a bottom sheet below `sm` (`side="bottom"` only): `medium` is half the screen, `large` nearly all
    * of it. Adds a grabber (a button that toggles the two) and dragging by the head; dragging down past the lowest
-   * closes. From `sm` up, and without it, the sheet is as tall as its content. Keep the array stable or literal.
+   * closes. One of them alone is a fixed height. From `sm` up, and without it, the sheet is as tall as its content.
    */
   detents?: readonly DrawerDetent[];
   /** The current detent (controlled). Pair with `onDetentChange`. */
@@ -68,7 +69,7 @@ export function Drawer({
   onDetentChange?: (detent: DrawerDetent) => void;
   /**
    * At `medium` the page behind stays usable: no backdrop, no focus trap, no `inert`, the page scrolls, Escape closes
-   * only from inside the sheet. At `large`, and from `sm` up, the sheet is modal. `--semi-sheet-inset` on the root
+   * only from inside the sheet. At `large`, from `sm` up, and over another modal dialog, the sheet is modal. `--semi-sheet-inset` on the root
    * element holds the covered height meanwhile, for the page's end padding. @default false
    */
   nonModalAtMedium?: boolean;
@@ -81,11 +82,14 @@ export function Drawer({
   const sheet = side === "bottom" && !!detents?.length && phone;
   const list = sheet ? ORDER.filter((d) => detents.includes(d)) : NO_DETENTS;
   const [own, setOwn] = useState<DrawerDetent | null>(null);
-  // a new opening starts at its own detent again
   const [shown, setShown] = useState(open);
-  if (open && !shown) {
-    setShown(true);
-    setOwn(null);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setShown(true);
+      setOwn(null); // a new opening starts at its own detent again
+    }
   }
   if (!open && shown && !sheet) setShown(false);
   const closing = !open && shown && sheet;
@@ -93,14 +97,16 @@ export function Drawer({
   const detent = list.includes(wanted) ? wanted : list[0];
   const changeRef = useRef(onDetentChange);
   changeRef.current = onDetentChange;
+  const controlled = detentProp !== undefined;
   const setDetent = useCallback(
     (d: DrawerDetent) => {
-      setOwn(d);
+      if (!controlled) setOwn(d);
       if (d !== detent) changeRef.current?.(d);
     },
-    [detent],
+    [detent, controlled],
   );
-  const modal = !(sheet && nonModalAtMedium && detent === "medium");
+  const overModal = useSyncExternalStore(subscribeDialogs, () => overModalDialog(ref.current), () => false);
+  const modal = !(sheet && nonModalAtMedium && detent === "medium" && !overModal);
   // what it showed last, while it slides out
   const content = useRef({ title: titleProp, footer: footerProp, children: childrenProp });
   if (open) content.current = { title: titleProp, footer: footerProp, children: childrenProp };
@@ -125,10 +131,13 @@ export function Drawer({
     const root = ref.current;
     if (!active || modal || !root) return;
     const doc = document.documentElement.style;
-    const set = () => doc.setProperty("--semi-sheet-inset", `${root.offsetHeight}px`);
+    // the resting height, not the sheet's own: that changes on every frame of a drag
+    const rest = root.parentElement?.querySelector<HTMLElement>('[data-sheet-probe="medium"]');
+    if (!rest) return;
+    const set = () => doc.setProperty("--semi-sheet-inset", `${rest.offsetHeight}px`);
     set();
     const ro = new ResizeObserver(set);
-    ro.observe(root);
+    ro.observe(rest);
     return () => {
       ro.disconnect();
       doc.removeProperty("--semi-sheet-inset");
@@ -136,7 +145,7 @@ export function Drawer({
   }, [active, modal]);
   useEffect(() => {
     if (!closing) return;
-    const id = setTimeout(() => setShown(false), 400); // animationend never came
+    const id = setTimeout(() => setShown(false), 400); // transitionend never came
     return () => clearTimeout(id);
   }, [closing]);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -185,7 +194,7 @@ export function Drawer({
         data-detent={sheet ? detent : undefined}
         data-keyboard={sheet && keyboard ? "" : undefined}
         data-closing={closing ? "" : undefined}
-        onAnimationEnd={closing ? (e) => e.target === e.currentTarget && setShown(false) : undefined}
+        onTransitionEnd={closing ? (e) => e.target === e.currentTarget && setShown(false) : undefined}
         style={sheet && keyboard ? ({ "--semi-sheet-kb": `${keyboard.inset}px`, "--semi-sheet-visible": `${keyboard.visible}px` } as React.CSSProperties) : undefined}
         className={cn("absolute bg-panel border-line shadow-overlay flex flex-col", PANEL[side], sheet && "semi-sheet semi-sheet-h pointer-events-auto", className)}
       >

@@ -6,6 +6,7 @@ A panel that slides in from the right, left, bottom or top (a sheet), with title
 
 - Filters of a list, details of a row, a secondary form that keeps the page visible.
 - A sheet from the top (announcements, a global search) with side="top".
+- On a phone, a bottom sheet that rests at half the screen and grows on demand: side="bottom" detents={["medium", "large"]} (1.5.0+). nonModalAtMedium when the page behind must stay usable (a map, a list whose rows change the sheet).
 
 ## Use something else when
 
@@ -129,6 +130,113 @@ export default function DrawerLongContent() {
 }
 ```
 
+### Bottom sheet with detents
+
+Phones: half the screen, then large by the grabber (drag, click or keys); drag down to close. From sm up a plain bottom sheet. 1.5.0+.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Button, Checkbox, Drawer, Field, Input } from "@semi/ui";
+
+/** Below sm: half the screen, dragged or toggled by the grabber to nearly all of it. From sm up: a plain bottom sheet. */
+export default function DrawerDetents() {
+  const [open, setOpen] = useState(false);
+  const [express, setExpress] = useState(true);
+  return (
+    <>
+      <Button icon="filter" onClick={() => setOpen(true)}>
+        Bộ lọc đơn hàng
+      </Button>
+      <Drawer
+        open={open}
+        onClose={() => setOpen(false)}
+        side="bottom"
+        detents={["medium", "large"]}
+        title="Bộ lọc đơn hàng"
+        footer={
+          <>
+            <Button size="modal" onClick={() => setOpen(false)}>
+              Huỷ
+            </Button>
+            <Button size="modal" variant="primary" onClick={() => setOpen(false)}>
+              Áp dụng
+            </Button>
+          </>
+        }
+      >
+        <Checkbox checked={express} onChange={setExpress} label="Chỉ đơn giao nhanh" />
+        <Field label="Người phụ trách">
+          <Input placeholder="Tên nhân viên" />
+        </Field>
+        <Field label="Mã đơn">
+          <Input placeholder="DH-2001" />
+        </Field>
+        <Field label="Ghi chú có chứa">
+          <Input placeholder="Từ khoá" />
+        </Field>
+      </Drawer>
+    </>
+  );
+}
+```
+
+### Page usable at medium
+
+nonModalAtMedium: the list behind takes taps and scrolls at medium; at large, and from sm up, the sheet is modal. 1.5.0+.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Drawer, Item, ItemGroup, type DrawerDetent } from "@semi/ui";
+
+const ORDERS = [
+  { id: "DH-2041", name: "Trần Thị Nguyệt Hằng", note: "Giao trong ngày, gọi trước 30 phút." },
+  { id: "DH-2042", name: "Nguyễn Đăng Quỳnh Như", note: "Đổi sang màu xanh rêu, kèm thiệp viết tay." },
+  { id: "DH-2043", name: "Lê Phước Vĩnh Tường", note: "Giao thứ Bảy." },
+];
+
+/** At medium the list behind stays usable: another row changes the open sheet. At large (and from sm up) it is modal. */
+export default function DrawerNonModal() {
+  const [id, setId] = useState<string | null>(null);
+  const [detent, setDetent] = useState<DrawerDetent>("medium");
+  const order = ORDERS.find((o) => o.id === id) ?? ORDERS[0];
+  return (
+    // a page of its own puts pb-(--semi-sheet-inset) on its scroller, so its last rows clear the sheet
+    <div className="pb-(--semi-sheet-inset)">
+      <ItemGroup label="Đơn hàng">
+        {ORDERS.map((o) => (
+          <Item
+            key={o.id}
+            title={o.name}
+            description={o.id}
+            selected={o.id === id}
+            onClick={() => {
+              if (!id) setDetent("medium");
+              setId(o.id);
+            }}
+          />
+        ))}
+      </ItemGroup>
+      <Drawer
+        open={id !== null}
+        onClose={() => setId(null)}
+        side="bottom"
+        detents={["medium", "large"]}
+        detent={detent}
+        onDetentChange={setDetent}
+        nonModalAtMedium
+        title={`${order.id}: ${order.name}`}
+      >
+        <p className="text-ui text-body">{order.note}</p>
+      </Drawer>
+    </div>
+  );
+}
+```
+
 ## API
 
 ### Drawer
@@ -142,6 +250,11 @@ export default function DrawerLongContent() {
 | `footer` | `React.ReactNode` |  | Actions pinned to the bottom (MODAL_FOOT). |
 | `autoFocusFirstField` | `boolean` | `true` | Focus the first text-like field when opening on devices with a physical keyboard (`(hover: hover) and (pointer: fine)`). Touch phones keep the keyboard closed. |
 | `className` | `string` |  | Width override for side drawers (e.g. "sm:max-w-lg"). |
+| `detents` | `readonly DrawerDetent[]` |  | Resting heights of a bottom sheet below `sm` (`side="bottom"` only): `medium` is half the screen, `large` nearly all of it. Adds a grabber (a button that toggles the two) and dragging by the head; dragging down past the lowest closes. One of them alone is a fixed height. From `sm` up, and without it, the sheet is as tall as its content. |
+| `detent` | `'medium' \| 'large'` |  | The current detent (controlled). Pair with `onDetentChange`. |
+| `defaultDetent` | `'medium' \| 'large'` | `the lowest of `detents`` | The detent it opens at (uncontrolled). |
+| `onDetentChange` | `(detent: DrawerDetent) => void` |  | A drag or the grabber chose another detent. Not called when the on-screen keyboard raises the sheet. |
+| `nonModalAtMedium` | `boolean` | `false` | At `medium` the page behind stays usable: no backdrop, no focus trap, no `inert`, the page scrolls, Escape closes only from inside the sheet. At `large`, from `sm` up, and over another modal dialog, the sheet is modal. `--semi-sheet-inset` on the root element holds the covered height meanwhile, for the page's end padding. |
 | `children` * | `React.ReactNode` |  |  |
 
 ## Accessibility
@@ -151,5 +264,16 @@ export default function DrawerLongContent() {
 - A title longer than 3 lines gets an expand button (aria-expanded, aria-controls the title). The scroll edges are aria-hidden.
 - The fade is painted in the panel colour (bg-panel). A Drawer given another background through className (bg-* on the panel) needs the same background behind its fade, or the fade shows as a band: keep bg-panel.
 - An expanded title is capped at 40dvh and scrolls (focusable), so a very long title never pushes the footer off the screen.
+- detents (1.5.0+): the grabber is a button of 96x44px named by the locale (expandSheet) with aria-expanded; Enter, Space or a click toggles, ArrowUp and ArrowDown raise and lower. Dragging is never the only way: the X and Escape close. Escape closes from any detent.
+- detents: everything behind a modal sheet is inert, except toasts, floating layers and the dialogs opened on top. nonModalAtMedium: no trap, no inert and no scroll lock at medium, Escape closes only while focus is inside, and closing never pulls focus out of the page. Over another modal dialog it stays modal.
+- detents: the scrolling body is focusable (a group named by the title), so the keyboard scrolls it. Reduced motion: it fades and settles at once.
+
+## Notes
+
+- detents apply below sm (640px) and only to side="bottom"; from sm up the sheet is as without them. Medium is half the screen (at least 20rem), large all of it but the safe area and 12px.
+- Drag the grabber or the head: it follows the finger and settles on the nearest height; below the lowest it closes; a flick goes one step. The content only scrolls. If onClose keeps the sheet open (a question first), it comes back up.
+- While a field of the sheet has the on-screen keyboard, the sheet takes the space left above it and goes back afterwards; onDetentChange is not called.
+- Back closes it only when open is in the URL (useDetailParam); a detent never adds a history entry.
+- With nonModalAtMedium, --semi-sheet-inset on the root element is the covered height while it is open: give the page's scroller pb-(--semi-sheet-inset) and scroll-pb-(--semi-sheet-inset).
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/drawer/ and the types in src/ -->

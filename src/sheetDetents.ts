@@ -1,9 +1,9 @@
 "use client";
 
-// Internal (not exported from index): resting heights of `Drawer side="bottom"` below `sm` (#247 draft). Heights are
+// Internal (not exported from index): resting heights of `Drawer side="bottom"` below `sm` (#247). Heights are
 // CSS (`.semi-sheet`, base-global.css); a drag writes inline height / transform and lets CSS settle it.
 import type React from "react";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { keyboardInset } from "./formGuard";
 
@@ -18,23 +18,40 @@ const subscribePhone = (cb: () => void) => {
 /** Below `sm`, where detents apply. */
 export const useSheetWidth = () => useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
 
-/** The on-screen keyboard while focus is in the sheet: how much it covers and how much stays visible. */
+const TYPES = "input,textarea,[contenteditable]";
+const KEYBOARD = 80; // px: a smaller change is the browser's own bars
+
+/**
+ * The on-screen keyboard while focus is in the sheet: how much it covers and how much stays visible. Where it shrinks
+ * the page instead of covering it (`interactive-widget=resizes-content`), it covers nothing and the rest is visible.
+ */
 export function useSheetKeyboard(ref: RefObject<HTMLElement | null>, active: boolean) {
   const [kb, setKb] = useState<{ inset: number; visible: number } | null>(null);
   useEffect(() => {
     const vv = window.visualViewport;
     if (!active || !vv) return;
+    const full = { w: 0, h: 0 }; // the window without a keyboard
     const update = () => {
-      const inset = ref.current?.contains(document.activeElement) ? keyboardInset(vv, window.innerHeight) : 0;
-      setKb((p) => (inset === 0 ? null : p && p.inset === inset && p.visible === vv.height ? p : { inset, visible: vv.height }));
+      const at = document.activeElement;
+      const typing = !!at && !!ref.current?.contains(at) && at.matches(TYPES);
+      if (!document.activeElement?.matches(TYPES) || full.w !== window.innerWidth) {
+        full.w = window.innerWidth;
+        full.h = window.innerHeight;
+      }
+      const inset = typing ? keyboardInset(vv, window.innerHeight) : 0;
+      const open = typing && (inset > 0 || (vv.scale <= 1.01 && full.h - window.innerHeight > KEYBOARD));
+      const visible = inset > 0 ? vv.height : window.innerHeight;
+      setKb((p) => (!open ? null : p && p.inset === inset && p.visible === visible ? p : { inset, visible }));
     };
     update();
     vv.addEventListener("resize", update);
     vv.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
     document.addEventListener("focusin", update);
     return () => {
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
       document.removeEventListener("focusin", update);
       setKb(null);
     };
@@ -62,13 +79,17 @@ export function useSheetDrag({
   const dragged = useRef(false);
   const stop = useRef<(() => void) | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(
-    () => () => {
+  // before the paint: closed mid-drag it slides out from under the finger; reopened while it slides out it rests again
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!active || !el) return;
+    el.style.height = el.style.transform = "";
+    return () => {
       stop.current?.();
       clearTimeout(timer.current);
-    },
-    [active],
-  );
+      el.removeAttribute("data-dragging");
+    };
+  }, [active, panel]);
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
@@ -91,6 +112,7 @@ export function useSheetDrag({
       let lastY = startY;
       let lastT = e.timeStamp;
       let v = 0;
+      // back to the classes, which settle it
       const clear = () => {
         el.removeAttribute("data-dragging");
         el.style.height = "";

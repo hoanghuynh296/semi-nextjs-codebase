@@ -1,10 +1,12 @@
-// ds#247 draft: bottom sheet detents on Drawer (app/demo/sheet-detents).
+// #247: bottom sheet detents on Drawer, in the server-rendered app (tests/prerender-app/app/sheet-detents).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { PRERENDER_PORT } from "../playwright.config";
 
 const H = 844;
 const LARGE = H - 12;
-const URL_ = "/demo/sheet-detents/";
+const URL_ = `http://127.0.0.1:${PRERENDER_PORT}/sheet-detents/closed`;
+const CLOSED = /sheet-detents\/closed$/;
 test.use({ viewport: { width: 390, height: H }, hasTouch: true });
 
 const sheet = (p: Page) => p.locator('[data-semi="Drawer"] [role="dialog"]');
@@ -13,9 +15,13 @@ const height = async (p: Page) => Math.round((await sheet(p).boundingBox())!.hei
 // resting: the height and, after a drag below it, the place
 const settled = (p: Page, h: number, bottom = H) =>
   expect.poll(async () => { const b = (await sheet(p).boundingBox())!; return [Math.round(b.height), Math.round(b.y + b.height)]; }).toEqual([h, bottom]);
-async function openCase(p: Page, id: string) {
+async function start(p: Page, id: string) {
   await p.goto(URL_);
+  await p.waitForFunction(() => { const el = document.querySelector("main"); return !!el && Object.keys(el).some((k) => k.startsWith("__reactFiber$")); });
   await p.locator(`[data-case="${id}"]`).click();
+}
+async function openCase(p: Page, id: string) {
+  await start(p, id);
   await expect(sheet(p)).toBeVisible();
   await sheet(p).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
 }
@@ -77,7 +83,7 @@ test("a touch drag follows the finger, settles on the nearest detent and dismiss
   await expect(sheet(page)).toBeVisible();
   await touchDrag(page, 195, top, top + 280, { hold: 150 });
   await expect(sheet(page)).toHaveCount(0);
-  await expect(page).toHaveURL(/sheet-detents\/$/);
+  await expect(page).toHaveURL(CLOSED);
 });
 
 test("a flick goes one stop; from large it stops at medium, from medium it closes", async ({ page }) => {
@@ -181,7 +187,7 @@ test("Back closes; changing the detent adds no history", async ({ page }) => {
   expect(await page.evaluate(() => history.length)).toBe(n);
   await page.goBack();
   await expect(sheet(page)).toHaveCount(0);
-  await expect(page).toHaveURL(/sheet-detents\/$/);
+  await expect(page).toHaveURL(CLOSED);
 });
 
 test("keyboard (visualViewport emulated): the sheet sits on it, is as tall as what is left, and goes back", async ({ page }) => {
@@ -206,7 +212,134 @@ test("reduced motion: settles at once", async ({ page }) => {
   await openCase(page, "filters");
   await grab(page).evaluate((el: HTMLElement) => el.click());
   expect(await height(page)).toBe(LARGE);
-  expect(await sheet(page).evaluate((el) => getComputedStyle(el).transitionProperty + getComputedStyle(el).animationName)).toBe("nonesemi-fade-in");
+  expect(await sheet(page).evaluate((el) => getComputedStyle(el).transitionProperty + getComputedStyle(el).animationName)).toBe("opacitysemi-fade-in");
+});
+
+test("a controlled detent that refuses a change: asked once per press, the sheet stays, also after a drag", async ({ page }) => {
+  await openCase(page, "fixed");
+  await grab(page).click();
+  await page.keyboard.press("ArrowDown");
+  await settled(page, H / 2);
+  await expect(grab(page)).toHaveAttribute("aria-expanded", "false");
+  await touchDrag(page, 195, H / 2 + 12, 100, { hold: 150 });
+  await settled(page, H / 2);
+  expect(await page.evaluate(() => window.__sheetAsked)).toEqual(["large", "large"]);
+  expect(await sheet(page).getAttribute("style")).not.toMatch(/height|transform/);
+});
+
+test("a non-modal sheet opened from a Modal stays modal, and the Modal gets focus back", async ({ page }) => {
+  await start(page, "modal");
+  await page.locator("[data-open-over]").click();
+  const s = page.getByRole("dialog", { name: "Danh sách người giao" });
+  await expect(s).toHaveAttribute("aria-modal", "true");
+  expect(await page.locator('[data-semi="Modal"]').evaluate((el: HTMLElement) => el.inert)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--semi-sheet-inset"))).toBe("");
+  for (let i = 0; i < 14; i++) {
+    await page.keyboard.press("Tab");
+    expect(await s.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(s).toHaveCount(0);
+  await expect(page.locator("[data-open-over]")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator('[data-semi="Modal"]')).toHaveCount(0);
+  await expect(page.locator('[data-case="modal"]')).toBeFocused();
+});
+
+test("a Modal over a non-modal sheet: the trap is the Modal's; afterwards the page is usable again", async ({ page }) => {
+  await openCase(page, "order");
+  await page.locator("[data-page-modal]").click();
+  const m = page.getByRole("dialog", { name: "Chọn người giao" });
+  await expect(m).toBeVisible();
+  await page.keyboard.press("Tab");
+  expect(await m.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(m).toHaveCount(0);
+  await expect(page.locator("[data-page-modal]")).toBeFocused();
+  expect(await page.evaluate(() => getComputedStyle(document.body).overflow)).not.toBe("hidden");
+});
+
+test("a sheet over a sheet: the lower one is inert, Escape closes one at a time, focus goes back down", async ({ page }) => {
+  await openCase(page, "stack");
+  await page.locator("[data-open-upper]").click();
+  const up = page.getByRole("dialog", { name: "Bảng trên" });
+  const low = page.locator('[role="dialog"]', { hasText: "Bảng dưới" });
+  await expect(up).toHaveAttribute("aria-modal", "true");
+  expect(await low.evaluate((el) => !!el.closest("[inert]"))).toBe(true);
+  expect(await up.evaluate((el) => !!el.closest("[inert]"))).toBe(false);
+  await page.keyboard.press("Escape");
+  await expect(up).toHaveCount(0);
+  await expect(page.locator("[data-open-upper]")).toBeFocused();
+  expect(await low.evaluate((el) => !!el.closest("[inert]"))).toBe(false);
+  expect(await page.locator("main").evaluate((el) => !!el.closest("[inert]"))).toBe(true);
+  // again: the marks of the first time are gone
+  await page.locator("[data-open-upper]").click();
+  expect(await up.evaluate((el) => el.contains(document.activeElement) && !el.closest("[inert]"))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(up).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  expect(await page.locator("[inert]").count()).toBe(0);
+  await expect(page.locator('[data-case="stack"]')).toBeFocused();
+});
+
+for (const how of ["Escape", "drag"])
+  test(`reopening while it slides out turns round and stays (${how})`, async ({ page }) => {
+    await openCase(page, "quick");
+    const before = await sheet(page).elementHandle();
+    await grab(page).click();
+    await settled(page, LARGE);
+    await grab(page).click();
+    await settled(page, H / 2);
+    // frame by frame: no jump down when it turns round
+    await page.evaluate(() => {
+      const ys: number[] = ((window as unknown as { ys: number[] }).ys = []);
+      const el = document.querySelector('[role="dialog"]')!;
+      const f = () => { ys.push(el.getBoundingClientRect().y); requestAnimationFrame(f); };
+      f();
+    });
+    if (how === "Escape") await page.keyboard.press("Escape");
+    else await touchDrag(page, 195, H / 2 + 12, H / 2 + 292, { hold: 150 });
+    await page.waitForTimeout(900);
+    await settled(page, H / 2);
+    expect(await sheet(page).evaluate((el, b) => el === b, before)).toBe(true);
+    expect(await sheet(page).evaluate((el: HTMLElement) => [el.inert, el.contains(document.activeElement), el.style.transform])).toEqual([false, true, ""]);
+    const ys = await page.evaluate(() => (window as unknown as { ys: number[] }).ys);
+    expect(Math.max(...ys)).toBeLessThan(H); // it never reached the bottom
+    expect(Math.max(...ys)).toBeGreaterThan(H / 2 + 5);
+  });
+
+test("a keyboard that shrinks the page (resizes-content): a medium sheet takes the space left, then goes back", async ({ page }) => {
+  await openCase(page, "form");
+  await page.setViewportSize({ width: 390, height: 508 }); // no field focused: a smaller window
+  await settled(page, 320, 508);
+  await page.setViewportSize({ width: 390, height: H });
+  await settled(page, H / 2);
+  await page.getByLabel("Họ tên").focus();
+  await page.setViewportSize({ width: 390, height: 508 });
+  await settled(page, 496, 508);
+  await page.setViewportSize({ width: 390, height: H });
+  await settled(page, H / 2);
+});
+
+test("open from the server render on: the sheet comes after hydration, without an error", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto(URL_.replace("closed", "open"));
+  await expect(sheet(page)).toBeVisible();
+  await settled(page, H / 2);
+  expect(await sheet(page).evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  expect(errors.filter((e) => !/favicon|404/.test(e))).toEqual([]);
+});
+
+test("one detent: no button, the drag still closes", async ({ page }) => {
+  await openCase(page, "one");
+  await expect(grab(page)).toHaveCount(0);
+  await touchDrag(page, 195, H / 2 + 12, H / 2 + 292, { hold: 150 });
+  await expect(sheet(page)).toHaveCount(0);
 });
 
 for (const width of [820, 1280])
@@ -218,7 +351,7 @@ for (const width of [820, 1280])
         html: el.outerHTML.replace(/«[^»]*»|_[rR]_\w+_/g, "id"),
         max: getComputedStyle(el).maxHeight,
       }));
-    await openCase(page, "before");
+    await openCase(page, "unset");
     const before = await shape();
     await openCase(page, "filters");
     expect(await shape()).toEqual(before);
