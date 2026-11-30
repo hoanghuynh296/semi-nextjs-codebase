@@ -71,7 +71,7 @@ export function Drawer({
   /**
    * At `medium` the page behind stays usable: no backdrop, no focus trap, no `inert`, the page scrolls, Escape closes
    * only from inside the sheet. At `large`, from `sm` up, and over another modal dialog, the sheet is modal. Meanwhile
-   * `--semi-sheet-inset` on the root element holds the covered height, for the page's end padding. @default false
+   * `--semi-sheet-inset` on the root element holds the covered height: AppShell makes room by it, another page pads its end. @default false
    */
   nonModalAtMedium?: boolean;
   children: React.ReactNode;

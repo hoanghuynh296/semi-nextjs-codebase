@@ -3814,7 +3814,7 @@
       "kind": "constant",
       "module": "src/MobileTabBar.tsx",
       "client": true,
-      "summary": "Height of the bar above the safe area; AppShell pads its main scroll area by this much."
+      "summary": "Height of the bar above the safe area, or of a non-modal sheet over it; AppShell pads its main scroll area by this much."
     },
     {
       "name": "RecordCrumbContext",

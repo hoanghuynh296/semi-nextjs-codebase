@@ -292,6 +292,8 @@ test("a sheet that turns large or crosses 640 under the open nav: the nav stays 
 for (const theme of ["light", "dark"])
   test(`the nav looks the same over a sheet as without one (${theme})`, async ({ page }) => {
     await go(page, "scroll", theme);
+    // a scoped app: the page's own colour is not Semi's, the shell's is
+    await page.addStyleTag({ content: "body { color: rgb(255, 0, 0) }" });
     const look = async () => {
       await navButton(page).click();
       await still(page);

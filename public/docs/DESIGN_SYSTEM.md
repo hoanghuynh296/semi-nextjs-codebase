@@ -911,10 +911,20 @@ as a widget of its content; any other live region, a chat's log say, is content)
 before and must stay usable over a modal sheet takes the attribute `data-semi-floating`: it is not inert, and focus in it
 counts as inside every Semi dialog, so Escape still closes and Tab there is its own. What the app sets on `inert` meanwhile
 is kept when the sheet closes; what it clears stays inert until then.
+Limits: page or Suspense content mounted as a new child of `body` while a sheet is open counts as added later and stays
+usable (give the app one root element); a new sibling inside a container the walk went into (because something in it
+stays usable) is not inert until the next walk (a dialog or sheet opens or closes, or `inert` changes); a library that saves and restores
+`inert` itself while the sheet is open can leave a node inert.
 Focus comes in when a sheet turns modal, unless another dialog on top has it. On a screen too short for 20rem, medium
 leaves 5rem of the large height, so the two always differ. A link or control in the title comes before the grabber. `nonModalAtMedium` is the only way to leave the page usable, and only at medium: no backdrop, trap, lock or
-`inert`; over another modal dialog it stays modal. `--semi-sheet-inset` on the root is then the covered height: the page's
-scroller takes it as end padding and `scroll-padding`. With the on-screen keyboard a sheet whose field has focus takes the
+`inert`; over another modal dialog it stays modal. `--semi-sheet-inset` on the root is then the covered height. **`AppShell`
+takes it by itself** (#247): end padding and `scroll-padding` of its scrolling card, a shorter card with `page="fixed"` (its
+panels end above the sheet; on a very short screen little is left of them), so the last rows and every focused control can
+be scrolled clear of it; what is above the sheet does not move. Short content that is centred or pinned to the bottom
+takes the room that is left; a page at its very end scrolls back when the sheet closes. The bottom bars inside (`FormActions`, the `WorkspaceLayout` action, `ChatComposer`) sit on the sheet
+without the safe area, which the sheet covers; `MobileTabBar` lies under the sheet and is `inert` meanwhile; toasts (top on phones)
+stay. The phone nav opens above the sheet, which is there again afterwards. A page without `AppShell` (it scrolls the
+document, `AppHeader`) sets both paddings by hand. With the on-screen keyboard a sheet whose field has focus takes the
 space left and goes back afterwards (no `onDetentChange`). It opens and closes with `motion-disclosure` /
 `motion-disclosure-close` and settles with `motion-slide`; reduced motion fades and settles at once. Never a hand-made
 draggable sheet.
@@ -1219,7 +1229,8 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   A control hidden by another condition (`md:hidden`) still counts, and `hidden sm:flex` never does: write `max-sm:hidden`. A
   hand-sized one (`BTN_ICON` with `!w-7`) counts as 34px: use `size="sm"` / `"xs"` or `ICON_BTN`. Inside a control of such
   a row a `fixed` child is placed from it, `z-index` stays in it (a badge reaching over the next control lies under it),
-  and a baseline alignment from a stylesheet takes its lower edge. The ‹ ›
+  and a baseline alignment from elsewhere takes its lower edge: a stylesheet's, a baseline row around the spaced row
+(`items-baseline`), a `vertical-align: baseline` table cell. The ‹ ›
   of `DetailOverlay` are 44px apart already and only take the area. An app's own row adds `TOUCH_ROW` (`@semi/ui/styles`)
   beside its gap: `cn("flex gap-2", TOUCH_ROW)`; the controls must be its direct children. `SubNav` group actions (20px, area 44px) are 24px apart at every width, wherever
   their area is 44px. Segments of one choice (`ViewSwitch`, `ToggleGroup`, `ThemeSwitcher`), joined groups

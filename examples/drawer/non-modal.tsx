@@ -15,7 +15,7 @@ export default function DrawerNonModal() {
   const [detent, setDetent] = useState<DrawerDetent>("medium");
   const order = ORDERS.find((o) => o.id === id) ?? ORDERS[0];
   return (
-    // a page of its own puts pb-(--semi-sheet-inset) on its scroller, so its last rows clear the sheet
+    // AppShell makes the room by itself; a page without it puts pb-(--semi-sheet-inset) on its scroller
     <div className="pb-(--semi-sheet-inset)">
       <ItemGroup label="Đơn hàng">
         {ORDERS.map((o) => (

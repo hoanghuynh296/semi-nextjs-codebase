@@ -62,6 +62,7 @@
     "Drag the grabber or the head: it follows the finger and settles on the nearest height; below the lowest it closes; a flick goes one step. The content only scrolls. If onClose keeps the sheet open (a question first), it comes back up.",
     "While a field of the sheet has the on-screen keyboard, the sheet takes the space left above it and goes back afterwards; onDetentChange is not called.",
     "Back closes it only when open is in the URL (useDetailParam); a detent never adds a history entry.",
-    "With nonModalAtMedium, --semi-sheet-inset on the root element is the covered height while it is open: give the page's scroller pb-(--semi-sheet-inset) and scroll-pb-(--semi-sheet-inset)."
+    "With nonModalAtMedium, --semi-sheet-inset on the root element is the covered height while it is open. AppShell uses it by itself (1.5.0+); a page without AppShell gives its scroller pb-(--semi-sheet-inset) and scroll-pb-(--semi-sheet-inset).",
+    "Limits of inert with detents: page or Suspense content mounted as a new child of body while a sheet is open stays usable; a new sibling inside a container the inert walk went into is not inert until the next walk; a library that saves and restores inert itself can leave a node inert."
   ]
 }

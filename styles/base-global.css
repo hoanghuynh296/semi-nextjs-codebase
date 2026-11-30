@@ -32,7 +32,8 @@
         &:where(:has(> .semi-icon-btn-sm):not(.gap-5, .gap-6)) { gap: max(var(--semi-spacing) * 4, 44px - var(--semi-spacing) * 7); }
         &:where(:has(> .semi-icon-btn-xs)) { gap: max(var(--semi-spacing) * 6, 44px - var(--semi-spacing) * 6); }
       }
-      /* Left alone: a pseudo-element or a position of the app, a badge placed on the row, a baseline (containment has none) */
+      /* Left alone: a pseudo-element or a position of the app, a badge placed on the row, a baseline (containment has none).
+         Not seen: a baseline from a stylesheet, of a row around this one, of a table cell */
       @layer base {
         :where(& > .semi-icon-btn, & > .semi-touch-row > .semi-icon-btn):where(:not([class*="before:"], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :not(.relative):has(.absolute), .items-baseline > *)) {
           contain: layout;
@@ -272,9 +273,8 @@
 /* A non-modal sheet open (#247): the card's end padding ends at its container, so a page that runs past the container
    (min-height 0: flush, Page) gets its end here. No size of its own: it only adds to the scroll, and not while the page
    fits. */
-:root[style*="--semi-sheet-inset"] [data-shell-card][data-page="scroll"] > [data-shell-container]::after {
+:root[style*="--semi-sheet-inset"] [data-shell-card] > [data-shell-container]::after {
   content: "";
-  display: block;
   flex: none;
   height: var(--semi-sheet-inset);
   margin-bottom: calc(-1 * var(--semi-sheet-inset));
