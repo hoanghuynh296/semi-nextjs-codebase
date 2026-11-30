@@ -130,7 +130,7 @@ export function InsetLab({ mode }: { mode: string }) {
                 { id: "stock", label: "Kho", icon: "box", onClick: () => setNav("stock"), children: [{ id: "in", label: "Nhập kho", href: "#in" }, { id: "out", label: "Xuất kho", href: "#out" }] },
                 { id: "sheet", label: "Mở bảng đơn", icon: "file", onClick: () => setOpen(true) },
                 { id: "task", label: "Chạy việc", icon: "upload", onClick: task },
-                { id: "chain", label: "Chạy hai việc", icon: "refresh", onClick: () => { task(); setOpen(false); setTimeout(task, 600); } },
+                { id: "chain", label: "Chạy hai việc", icon: "refresh", onClick: () => { task(); setOpen(false); setTimeout(() => startTask({ label: "Việc hai", onCancel: () => {} }), 2500); } },
                 { id: "shut", label: "Đóng bảng đơn", icon: "close", onClick: () => setOpen(false) },
                 { id: "dialog", label: "Mở từ menu", icon: "info", onClick: () => setModal(true) },
                 ...Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, label: `Mục ${i + 1}`, icon: "folder" as const })),

@@ -74,6 +74,8 @@ for (const size of SIZES)
       // not more room than the sheet takes
       if (["scroll", "flush", "tabs", "tabs-flush", "work", "page", "enter", "gap", "between", "grid"].includes(mode))
         expect(await scrolls(page)).toBeLessThanOrEqual(range + parseFloat(await inset(page)));
+      // its panels scroll, not the card
+      if (mode.endsWith("fixed")) expect(await page.evaluate(() => { const m = document.querySelector("main")!; return m.scrollHeight - m.clientHeight; })).toBe(0);
       // nor more than what is under it
       if (!["fixed", "chat", "form", "work", "wrap-inner"].includes(mode.replace("tabs-", ""))) expect(end.last).toBeGreaterThan(end.sheet - 110);
       // Tab through the page from its top
@@ -446,7 +448,8 @@ test("a task that replaces one over a sheet takes its place, the sheet gone mean
   await expect(sheet(page)).toHaveCount(0);
   await page.evaluate(() => document.querySelector("[data-over-sheet]")!.removeAttribute("data-over-sheet")); // as if the nav were gone too
   const first = await taskBox(page).elementHandle();
-  await page.waitForTimeout(800); // the second one starts at 600ms
+  await expect(taskBox(page)).toContainText("Đang tải lên");
+  await expect(taskBox(page)).toContainText("Việc hai"); // starts 2.5s after the first
   expect(await first!.evaluate((e) => e.isConnected)).toBe(true);
   expect(await taskOnTop(page)).toBe(true);
 });
