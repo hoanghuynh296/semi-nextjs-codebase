@@ -30,7 +30,7 @@ function Rows({ n = 40 }: { n?: number }) {
 export function TitleLab({ id }: { id: string }) {
   const words = id.split("-");
   const is = (w: string) => words.includes(w);
-  const [text, setText] = useState("Đơn hàng");
+  const [text, setText] = useState(is("same") ? "DH-1042" : "Đơn hàng");
   const [bar, setBar] = useState<string | undefined>(is("bar") ? (is("node") ? "Đơn hàng" : "Đơn gọn") : undefined);
   const [large, setLarge] = useState(!is("off"));
   const [none, setNone] = useState(false);

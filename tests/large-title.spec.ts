@@ -436,6 +436,12 @@ test("the chevron before a hidden current crumb hides with it and comes back wit
   await scrollTo(p, 500);
   await state(p, "bar");
   await expect(chevrons).toHaveCSS("opacity", "1"); // between the parent and the copy
+  // only the one before it
+  await go(p, "shell-record-same");
+  await state(p, "rest");
+  await expect(chevrons).toHaveCount(2);
+  await expect(chevrons.first()).toHaveCSS("opacity", "1");
+  await expect(chevrons.last()).toHaveCSS("opacity", "0");
   // a record: its crumb shows, so do all the chevrons
   await go(p, "shell-record-long");
   await state(p, "rest");
