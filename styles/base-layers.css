@@ -39,35 +39,6 @@
   }
 }
 
-/* Touch spacing (#250, the gaps are in base-global.css): the taps of 44 × 44px around an icon-only control of a spaced row.
-   In the base layer without specificity, so an app's class always wins. `contain: layout` instead of a position: the
-   control keeps the position the app gave it, and the area is no scrollable overflow of a box around it. Left alone: a
-   control with a pseudo-element or a position of its own (`before:`, `absolute`), one not positioned that holds an absolute
-   child (a badge placed on the row), a row aligned on the baseline (containment has none). */
-@layer base {
-  @media (pointer: coarse) and (width >= 40rem) {
-    :where(.semi-touch-row):not(:where([data-text-size="dense"] *, [data-text-size="standard"] *)) { gap: var(--semi-touch-gap, 0px); }
-    :where(
-      :is(
-        .semi-touch-row:is(:has(> .semi-icon-btn:not([hidden], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :is(.hidden:not(.inline-flex), .sm\:hidden):not([class*=":flex"], [class*=":inline-flex"], [class*=":grid"], [class*=":block"])) ~ .semi-icon-btn:not([hidden], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :is(.hidden:not(.inline-flex), .sm\:hidden):not([class*=":flex"], [class*=":inline-flex"], [class*=":grid"], [class*=":block"]))), :has(> .semi-touch-row > .semi-icon-btn:not([hidden], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :is(.hidden:not(.inline-flex), .sm\:hidden):not([class*=":flex"], [class*=":inline-flex"], [class*=":grid"], [class*=":block"])))) > .semi-icon-btn,
-        .semi-touch-row:has(> .semi-icon-btn:not([hidden], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :is(.hidden:not(.inline-flex), .sm\:hidden):not([class*=":flex"], [class*=":inline-flex"], [class*=":grid"], [class*=":block"]))) > .semi-touch-row > .semi-icon-btn
-      ):not([class*="before:"], [class*="absolute"], [class*="fixed"], :not(.relative):has([class*="absolute"]), [class*="baseline"] > *),
-      .semi-touch-hit
-    ):not(:where([data-text-size="dense"] *, [data-text-size="standard"] *)) {
-      contain: layout;
-      &::before {
-        content: "";
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: max(100%, 44px);
-        height: max(100%, 44px);
-        translate: -50% -50%;
-      }
-    }
-  }
-}
-
 /* Semi's own truncating labels, under a text size. The lines are tighter there (17/22, 20/25): a stacked Vietnamese capital
    (Ẫ, Ổ) reaches up to 0.11em above its line, and a truncating box cut it. The box gets that room at its top; the negative
    margin keeps the text in place. The two are a pair, and a margin or padding utility replaces one half and moves the text:

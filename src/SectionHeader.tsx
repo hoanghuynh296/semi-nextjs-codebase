@@ -131,7 +131,7 @@ export function SectionHeader({ title, description, actions, pager, headingLevel
         {description && <p className="text-ui text-muted">{description}</p>}
       </div>
       {(actions || pager) && (
-        <div className={cn("shrink-0 flex items-center gap-2", TOUCH_ROW)}>
+        <div className={cn("semi-touch-pager shrink-0 flex items-center gap-2", TOUCH_ROW)}>
           {actions}
           {prev && next && (
             <div role="group" aria-labelledby={headingId} className={cn("flex items-center gap-1", TOUCH_ROW)}>
