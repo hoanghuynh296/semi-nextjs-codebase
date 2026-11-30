@@ -645,7 +645,7 @@ rounded-card` with their area's `TILE_TONES`.
 <div className={SECTION_HEAD}>
   <h2 className={SECTION_TITLE}>Thiết bị</h2>
   <span className={COUNT_PILL}>3</span>
-  <button className={SECTION_LINK}>Quản lý <Icon name="chevron" className="w-3.5 h-3.5" /></button>
+  <button className={SECTION_LINK}>Quản lý <Icon name="chevron" size="sm" /></button>
 </div>
 ```
 
@@ -766,7 +766,7 @@ it form by form; the four lint rules below are warnings until 1.0.
 - Single choice (2–5 filter values shown in full, with counts): `SegmentedControl` (`bg-raised` track, sliding
   `bg-raised-2` pill, `radiogroup` / `radio`, §4h).
 - Sub-page filter tabs / chips: `Chip` (see §3 Chips). Static labels: `TAG`.
-- Filter chips may carry an icon and a count: icon `w-3.5 h-3.5` + label + `COUNT_PILL`.
+- Filter chips may carry an icon and a count: `<Icon size="sm">` + label + `COUNT_PILL`.
 - Status pill: `STATUS_PILL` + `bg-*-bg text-*-fg` (danger, success, warning, info) with a status dot (§11), or `<Badge tone>`.
 - Tag / meta chip: `TAG` (`h-6 px-2 rounded-full bg-field text-chrome text-muted`, no border) with an icon.
 - Text on an image or video (duration, "Video", a count on a thumbnail): `<Badge tone="overlay">`, only on media.
