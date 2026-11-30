@@ -585,6 +585,11 @@ test("storageKey: read late it wins over defaultHidden, not over the person; ano
   await expect(nav(page)).toBeHidden();
   await flip(page, "key2");
   await expect(nav(page)).toBeVisible();
+  // the same key is not read again when the pane leaves and comes back
+  await page.evaluate(() => localStorage.setItem("semi:pane:late-2", "hidden"));
+  for (let i = 0; i < 2; i++) await flip(page, "sub");
+  await page.waitForTimeout(100);
+  await expect(nav(page)).toBeVisible();
   // chosen before the key came
   await late(page, "sub", "hide");
   for (let i = 0; i < 2; i++) await toggle(page, "subnav").click();
