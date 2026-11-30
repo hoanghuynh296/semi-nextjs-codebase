@@ -392,7 +392,8 @@ Also:
   default and open only while the parent or a sub-item is active; no colour dot, no count. The rail, widths below `lg`
   and phones never show them: pages read `useAppShell().submenuVisible` and offer the same choice in their own toolbar
   when it is false.
-- Every flex / grid child that holds text gets `min-w-0` + `truncate`, so long names never push the page wider.
+- Every flex / grid child that holds text gets `min-w-0` + `truncate`, so long names never push the page wider. Under a text
+  size Semi's own rows take a second line on touch instead (TOKENS.md "Text size").
 
 ## 4a. Page layouts and rhythm (#149)
 

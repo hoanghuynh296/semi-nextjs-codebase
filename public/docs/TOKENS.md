@@ -182,8 +182,12 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
   width, a bare `input` / `textarea` / `select` too; `h-control`, `h-field`, buttons, rows and options are at least
   44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too. The `semi-touch:`
   variant (base.css) is this condition: touch, inside a text size. Nothing set: every size, height and area as before.
-- **Still a preview:** crowded layouts (nav labels, KPI deltas, file names, toolbars) are not fitted to the sizes yet and
-  the agent rules do not name it. Do not set it in a product, and do not use `text-control` in app code, until the last
+- **Fit** under a text size, on touch: a label that truncates on one line takes a second one (nav labels, section heads and
+  the nav's main action, `Item`, `KpiCard` label and delta, `PageTitle`, `WorkspaceHeader`, `MediaCard`, `FileDrop`, `FileTree`,
+  `ToolCall`, `TaskList`, `Sources`); `FilterChipRow` and `VIEWPORT_TOOLBAR` wrap; `DetailOverlay`'s header stays one row on a tablet.
+  Still one line: the route header's trail and its banner from `md`, the product name, filter chips. On every width a
+  `truncate` / `line-clamp-*` box gets 0.12em at its top, so a stacked Vietnamese capital is not cut.
+- **Still a preview:** the agent rules do not name it yet. Do not set it in a product, and do not use `text-control` in app code, until the last
   PR of #249.
 
 Values: `tokens/tokens.json` "product.textSize"; every size side by side: the docs site's Foundations › Text size page.

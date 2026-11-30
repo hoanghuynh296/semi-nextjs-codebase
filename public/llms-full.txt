@@ -799,7 +799,8 @@ Also:
   default and open only while the parent or a sub-item is active; no colour dot, no count. The rail, widths below `lg`
   and phones never show them: pages read `useAppShell().submenuVisible` and offer the same choice in their own toolbar
   when it is false.
-- Every flex / grid child that holds text gets `min-w-0` + `truncate`, so long names never push the page wider.
+- Every flex / grid child that holds text gets `min-w-0` + `truncate`, so long names never push the page wider. Under a text
+  size Semi's own rows take a second line on touch instead (TOKENS.md "Text size").
 
 ## 4a. Page layouts and rhythm (#149)
 
@@ -3301,8 +3302,12 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
   width, a bare `input` / `textarea` / `select` too; `h-control`, `h-field`, buttons, rows and options are at least
   44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too. The `semi-touch:`
   variant (base.css) is this condition: touch, inside a text size. Nothing set: every size, height and area as before.
-- **Still a preview:** crowded layouts (nav labels, KPI deltas, file names, toolbars) are not fitted to the sizes yet and
-  the agent rules do not name it. Do not set it in a product, and do not use `text-control` in app code, until the last
+- **Fit** under a text size, on touch: a label that truncates on one line takes a second one (nav labels, section heads and
+  the nav's main action, `Item`, `KpiCard` label and delta, `PageTitle`, `WorkspaceHeader`, `MediaCard`, `FileDrop`, `FileTree`,
+  `ToolCall`, `TaskList`, `Sources`); `FilterChipRow` and `VIEWPORT_TOOLBAR` wrap; `DetailOverlay`'s header stays one row on a tablet.
+  Still one line: the route header's trail and its banner from `md`, the product name, filter chips. On every width a
+  `truncate` / `line-clamp-*` box gets 0.12em at its top, so a stacked Vietnamese capital is not cut.
+- **Still a preview:** the agent rules do not name it yet. Do not set it in a product, and do not use `text-control` in app code, until the last
   PR of #249.
 
 Values: `tokens/tokens.json` "product.textSize"; every size side by side: the docs site's Foundations › Text size page.
@@ -3766,7 +3771,7 @@ const SUPPLIERS = [
 // Hover (or Tab into) a card: Gửi hỏi giá, Ghim and ⋯. On a touch screen only the ⋯ shows, with every action.
 export default function CardActionsGrid() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
       {SUPPLIERS.map((s) => (
         <div key={s.id} className="group relative rounded-card bg-card">
           <Item media={<IconTile name="store" tone="gray" size="md" />} title={s.name} description={s.region} onClick={() => toast({ title: `Mở ${s.name}` })} className="pr-24 rounded-card" />
@@ -14399,7 +14404,7 @@ opens it (Space too for the button form); slot buttons follow it in the tab orde
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `media` * | `React.ReactNode` |  | The media: an `<img>`, a `<video>` or any node; it fills the frame (`object-cover`). Decorative images: `alt=""`. |
-| `title` * | `React.ReactNode` |  | Caption under the media (14 / 500, strong, one line with …). It names the card's link or button. |
+| `title` * | `React.ReactNode` |  | Caption under the media (14 / 500, strong, one line with …; up to two on touch under a text size). It names the card's link or button. |
 | `meta` | `React.ReactNode` |  | Optional meta line under the caption, in the overline style (a category, a count, a date). |
 | `topLeft` | `React.ReactNode` |  | Optional slot at the media's top left, any node: usually `<Badge tone="overlay">`. Nothing renders without it. |
 | `bottomRight` | `React.ReactNode` |  | Optional slot at the media's bottom right, any node: an Avatar + name, a `<Button size="pill">`. Nothing renders without it. |

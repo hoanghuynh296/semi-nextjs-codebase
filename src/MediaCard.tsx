@@ -13,7 +13,7 @@ import { WRAP_TOUCH } from "./wrapTouch";
 interface MediaCardBase {
   /** The media: an `<img>`, a `<video>` or any node; it fills the frame (`object-cover`). Decorative images: `alt=""`. */
   media: React.ReactNode;
-  /** Caption under the media (14 / 500, strong, one line with …). It names the card's link or button. */
+  /** Caption under the media (14 / 500, strong, one line with …; up to two on touch under a text size). It names the card's link or button. */
   title: React.ReactNode;
   /** Optional meta line under the caption, in the overline style (a category, a count, a date). */
   meta?: React.ReactNode;
