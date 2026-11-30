@@ -75,8 +75,10 @@ export function usePaneHide(kind: PaneKind, option: boolean | PaneHideOptions | 
     if (!layout) return;
     let last: HTMLElement | null = null;
     const onIn = (e: FocusEvent) => {
-      if (last) observer.unobserve(last);
       last = e.target as HTMLElement;
+      // the focused control itself (it can be hidden without a resize), and only that one
+      observer.disconnect();
+      observer.observe(layout);
       observer.observe(last);
     };
     // a control that is still there lost the focus to something else; one that just got hidden is for the observer
