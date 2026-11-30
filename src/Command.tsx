@@ -234,11 +234,11 @@ export function Command({
                   ))}
                 {it.hint ? (
                   <span className="flex-1 min-w-0">
-                    <span className={cn("block truncate", lg && "text-ui font-medium text-strong")}>{it.label}</span>
-                    <span className="block text-chrome text-muted truncate">{it.hint}</span>
+                    <span className={cn("block truncate semi-marks", lg && "text-ui font-medium text-strong")}>{it.label}</span>
+                    <span className="block text-chrome text-muted truncate semi-marks">{it.hint}</span>
                   </span>
                 ) : (
-                  <span className={cn("flex-1 min-w-0 truncate", lg && "text-ui font-medium text-strong")}>{it.label}</span>
+                  <span className={cn("flex-1 min-w-0 truncate semi-marks", lg && "text-ui font-medium text-strong")}>{it.label}</span>
                 )}
                 {it.shortcut && <Kbd keys={it.shortcut} />}
               </div>

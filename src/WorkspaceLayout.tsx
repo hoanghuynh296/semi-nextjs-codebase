@@ -103,8 +103,8 @@ export function WorkspaceHeader({
           </button>
         ) : null}
         <div className="min-w-0">
-          <H className={cn("text-lead font-medium text-strong truncate", WRAP_TOUCH)}>{title}</H>
-          {description && <p className={cn("text-ui text-muted truncate", WRAP_TOUCH)}>{description}</p>}
+          <H className={cn("text-lead font-medium text-strong truncate semi-marks", WRAP_TOUCH)}>{title}</H>
+          {description && <p className={cn("text-ui text-muted truncate semi-marks", WRAP_TOUCH)}>{description}</p>}
         </div>
       </div>
     </div>

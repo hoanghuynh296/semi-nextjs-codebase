@@ -327,13 +327,13 @@ test("text size · docs: pressed chrome and the MobileTabBar take the table's si
 
 // ---------- Fit (PR 3a): stacked marks, second lines, one-row headers ----------
 
-test("text size · a truncating box does not cut a stacked Vietnamese capital, and the text does not move; nothing set, the box is as before", async ({ browser }) => {
+test("text size · Semi's truncating box does not cut a stacked Vietnamese capital, and the text does not move; nothing set, the box is as before", async ({ browser }) => {
   for (const entry of ["base", "scoped"] as const) {
     const sheet = await typeCss(ROOT, entry, "", "truncate line-clamp-2");
     for (const v of VIEWPORTS.slice(0, 4))
       await at(browser, v, async (page) => {
         for (const size of ["", "dense", "standard"])
-          for (const clip of ["truncate", "line-clamp-2"]) {
+          for (const clip of ["truncate semi-marks", "line-clamp-2 semi-marks"]) {
             await page.setContent(`<!doctype html><html${size ? ` data-text-size="${size}"` : ""}><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body style="font-family:sans-serif;padding:20px">${["text-ui", "text-lead", "text-figure", "text-section", "text-control", "text-chrome"].map((c) => `<div style="display:flex;flex-direction:column"><p class="${c}" style="background:none"><span>ẪỔẶ</span></p><p class="${c} ${clip}"><span>ẪỔẶ</span></p><p class="${c}"><span>ẪỔẶ</span></p></div>`).join("")}</body></html>`);
             const rows = await page.evaluate(() =>
               [...document.querySelectorAll<HTMLElement>("body > div")].map((d) => {
@@ -350,6 +350,45 @@ test("text size · a truncating box does not cut a stacked Vietnamese capital, a
               else expect.soft(r.pad, where).toBe(0);
             }
           }
+      });
+  }
+});
+
+// A margin, padding or space-y utility replaces one half of a padding / margin pair, so the room above a stacked capital
+// is only in Semi's own labels (`semi-marks`): an app's truncating box measures as if nothing were set.
+const COMBOS: [string, string][] = [
+  ["", "mt-1"], ["", "-mt-1"], ["", "my-2"], ["", "m-2"], ["", "mt-2"], ["", "pt-1"], ["", "py-0.5 px-2 rounded-chip"], ["", "p-2"], ["space-y-1", ""], ["space-y-1", "mb-1"], ["flex flex-col gap-1", "mt-1"],
+];
+test("text size · a truncating box with a margin, padding or space-y utility keeps its text, height and place; KpiCard's sub line keeps its -4px", async ({ browser }) => {
+  const all = [...new Set(COMBOS.flat().join(" ").split(" "))].join(" ");
+  const kpi = /className=\{`([^`]*-mt-\[[^`]*?) \$\{WRAP_TOUCH\}`\}/.exec(readFileSync(join(process.cwd(), "src/KpiCard.tsx"), "utf8"))![1];
+  expect(kpi).toContain("semi-marks");
+  for (const entry of ["base", "scoped"] as const) {
+    const sheet = await typeCss(process.cwd(), entry, "", `truncate line-clamp-2 -mt-1 ${all} ${kpi}`);
+    for (const v of VIEWPORTS.slice(0, 4))
+      await at(browser, v, async (page) => {
+        for (const size of ["", "dense", "standard"]) {
+          const box = (parent: string, cls: string) => `<div class="${parent}" data-box><p class="text-ui">A</p><p class="text-ui ${cls}"><span>ẪỔẶ</span></p><p class="text-ui">B</p></div>`;
+          const pairs = [
+            ...["truncate", "line-clamp-2"].flatMap((clip) => COMBOS.flatMap(([p, c]) => ["text-ui", "text-section"].map((t) => [box(p, `${t} ${c}`), box(p, `${t} ${c} ${clip}`)]))),
+            [box("flex flex-col gap-2", "text-ui text-muted -mt-1"), box("flex flex-col gap-2", kpi)],
+          ];
+          // the reference box is clipped too (a scroll container, so its margins and baseline count alike), without the class
+          await page.setContent(`<!doctype html><html${size ? ` data-text-size="${size}"` : ""}><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body style="font-family:sans-serif;padding:20px">${pairs.map(([a, b]) => `<section>${a.replace(/(<p class="[^"]*")><span>/, '$1 style="overflow:hidden"><span>')}${b}</section>`).join("")}</body></html>`);
+          const rows = await page.evaluate(() =>
+            [...document.querySelectorAll("section")].map((s) => {
+              const at = (d: Element) => {
+                const top = d.getBoundingClientRect().top;
+                const [, p, last] = [...d.children];
+                return { text: p.querySelector("span")!.getBoundingClientRect().top - top, next: last.getBoundingClientRect().top - top, height: d.getBoundingClientRect().height };
+              };
+              const [a, b] = [...s.children].map(at);
+              return { cls: s.lastElementChild!.className + " > " + s.lastElementChild!.children[1].className, a, b };
+            }),
+          );
+          expect(rows.length).toBe(pairs.length);
+          for (const { cls, a, b } of rows) for (const k of ["text", "next", "height"] as const) expect.soft(Math.abs(a[k] - b[k]), `${entry} ${v[0]} ${size || "unset"} ${cls}: ${k}`).toBeLessThan(0.1);
+        }
       });
   }
 });

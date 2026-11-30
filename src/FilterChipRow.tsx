@@ -131,7 +131,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
         className={cn(CHIP, on ? CHIP_ON : CHIP_OFF, disabled && "opacity-40 cursor-not-allowed")}
       >
         {icon}
-        <span className="max-w-56 truncate">{currentLabel ? `${def.label}: ${currentLabel}` : def.label}</span>
+        <span className="max-w-56 truncate semi-marks">{currentLabel ? `${def.label}: ${currentLabel}` : def.label}</span>
         <Icon name="chevronDown" className="w-3.5 h-3.5 shrink-0 opacity-70" />
       </button>
     );
@@ -163,7 +163,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
       trigger={
         <button type="button" aria-label={single ? `${def.label}: ${text}` : undefined} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}>
           {icon}
-          <span className="max-w-48 truncate">{text}</span>
+          <span className="max-w-48 truncate semi-marks">{text}</span>
           <Icon name="chevronDown" className="w-3.5 h-3.5 shrink-0 opacity-70" />
         </button>
       }
@@ -376,7 +376,7 @@ export function FilterChipRow({
                   }))}
                   trigger={
                     <Button variant="ghost" size="sm" icon="sliders" aria-label={`${t.sort}: ${currentSort.label}`}>
-                      <span className="max-w-36 truncate">{currentSort.label}</span>
+                      <span className="max-w-36 truncate semi-marks">{currentSort.label}</span>
                       <Icon name="chevronDown" className="w-3.5 h-3.5 text-muted shrink-0" />
                     </Button>
                   }

@@ -87,7 +87,7 @@ export function SubNav({
             {idx > 0 && <div aria-hidden className="my-3 mx-1.5 h-px bg-raised shrink-0" />}
             {section.label && (
               <div className="h-8 px-4 py-1.5 flex items-center justify-between gap-2 select-none shrink-0">
-                <span className="text-nav-label truncate">{section.label}</span>
+                <span className="text-nav-label truncate semi-marks">{section.label}</span>
                 {section.actions && (
                   <span className="flex items-center gap-1 shrink-0 text-muted">
                     {isActionArray(section.actions)
@@ -119,7 +119,7 @@ export function SubNav({
                 const inner = (
                   <>
                     {item.icon && <Icon name={item.icon} className="w-4 h-4 shrink-0" />}
-                    <span className="flex-1 min-w-0 truncate text-left">{item.label}</span>
+                    <span className="flex-1 min-w-0 truncate semi-marks text-left">{item.label}</span>
                     {item.meta !== undefined && <span className="shrink-0 text-chrome tabular-nums text-muted">{item.meta}</span>}
                   </>
                 );
@@ -255,7 +255,7 @@ function SubNavSheet({ subNav }: { subNav: React.ReactElement<React.ComponentPro
       >
         {active?.icon && <Icon name={active.icon} className="w-4 h-4 shrink-0" />}
         <span className="sr-only">{navLabel}: </span>
-        <span className="truncate">{active?.label ?? navLabel}</span>
+        <span className="truncate semi-marks">{active?.label ?? navLabel}</span>
         <Icon name="chevronDown" className="w-4 h-4 shrink-0 text-muted" />
       </button>
       <Drawer open={open} onClose={() => setOpen(false)} title={navLabel} side="left" className="sm:max-w-xs">

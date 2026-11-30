@@ -92,7 +92,7 @@ export function Progress({
     <div data-semi="Progress" className={cn("min-w-0", className)}>
       {(label || showValue) && (
         <div className="flex items-center justify-between gap-2 mb-1.5 text-ui">
-          {label && <span className="text-muted font-medium truncate">{label}</span>}
+          {label && <span className="text-muted font-medium truncate semi-marks">{label}</span>}
           {showValue && pct !== undefined && <span className="text-strong tabular-nums">{Math.round(pct)}%</span>}
         </div>
       )}

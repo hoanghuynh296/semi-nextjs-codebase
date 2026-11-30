@@ -206,7 +206,7 @@ export function CustomSelect({
       >
         <span className={`flex items-center gap-1.5 min-w-0 ${block ? "flex-1" : variant === "bare" ? "" : "max-w-[130px] sm:max-w-[180px]"}`}>
           {selected?.icon}
-          {showsText && <span className={`truncate ${selected ? "" : "text-muted"}`}>{shown}</span>}
+          {showsText && <span className={`truncate semi-marks ${selected ? "" : "text-muted"}`}>{shown}</span>}
         </span>
         <Icon name="chevronDown" className={`${variant === "bare" ? "hidden" : ""} w-3.5 h-3.5 text-muted [transition:transform_var(--motion-hover)] motion-reduce:transition-none shrink-0 ${open ? "rotate-180" : ""}`} />
       </button>
@@ -251,7 +251,7 @@ export function CustomSelect({
                   >
                     <span className="flex items-center gap-1.5 min-w-0">
                       {iconsInList && opt.icon}
-                      <span className="truncate">{opt.label}</span>
+                      <span className="truncate semi-marks">{opt.label}</span>
                     </span>
                     {isSelected && <Icon name="check" className="w-3.5 h-3.5 text-strong shrink-0" />}
                   </button>

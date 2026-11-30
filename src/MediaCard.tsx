@@ -63,10 +63,10 @@ export function MediaCard({ media, title, meta, topLeft, bottomRight, ratio = 16
         {bottomRight && <div data-slot="bottom-right" className={cn(slot, "bottom-2 right-2")}>{bottomRight}</div>}
       </AspectRatio>
       <div className="min-w-0 flex flex-col">
-        <p id={titleId} className={cn("text-ui font-medium text-strong truncate", WRAP_TOUCH)}>
+        <p id={titleId} className={cn("text-ui font-medium text-strong truncate semi-marks", WRAP_TOUCH)}>
           {title}
         </p>
-        {meta && <p className={cn("text-overline text-muted truncate", WRAP_TOUCH)}>{meta}</p>}
+        {meta && <p className={cn("text-overline text-muted truncate semi-marks", WRAP_TOUCH)}>{meta}</p>}
       </div>
     </div>
   );

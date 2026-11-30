@@ -196,7 +196,7 @@ export function NumPadPopup({ label, unit, initial, integer, allowPercent, onCom
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-1 pb-2">
-          <span id={titleId} className="text-ui font-medium text-muted truncate">{label}</span>
+          <span id={titleId} className="text-ui font-medium text-muted truncate semi-marks">{label}</span>
           <button
             type="button"
             onClick={onClose}
