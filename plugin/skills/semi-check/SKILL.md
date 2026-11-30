@@ -14,7 +14,7 @@ The Semi commands, one per place:
 | Existing app: check it against the brand and Semi, then fix | **`/semi-check`** |
 | Existing app: the brand kit or Semi has a new release | **`/semi-sync`** |
 
-Building screens needs no command (the `semi-ui` skill runs on its own); density and type scale are asked in words.
+Building screens needs no command (the `semi-ui` skill runs on its own); density, type scale and text size are asked in words.
 
 The check part changes **no source file**. Its only output is `semi-check.md` at the folder it checks: every issue with
 `file:line` and what to do. Nothing is fixed until the user says so. When nothing is left, `semi-check.md` is deleted.

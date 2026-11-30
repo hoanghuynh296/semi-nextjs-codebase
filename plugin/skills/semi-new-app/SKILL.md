@@ -14,7 +14,7 @@ The Semi commands, one per place:
 | Existing app: check it against the brand and Semi, then fix | **`/semi-check`** |
 | Existing app: the brand kit or Semi has a new release | **`/semi-sync`** |
 
-Building screens needs no command (the `semi-ui` skill runs on its own); density and type scale are asked in words.
+Building screens needs no command (the `semi-ui` skill runs on its own); density, type scale and text size are asked in words.
 
 The user should **never** have to run `npm install` or config commands: you run the script and only ask decisions.
 
@@ -29,16 +29,19 @@ The user should **never** have to run `npm install` or config commands: you run 
    and text are Semi's neutrals, the same for every brand). Then ask the rest:
    - Next.js version: `(Recommended) latest`, or a version.
    - App title, and the export mode: Next.js server (default) or static export (`output: "export"`).
-   - **What kind of product it is** (one question, `--kind`; it sets the first screen, density, type scale and the
-     default theme, which belong to the product, not the brand: one brand has a dense dashboard and a roomy store):
-     "Công cụ dùng cả ngày (dashboard, quản lý)" → `--kind tool` (AppShell, compact, theme theo máy);
-     "Ứng dụng thường (Recommended)" → `--kind app` (AppShell, regular, theme theo máy); "Web bán hàng / tiêu dùng" →
-     `--kind store` (top bar + hero + the brand's sample items, airy, light); "Trang giới thiệu / marketing" →
-     `--kind landing` (hero + proof figure, airy, contrast type scale, light).
+   - **What kind of product it is** (one question, `--kind`; it sets the first screen, density, type scale, text size
+     and the default theme, which belong to the product, not the brand: one brand has a dense dashboard and a roomy store):
+     "Công cụ dùng cả ngày (dashboard, quản lý)" → `--kind tool` (AppShell, compact, chữ dense, theme theo máy);
+     "Ứng dụng thường (Recommended)" → `--kind app` (AppShell, regular, chữ dense, theme theo máy); "Web bán hàng / tiêu dùng" →
+     `--kind store` (top bar + hero + the brand's sample items, airy, chữ standard, light); "Trang giới thiệu / marketing" →
+     `--kind landing` (hero + proof figure, airy, contrast type scale, chữ standard, light).
+   - **Text size**, only if the user cares: the kind's pick is recommended (`dense`: 15px content on touch, for lists and forms;
+     `standard`: 17px content on touch, for reading and buying on a phone; both 15px on a desktop); `--text-size dense|standard|none`
+     overrides (`none` = the sizes without a text size). It needs @semi/ui 1.5.0; with an older one the script skips it and says so.
    - **Default theme**, only if the user cares: the kind's pick is recommended; `--theme light|dark|system` overrides.
 3. **Create:**
    ```bash
-   node "<path-to-this-skill>/scripts/init.mjs" --cwd "<target-dir>" --app-name "<App Title>" --next-version "<latest|ver>" [--brand "<github:owner/repo | file:../kit>"] --kind tool|app|store|landing [--theme light|dark|system] [--density compact|regular|airy] [--type-scale even|contrast] [--static-export]
+   node "<path-to-this-skill>/scripts/init.mjs" --cwd "<target-dir>" --app-name "<App Title>" --next-version "<latest|ver>" [--brand "<github:owner/repo | file:../kit>"] --kind tool|app|store|landing [--theme light|dark|system] [--density compact|regular|airy] [--type-scale even|contrast] [--text-size dense|standard|none] [--static-export]
    ```
    It runs `create-next-app` (TypeScript, Tailwind 4, App Router), installs `@semi/ui` from the latest tag of
    `github:hoanghuynh296/semi-nextjs-codebase`, sets `transpilePackages`, wires `tokens.css` + `base.css` + `@source`
@@ -50,9 +53,9 @@ The user should **never** have to run `npm install` or config commands: you run 
    (the brand fill, `DESIGN_SYSTEM.md` §0), then its main figure as `KpiCard featured` and its sample items; store /
    landing: a top bar (an outline action), a hero (`text-hero`, 400) with the tagline, product line and the one brand
    button, the proof figure and the sample items),
-   `semi-lint.json` (with `"density"` / `"typeScale"` when not the default), `data-density` / `data-type-scale` on
-   `<html>`, `AGENTS.md` (Semi rules) and `CLAUDE.md` (`@AGENTS.md`, so Claude
+   `semi-lint.json` (with `"density"` / `"typeScale"` when not the default, and `"textSize"`), `data-density` / `data-type-scale` /
+   `data-text-size` on `<html>`, `AGENTS.md` (Semi rules) and `CLAUDE.md` (`@AGENTS.md`, so Claude
    Code reads them). With `--brand` it installs the kit
    first (its `"semi"` range picks the `@semi/ui` version), imports its `brand.css`, writes the brand's fonts and its
    rules block, and sets `"brand"` in `semi-lint.json`. Then it verifies `semi-lint` + `tsc` + `npm run build`.
-4. **Report** in a few lines: where the app is, the `@semi/ui` version, kind, theme, density and type scale, and that the checks passed.
+4. **Report** in a few lines: where the app is, the `@semi/ui` version, kind, theme, density, type scale and text size, and that the checks passed.

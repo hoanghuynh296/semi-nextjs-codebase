@@ -1,6 +1,6 @@
 # Typography
 
-The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 for chrome you press, text-chrome 12 for the shell chrome and meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. Text size (data-text-size dense / standard, docs/TOKENS.md) is a preview: no product sets it yet; nothing set keeps these sizes.
+The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 for chrome you press, text-chrome 12 for meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. Text size (data-text-size dense / standard on <html>, opt-in from 1.5.0, docs/TOKENS.md) makes them follow the device; nothing set keeps these sizes.
 
 ## When to use
 
@@ -11,7 +11,7 @@ The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-c
 | Need | Use |
 |---|---|
 | Page title | PageTitle |
-| UI text in cards and forms | the type classes directly (text-ui for content: rows, labels, fields, buttons, copy; text-chrome for shell chrome and meta) |
+| UI text in cards and forms | the type classes directly (text-ui for content: rows, labels, fields, buttons, copy; text-control for chrome you press: a nav item, a toolbar button, a tab, a segment, a small chip, never a form label; text-chrome for meta). Larger text for the whole product is data-text-size, not other classes |
 
 ## Import
 
