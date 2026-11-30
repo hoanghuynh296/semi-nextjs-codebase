@@ -56,6 +56,20 @@ export default function FoundationsPage() {
           ))}
         </div>
 
+        <h3 className="text-lead font-medium text-strong pt-2">Tăng tương phản</h3>
+        <p className="text-ui text-muted max-w-3xl">
+          Khi hệ thống bật tăng tương phản (<code className="text-body">prefers-contrast: more</code>, 1.5.0+), viền và chữ phụ đậm lên ở cả hai theme; bề mặt và màu brand giữ nguyên.
+        </p>
+        <div className={`${CARD} divide-y divide-divider`}>
+          {FOUNDATIONS.contrast.map((t) => (
+            <div key={t.cls} className="grid gap-x-4 gap-y-1 px-card py-2.5 text-ui sm:grid-cols-[180px_1fr_1fr] sm:items-center">
+              <code className="text-body">{t.cls}</code>
+              <span className="text-muted tabular-nums">Tối {t.dark}</span>
+              <span className="text-muted tabular-nums">Sáng {t.light}</span>
+            </div>
+          ))}
+        </div>
+
         <h3 className="text-lead font-medium text-strong pt-2">Hình khối</h3>
         <div className={`${CARD} p-card space-y-3 max-w-xl`}>
           <p className="text-ui text-muted">Một diện mạo cho mọi brand (tokens.json &quot;shape&quot;).</p>

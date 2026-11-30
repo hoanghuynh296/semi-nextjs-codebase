@@ -31,6 +31,16 @@ const TEXT = [
   ["color-primary", "bg-primary", "Màu brand: nút chính, badge đếm, gạch chân tab lớn đang chọn"],
 ];
 
+const CONTRAST = [
+  ["color-text-muted", "text-muted"],
+  ["color-text-faint", "text-faint"],
+  ["color-line", "border-line"],
+  ["color-divider", "border-divider"],
+  ["color-field-line", "border-field-line"],
+  ["color-outline-line", "border-outline-line"],
+  ["color-control-line", "border-control-line"],
+];
+
 export function foundationsSource(root) {
   const tokens = JSON.parse(readFileSync(join(root, "tokens/tokens.json"), "utf8"));
   // Readable values: "color-mix(in oklab, var(--semi-text-muted) 65%, transparent)" → "text-muted 65%",
@@ -43,6 +53,11 @@ export function foundationsSource(root) {
   const data = {
     surfaces: SURFACES.map(([key, cls, note]) => ({ key, cls, note, dark: pick(key).dark, light: pick(key).light })),
     text: TEXT.map(([key, cls, note]) => ({ key, cls, note, dark: pick(key).dark, light: pick(key).light })),
+    // prefers-contrast: more: what each token is before and under the setting
+    contrast: CONTRAST.map(([key, cls]) => {
+      const e = tokens.contrast[key];
+      return { cls, dark: `${pick(key).dark} → ${short(e.dark)}`, light: `${pick(key).light} → ${short(e.light)}` };
+    }),
     // sizes only (the --line-height keys pair with them); the size shows with its line height
     type: Object.entries(tokens.type)
       .filter(([cls, v]) => !cls.includes("--") && !v?.deprecated)

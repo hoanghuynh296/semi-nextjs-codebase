@@ -137,6 +137,43 @@ export const FOUNDATIONS = {
       "light": "#00ae42"
     }
   ],
+  "contrast": [
+    {
+      "cls": "text-muted",
+      "dark": "#b1b1b1 → #e3e3e3",
+      "light": "#4f4f4f → #2b2b2b"
+    },
+    {
+      "cls": "text-faint",
+      "dark": "#8a8a8a → #c4c4c4",
+      "light": "#656565 → #454545"
+    },
+    {
+      "cls": "border-line",
+      "dark": "rgba(255, 255, 255, 0.12) → #9a9a9a",
+      "light": "rgba(0, 0, 0, 0.08) → #626262"
+    },
+    {
+      "cls": "border-divider",
+      "dark": "rgba(255, 255, 255, 0.05) → contrast 30%",
+      "light": "rgba(0, 0, 0, 0.05) → contrast 35%"
+    },
+    {
+      "cls": "border-field-line",
+      "dark": "contrast 10% → #9a9a9a",
+      "light": "contrast 10% → #626262"
+    },
+    {
+      "cls": "border-outline-line",
+      "dark": "contrast 20% → contrast",
+      "light": "contrast 20% → contrast"
+    },
+    {
+      "cls": "border-control-line",
+      "dark": "text-muted 65% → #a8a8a8",
+      "light": "text-muted 80% → #585858"
+    }
+  ],
   "type": [
     {
       "cls": "text-hero",
