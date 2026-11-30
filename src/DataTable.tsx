@@ -99,7 +99,7 @@ export function DataTable<T>({
    * On 1.0 list pages (#149), prefer `FilterChipRow` / `PhoneFilterBar` `selection` instead so checking a row never pushes the list down.
    */
   bulkActions?: (ids: string[]) => React.ReactNode;
-  /** Rows per page; 0 shows all rows. */
+  /** Rows per page; 0 shows all rows. When the rows no longer reach the current page, the table shows the last page that has some. */
   pageSize?: number;
   loading?: boolean;
   /** Shown when there are no rows (or none match the search). */
@@ -142,7 +142,13 @@ export function DataTable<T>({
     onResultsChangeRef.current(sorted);
   }, [sorted]);
   const pages = pageSize > 0 ? Math.max(1, Math.ceil(sorted.length / pageSize)) : 1;
-  const visible = useMemo(() => (pageSize > 0 ? sorted.slice((page - 1) * pageSize, page * pageSize) : sorted), [sorted, page, pageSize]);
+  // Fewer rows than the page needs (deleted, filtered): the last page that has rows (#227), never an empty one with rows
+  // before it. With no rows at all (a reload that empties the list) the page is kept for when they are back.
+  const current = Math.min(page, pages);
+  useEffect(() => {
+    if (!loading && sorted.length > 0 && page > pages) setPage(pages);
+  }, [loading, sorted.length, page, pages]);
+  const visible = useMemo(() => (pageSize > 0 ? sorted.slice((current - 1) * pageSize, current * pageSize) : sorted), [sorted, current, pageSize]);
   const visibleIds = visible.map(getRowId);
   const onPage = visibleIds.filter((id) => selected.includes(id)).length;
 
@@ -416,7 +422,7 @@ export function DataTable<T>({
         </div>
         {!loading && visible.length === 0 && <div className="border-t border-divider">{empty ?? <EmptyState icon="search" title={t.noData} className="!border-0" />}</div>}
       </div>
-      {pageSize > 0 && pages > 1 && !loading && <Pagination page={page} pages={pages} onChange={setPage} className="justify-end" />}
+      {pageSize > 0 && pages > 1 && !loading && <Pagination page={current} pages={pages} onChange={setPage} className="justify-end" />}
     </div>
   );
 }
