@@ -528,7 +528,26 @@ async function axeSource() {
 /** The expression a browser tool evaluates on the page. */
 export const a11ySnippet = (opts = { scope: "body" }) => `(${a11yAudit.toString()})(${JSON.stringify(opts)})`;
 
-/** Hits per URL, theme and width, as markdown for an agent (or JSON). */
+/** The errors (`hits`, they fail the run) and the warnings of one page, apart. */
+export const byLevel = (found) => ({ hits: found.filter((h) => !h.level), warnings: found.filter((h) => h.level) });
+
+/** The result of one page in a line: "2 hits, 1 warning", "ok, 1 warning", "ok". */
+export const summary = (hits, warnings) => {
+  const n = (list, word) => `${list.length} ${word}${list.length > 1 ? "s" : ""}`;
+  return [hits.length ? n(hits, "hit") : "ok", ...(warnings.length ? [n(warnings, "warning")] : [])].join(", ");
+};
+
+/** A touch tablet, 820px, in one theme: only the spacing of icon-only controls (warnings). Nothing when there are none. */
+export async function touchTablet(browser, url, theme, scope = "body") {
+  const page = await browser.newPage({ viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, colorScheme: theme === "light" ? "light" : "dark" });
+  await page.addInitScript((t) => localStorage.setItem("semi-theme", t), theme);
+  await page.goto(url, { waitUntil: "networkidle" });
+  const found = byLevel(await page.evaluate(a11yAudit, { scope: (await page.$(scope)) ? scope : "body", only: ["touch-spacing"] }));
+  await page.close();
+  return found.warnings.length ? [{ url, theme, width: 820, ...found }] : [];
+}
+
+/** Hits (and warnings) per URL, theme and width, as markdown for an agent (or JSON). */
 export async function runA11y(argv = process.argv.slice(2)) {
   const opt = (n) => {
     const i = argv.indexOf(`--${n}`);
@@ -550,15 +569,6 @@ export async function runA11y(argv = process.argv.slice(2)) {
   const browser = await pw.launch({ channel: "chrome" }).catch(() => pw.launch());
   const results = [];
   try {
-    // a touch tablet, for the spacing of icon-only controls only (a warning); the phone width checks it too
-    if (!opt("width"))
-      for (const url of urls) {
-        const page = await browser.newPage({ viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true });
-        await page.goto(url, { waitUntil: "networkidle" });
-        const hits = await page.evaluate(a11yAudit, { scope: (await page.$(scope)) ? scope : "body", only: ["touch-spacing"] });
-        if (hits.length) results.push({ url, theme: "dark", width: 820, hits });
-        await page.close();
-      }
     for (const url of urls)
       for (const theme of themes)
         for (const width of widths) {
@@ -583,19 +593,21 @@ export async function runA11y(argv = process.argv.slice(2)) {
             );
             for (const x of v) for (const n of x.nodes) hits.push({ rule: `axe/${x.id}`, where: n, cls: "", text: "", value: x.help });
           }
-          results.push({ url, theme, width, hits });
+          results.push({ url, theme, width, ...byLevel(hits) });
           await page.close();
         }
+    // last, so the results before it keep their places; the phone width above checks the spacing too
+    if (!opt("width")) for (const url of urls) results.push(...(await touchTablet(browser, url, themes[0], scope)));
   } finally {
     await browser.close();
   }
-  const total = results.reduce((n, r) => n + r.hits.filter((h) => !h.level).length, 0); // a warning does not fail the run
+  const total = results.reduce((n, r) => n + r.hits.length, 0); // a warning does not fail the run
   if (argv.includes("--json")) console.log(JSON.stringify(results, null, 2));
   else {
     const used = new Set();
-    for (const { url, theme, width, hits } of results) {
-      console.log(`## ${url} · ${theme} · ${width}px: ${hits.length ? `${hits.length} hit${hits.length > 1 ? "s" : ""}` : "ok"}`);
-      for (const h of hits) {
+    for (const { url, theme, width, hits, warnings } of results) {
+      console.log(`## ${url} · ${theme} · ${width}px: ${summary(hits, warnings)}`);
+      for (const h of [...hits, ...warnings]) {
         used.add(h.rule);
         console.log(`- ${h.level ? "warning " : ""}\`${h.rule}\` ${h.value}${h.text ? ` — "${h.text}"` : ""}${h.cls ? `\n  class: ${h.cls}` : ""}\n  at: ${h.where}`);
       }

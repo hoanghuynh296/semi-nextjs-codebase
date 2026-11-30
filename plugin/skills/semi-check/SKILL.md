@@ -124,14 +124,16 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
    node "<path-to-this-skill>/scripts/vendor/a11y.mjs" <url> [<url> …]
    ```
    It checks each page in dark and light at 1280px and 375px: `contrast`, `edge`, `name`, `focus-ring`,
-   `target-size`, `img-alt`, `lang`, `zoom-lock`, plus axe-core's serious WCAG findings (`axe/<id>`) when the app has
+   `target-size`, `img-alt`, `lang`, `zoom-lock`, and on touch (375px and an 820px tablet) `touch-spacing`, which only
+   warns: icon-only controls under 44px apart (fix: `TOUCH_ROW` from `@semi/ui/styles` on the row); plus axe-core's serious WCAG findings (`axe/<id>`) when the app has
    `axe-core` installed (it says so when not; propose `npm i -D axe-core`). Without Playwright (exit 2), evaluate the
    output of `--snippet` in the browser tool, once per theme. Keep the hits in the report, show a line per page, and
    fix them with the user's yes: the themed text tokens (`text-muted`, `text-*-fg`, `text-on-primary`) instead of
    fixed shades, `border-control-line` on a field, `Field` or `aria-label` for a name, `FOCUS_RING` on a custom
    control, `HIT_AREA` (from `@semi/ui/styles`) on a control drawn smaller than 24px, or the Semi component that
    already does all of it. `data-a11y-skip="<reason>"` only on a specimen (a contrast sample), never to silence an
-   app screen. Measure again until every page is clean.
+   app screen. Measure again until every page has no hit; warnings need not reach zero and do not change the exit code:
+   report them, and fix the rows the user agrees to.
 11. **Verify** after each phase (and each module):
    ```bash
    node "<path-to-this-skill>/scripts/fix.mjs" --cwd "<audited-dir>" --verify

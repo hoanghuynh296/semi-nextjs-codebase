@@ -3,6 +3,9 @@
 // isolated controls). With a mouse the drawn size stays (owner direction C-014).
 import { expect, test } from "@playwright/test";
 import type { Browser, Locator, Page } from "@playwright/test";
+import { ICON_BTN } from "../styles/surfaces";
+import { TOUCH_ROW } from "../styles/utils";
+import { typeCss } from "./text-sizes";
 import { PRERENDER_PORT } from "../playwright.config";
 
 /** The hit box of a control: its own box, or its absolutely positioned ::before when that is larger (sized from the
@@ -1148,3 +1151,23 @@ test("touch 820: the Alt number of a rail item with a trailing control sits on i
   expect(touch).toEqual(await at(false));
   expect(new Set(touch).size).toBe(1);
 });
+
+// a staged app (scoped.css beside its own Tailwind build) gets the rule too, whichever sheet loads first
+for (const entry of ["base", "scoped", "scoped, legacy sheet last"] as const)
+  test(`touch 820: ${entry}.css carries touch spacing and an app's classes still win (#250)`, async ({ browser }) => {
+    const classes = `flex gap-1 gap-6 sm:absolute bottom-0 right-0 ${ICON_BTN}`;
+    let css = await typeCss(process.cwd(), entry === "base" ? "base" : "scoped", "", classes);
+    if (entry.endsWith("last")) css = `${css}\n${(await typeCss(process.cwd(), "scoped", "", classes)).split("@layer theme, base, components, utilities, semi;")[0]}`;
+    const row = (id: string, cls: string, last = "") => `<div id="${id}" class="${cls} ${TOUCH_ROW}">${["", last].map((c) => `<button class="${ICON_BTN} ${c}"></button>`).join("")}</div>`;
+    const page = await browser.newPage({ viewport: { width: 820, height: 800 }, isMobile: true, hasTouch: true });
+    await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body>${row("small", "flex gap-1")}${row("large", "flex gap-6")}${row("placed", "flex gap-1", "sm:absolute bottom-0 right-0")}</body></html>`);
+    const look = await page.evaluate(() =>
+      ["small", "large", "placed"].map((id) => {
+        const [a, b] = document.querySelectorAll(`#${id} button`);
+        const s = getComputedStyle(b, "::before");
+        return [getComputedStyle(a.parentElement!).columnGap, getComputedStyle(b).position, s.content, s.width];
+      }),
+    );
+    expect(look).toEqual([["16px", "static", '""', "44px"], ["24px", "static", '""', "44px"], ["4px", "absolute", "none", "auto"]]);
+    await page.close();
+  });

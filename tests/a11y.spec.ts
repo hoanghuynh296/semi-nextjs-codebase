@@ -1,7 +1,7 @@
 // The a11y audit (lint/a11y.mjs) on hand-made pages: each rule catches its bad case and stays quiet on the good one
 // next to it.
 import { expect, test, type Page } from "@playwright/test";
-import { a11yAudit } from "../lint/a11y.mjs";
+import { a11yAudit, touchTablet } from "../lint/a11y.mjs";
 
 const HEAD = `<meta name="viewport" content="width=device-width, initial-scale=1">`;
 const RING = "<style>.ring:focus-visible{outline:2px solid #0a6}</style>";
@@ -285,4 +285,12 @@ test("a11y · touch-spacing: warns about hit areas that overlap and centres unde
   expect(await run(near, true, 'data-a11y-skip="specimen"')).toEqual([]);
   // with a mouse: nothing
   expect(await run(near + overlap, false)).toEqual([]);
+});
+
+test("a11y · the 820px touch pass runs in the theme it names", async ({ browser }) => {
+  const icon = (name: string) => `<button aria-label="${name}" style="width:34px;height:34px;border:0"></button>`;
+  const url = `data:text/html,${encodeURIComponent(`<html lang="vi"><style>div{display:flex;gap:8px}@media (prefers-color-scheme: light){div{gap:20px}}</style><body><div>${icon("Xoá")}${icon("Sửa")}</div>`)}`;
+  const dark = await touchTablet(browser, url, "dark");
+  expect(dark.map((r) => [r.theme, r.width, r.hits.length, r.warnings.map((h) => h.rule)])).toEqual([["dark", 820, 0, ["touch-spacing"]]]);
+  expect(await touchTablet(browser, url, "light")).toEqual([]);
 });
