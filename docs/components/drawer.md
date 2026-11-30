@@ -147,14 +147,14 @@ export default function DrawerDetents() {
   return (
     <>
       <Button icon="filter" onClick={() => setOpen(true)}>
-        Bộ lọc đơn hàng
+        Lọc đơn hàng
       </Button>
       <Drawer
         open={open}
         onClose={() => setOpen(false)}
         side="bottom"
         detents={["medium", "large"]}
-        title="Bộ lọc đơn hàng"
+        title="Lọc đơn hàng"
         footer={
           <>
             <Button size="modal" onClick={() => setOpen(false)}>
@@ -254,7 +254,7 @@ export default function DrawerNonModal() {
 | `detent` | `'medium' \| 'large'` |  | The current detent (controlled). Pair with `onDetentChange`. |
 | `defaultDetent` | `'medium' \| 'large'` | `the lowest of `detents`` | The detent it opens at (uncontrolled). |
 | `onDetentChange` | `(detent: DrawerDetent) => void` |  | A drag or the grabber chose another detent. Not called when the on-screen keyboard raises the sheet. |
-| `nonModalAtMedium` | `boolean` | `false` | At `medium` the page behind stays usable: no backdrop, no focus trap, no `inert`, the page scrolls, Escape closes only from inside the sheet. At `large`, from `sm` up, and over another modal dialog, the sheet is modal. `--semi-sheet-inset` on the root element holds the covered height meanwhile, for the page's end padding. |
+| `nonModalAtMedium` | `boolean` | `false` | At `medium` the page behind stays usable: no backdrop, no focus trap, no `inert`, the page scrolls, Escape closes only from inside the sheet. At `large`, from `sm` up, and over another modal dialog, the sheet is modal. Meanwhile `--semi-sheet-inset` on the root element holds the covered height, for the page's end padding. |
 | `children` * | `React.ReactNode` |  |  |
 
 ## Accessibility

@@ -10,14 +10,14 @@ export default function DrawerDetents() {
   return (
     <>
       <Button icon="filter" onClick={() => setOpen(true)}>
-        Bộ lọc đơn hàng
+        Lọc đơn hàng
       </Button>
       <Drawer
         open={open}
         onClose={() => setOpen(false)}
         side="bottom"
         detents={["medium", "large"]}
-        title="Bộ lọc đơn hàng"
+        title="Lọc đơn hàng"
         footer={
           <>
             <Button size="modal" onClick={() => setOpen(false)}>

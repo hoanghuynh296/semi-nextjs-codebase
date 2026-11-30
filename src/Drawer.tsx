@@ -69,8 +69,8 @@ export function Drawer({
   onDetentChange?: (detent: DrawerDetent) => void;
   /**
    * At `medium` the page behind stays usable: no backdrop, no focus trap, no `inert`, the page scrolls, Escape closes
-   * only from inside the sheet. At `large`, from `sm` up, and over another modal dialog, the sheet is modal. `--semi-sheet-inset` on the root
-   * element holds the covered height meanwhile, for the page's end padding. @default false
+   * only from inside the sheet. At `large`, from `sm` up, and over another modal dialog, the sheet is modal. Meanwhile
+   * `--semi-sheet-inset` on the root element holds the covered height, for the page's end padding. @default false
    */
   nonModalAtMedium?: boolean;
   children: React.ReactNode;
