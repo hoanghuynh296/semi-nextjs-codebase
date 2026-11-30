@@ -536,7 +536,7 @@ export function ContextMeter({ used, total, label, showValue = true, className }
         className={cn("inline-flex items-center gap-1.5 rounded-control px-1 h-6 text-chrome text-muted tabular-nums", FOCUS_RING, className)}
       >
         <svg viewBox="0 0 16 16" className={cn("w-4 h-4 -rotate-90 shrink-0", tone)} aria-hidden>
-          <circle cx="8" cy="8" r={r} fill="none" stroke="var(--color-line)" strokeWidth={2.5} />
+          <circle cx="8" cy="8" r={r} fill="none" stroke="var(--semi-line-fill, var(--color-line))" strokeWidth={2.5} />
           <circle cx="8" cy="8" r={r} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} />
         </svg>
         {showValue && <span>{pct}%</span>}
