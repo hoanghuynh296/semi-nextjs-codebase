@@ -274,6 +274,8 @@ const LG = 1024;
 /** A nav row (and the brand, the main action) on a touch width under a text size: 44px tall, and 44px wide in the rail (6px past each side of its 32px box). Its ::before lies over the row's in-flow content, so a control in the row is lifted above it (`semi-touch:relative`). */
 // a label the rail hides: on touch WRAP_TOUCH wraps it (and draws it as a -webkit-box), so the rail takes both back
 const RAIL_SR_ONLY = "@max-[120px]/nav:sr-only semi-touch:@max-[120px]/nav:whitespace-nowrap semi-touch:@max-[120px]/nav:block";
+// Under a text size the rail centres its icons: they no longer fill the 16px between the paddings (nothing set: as before)
+const RAIL_CENTER = "in-[[data-text-size=dense],[data-text-size=standard]]:@max-[120px]/nav:justify-center";
 const NAV_HIT = "semi-touch:relative semi-touch:h-(--semi-touch-target) semi-touch:before:absolute semi-touch:before:inset-y-0 semi-touch:before:-inset-x-[6px]";
 
 const isAction = (a: unknown): a is ShellAction => !!a && typeof a === "object" && !React.isValidElement(a) && typeof (a as ShellAction).label === "string";
@@ -516,7 +518,7 @@ export function AppShell({
   };
   const titleOf = (label: string, id: string) => (rail ? undefined : shortcutMap[id] ? `${label} (${shortcutText(shortcutMap[id])})` : label);
 
-  const navItemClass = cn("relative w-full h-8 flex items-center gap-2 px-2 rounded-control text-control font-medium whitespace-nowrap cursor-pointer transition-nav", NAV_HIT, FOCUS_RING);
+  const navItemClass = cn("relative w-full h-8 flex items-center gap-2 px-2 rounded-control text-control font-medium whitespace-nowrap cursor-pointer transition-nav", RAIL_CENTER, NAV_HIT, FOCUS_RING);
   const navLabelClass = cn("flex-1 min-w-0 truncate semi-marks text-left", WRAP_TOUCH, RAIL_SR_ONLY);
   const badge = (id: string) => {
     const n = numberOf(id);
@@ -631,7 +633,7 @@ export function AppShell({
         aria-current={item.onClick ? undefined : active ? "page" : undefined}
         {...expanded}
         title={title}
-        className={item.right ? "flex-1 min-w-0 h-full flex items-center gap-2 text-left cursor-pointer overflow-hidden focus:outline-none semi-touch:@max-[120px]/nav:-mx-4 semi-touch:@max-[120px]/nav:px-4" : cn(navItemClass, stateClass)}
+        className={item.right ? cn("flex-1 min-w-0 h-full flex items-center gap-2 text-left cursor-pointer overflow-hidden focus:outline-none semi-touch:@max-[120px]/nav:-mx-4 semi-touch:@max-[120px]/nav:px-4", RAIL_CENTER) : cn(navItemClass, stateClass)}
       >
         {inner}
       </button>
@@ -883,7 +885,7 @@ export function AppShell({
             >
               <div className="shrink-0 px-(--semi-nav-pad) pt-4 flex flex-col gap-4">
                 {/* Logo + collapse toggle (in the rail at lg+ the logo expands it) */}
-                <div className="h-8 semi-touch:min-h-(--semi-touch-target) flex items-center justify-between gap-2 shrink-0">
+                <div className={cn("h-8 semi-touch:min-h-(--semi-touch-target) flex items-center justify-between gap-2 shrink-0", RAIL_CENTER)}>
                   {rail && canToggle ? (
                     <Tooltip content={t.expandMenu} side="right">
                       <button type="button" onClick={toggleCollapsed} aria-label={t.expandMenu} aria-expanded={false} aria-controls={asideId} className={cn(brandClass, "cursor-pointer")}>
@@ -970,7 +972,7 @@ export function AppShell({
                       >
                         {section.loading
                           ? Array.from({ length: section.loadingCount ?? 5 }, (_, i) => (
-                              <div key={i} className="w-full h-8 semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 px-2 rounded-control" aria-hidden>
+                              <div key={i} className={cn("w-full h-8 semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 px-2 rounded-control", RAIL_CENTER)} aria-hidden>
                                 <div className="w-4 h-4 rounded-chip shimmer shrink-0" />
                                 <div className={cn("h-3 rounded-chip shimmer", `@max-[120px]/nav:hidden`)} style={{ width: `${55 + ((i * 19) % 35)}%` }} />
                               </div>
@@ -1006,7 +1008,7 @@ export function AppShell({
 
               {/* Bottom row: the tools and the ••• menu, stacked in the rail */}
               {(tools.length > 0 || toolsMenu.length > 0) && (
-                <div className={cn("shrink-0 px-(--semi-nav-pad) pb-4 flex flex-row flex-wrap items-center gap-1", `@max-[120px]/nav:flex-col`)}>
+                <div className={cn("shrink-0 px-(--semi-nav-pad) pb-4 flex flex-row flex-wrap items-center gap-1", `@max-[120px]/nav:flex-col semi-touch:@max-[120px]/nav:flex-nowrap`)}>
                   {tools.map(renderTool)}
                   {toolsMenu.length > 0 && (
                     <Menu
