@@ -241,3 +241,54 @@ for (const id of ["own", "ownspan"])
     expect(await own.evaluateAll((els) => els.map((el) => [getComputedStyle(el).color, getComputedStyle(el).position]))).toEqual(Array(3).fill(["rgb(1, 2, 3)", "static"]));
     expect((await shape(page, id)).adds).toBe(true);
   });
+
+/** What a pinned table looks like at a width. */
+const pinnedAt = (page: Page, id: string) =>
+  part(page, id).evaluate((el) => {
+    const w = (e: Element) => Math.round(e.getBoundingClientRect().width * 10) / 10;
+    const box = el.querySelector("table")!.parentElement!;
+    const td = [...el.querySelectorAll("tbody td")].find((c) => c.textContent!.startsWith("Đang chờ"))!;
+    const text = document.createRange();
+    text.selectNodeContents(td);
+    return {
+      scrolls: !!el.querySelector("[data-edges]"),
+      heads: [...el.querySelectorAll<HTMLElement>("thead th[data-col]")].map((h) => `${h.dataset.col} ${w(h)}`).join(),
+      span: (td as HTMLTableCellElement).colSpan,
+      pinned: w(el.querySelector("thead th[data-col]")!),
+      cell: w(td),
+      box: box.clientWidth,
+      inside: text.getBoundingClientRect().right <= td.getBoundingClientRect().right + 1,
+      tall: td.getBoundingClientRect().height,
+    };
+  });
+for (const id of ["long", "longfold"])
+  for (const phone of [false, true])
+    test(`a long message over a pinned first column: as wide as its header, the same at a width whichever way it was reached · ${id}${phone ? " · phone" : ""} (#237)`, async ({ browser }) => {
+      const page = await browser.newPage(phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
+      await open(page);
+      const widths = phone ? [358, 340, 320, 300, 288] : [1000, 800, 700, 600, 560, 520, 500, 482, 481, 480, 479, 478, 477, 476, 475, 474, 473, 472, 471, 470, 460, 440, 420, 400, 380, 350, 320, 300];
+      const seen: Awaited<ReturnType<typeof pinnedAt>>[] = [];
+      for (const w of widths) {
+        await setWidth(page, id, w);
+        const at = await pinnedAt(page, id);
+        expect(at.inside, `${w}`).toBe(true);
+        if (at.scrolls) {
+          expect(at.span, `${w}`).toBe(1);
+          expect(at.cell, `${w}`).toBe(at.pinned);
+          expect(at.pinned, `${w}`).toBeLessThan(at.box / 2); // the other columns can be reached
+        } else if (id === "long") expect(at.span, `${w}`).toBe(3);
+        seen.push(at);
+      }
+      expect(seen.at(-1)!.scrolls).toBe(true);
+      if (!phone) expect(seen[0].scrolls).toBe(false);
+      for (const [i, w] of [...widths.entries()].reverse()) {
+        await setWidth(page, id, w);
+        expect(await pinnedAt(page, id), `back at ${w}`).toEqual(seen[i]);
+      }
+      // jumping straight to a width is the same too
+      for (const w of phone ? [300, 358] : [350, 1000, 520, 300, 600]) {
+        await setWidth(page, id, w);
+        expect(await pinnedAt(page, id), `jump to ${w}`).toEqual(seen[widths.indexOf(w)]);
+      }
+      await page.close();
+    });

@@ -42,7 +42,8 @@ export interface DataTableColumn<T> {
    * status over the score and the time of a row that has neither yet). A covered column has no cell in that row. An
    * app that hides or reorders columns returns the count for the columns it passes. The
    * cell covers the same columns whatever is folded: it sits on those of them still shown, and shows on the folded line
-   * when none is. 0, NaN and negative mean 1; a count past the last column ends there. Only the drawing changes: sorting
+   * when none is. With `stickyFirstColumn`, a first cell over several columns wraps (a message: give it content that can
+   * wrap) and, while the table scrolls, is only as wide as the pinned column. 0, NaN and negative mean 1; a count past the last column ends there. Only the drawing changes: sorting
    * and search still read every column's value.
    */
   colSpan?: (row: T) => number;
@@ -201,7 +202,8 @@ export function DataTable<T>({
     if (!el) return;
     const left = el.scrollLeft > 0;
     const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
-    const scrolls = el.scrollWidth > el.clientWidth + 1;
+    // offsetWidth: the edge lines are there only while it scrolls; counting them keeps a table that fits scrolling
+    const scrolls = el.scrollWidth > el.offsetWidth + 1;
     setEdges((e) => (e.left === left && e.right === right && e.scrolls === scrolls ? e : { left, right, scrolls }));
   }, []);
   const measure = useCallback(() => {
@@ -424,10 +426,14 @@ export function DataTable<T>({
                         {cells.shown.map(({ column: c, keys, span }, ci) => {
                           const pin = ci === 0 ? pinned(true, lead.check) : null;
                           const value = c.cell ? c.cell(row) : (valueOf(c, row) ?? "");
-                          // a block the fold measure can take out of the columns' widths
+                          // a block the fold measure can take out of the columns' widths. In a column that can be pinned
+                          // it wraps and asks for no width, split or not: so the table's width never depends on the split
                           const content =
                             keys.length > 1 ? (
-                              <div ref={spanRef(keys)} className={c.wrap ? "min-w-48 whitespace-normal" : undefined}>
+                              <div
+                                ref={stickyFirstColumn && ci === 0 ? undefined : spanRef(keys)}
+                                className={stickyFirstColumn && ci === 0 ? "w-0 min-w-full whitespace-normal break-words" : c.wrap ? "min-w-48 whitespace-normal" : undefined}
+                              >
                                 {value}
                               </div>
                             ) : (

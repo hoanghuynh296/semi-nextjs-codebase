@@ -61,6 +61,10 @@ const counts = (n: number) => ALL.map((c) => (c.key === "score" ? { ...c, colSpa
 // the first column covers the next two: a row that is one message
 const FIRST = ALL.map((c) => (c.key === "name" ? { ...c, priority: undefined, colSpan: (r: Row) => (doing(r) ? 3 : 1) } : { ...c, priority: undefined, colSpan: undefined, wrap: false }));
 
+// a pinned message longer than its column, with and without columns that fold
+const LONG = "Đang chờ máy in trả kết quả, chưa có số liệu nào cả";
+const LONG_FIRST = FIRST.map((c) => (c.key === "name" ? { ...c, cell: (r: Row) => (doing(r) ? LONG : r.name) } : c));
+const LONG_FOLD = LONG_FIRST.map((c) => (c.key === "time" || c.key === "note" ? { ...c, priority: 3 as const } : c));
 // an app's own markup that has the attribute a table might use
 const OWN = ALL.map((c) => ({ ...c, colSpan: undefined }));
 const mark = (span: string) => (r: Row) => (
@@ -79,6 +83,8 @@ export default function TableSpanFixture() {
       {[0, -1, NaN, 99].map((n) => (
         <Table key={n} id={`n${n}`} columns={counts(n)} />
       ))}
+      <Table id="long" columns={LONG_FIRST} stickyFirstColumn width={700} />
+      <Table id="longfold" columns={LONG_FOLD} stickyFirstColumn width={700} />
       <Table id="own" columns={OWN.map((c) => (c.key === "owner" ? { ...c, cell: mark("2") } : c))} width={420} />
       <Table id="ownspan" columns={ALL.map((c) => (c.key === "owner" ? { ...c, cell: mark("not json") } : c))} width={420} />
       <Table id="wrap" columns={ALL.map((c) => (c.key === "score" ? { ...c, wrap: true, numeric: false, cell: (r: Row) => (doing(r) ? `${STATUS}. ${STATUS}. ${STATUS}.` : r.score) } : c))} />
