@@ -172,7 +172,7 @@ export function NumPadPopup({ label, unit, initial, integer, allowPercent, onCom
   };
 
   const keyCls =
-    "h-12 sm:h-14 rounded-control bg-raised text-body text-figure font-medium active:bg-line transition-colors select-none touch-manipulation cursor-pointer flex items-center justify-center";
+    "h-12 sm:h-14 semi-touch:min-h-(--semi-touch-target) rounded-control bg-raised text-body text-figure font-medium active:bg-line transition-colors select-none touch-manipulation cursor-pointer flex items-center justify-center";
   const mute = "text-muted";
 
   const renderKey = (k: string, cls = "", children?: React.ReactNode) => (
@@ -200,7 +200,7 @@ export function NumPadPopup({ label, unit, initial, integer, allowPercent, onCom
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-control text-muted hover:text-strong flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control text-muted hover:text-strong flex items-center justify-center cursor-pointer"
             aria-label={strings.close}
           >
             <Icon name="close" className="w-4 h-4" />

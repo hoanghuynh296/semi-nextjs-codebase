@@ -3970,7 +3970,7 @@
       "kind": "constant",
       "module": "styles/appChrome.ts",
       "client": false,
-      "summary": "Floating tool bar at the top centre of the 3D view (object tools)."
+      "summary": "Floating tool bar at the top centre of the 3D view (object tools). Under a text size its 44px tools wrap to a second line on a narrow screen."
     },
     {
       "name": "VIEWPORT_TOOL",
@@ -4334,7 +4334,7 @@
       "kind": "constant",
       "module": "styles/surfaces.ts",
       "client": false,
-      "summary": "Square icon-only action button in a card header (edit, delete, more)."
+      "summary": "Square icon-only action button in a card header (edit, delete, more): 28px, 44px on a touch width under a text size."
     },
     {
       "name": "ICON_BTN_DANGER",

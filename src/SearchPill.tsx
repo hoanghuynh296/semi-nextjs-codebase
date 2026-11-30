@@ -286,7 +286,7 @@ export function SearchPill({
           onClick={clear}
           aria-label={t.clearSearch}
           title={t.clearSearch}
-          className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-muted hover:text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          className="w-8 h-8 semi-touch:relative semi-touch:before:absolute semi-touch:before:top-1/2 semi-touch:before:left-1/2 semi-touch:before:size-(--semi-touch-target) semi-touch:before:-translate-1/2 shrink-0 rounded-full flex items-center justify-center text-muted hover:text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           <Icon name="close" className="w-4 h-4" />
         </button>

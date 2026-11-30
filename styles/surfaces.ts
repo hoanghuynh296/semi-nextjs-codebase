@@ -76,11 +76,11 @@ export const EMPTY_STATIC =
 /** Phone cap for an empty or error state (P13): compact padding, at most 40% of the viewport, scrolls inside if a long text still overflows. */
 export const EMPTY_PHONE_CAP = "max-sm:p-4 max-sm:gap-2 max-sm:max-h-[40svh] max-sm:overflow-y-auto";
 
-/** Square icon-only action button in a card header (edit, delete, more). */
+/** Square icon-only action button in a card header (edit, delete, more): 28px, 44px on a touch width under a text size. */
 export const ICON_BTN =
-  "w-7 h-7 rounded-control flex items-center justify-center text-muted hover:text-strong bg-tint hover:bg-tint-hover transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:active:scale-[0.98]";
+  "w-7 h-7 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-strong bg-tint hover:bg-tint-hover transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:active:scale-[0.98]";
 export const ICON_BTN_DANGER =
-  "w-7 h-7 rounded-control flex items-center justify-center text-muted hover:text-danger-fg bg-tint hover:bg-danger-bg active:bg-danger-border transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:active:scale-[0.98]";
+  "w-7 h-7 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-danger-fg bg-tint hover:bg-danger-bg active:bg-danger-border transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:active:scale-[0.98]";
 
 /** Close button in modal headers: visible background pill with clear contrast, easily tappable on dark backgrounds; 44px on a touch phone (BTN_HIT). */
 export const MODAL_CLOSE =

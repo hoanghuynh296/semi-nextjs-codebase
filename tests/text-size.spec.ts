@@ -267,8 +267,8 @@ for (const entry of ["base", "scoped"] as const)
   test(`text size · dense and standard (${entry}.css): buttons, icon buttons and fields are at least 44px and typed text is 17 on every touch width, also compact; nothing grows on desktop`, async ({ browser }) => {
     const all = await constants();
     const sheet = await classCss(process.cwd(), [...Object.values(all), "block", "h-control"], entry);
-    const targets = Object.keys(all).filter((n) => /^(buttonClass .*|MODAL_BTN_\w+|BTN_HIT|HEADER_ICON_BTN|MODAL_CLOSE|FIELD_INPUT)$/.test(n));
-    expect(targets.length).toBe(25);
+    const targets = Object.keys(all).filter((n) => /^(buttonClass .*|MODAL_BTN_\w+|BTN_HIT|HEADER_ICON_BTN|MODAL_CLOSE|FIELD_INPUT|ICON_BTN|ICON_BTN_DANGER|VIEWPORT_TOOL|VIEWPORT_PILL_BTN|VIEWPORT_ROUND_BTN)$/.test(n));
+    expect(targets.length).toBe(30);
     const num = (s: string, re: RegExp) => parseFloat(re.exec(s)![1]);
     for (const v of VIEWPORTS)
       await at(browser, v, async (page) => {

@@ -213,6 +213,57 @@ test("text size dense: an open toast and detail overlay, and the carousel dots, 
     }
 });
 
+test("text size dense: the number pad's keys and close, SearchPill's clear and the chat's jump button are 44px on touch, also in compact; nothing set, as on v1.4.0 (#249)", async ({ browser }) => {
+  for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]])
+    for (const [size, density] of [["dense", ""], ["dense", "compact"], ["", ""]]) {
+      const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
+      const where = `${width} ${size || "unset"} ${density}`;
+      const open = async (doc: string) => {
+        await page.goto(`/components/${doc}/`);
+        await hydrated(page);
+        await page.waitForLoadState("networkidle");
+        await page.evaluate(([s, d]) => {
+          if (s) document.documentElement.setAttribute("data-text-size", s);
+          if (d) document.documentElement.setAttribute("data-density", d);
+        }, [size, density]);
+      };
+      await open("number-input");
+      const pad = page.getByRole("dialog");
+      await expect(async () => {
+        await page.locator('[data-example="number-input/basic"] input').first().tap();
+        await expect(pad).toBeVisible({ timeout: 500 });
+      }).toPass({ timeout: 10_000 });
+      const sizes = await pad.locator("button").evaluateAll((els) => els.map((el) => [(el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight]));
+      expect(sizes).toHaveLength(22); // close, 4 + 16 keys, confirm
+      if (size) for (const [i, [w, h]] of sizes.entries()) expect.soft(Math.min(w, h), `${where} pad ${i}`).toBeGreaterThanOrEqual(44);
+      else expect.soft([sizes[0], sizes[1][1]], where).toEqual([[32, 32], width < 640 ? 48 : 56]);
+
+      await open("search-pill");
+      const pill = page.locator('[data-semi="SearchPill"]').first();
+      await pill.locator("input").fill("abc");
+      const clear = pill.locator("button").first();
+      const box = await hitBox(clear);
+      expect.soft(box.drawn, where).toEqual(density ? [29, 29] : [32, 32]);
+      expect.soft(Math.min(box.w, box.h), `${where} clear`).toBeGreaterThanOrEqual(size ? 43.9 : 32);
+      expect.soft(box.lands, `${where} clear`).toBe(true);
+
+      await open("chat-messages");
+      const log = page.getByRole("log").first();
+      await log.evaluate((el) => {
+        el.style.maxHeight = "60px"; // whatever the example shows, it scrolls
+        el.scrollTop = el.scrollHeight;
+      });
+      await page.waitForTimeout(100);
+      await log.evaluate((el) => (el.scrollTop = 0));
+      const jump = page.getByRole("button", { name: "Xuống tin nhắn mới nhất" }).first();
+      await expect(jump).toBeVisible();
+      const j = await jump.evaluate((el) => [(el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight]);
+      if (size) expect.soft(Math.min(...j), `${where} jump`).toBeGreaterThanOrEqual(44);
+      else expect.soft(j, where).toEqual([32, 32]);
+      await page.close();
+    }
+});
+
 test("text size dense: the dots of a 12-slide carousel stay inside it and keep 44px at 390 and 320 touch (#249)", async ({ browser }) => {
   for (const width of [390, 320])
     for (const density of ["", "compact"]) {

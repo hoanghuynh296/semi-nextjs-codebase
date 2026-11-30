@@ -180,8 +180,7 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
 - **Components** under a text size, on touch: chrome you press (nav items, SubNav, compact buttons, tabs, segments,
   breadcrumb) is `text-control`; `MobileTabBar` labels are 11; a field you type in is `text-input` (17) on every touch
   width, a bare `input` / `textarea` / `select` too; `h-control`, `h-field`, buttons, rows and options are at least
-  44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too; a few small
-  controls are not yet (`ICON_BTN`, the `VIEWPORT_*` tools, Chat's jump button, NumPadPopup's keys, SearchPill's clear). The `semi-touch:`
+  44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too. The `semi-touch:`
   variant (base.css) is this condition: touch, inside a text size. Nothing set: every size, height and area as before.
 - **Still a preview:** crowded layouts (nav labels, KPI deltas, file names, toolbars) are not fitted to the sizes yet and
   the agent rules do not name it. Do not set it in a product, and do not use `text-control` in app code, until the last
