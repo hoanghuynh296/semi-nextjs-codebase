@@ -126,9 +126,8 @@ export function useLargeTitle(enabled: boolean, text?: string) {
 
       report.current = put;
       onChange();
-      // a rotation, a split view, another text size or title: the bar's place, the heading's lines, its text
+      // the bar's place (a rotation, a bar that mounts later); the heading's text
       const ro = new ResizeObserver(onChange);
-      ro.observe(el);
       ro.observe(document.documentElement);
       const mo = new MutationObserver(put);
       mo.observe(el, { childList: true, characterData: true, subtree: true });

@@ -56,11 +56,7 @@ function TextTitle({ title, sticky = false, className, large = false, barTitle }
   const ref = useCallback(
     (el: HTMLHeadingElement | null) => {
       clampRef(el);
-      const off = largeRef(el);
-      return () => {
-        clampRef(null);
-        off?.();
-      };
+      return largeRef(el); // without its clean-up (not large) React calls this again with null
     },
     [clampRef, largeRef],
   );

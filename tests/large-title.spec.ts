@@ -384,8 +384,9 @@ test("what changes while it is on screen: title, bar text, the prop, the heading
 test("a bar that mounts after the page", async ({ page: p }) => {
   await go(p, "doc-late");
   await expect(h1(p)).toHaveCSS("font-size", "32px");
-  await scrollTo(p, 400);
   await p.locator("[data-do=header]").dispatchEvent("click");
+  await state(p, "rest");
+  await scrollTo(p, await p.evaluate(() => document.querySelector("h1")!.getBoundingClientRect().bottom - 56 - 4));
   await state(p, "bar");
   const end = await p.evaluate(() => { const h = document.querySelector("h1")!.getBoundingClientRect(); return h.bottom + scrollY - 56; });
   await scrollTo(p, end - 14);

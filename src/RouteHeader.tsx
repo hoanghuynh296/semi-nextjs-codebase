@@ -144,7 +144,7 @@ function SlotSkeleton() {
 function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: RouteCrumb[]; className?: string; label: string; hidden?: boolean; large?: LargeTitleState }) {
   const fade = large && "motion-safe:transition-opacity motion-safe:duration-150";
   const body = (
-    <ol className={cn("flex flex-nowrap items-center gap-1 min-w-0 text-control font-normal text-muted", large && "group/trail w-full")}>
+    <ol className={cn("flex flex-nowrap items-center gap-1 min-w-0 text-control font-normal text-muted", large && "group/trail")}>
       {crumbs.map((c, i) => {
         const last = i === crumbs.length - 1;
         const inner = (
