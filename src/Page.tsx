@@ -465,7 +465,7 @@ export function Page({
         {subNav && (
           <div
             data-page-subnav=""
-            ref={subNavRef}
+            ref={pane.ref}
             id={pane.id}
             className={cn(
               "shrink-0 w-full md:w-60 flex flex-col",

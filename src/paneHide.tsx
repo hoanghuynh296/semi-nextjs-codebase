@@ -21,18 +21,18 @@ const LAYER = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="list
 const NARROW = { list: "[data-reader-header] > button", subnav: "[data-page-subnav-trigger]" } as const;
 
 const layoutOf = (kind: PaneKind, pane: Element | null) => pane?.closest<HTMLElement>(LAYOUT[kind]) ?? null;
-const shown = (el: HTMLElement) => el.getClientRects().length > 0;
+const shown = (el: Element) => el.getClientRects().length > 0;
 /** The toggle of this pane, if it is on screen: it is always inside the pane's sibling. */
 export const visibleToggle = (kind: PaneKind, pane: HTMLElement | null) =>
   [...(pane?.parentElement?.querySelectorAll<HTMLElement>(`[data-pane-toggle="${kind}"] button`) ?? [])].find((el) => shown(el) && el.closest(LAYOUT[kind]) === layoutOf(kind, pane));
 /** A modal dialog the pane is not in. */
 const modalElsewhere = (pane: HTMLElement) => [...document.querySelectorAll<HTMLElement>('[aria-modal="true"], dialog[open]')].some((el) => !el.contains(pane) && shown(el));
-/** A list drawn as a listbox in a pane is no layer; one that a control in the pane opens is. */
-const drawnList = (el: Element) =>
-  el.getAttribute("role") === "listbox" && Boolean(el.closest(`${OWN.list}, ${OWN.subnav}`)) && !(el.id && document.querySelector(`[aria-expanded][aria-controls~="${CSS.escape(el.id)}"]`));
+/** A list drawn as a listbox in the layout (pane, main card, reader) is no layer; one that an expanded control points at is. */
+const drawnList = (el: Element, layout: Element | null) =>
+  el.getAttribute("role") === "listbox" && Boolean(layout?.contains(el)) && !(el.id && document.querySelector(`[aria-expanded="true"][aria-controls~="${CSS.escape(el.id)}"]`));
 /** A popover, a menu or a dialog that holds the focus keeps its keys, unless the pane itself is in it. */
-const inLayer = (t: Element | null, pane: HTMLElement) => {
-  for (let el = t?.closest(LAYER); el; el = el.parentElement?.closest(LAYER)) if (!el.contains(pane) && !drawnList(el)) return true;
+const inLayer = (t: Element | null, pane: HTMLElement, layout: Element | null) => {
+  for (let el = t?.closest(LAYER); el; el = el.parentElement?.closest(LAYER)) if (!el.contains(pane) && !drawnList(el, layout)) return true;
   return false;
 };
 
@@ -44,7 +44,7 @@ function paneOf(kind: PaneKind, target: EventTarget | null) {
   let panes = [...PANES[kind]].flatMap((r) => r.current ?? []).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
   // focus in a layout (also one that cannot hide its pane): never another layout's pane
   if (t?.closest(LAYOUT[kind])) panes = panes.filter((p) => layoutOf(kind, p)?.contains(t)).reverse();
-  return panes.find((p) => visibleToggle(kind, p) && !inLayer(t, p) && !modalElsewhere(p));
+  return panes.find((p) => visibleToggle(kind, p) && !inLayer(t, p, layoutOf(kind, p)) && !modalElsewhere(p));
 }
 
 // The pane's id for aria-controls. Not useId: that would change the ids of everything below a layout that hides nothing.
@@ -54,34 +54,30 @@ export function usePaneHide(kind: PaneKind, option: boolean | PaneHideOptions | 
   const enabled = Boolean(option);
   const opts: PaneHideOptions = typeof option === "object" ? option : {};
   const { storageKey, shortcut = true } = opts;
-  const [hidden, setHidden] = useState(Boolean(opts.defaultHidden));
+  // undefined until the person or the storage decides: till then options that arrive late (a subNav that loads) apply
+  const [choice, setChoice] = useState<boolean>();
+  const hidden = enabled && (choice ?? Boolean(opts.defaultHidden));
   const [id, setId] = useState<string>();
   const onChange = useRef(opts.onHiddenChange);
   onChange.current = opts.onHiddenChange;
 
-  // focus that sits in the pane about to hide goes to the toggle, which stays
-  const moveFocus = useRef(false);
-  const apply = useCallback(
-    (next: boolean) => {
-      moveFocus.current = next && Boolean(paneRef.current?.contains(document.activeElement));
-      setHidden(next);
-    },
-    [paneRef],
-  );
+  // focus that sits in the pane that just got hidden goes to the toggle, which stays
   useLayoutEffect(() => {
-    if (!moveFocus.current) return;
-    moveFocus.current = false;
-    if (paneRef.current && !shown(paneRef.current)) visibleToggle(kind, paneRef.current)?.focus();
+    const pane = paneRef.current;
+    if (hidden && pane?.contains(document.activeElement) && !shown(pane)) visibleToggle(kind, pane)?.focus();
   }, [hidden, kind, paneRef]);
 
-  // a resize can hide the focused control (the toggle, Back, the sheet trigger, a row of the pane): focus goes to what
-  // took its place
-  useEffect(() => {
-    const layout = enabled ? layoutOf(kind, paneRef.current) : null;
+  // a resize, or a layout that mounts in the page, can hide the focused control (the toggle, Back, the sheet trigger, a
+  // row of the pane): focus goes to what took its place. A callback ref: `<Page enter>` draws new nodes per route.
+  const ref = useCallback((pane: HTMLElement | null) => {
+    paneRef.current = pane;
+    const layout = enabled ? layoutOf(kind, pane) : null;
     if (!layout) return;
     let last: HTMLElement | null = null;
     const onIn = (e: FocusEvent) => {
+      if (last) observer.unobserve(last);
       last = e.target as HTMLElement;
+      observer.observe(last);
     };
     // a control that is still there lost the focus to something else; one that just got hidden is for the observer
     const onOut = (e: FocusEvent) => {
@@ -108,6 +104,7 @@ export function usePaneHide(kind: PaneKind, option: boolean | PaneHideOptions | 
       layout.removeEventListener("focusin", onIn);
       layout.removeEventListener("focusout", onOut);
       observer.disconnect();
+      paneRef.current = null;
     };
   }, [enabled, kind, paneRef]);
 
@@ -115,19 +112,25 @@ export function usePaneHide(kind: PaneKind, option: boolean | PaneHideOptions | 
     if (enabled) setId(`semi-pane-${++ids}`);
   }, [enabled]);
 
+  const readKey = useRef<string>(undefined);
   useEffect(() => {
-    if (!enabled || !storageKey) return;
+    if (!enabled || !storageKey || readKey.current === storageKey) return;
+    const first = readKey.current === undefined;
+    readKey.current = storageKey;
+    let v: string | null = null;
     try {
-      const v = localStorage.getItem(`semi:pane:${storageKey}`);
-      if (v === "hidden" || v === "shown") apply(v === "hidden");
+      v = localStorage.getItem(`semi:pane:${storageKey}`);
     } catch {
       /* storage blocked: the choice lasts for this visit */
     }
-  }, [enabled, storageKey, apply]);
+    const stored = v === "hidden" ? true : v === "shown" ? false : undefined;
+    // another key is another choice; a first key that comes late leaves what the person chose before it
+    setChoice((c) => (first && c !== undefined ? c : stored));
+  }, [enabled, storageKey]);
 
   const toggle = useCallback(() => {
     const next = !hidden;
-    apply(next);
+    setChoice(next);
     if (storageKey) {
       try {
         localStorage.setItem(`semi:pane:${storageKey}`, next ? "hidden" : "shown");
@@ -136,7 +139,7 @@ export function usePaneHide(kind: PaneKind, option: boolean | PaneHideOptions | 
       }
     }
     onChange.current?.(next);
-  }, [hidden, storageKey, apply]);
+  }, [hidden, storageKey]);
 
   const latest = useRef(toggle);
   latest.current = toggle;
@@ -159,18 +162,32 @@ export function usePaneHide(kind: PaneKind, option: boolean | PaneHideOptions | 
     };
   }, [enabled, shortcut, kind, paneRef]);
 
-  return { enabled, hidden: enabled && hidden, toggle, shortcut: enabled && shortcut, id: enabled ? id : undefined };
+  const focusToggle = useCallback(() => visibleToggle(kind, paneRef.current)?.focus({ preventScroll: true }), [kind, paneRef]);
+  return { ref, enabled, hidden, toggle, focusToggle, shortcut: enabled && shortcut, id: enabled ? id : undefined };
 }
 
 /** The toggle. `className` carries the caller's container query (shown only while both panes fit). */
 export function PaneToggle({ kind, pane, className }: { kind: PaneKind; pane: ReturnType<typeof usePaneHide>; className?: string }) {
   const t = useSemiLocale();
+  const ref = useRef<HTMLSpanElement>(null);
+  const { focusToggle } = pane;
+  // the toggle changes its place (a title or a ReaderHeader comes, goes or gets a new key): a focused one that is hidden
+  // or removed by that hands the focus to the one that shows
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const held = document.activeElement?.closest(`[data-pane-toggle="${kind}"]`);
+    if (held && !shown(held) && held.closest(LAYOUT[kind]) === el.closest(LAYOUT[kind])) focusToggle();
+    return () => {
+      // after the commit; never when the focus went elsewhere in it
+      if (el.contains(document.activeElement)) queueMicrotask(() => document.activeElement === document.body && focusToggle());
+    };
+  }, [kind, focusToggle]);
   const [mod, setMod] = useState<string | null>(null);
   useEffect(() => setMod(isApple() ? "⌥" : "Alt"), []);
   const label = kind === "list" ? (pane.hidden ? t.showList : t.hideList) : pane.hidden ? t.showSubNav : t.hideSubNav;
   const key = KEYS[kind].key;
   return (
-    <span data-pane-toggle={kind} className={className}>
+    <span ref={ref} data-pane-toggle={kind} className={className}>
       {/* a native title, as on the shell's collapse button: the toggle moves when it is pressed, a Tooltip would stay behind */}
       <Button
         variant="ghost"
