@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { searchRows, sortRows } from "../../src/listQuery.ts";
-import { foldColumns } from "../../src/dataTableFold.ts";
+import { foldColumns, rowCells } from "../../src/dataTableFold.ts";
 
 const rows = [
   { id: "SO-10", customer: "Đặng Ánh", total: 300, note: null },
@@ -102,4 +102,41 @@ test("foldColumns: the sorted column (keep) never folds; the next candidate fold
   assert.deepEqual(foldColumns(cols, w, 630, 0, "source"), ["owner", "contact"]);
   assert.deepEqual(foldColumns(cols, w, 400, 0, "contact"), ["owner", "source", "phone", "city"]);
   assert.deepEqual(foldColumns(cols, w, 849, 0, "spent"), ["owner"], "a column without priority as keep changes nothing");
+});
+
+const span = (n, at = "score") => (c) => (c.key === at ? n : undefined);
+const abc = ["name", "score", "time", "owner"].map((key) => ({ key }));
+const drawn = (r) => ({ shown: r.shown.map((c) => `${c.column.key}:${c.span}`), folded: r.folded.map((c) => c.column.key) });
+
+test("rowCells: one cell a column without a span; a span covers the next columns; spans add up to the columns shown", () => {
+  assert.deepEqual(drawn(rowCells(abc, [], () => undefined)), { shown: ["name:1", "score:1", "time:1", "owner:1"], folded: [] });
+  assert.deepEqual(drawn(rowCells(abc, [], span(2))), { shown: ["name:1", "score:2", "owner:1"], folded: [] });
+  for (const n of [0, -2, NaN, undefined, 0.9, "x"]) assert.deepEqual(drawn(rowCells(abc, [], span(n))).shown, ["name:1", "score:1", "time:1", "owner:1"], String(n));
+  assert.deepEqual(drawn(rowCells(abc, [], span(2.7))).shown, ["name:1", "score:2", "owner:1"]);
+  for (const n of [3, 9, Infinity]) assert.deepEqual(drawn(rowCells(abc, [], span(n))).shown, ["name:1", "score:3"], String(n));
+  assert.deepEqual(drawn(rowCells(abc, [], span(4, "name"))).shown, ["name:4"]);
+  // a covered column's own span is not read
+  assert.deepEqual(drawn(rowCells(abc, [], (c) => (c.key === "owner" ? 1 : 2))).shown, ["name:2", "time:2"]);
+  for (const folded of [[], ["time"], ["score"], ["score", "time"], ["owner"], ["score", "owner"]])
+    for (const n of [1, 2, 3, 9]) for (const at of ["name", "score", "time", "owner"]) {
+      const { shown } = rowCells(abc, folded, span(n, at));
+      assert.equal(shown.reduce((sum, c) => sum + c.span, 0), abc.length - folded.length, `${folded} ${n} ${at}`);
+    }
+});
+
+test("rowCells: the same columns are covered whatever is folded, never the next shown one; folded only when none is shown", () => {
+  assert.deepEqual(drawn(rowCells(abc, ["time"], span(2))), { shown: ["name:1", "score:1", "owner:1"], folded: [] });
+  assert.deepEqual(drawn(rowCells(abc, ["score"], span(2))), { shown: ["name:1", "score:1", "owner:1"], folded: [] }, "on the time column");
+  assert.deepEqual(drawn(rowCells(abc, ["score", "time"], span(2))), { shown: ["name:1", "owner:1"], folded: ["score"] });
+  assert.deepEqual(drawn(rowCells(abc, ["owner", "time"], span(1))), { shown: ["name:1", "score:1"], folded: ["time", "owner"] });
+});
+
+test("foldColumns: a cell over several columns needs its width on those of them still shown", () => {
+  const c = [{ key: "name" }, { key: "score", priority: 2 }, { key: "time", priority: 3 }, { key: "owner", priority: 1 }];
+  const cw = { name: 100, score: 60, time: 60, owner: 100 }; // 320
+  const spans = [{ keys: ["score", "time"], width: 200 }]; // 80 more: 400
+  assert.deepEqual(foldColumns(c, cw, 400, 0, undefined, spans), []);
+  assert.deepEqual(foldColumns(c, cw, 399, 0, undefined, spans), ["time", "score"], "folding time alone still needs 400");
+  assert.deepEqual(foldColumns(c, cw, 399, 0, "score", spans), ["time", "owner"], "the sorted column stays, the next one folds");
+  assert.deepEqual(foldColumns(c, cw, 320, 0, undefined, [{ keys: ["score", "time"], width: 100 }]), [], "a short one asks nothing");
 });

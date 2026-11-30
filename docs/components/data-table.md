@@ -5,6 +5,7 @@ A table that sorts, filters, selects and pages rows on the client, built on Tabl
 ## When to use
 
 - Admin lists: orders, customers, inventory, logs — sort by a column, search, act on several rows.
+- A row whose figures are not there yet (running, failed, offline): one message over those columns (`colSpan`).
 - Many columns on a tablet or beside a rail: give the less important ones a `priority`, they fold into the first column instead of being cut.
 
 ## Use something else when
@@ -133,6 +134,43 @@ export default function DataTableColumns() {
 }
 ```
 
+### One cell over several columns
+
+A row with no figures yet shows one message over three columns (colSpan); narrow the window and it stays on those of them still shown.
+
+```tsx
+"use client";
+
+import { Badge, DataTable, type DataTableColumn } from "@semi/ui";
+
+type Job = { id: string; file: string; state: "done" | "running" | "failed"; rows: number; errors: number; seconds: number; finished: string };
+const JOBS: Job[] = [
+  { id: "N-31", file: "khach-hang-t11.csv", state: "done", rows: 1240, errors: 3, seconds: 48, finished: "2026-11-28 09:12" },
+  { id: "N-32", file: "ton-kho-kho-2.csv", state: "running", rows: 0, errors: 0, seconds: 0, finished: "" },
+  { id: "N-33", file: "don-hang-cu.csv", state: "failed", rows: 0, errors: 0, seconds: 0, finished: "2026-11-28 10:40" },
+];
+
+const COLUMNS: DataTableColumn<Job>[] = [
+  { key: "file", header: "Tệp", sortable: true, cell: (j) => <span className="font-medium text-strong">{j.file}</span> },
+  {
+    key: "rows",
+    header: "Dòng",
+    numeric: true,
+    sortable: true,
+    // a job that has no figures yet: one message over Dòng, Lỗi and Thời gian
+    colSpan: (j) => (j.state === "done" ? 1 : 3),
+    cell: (j) => (j.state === "done" ? j.rows.toLocaleString("vi-VN") : j.state === "running" ? "Đang nhập dữ liệu…" : <Badge tone="rose">Sai định dạng tệp</Badge>),
+  },
+  { key: "errors", header: "Lỗi", numeric: true, priority: 3 },
+  { key: "seconds", header: "Thời gian", numeric: true, priority: 2, cell: (j) => `${j.seconds} giây` },
+  { key: "finished", header: "Xong lúc", priority: 1 },
+];
+
+export default function DataTableSpan() {
+  return <DataTable label="Lần nhập dữ liệu" rows={JOBS} columns={COLUMNS} getRowId={(j) => j.id} />;
+}
+```
+
 ### Loading and empty
 
 ```tsx
@@ -201,12 +239,14 @@ The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort
 
 - Sortable headers are buttons with aria-sort on the header cell; the caption names the table; row checkboxes and select-all are labelled; aria-busy while loading.
 - A folded value keeps its header for screen readers (“Nguồn: Facebook”) on the first cell's second line; when the table still scrolls sideways its scroll box is a named, focusable region, so the arrow keys scroll it.
+- A cell over several columns is one td with a native colspan, read under each of their headers; the header row is unchanged and every row adds up to it. A folded covered column is not read for that row.
 
 ## Notes
 
 - Folding is measured on the table's own box (not the viewport), from each column's one-line width: a table in a split view or next to the rail folds as soon as it is too narrow. Folding happens after hydration: the server HTML shows every column, so a table with priorities may shift once on first load at tablet width.
 - The order the table shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (or read it from `onResultsChange`): use it to step through the results in a DetailOverlay (‹ ›, “n / N”), see the detail-overlay docs.
 - When the rows no longer reach the current page (deleted, filtered), the table shows the last page that has some; a list emptied for a moment (a reload) keeps its page.
+- `colSpan` counts the columns as you pass them: an app that hides or reorders columns returns the count for those. The cell covers the same columns whatever is folded: it sits on those still shown, and is on the folded line (with its own column's header) when none is. It can widen its columns, so it counts in what folds; `wrap` lets it wrap instead. With `stickyFirstColumn`, while the table scrolls, a first cell over several columns stays in the pinned column and an empty cell covers the others.
 - Pass `activeRowId` to highlight the open record's row (`bg-item-selected`, `aria-current="true"`); checked rows use `bg-item-checked`.
 - A table wider than its box draws a 2px strong line (outline-line) on each edge that has columns past it (in every table; with `stickyFirstColumn` the left line is the pinned column's edge) and keeps the first column (and the checkbox column) in place with `stickyFirstColumn`; the table then sits on `bg-card`. The sorted column never folds: its header is the only sort control.
 

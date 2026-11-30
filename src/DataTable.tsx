@@ -10,7 +10,7 @@ import { Pagination } from "./Pagination";
 import { Skeleton } from "./Skeleton";
 import { skeletonCellClass } from "./skeletonShape";
 import { TABLE, TBody, TD, TH, THead, TR } from "./Table";
-import { foldColumns } from "./dataTableFold";
+import { foldColumns, rowCells, type FoldSpan } from "./dataTableFold";
 import { searchRows, sortRows } from "./listQuery";
 import { useSemiLocale } from "./locale";
 import { FOCUS_RING, HIT_AREA, cn } from "../styles/utils";
@@ -37,6 +37,15 @@ export interface DataTableColumn<T> {
    * without it, and the first column, never fold. Default: never folds.
    */
   priority?: 1 | 2 | 3;
+  /**
+   * How many columns this cell covers in a row: itself and the ones after it, in the order of `columns` (default 1: a
+   * status over the score and the time of a row that has neither yet). A covered column has no cell in that row. An
+   * app that hides or reorders columns returns the count for the columns it passes. The
+   * cell covers the same columns whatever is folded: it sits on those of them still shown, and shows on the folded line
+   * when none is. 0, NaN and negative mean 1; a count past the last column ends there. Only the drawing changes: sorting
+   * and search still read every column's value.
+   */
+  colSpan?: (row: T) => number;
 }
 
 export interface DataTableSort {
@@ -158,6 +167,9 @@ export function DataTable<T>({
   const scrollRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const widths = useRef<Record<string, number>>({});
+  // the least width of each cell over several columns (#237): measured apart, so the columns' own widths do not depend
+  // on it, and kept while its columns are folded
+  const spanWidths = useRef<Record<string, FoldSpan>>({});
   const [folded, setFolded] = useState<string[]>([]);
   const [edges, setEdges] = useState({ left: false, right: false, scrolls: false });
   const [lead, setLead] = useState({ check: 0, first: 0 }); // widths of the sticky cells (checkbox, first column)
@@ -183,6 +195,8 @@ export function DataTable<T>({
     if (canFold) {
       const prev = table.style.width;
       const x = el.scrollLeft; // the min-content pass can clamp it
+      const spans = Array.from(table.querySelectorAll<HTMLElement>("[data-span]"));
+      for (const s of spans) s.style.cssText = "position:absolute;width:min-content";
       table.style.width = "min-content";
       let sum = 0;
       for (const th of Array.from(table.querySelectorAll<HTMLElement>("thead th[data-col]"))) {
@@ -191,10 +205,17 @@ export function DataTable<T>({
         sum += w;
       }
       const extra = table.getBoundingClientRect().width - sum;
+      for (const s of spans) {
+        const key = s.dataset.span!;
+        const td = getComputedStyle(s.closest("td")!);
+        const width = s.getBoundingClientRect().width + parseFloat(td.paddingLeft) + parseFloat(td.paddingRight);
+        if (!(spanWidths.current[key]?.width >= width)) spanWidths.current[key] = { keys: JSON.parse(key), width };
+      }
+      for (const s of spans) s.style.cssText = "";
       table.style.width = prev;
       el.scrollLeft = x;
       // offsetWidth: the edge lines (a border shown only while it scrolls) must not change what fits
-      const next = foldColumns(columnsRef.current, widths.current, el.offsetWidth, extra, sortKeyRef.current);
+      const next = foldColumns(columnsRef.current, widths.current, el.offsetWidth, extra, sortKeyRef.current, Object.values(spanWidths.current));
       setFolded((f) => (f.join("\n") === next.join("\n") ? f : next));
     }
     measureEdges();
@@ -228,13 +249,13 @@ export function DataTable<T>({
   const foldedRef = useRef(folded);
   foldedRef.current = folded;
   useLayoutEffect(() => {
+    spanWidths.current = {};
     if (canFold && foldedRef.current.length) setFolded([]);
     else measure();
   }, [measure, canFold, visible, columns, loading, selectable, fontsReady]);
   useLayoutEffect(measure, [measure, folded]);
 
   const shown = folded.length ? columns.filter((c) => !folded.includes(c.key)) : columns;
-  const foldedCols = folded.length ? columns.filter((c) => folded.includes(c.key)) : [];
   const sticky = stickyFirstColumn && edges.scrolls;
   // The scroll cue: a solid 2px outline-line on each edge that has columns past it, on the scroll box's own border (so
   // the focus ring, an inset ring, stays whole inside it). With a sticky column the left line is that column's edge.
@@ -364,6 +385,7 @@ export function DataTable<T>({
                     const id = getRowId(row);
                     const isSel = selected.includes(id);
                     const isOpen = activeRowId != null && id === activeRowId;
+                    const cells = rowCells(columns, folded, (c) => c.colSpan?.(row));
                     return (
                       <TR
                         key={id}
@@ -383,35 +405,57 @@ export function DataTable<T>({
                             <Checkbox checked={isSel} onChange={(on) => toggleRow(id, on)} aria-label={t.selectRow} />
                           </TD>
                         )}
-                        {shown.map((c, ci) => {
+                        {cells.shown.map(({ column: c, keys, span }, ci) => {
                           const pin = ci === 0 ? pinned(true, lead.check) : null;
-                          const content = c.cell ? c.cell(row) : (valueOf(c, row) ?? "");
+                          const value = c.cell ? c.cell(row) : (valueOf(c, row) ?? "");
+                          // a block the fold measure can take out of the columns' widths
+                          const content =
+                            keys.length > 1 ? (
+                              <div data-span={JSON.stringify(keys)} className={c.wrap ? "min-w-48 whitespace-normal" : undefined}>
+                                {value}
+                              </div>
+                            ) : (
+                              value
+                            );
+                          // a pinned cell stays as wide as its header: scrolled cells would not line up with theirs under a wider one
+                          const split = sticky && ci === 0 && span > 1;
                           return (
-                            <TD key={c.key} numeric={c.numeric} wrap={c.wrap} className={cn(pin?.className, pin && pinnedBody(isSel, isOpen))} style={pin?.style}>
-                              {ci === 0 && foldedCols.length > 0 ? (
-                                <>
-                                  <div>{content}</div>
-                                  {/* the folded values: w-0 + min-w-full, so this line wraps in the column's width
-                                      instead of widening it */}
-                                  <div className="w-0 min-w-full whitespace-normal text-ui text-muted mt-0.5" data-folded="">
-                                    {foldedCols.map((f) => {
-                                      // no value, no "Header: " (a cell() may draw an element even for an empty value)
-                                      const raw = valueOf(f, row);
-                                      if (raw == null || raw === "") return null;
-                                      const v = f.cell ? f.cell(row) : raw;
-                                      return (
-                                        <span key={f.key} className="mr-3 inline-block">
-                                          <span className="sr-only">{f.header}: </span>
-                                          {v}
-                                        </span>
-                                      );
-                                    })}
-                                  </div>
-                                </>
-                              ) : (
-                                content
-                              )}
-                            </TD>
+                            <React.Fragment key={c.key}>
+                              <TD
+                                colSpan={span > 1 && !split ? span : undefined}
+                                numeric={c.numeric}
+                                wrap={c.wrap && keys.length === 1}
+                                className={cn(pin?.className, pin && pinnedBody(isSel, isOpen))}
+                                style={pin?.style}
+                              >
+                                {ci === 0 && shown.length < columns.length ? (
+                                  <>
+                                    <div>{content}</div>
+                                    {/* the folded values: w-0 + min-w-full, so this line wraps in the column's width
+                                        instead of widening it */}
+                                    <div className="w-0 min-w-full whitespace-normal text-ui text-muted mt-0.5" data-folded="">
+                                      {cells.folded.map(({ column: f, keys: fKeys }) => {
+                                        // no value, no "Header: " (a cell() may draw an element even for an empty value),
+                                        // except a cell over several columns: it stands for values that are not there
+                                        const raw = valueOf(f, row);
+                                        if (fKeys.length === 1 && (raw == null || raw === "")) return null;
+                                        const v = f.cell ? f.cell(row) : raw;
+                                        if (fKeys.length > 1 && (v == null || v === "")) return null;
+                                        return (
+                                          <span key={f.key} className="mr-3 inline-block">
+                                            <span className="sr-only">{f.header}: </span>
+                                            {v}
+                                          </span>
+                                        );
+                                      })}
+                                    </div>
+                                  </>
+                                ) : (
+                                  content
+                                )}
+                              </TD>
+                              {split && <TD colSpan={span > 2 ? span - 1 : undefined} />}
+                            </React.Fragment>
                           );
                         })}
                       </TR>
