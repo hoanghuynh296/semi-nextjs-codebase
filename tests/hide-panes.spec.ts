@@ -676,3 +676,45 @@ test("a listbox drawn in the main card or the reader keeps the key alive", async
     await expect(pane, `${name} ${key}`).toBeVisible();
   }
 });
+
+for (const at of ["reader", "main", "list"])
+  test(`an open popup keeps both keys while its trigger holds the focus, an expanded disclosure or tree row does not · ${at}`, async ({ page }) => {
+    await late(page, "sub", "layout", "header", "hide", "popups");
+    await expect(toggle(page, "subnav")).toHaveAttribute("title", /\[/);
+    const box = page.locator(`[data-popups="${at}"]`);
+    for (const [name, role] of [["Chọn:", "listbox"], ["Gõ chọn", "listbox"], ["Thêm nhiều", "dialog"], ["Thao tác", "menu"], ["Khung", "dialog"], ["Chọn ngày", "dialog"]] as const) {
+      const trigger = box.getByRole(name === "Gõ chọn" ? "combobox" : "button", { name });
+      await trigger.focus();
+      if (name !== "Gõ chọn") await page.keyboard.press("Enter");
+      const popup = page.locator(`body > [role="${role}"], body > * > [role="${role}"]`).last();
+      await expect(popup, name).toBeVisible();
+      await page.waitForTimeout(50);
+      await trigger.focus(); // Select and Combobox keep it there; from the others Shift+Tab leads back
+      await expect(trigger, name).toHaveAttribute("aria-expanded", "true");
+      for (const key of ["Alt+Backslash", "Alt+BracketLeft"]) {
+        await page.keyboard.press(key);
+        await page.waitForTimeout(50);
+        await expect(popup, `${name} ${key}`).toBeVisible();
+        for (const pane of [list(page), nav(page)]) await expect(pane, `${name} ${key}`).toBeVisible();
+        await expect(trigger, `${name} ${key}`).toBeFocused();
+      }
+      await page.keyboard.press("Escape");
+      if ((await trigger.getAttribute("aria-expanded")) === "true") await trigger.click();
+      await expect(trigger, name).toHaveAttribute("aria-expanded", "false");
+      // closed, its trigger does not hold the key back (a text field always does)
+      if (name === "Gõ chọn") continue;
+      await trigger.focus();
+      await page.keyboard.press("Alt+BracketLeft");
+      await expect(nav(page), `${name} closed`).toBeHidden();
+      await page.keyboard.press("Alt+BracketLeft");
+      await expect(nav(page), `${name} closed`).toBeVisible();
+    }
+    for (const el of [box.getByRole("button", { name: "Mục gập" }), box.getByRole("treeitem"), box.getByRole("button", { name: "Bung danh sách" })])
+      for (const [key, pane] of [["Alt+BracketLeft", nav(page)], ["Alt+Backslash", list(page)]] as const) {
+        await el.focus();
+        await page.keyboard.press(key);
+        await expect(pane).toBeHidden();
+        await page.keyboard.press(key);
+        await expect(pane).toBeVisible();
+      }
+  });
