@@ -1,12 +1,17 @@
 "use client";
 
 // Internal (not exported from index): the h1 of a work page, shared by PageTitle and SubpageToolbar (#242). A long title
-// takes a second line; past two the toggle of Modal and Drawer titles shows it in full. Not used by DetailOverlay,
+// takes a second line; past two the toggle of Modal and Drawer titles shows it in full. Two lines is for text: a node's boxes stay whole. Not used by DetailOverlay,
 // ReaderHeader or AppHeader: their titles have rows and rules of their own.
 import React, { useId } from "react";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { PAGE_TITLE_TEXT } from "./pageTitleText";
 import { cn } from "../styles/utils";
+
+// The clamp counts the lines of the heading's own text. A node's boxes keep their size: a block (content-start makes it a
+// formatting context of its own, its lines are not the heading's; nothing on inline text), a flex box, a picture. So does
+// a title with line breaks of its own.
+const NODE = "**:content-start has-[br]:line-clamp-none";
 
 export function WorkTitle({
   title,
@@ -31,7 +36,8 @@ export function WorkTitle({
         className={cn(
           "min-w-0 flex-auto",
           PAGE_TITLE_TEXT,
-          clamp.expanded ? "semi-marks" : "line-clamp-2 semi-marks max-h-[calc(2lh+0.15em)]", // max-h: a node of boxes has no lines to clamp
+          "semi-marks",
+          !clamp.expanded && cn("line-clamp-2 text-ellipsis", typeof title !== "string" && NODE),
           scrolls && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus rounded-control",
         )}
       >

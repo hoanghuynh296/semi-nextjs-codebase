@@ -146,13 +146,13 @@ test("a node title is measured again when its content changes, a re-render keeps
   await page.close();
 });
 
-test("a node title of boxes shows two lines too, and all of it by the toggle (#242)", async ({ browser }) => {
+test("a node title of boxes has no lines to clamp: whole, without a toggle (#242)", async ({ browser }) => {
   const page = await browser.newPage(PHONE);
   await open(page);
   const s = section(page, "node-long");
-  expect((await s.locator("h1").boundingBox())!.height).toBeLessThan(50);
-  await toggleOf(s).click();
   expect((await s.locator("h1").boundingBox())!.height).toBeGreaterThan(90);
+  expect(await s.locator("h1").evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  await expect(toggleOf(s)).toHaveCount(0);
   await expect(toggleOf(section(page, "node-short"))).toHaveCount(0);
   await page.close();
 });
@@ -170,6 +170,102 @@ test("SubpageToolbar: an expanded title never takes more than 40% of the screen,
   await expect.poll(() => h1.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await page.close();
 });
+
+// v1.4.0: every one of these showed whole, at this height
+for (const size of ["", "dense"])
+  test(`a node title that is not one run of text stays whole, no toggle; inline text clamps like a string · ${size || "unset"} (#242)`, async ({ browser }) => {
+    const page = await browser.newPage(PHONE);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await open(page, size);
+    for (const id of ["stack", "stack-span", "stack-deep", "breaks", "logo", "img", "button"]) {
+      const s = section(page, `node-${id}`);
+      await expect(toggleOf(s), id).toHaveCount(0);
+      const h1 = s.locator("h1");
+      // what the browser draws without the heading's own clamp
+      const whole = await h1.evaluate((el) => {
+        const r = el.getBoundingClientRect().height;
+        const c = el.cloneNode(true) as HTMLElement;
+        c.className = c.className.replace(/(^|\s)\S*line-clamp-\S*/g, "");
+        c.style.display = "block";
+        el.after(c);
+        const n = c.getBoundingClientRect().height;
+        c.remove();
+        return [r, n];
+      });
+      expect(whole[0], id).toBeCloseTo(whole[1], 0);
+    }
+    const inline = section(page, "node-inline");
+    await expect(toggleOf(inline)).toHaveCount(1);
+    expect(await lines(inline.locator("h1"))).toBe(2);
+    await toggleOf(inline).click();
+    expect((await inline.locator("h1").boundingBox())!.height).toBeGreaterThan(90);
+    await expect(toggleOf(section(page, "node-nowrap"))).toHaveCount(0); // the app keeps it on one line: an ellipsis, as before
+    expect(await section(page, "node-nowrap").locator("h1").evaluate((el) => getComputedStyle(el).textOverflow)).toBe("ellipsis");
+    await page.close();
+  });
+
+test("the toggle depends on the width only: the same going down and up (#242)", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await open(page);
+  const widths = [1100, ...Array.from({ length: 48 }, (_, i) => 780 - i * 8)];
+  const at = async (w: number) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    return page.evaluate(async () => {
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+      return [...document.querySelectorAll("[data-title-toggle]")].map((b) => b.closest<HTMLElement>("[data-t]")!.dataset.t!).join();
+    });
+  };
+  const seen: string[] = [];
+  for (const w of widths) seen.push(await at(w));
+  expect(seen[0]).not.toContain("title-long");
+  expect(seen.at(-1)).toContain("title-long");
+  const up: string[] = [];
+  for (const w of [...widths].reverse()) up.unshift(await at(w));
+  expect(widths.filter((_, i) => seen[i] !== up[i])).toEqual([]);
+});
+
+for (const [kind, opener] of [
+  ["drawer", "Mở ngăn"],
+  ["detail", "Mở chi tiết"],
+] as const)
+  test(`${kind}: a long title has the toggle, expands by keyboard, a short one has none, a new one closes it (#242)`, async ({ browser }) => {
+    const page = await browser.newPage(PHONE);
+    await page.goto(`${URL}/overlays`);
+    const dialog = page.getByRole("dialog");
+    await expect(async () => {
+      await page.getByRole("button", { name: opener }).click({ timeout: 500 });
+      await expect(dialog).toBeVisible({ timeout: 500 });
+    }).toPass();
+    const h2 = dialog.locator("h2").first();
+    const set = (k: string) => dialog.getByRole("button", { name: `title ${k}`, exact: true }).click();
+    const toggle = toggleOf(dialog);
+    await expect(toggle).toHaveCount(0);
+    const one = (await h2.boundingBox())!.height;
+    for (const k of ["long", "node"]) {
+      await set(k);
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      const cut = (await h2.boundingBox())!.height;
+      expect(cut).toBeLessThanOrEqual(3 * one + 1);
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(toggle).toBeFocused();
+      expect((await h2.boundingBox())!.height).toBeGreaterThan(cut + 1);
+      await page.keyboard.press("Space");
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect((await h2.boundingBox())!.height).toBeCloseTo(cut, 0);
+    }
+    await set("node-short");
+    await expect(toggle).toHaveCount(0);
+    await set("long");
+    await toggle.click();
+    await set("short");
+    await expect(toggle).toHaveCount(0);
+    expect((await h2.boundingBox())!.height).toBeCloseTo(one, 0);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.close();
+  });
 
 test("a resize adds and removes the toggle; a reading title has none and shows every line (#242)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

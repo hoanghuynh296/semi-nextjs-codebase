@@ -37,6 +37,17 @@ function Toolbar({ title }: { title: React.ReactNode }) {
   );
 }
 
+/** A component: what it draws is not in the title's own elements. */
+function Stack() {
+  return (
+    <span className="flex flex-col">
+      <span>Đơn SO-1042</span>
+      <span>Khách lẻ</span>
+      <span>Giao trong ngày</span>
+    </span>
+  );
+}
+
 /** A node title that changes: to another long one of the same two lines. */
 function Changing() {
   const [long, setLong] = useState(false);
@@ -112,6 +123,25 @@ export default function PageTitleFixture() {
           actions={actions}
         />
       </section>
+      {/* nodes that were whole on one nowrap line each (v1.4.0): whole. Inline text: two lines, then the toggle */}
+      {(
+        [
+          ["stack", <><div>Đơn SO-1042</div><div>Khách lẻ</div><div>Giao trong ngày</div></>],
+          ["stack-span", <><span className="block">Đơn SO-1042</span><span className="block">Khách lẻ</span><span className="block">Giao trong ngày</span></>],
+          ["stack-deep", <Stack key="s" />],
+          ["logo", <span key="l" className="inline-flex items-center gap-2"><span className="w-14 h-14 rounded-card bg-primary" /> Semi</span>],
+          ["img", <img key="i" alt="Semi" width={56} height={56} src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" />],
+          ["breaks", <>Đơn SO-1042<br />Khách lẻ<br />Giao trong ngày</>],
+          ["button", <>Đơn SO-1042 <Button size="sm" iconOnly icon="edit" aria-label="Đổi tên" /></>],
+          ["inline", <><strong>{LONG}</strong> <Badge size="sm">Mới</Badge></>],
+          ["nowrap", <span key="n" className="truncate">{LONG}</span>],
+        ] as const
+      ).map(([id, title]) => (
+        <section key={id} data-t={`node-${id}`}>
+          <PageTitle title={title} />
+          <p>Nội dung</p>
+        </section>
+      ))}
       <section data-t="reading-long">
         <PageTitle title={LONG} variant="reading" />
       </section>
