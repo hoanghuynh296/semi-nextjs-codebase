@@ -1,5 +1,6 @@
 import { Button } from "../../../../src/Button";
 import { WorkspaceLayout, WorkspaceSection } from "../../../../src/WorkspaceLayout";
+import "../text-size/text-size.css";
 
 // WorkspaceLayout in boxes of a given width (#250): the server HTML alone must arrange them (a container query). `gap`
 // and `row` hold the two cases of `className` and of a parent that shrinks to fit.
@@ -31,7 +32,7 @@ export default function WorkspaceBoxPage() {
         </div>
       ))}
       <div data-box="gap" style={{ width: 900, maxWidth: "100%" }}>
-        <Box id="gap" className="gap-8 mx-4" />
+        <Box id="gap" className="!gap-8 mx-4" />
       </div>
       <div data-box="row" className="flex" style={{ width: 900, maxWidth: "100%" }}>
         <Box id="row" />
