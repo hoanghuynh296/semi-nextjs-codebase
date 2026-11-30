@@ -446,7 +446,7 @@ for (const entry of ["base", "scoped"] as const)
       const map = (now[`src/${name}`] = new Map<string, string>());
       for (const line of readFileSync(join(process.cwd(), "src", name), "utf8").split("\n"))
         for (const [, literal] of line.matchAll(/["`]([^"`]*)["`]/g)) {
-          const all = words(literal);
+          const all = words(literal).filter((c) => !/^semi-(icon-btn|touch-)/.test(c)); // the marks of touch spacing (#250) have their own tests
           const added = all.some((c) => c.startsWith("semi-touch:") || c === "semi-marks");
           const k = key(all.filter((c) => !c.startsWith("semi-touch:") && c !== "semi-marks"));
           // the same string may stand with and without text-size classes: the one with them is measured
