@@ -252,22 +252,32 @@ export function FilterChipRow({
   const enterRef = useRef<HTMLButtonElement>(null);
   const exitRef = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<"enter" | "exit" | null>(null);
+  const rightRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
+  const [wrapped, setWrapped] = useState(false);
   const selecting = Boolean(selection && (selection.active || selection.selected.length > 0));
+
+  const hasRight = Boolean(sort || selection || trailing);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = () => setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+    const update = () => {
+      setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+      // the right group on a row of its own (touch under a text size): no divider there; its width stays, so it cannot flip back
+      const right = rightRef.current;
+      setWrapped(Boolean(right) && right!.getBoundingClientRect().top >= el.getBoundingClientRect().bottom);
+    };
     update();
     el.addEventListener("scroll", update, { passive: true });
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     ro?.observe(el);
+    if (rightRef.current) ro?.observe(rightRef.current);
     return () => {
       el.removeEventListener("scroll", update);
       ro?.disconnect();
     };
-  }, [filters.length, selecting]);
+  }, [filters.length, selecting, hasRight]);
 
   useEffect(() => {
     if (pendingFocus.current === "exit" && selecting) {
@@ -287,7 +297,6 @@ export function FilterChipRow({
       ? selection.moreActions(selection.selected)
       : selection.moreActions
     : undefined;
-  const hasRight = Boolean(sort || selection || trailing);
   const arrow =
     "absolute top-1/2 -translate-y-1/2 z-10 w-8 h-8 semi-touch:size-(--semi-touch-target) rounded-full bg-panel shadow-overlay flex items-center justify-center text-strong hover:bg-raised transition-hover motion-safe:active:scale-[0.98] cursor-pointer";
   return (
@@ -321,10 +330,12 @@ export function FilterChipRow({
       </div>
       {hasRight && (
         <div
+          ref={rightRef}
+          data-wrapped={wrapped ? "" : undefined}
           data-selection-bar={selecting ? "" : undefined}
           role={selecting ? "region" : undefined}
           aria-label={selecting ? t.bulkActions : undefined}
-          className="shrink-0 flex items-center gap-1.5 pl-2 border-l border-divider semi-touch:pl-0 semi-touch:border-l-0"
+          className="shrink-0 flex items-center gap-1.5 pl-2 border-l border-divider semi-touch:data-wrapped:border-transparent semi-touch:data-wrapped:-ml-[9px] semi-touch:data-wrapped:mr-[9px]"
         >
           {selecting && selection ? (
             <>
