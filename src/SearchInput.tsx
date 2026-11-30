@@ -139,7 +139,7 @@ export function SearchInput({
         enterKeyHint={onSubmit ? "search" : undefined}
         placeholder={placeholder}
         aria-label={label || placeholder}
-        className="w-full bg-field border border-field-line rounded-control pl-8 pr-7 semi-touch:pr-(--semi-touch-target) h-control pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted outline-none focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover [&::-webkit-search-cancel-button]:hidden disabled:opacity-40 disabled:cursor-not-allowed"
+        className="w-full bg-field border border-field-line rounded-control pl-[calc(--spacing(4.5)+var(--semi-icon-sm,--spacing(3.5)))] pr-7 semi-touch:pr-(--semi-touch-target) h-control pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted outline-none focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus transition-hover [&::-webkit-search-cancel-button]:hidden disabled:opacity-40 disabled:cursor-not-allowed"
       />
       <button
         type="button"

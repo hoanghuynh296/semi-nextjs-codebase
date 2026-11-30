@@ -87,7 +87,7 @@ function NavigationPanel({
               onClick={() => onClose(false)}
               className={cn("flex gap-3 rounded-control p-2.5 hover:bg-item-hover active:bg-item-hover transition-hover", FOCUS_RING)}
             >
-              {l.icon && <Icon name={l.icon} size="md" className="mt-0.5 text-strong shrink-0" />}
+              {l.icon && <Icon name={l.icon} size="md" className="mt-0.5 semi-touch:mt-0 text-strong shrink-0" />}
               <span className="min-w-0">
                 <span className="block text-ui font-medium text-strong">{l.label}</span>
                 {l.description && <span className="block text-ui text-muted">{l.description}</span>}

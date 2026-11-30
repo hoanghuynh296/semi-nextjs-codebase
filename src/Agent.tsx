@@ -328,7 +328,7 @@ export function ActionConfirmation({
   return (
     <div data-semi="ActionConfirmation" role="group" aria-labelledby={id} className={cn("w-full rounded-card border bg-panel p-3", state === "pending" ? s.surface : "border-line", className)}>
       <div className="flex gap-2.5">
-        <Icon name={icon} size="md" className={cn("mt-0.5 shrink-0", state === "pending" ? s.fg : "text-muted")} />
+        <Icon name={icon} size="md" className={cn("mt-0.5 semi-touch:mt-0 shrink-0", state === "pending" ? s.fg : "text-muted")} />
         <div className="min-w-0 flex-1 space-y-2">
           <div id={id} className="text-ui font-medium text-strong">
             {title}

@@ -158,7 +158,7 @@ function Trail({ crumbs, className, label, hidden }: { crumbs: RouteCrumb[]; cla
                 {inner}
               </span>
             )}
-            {!last && <Icon name="chevron" size="sm" className="shrink-0" />}
+            {!last && <Icon name="chevron" size="sm" className="semi-touch:-mx-px shrink-0" />}
           </li>
         );
       })}

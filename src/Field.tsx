@@ -105,7 +105,7 @@ export function Input({ ref, icon, className, ...rest }: InputProps) {
       required={field?.required}
       {...kindAttrs(field?.kind)}
       {...rest}
-      className={cn(FIELD_INPUT, INVALID, icon && "pl-8", className)}
+      className={cn(FIELD_INPUT, INVALID, icon && "pl-[calc(--spacing(4.5)+var(--semi-icon-sm,--spacing(3.5)))]", className)}
     />
   );
   if (!icon) return input;
