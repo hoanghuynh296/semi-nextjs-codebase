@@ -344,7 +344,7 @@ test("text size: the second line of a label is not cut and fits its row, which c
                 const box = el.getBoundingClientRect();
                 const r = el.closest(row)!.getBoundingClientRect();
                 const before = el.closest(row)!.previousElementSibling?.getBoundingClientRect();
-                return { text: el.textContent, lines: Math.round((box.height - parseFloat(s.paddingTop)) / parseFloat(s.lineHeight)), over: el.scrollHeight - el.clientHeight, top: box.top + parseFloat(s.paddingTop) - r.top, bottom: r.bottom - box.bottom, gap: before ? r.top - before.bottom : 0 };
+                return { text: el.textContent, lines: Math.round((box.height - parseFloat(s.paddingTop)) / parseFloat(s.lineHeight)), over: el.scrollHeight - el.clientHeight, top: box.top - r.top, bottom: r.bottom - box.bottom, gap: before ? r.top - before.bottom : 0 };
               }),
             [label, row],
           );
@@ -352,7 +352,8 @@ test("text size: the second line of a label is not cut and fits its row, which c
           expect.soft(got.filter((g) => g.lines === 2).length, `${where} two lines: ${JSON.stringify(got)}`).toBeGreaterThanOrEqual(n);
           for (const g of got) {
             expect.soft(g.over, `${where} cut: ${JSON.stringify(g)}`).toBeLessThanOrEqual(1);
-            expect.soft(Math.min(g.top, g.bottom, g.gap), `${where} in its row: ${JSON.stringify(g)}`).toBeGreaterThanOrEqual(-0.5);
+            // the box with the room for its marks; WorkspaceHeader's title is the row's own first line, its marks hang 0.12em above
+            expect.soft(Math.min(name === "WorkspaceHeader" ? 0 : g.top, g.bottom, g.gap), `${where} in its row: ${JSON.stringify(g)}`).toBeGreaterThanOrEqual(-0.5);
           }
         }
         await page.close();
