@@ -40,6 +40,10 @@ export function SubpageToolbar({
   searchValue,
   onSearchChange,
   searchPlaceholder: searchPlaceholderProp,
+  onSearchSubmit,
+  onSearchClear,
+  searchActive,
+  searchDisabled,
   onRefresh,
   filters,
   collapseFilters = false,
@@ -70,6 +74,14 @@ export function SubpageToolbar({
   onSearchChange?: (val: string) => void;
   /** Placeholder for SearchInput. */
   searchPlaceholder?: string;
+  /** Search on Enter: called with the text in the box (`SearchInput onSubmit`); `searchValue` is then the draft, not the applied query. */
+  onSearchSubmit?: (value: string) => void;
+  /** The user cleared the search (`SearchInput onClear`): drop the applied query. */
+  onSearchClear?: () => void;
+  /** A search is applied: the empty box stays open with its clear button (`SearchInput active`). */
+  searchActive?: boolean;
+  /** Lock the search, e.g. while the list reloads (`SearchInput disabled`). */
+  searchDisabled?: boolean;
   /** Async or sync reload callback (renders RefreshButton when provided). */
   onRefresh?: () => Promise<unknown> | unknown;
   /**
@@ -162,6 +174,10 @@ export function SubpageToolbar({
             value={searchValue ?? ""}
             onChange={onSearchChange}
             placeholder={searchPlaceholder}
+            onSubmit={onSearchSubmit}
+            onClear={onSearchClear}
+            active={searchActive}
+            disabled={searchDisabled}
           />
         )}
         {onRefresh && <RefreshButton onRefresh={onRefresh} />}

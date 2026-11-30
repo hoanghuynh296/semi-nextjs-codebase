@@ -492,7 +492,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   holds the actions (one `SplitButton` or main button, icon buttons, a ⋯ `Menu`) then the facts. A palette item or a
   notification opens a record of the current route with `openDetail(id)`. Cards and media tiles in a grid get
   `CardActions`.
-- **Search on Enter** (a server-searched list): `SearchInput` gets the draft as `value`, plus `onSubmit` (Enter),
+- **Search on Enter** (a server-searched list): `SearchInput` (in a `SubpageToolbar`: `onSearchSubmit`, `onSearchClear`, `searchActive`, `searchDisabled`) gets the draft as `value`, plus `onSubmit` (Enter),
   `onClear` (the clear button, Escape) and `active` while a query is applied, so an empty box never folds away over a
   filter that is still on (#228).
 - **Pager:** `Pagination` hides itself with one page or none, but stays when `page` is past the last page (deleted rows,

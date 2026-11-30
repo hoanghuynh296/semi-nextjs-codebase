@@ -335,3 +335,49 @@ test.describe("focus while locked (#228, #240)", () => {
     await expect(past).toBeFocused();
   });
 });
+
+test("DataTable: rows that no longer reach the page show the last page that has some; an emptied list keeps its page (#227)", async ({ page }) => {
+  await open(page, FIXTURE);
+  const s = page.getByTestId("dropping");
+  const nav = s.getByRole("navigation", { name: "Phân trang" });
+  const rows = s.locator("tbody tr");
+  const to = (n: number) => s.getByRole("button", { name: `Còn ${n}`, exact: true }).click();
+  await nav.getByRole("button", { name: "Trang sau" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(rows).toHaveText(["R-21", "R-22", "R-23", "R-24", "R-25"]);
+  await to(0); // a reload that empties the list, then the rows again: same page
+  await expect(nav).toHaveCount(0);
+  await to(21);
+  await expect(rows).toHaveText(["R-21"]);
+  await to(12); // page 3 of 2
+  await expect(rows).toHaveText(["R-11", "R-12"]);
+  await expect(nav.locator("[aria-current]")).toHaveText("2");
+  await to(5); // one page: every row, no pager
+  await expect(rows).toHaveCount(5);
+  await expect(rows.first()).toHaveText("R-1");
+  await expect(nav).toHaveCount(0);
+  await to(25); // rows again: still page 1
+  await expect(rows.first()).toHaveText("R-1");
+  await expect(nav.locator("[aria-current]")).toHaveText("1");
+});
+
+test("SubpageToolbar: search on Enter, clear and lock reach its search (#228)", async ({ page }) => {
+  await open(page, FIXTURE);
+  const s = page.getByTestId("toolbar-search");
+  await s.getByRole("button", { name: "Tìm trong bảng" }).click();
+  const box = s.getByRole("searchbox");
+  await box.fill("mực in");
+  await expect(s.locator("output")).toHaveText("không lọc"); // only a draft
+  await box.press("Enter");
+  await expect(s.locator("output")).toHaveText("mực in");
+  await box.fill("");
+  await page.mouse.click(5, 5);
+  await expect(box).toBeVisible(); // a search is applied: it stays open
+  await s.getByRole("button", { name: "Khoá" }).click();
+  await expect(box).toBeDisabled();
+  await s.getByRole("button", { name: "Khoá" }).click();
+  await box.focus();
+  await box.press("Escape");
+  await expect(s.locator("output")).toHaveText("không lọc");
+});
