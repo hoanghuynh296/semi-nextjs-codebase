@@ -112,7 +112,7 @@ function Mail({ remember, subNavPage }: { remember: boolean; subNavPage: boolean
 }
 
 export function Draft250Demo() {
-  const [view, setView] = useState<View>("workspace");
+  const [view, setView] = useState<View>("subnav");
   const [remember, setRemember] = useState(false);
   const [touch, setTouch] = useState(false);
   const [open, setOpen] = useState(false);

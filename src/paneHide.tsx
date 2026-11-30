@@ -5,7 +5,6 @@
 // while both panes fit (the caller's container query), so the automatic narrow layout is untouched.
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "./Button";
-import { Tooltip } from "./Overlay";
 import { useSemiLocale } from "./locale";
 import { isEditableTarget, isApple, shortcutText } from "./navShortcuts";
 
@@ -91,18 +90,18 @@ export function PaneToggle({ kind, hidden, onToggle, controls, shortcut, classNa
   const label = kind === "list" ? (hidden ? t.showList : t.hideList) : hidden ? t.showSubNav : t.hideSubNav;
   return (
     <span data-pane-toggle={kind} className={className}>
-      <Tooltip content={shortcut && mod ? `${label} (${shortcutText([mod, KEYS[kind].key])})` : label} side="bottom">
-        <Button
-          variant="ghost"
-          size="md"
-          iconOnly
-          icon="sidebar"
-          aria-label={label}
-          aria-controls={controls}
-          aria-keyshortcuts={shortcut ? `Alt+${KEYS[kind].key}` : undefined}
-          onClick={onToggle}
-        />
-      </Tooltip>
+      {/* a native title, as on the shell's collapse button: the toggle moves when it is pressed, a Tooltip would stay behind */}
+      <Button
+        variant="ghost"
+        size="md"
+        iconOnly
+        icon="sidebar"
+        aria-label={label}
+        aria-controls={controls}
+        aria-keyshortcuts={shortcut ? `Alt+${KEYS[kind].key}` : undefined}
+        title={shortcut && mod ? `${label} (${shortcutText([mod, KEYS[kind].key])})` : label}
+        onClick={onToggle}
+      />
     </span>
   );
 }
