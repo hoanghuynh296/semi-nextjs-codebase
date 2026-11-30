@@ -11,7 +11,7 @@ The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-c
 | Need | Use |
 |---|---|
 | Page title | PageTitle |
-| UI text in cards and forms | the type classes directly (text-ui for content: rows, labels, fields, buttons, copy; text-control for chrome you press: a nav item, a toolbar button, a tab, a segment, a small chip, never a form label; text-chrome for meta). Larger text for the whole product is data-text-size, not other classes |
+| UI text in cards and forms | the type classes directly (text-ui for content: rows, labels, fields, buttons, copy; text-control (1.5.0+; older: text-chrome) for chrome you press: a nav item, a toolbar button, a tab, a segment, a small chip, never a form label; text-chrome for meta). Larger text for the whole product is data-text-size, not other classes |
 
 ## Import
 

@@ -100,8 +100,8 @@ and `text-tone-*` are one fixed palette for every brand. Their text (light: the 
 | `text-lead` | 15 · lh 24 | lead text, card titles |
 | `text-input` | 16 · lh 24 | text you type in, below `sm` only (`max-sm:text-input`): iOS zooms into a field under 16px |
 | `text-ui` | **14 · lh 22, the content size** (13 compact) | list and table rows, form labels and help text, field values and placeholders, buttons, menu items, dialog text, body and reading copy |
-| `text-control` | 12 · lh 18 (the same as `text-chrome` until the app sets a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a small chip, a breadcrumb link; never a form label. Semi's own pressed chrome uses it (list below); its filter chips and `Chip` are content (`text-ui`) |
-| `text-chrome` | **12 · lh 18, the shell chrome size** | group-label rows, meta (timestamps, counts, hints, captions), kbd and the "/" hint, tooltips, status pills and badges |
+| `text-control` | 12 · lh 18 (1.5.0+; the same as `text-chrome` until the app sets a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a small chip, a breadcrumb link; never a form label. Semi's own pressed chrome uses it (list below); its filter chips and `Chip` are content (`text-ui`) |
+| `text-chrome` | **12 · lh 18, the meta size** | group-label rows, meta (timestamps, counts, hints, captions), kbd and the "/" hint, tooltips, status pills and badges |
 | `text-tag` | 10 · 500 · +0.02em | tags, chips |
 | `text-badge` | 10 · 700 · lh 1 | count badges only |
 | `text-overline` | 11 · 600 · +0.1em · uppercase | section labels |
@@ -174,7 +174,7 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
 - **Portaled overlays follow `<html>`, not the wrapper.** Dialogs, drawers, menus, popovers, selects, tooltips and toasts
   mount in `<body>`, so a wrapper around their trigger does not reach them (the same as density and type scale). Set a
   product's size on `<html>`; a wrapper is for a preview or an embedded region.
-- **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ) `text-control-place`
+- **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ), `text-control-place`
   (`text-control` on an element nobody presses) and, in an app with a `"textSize"`, `text-chrome-pressed` (`text-chrome` on an element people press), all warnings. Density's `type-mix` counts `text-control` and `text-chrome`
   as one size under a text size.
 

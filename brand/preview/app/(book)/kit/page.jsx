@@ -90,7 +90,7 @@ export default function UiKit() {
             ["text-section", "Tiêu đề mục 20"],
             ["text-lead", "Tiêu đề thẻ 15"],
             ["text-ui", "Nội dung 14: dòng, nhãn, nút, thông tin rõ ràng"],
-            ["text-chrome", "Khung ứng dụng 12: điều hướng, thông tin phụ"],
+            ["text-chrome", "Thông tin phụ 12: thời gian, số đếm, gợi ý"],
             ["text-tag", "Nhãn nhỏ 10"],
           ].map(([cls, text]) => (
             <div key={cls} className="flex items-baseline gap-3">

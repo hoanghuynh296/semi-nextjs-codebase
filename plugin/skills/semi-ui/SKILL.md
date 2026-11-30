@@ -88,9 +88,9 @@ All T1–T9 components, tokens and motion rules are shipped in 1.0.0; never writ
   neutral (`bg-item-selected`, `bg-item-checked`, `bg-inverted`, `text-strong`, `ring-focus`).
 - **Colour tokens:** surfaces `bg-canvas|app|panel|card|field|raised`, text `text-strong|body|muted|faint`, status
   `bg-*-bg border-*-border text-*-fg`; tones only on tags, tiles and dots. No hex, no palette shade, no `dark:` pair.
-- **Type:** content is `text-ui` (14: rows, labels, help, field values, buttons, menu items, dialogs, body); only the
-  shell chrome and meta are `text-chrome` (12: nav, breadcrumb, toolbar compact buttons, times, counts, hints); fields
-  `max-sm:text-input` (16) on phones. Headings 400 / 500 (`font-title`), never bold. `text-overline` only as a group or
+- **Type:** content is `text-ui` (14: rows, labels, help, field values, buttons, menu items, dialogs, body); chrome you
+  press is `text-control` (12; 1.5.0+; older: `text-chrome`): nav, breadcrumb links, toolbar compact buttons, tabs; meta is
+  `text-chrome` (12: times, counts, hints); fields `max-sm:text-input` (16) on phones. Headings 400 / 500 (`font-title`), never bold. `text-overline` only as a group or
   section label. `font-display` only for the hero, a reading page's title, big tabs, editorial heads.
 - **Which button** (`DESIGN_SYSTEM.md` §9): `subtle` (default) for ordinary actions, `surface` for toolbar actions,
   `inverse` for a card's or a list title row's main action (`size="xs" shape="round"` for the pill), `outline` beside
@@ -155,6 +155,6 @@ a product still chooses: density, type scale and text size (the product's, not t
 phone (a store, a landing page): `standard`. Nothing set changes nothing; never switch it on in an existing app unasked.
 Under it fields are 17px and controls 44px on touch, labels take a second line, and Semi's rows grow: check every page at 390, 820
 (touch) and 1440. In the app's own code: chrome you press (a nav item, a toolbar button, a tab, a segment, a small chip) is
-`text-control`, never a form label (`text-ui`); meta stays `text-chrome` (`text-chrome-pressed` and `text-control-place` warn);
+`text-control` (1.5.0+), never a form label (`text-ui`); meta stays `text-chrome` (`text-chrome-pressed` and `text-control-place` warn);
 the app's own `truncate` / `line-clamp-*` box cuts the top mark of a stacked capital (Ẫ, Ổ): give it
 `pt-[0.12em] -mt-[0.12em]` and no other top margin or padding. An app's own `text-control` / `--color-control` must be renamed first.

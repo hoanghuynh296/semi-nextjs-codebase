@@ -29,7 +29,7 @@
   --text-ui--line-height: 1.5715;
   --text-control: 0.75rem; /* Chrome you press: nav items, toolbar and compact buttons, tabs, segments, small chips, breadcrumb links, never a form label (12/18, the same as text-chrome until the app sets data-text-size) */
   --text-control--line-height: 1.5;
-  --text-chrome: 0.75rem; /* Shell chrome only: nav items, group labels, breadcrumb, header and toolbar compact buttons, meta (timestamps, counts, hints), kbd (12/18) */
+  --text-chrome: 0.75rem; /* Meta that is not pressed: group labels, timestamps, counts, hints, captions, kbd, badges, tooltips (12/18); chrome you press is text-control */
   --text-chrome--line-height: 1.5;
   --text-tag: 0.625rem; /* Tags and chips (500, +0.02em) */
   --text-tag--letter-spacing: 0.02em;
