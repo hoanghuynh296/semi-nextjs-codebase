@@ -682,7 +682,7 @@ for (const at of ["reader", "main", "list"])
     await late(page, "sub", "layout", "header", "hide", "popups");
     await expect(toggle(page, "subnav")).toHaveAttribute("title", /\[/);
     const box = page.locator(`[data-popups="${at}"]`);
-    for (const [name, role] of [["Chọn:", "listbox"], ["Gõ chọn", "listbox"], ["Thêm nhiều", "dialog"], ["Thao tác", "menu"], ["Khung", "dialog"], ["Chọn ngày", "dialog"]] as const) {
+    for (const [name, role] of [["Chọn:", "listbox"], ["Gõ chọn", "listbox"], ["Thêm nhiều", "dialog"], ["Thao tác", "menu"], ["Khung nổi", "dialog"], ["Chọn ngày", "dialog"]] as const) {
       const trigger = box.getByRole(name === "Gõ chọn" ? "combobox" : "button", { name });
       await trigger.focus();
       if (name !== "Gõ chọn") await page.keyboard.press("Enter");
@@ -709,6 +709,11 @@ for (const at of ["reader", "main", "list"])
       await page.keyboard.press("Alt+BracketLeft");
       await expect(nav(page), `${name} closed`).toBeVisible();
     }
+    // an app's own trigger without aria-haspopup, its listbox outside the layouts
+    await box.getByRole("button", { name: "Khung của app" }).focus();
+    for (const key of ["Alt+Backslash", "Alt+BracketLeft"]) await page.keyboard.press(key);
+    await page.waitForTimeout(50);
+    for (const pane of [list(page), nav(page)]) await expect(pane, "own trigger").toBeVisible();
     for (const el of [box.getByRole("button", { name: "Mục gập" }), box.getByRole("treeitem"), box.getByRole("button", { name: "Bung danh sách" })])
       for (const [key, pane] of [["Alt+BracketLeft", nav(page)], ["Alt+Backslash", list(page)]] as const) {
         await el.focus();

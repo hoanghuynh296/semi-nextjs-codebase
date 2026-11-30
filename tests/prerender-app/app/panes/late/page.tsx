@@ -17,7 +17,7 @@ function Popups({ at }: { at: string }) {
       <CustomCombobox aria-label="Gõ chọn" value={value} onChange={setValue} options={["Một", "Hai"]} />
       <MultiCombobox label="Nhiều" value={many} onChange={setMany} options={OPTIONS} />
       <Menu label="Thao tác" items={[{ label: "Mở", onSelect: () => undefined }]} trigger={<Button>Thao tác</Button>} />
-      <Popover label="Khung" trigger={<Button>Khung</Button>}>
+      <Popover label="Khung nổi" trigger={<Button>Khung nổi</Button>}>
         <Button>Trong khung</Button>
       </Popover>
       <DatePicker aria-label="Ngày" value="" onChange={() => undefined} />
@@ -29,6 +29,9 @@ function Popups({ at }: { at: string }) {
       </div>
       <button type="button" aria-expanded aria-controls={`drawn-${at}`}>
         Bung danh sách
+      </button>
+      <button type="button" aria-expanded aria-controls="outside">
+        Khung của app
       </button>
       <div role="listbox" id={`drawn-${at}`} aria-label="Bung ra">
         <div role="option" aria-selected={false}>
@@ -51,6 +54,13 @@ export default function PanesLatePage() {
           </button>
         ))}
       </div>
+      {on.popups && (
+        <div role="listbox" id="outside" aria-label="Khung của app">
+          <div role="option" aria-selected={false}>
+            Dòng ngoài
+          </div>
+        </div>
+      )}
       <Page
         layout="two-column"
         fixed

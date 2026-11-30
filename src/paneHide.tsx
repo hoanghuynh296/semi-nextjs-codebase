@@ -30,8 +30,16 @@ const modalElsewhere = (pane: HTMLElement) => [...document.querySelectorAll<HTML
 /** A list drawn as a listbox in the layout (pane, main card, reader) is no layer; one that an expanded control points at is. */
 const drawnList = (el: Element, layout: Element | null) =>
   el.getAttribute("role") === "listbox" && Boolean(layout?.contains(el)) && !(el.id && document.querySelector(`[aria-expanded="true"][aria-controls~="${CSS.escape(el.id)}"]`));
-/** A popover, a menu or a dialog that holds the focus keeps its keys, unless the pane itself is in it. */
+/** The trigger of an open popup (Select keeps the focus there); not a disclosure, a tree row or a button that unfolds a list drawn in place. */
+const openTrigger = (t: Element) => {
+  if (t.getAttribute("aria-expanded") !== "true") return false;
+  const popup = t.getAttribute("aria-haspopup");
+  if (popup) return popup !== "false";
+  return (t.getAttribute("aria-controls") ?? "").split(" ").some((id) => document.getElementById(id)?.matches(`:is(${LAYER}):not(:is(${LAYOUT.list}, ${LAYOUT.subnav}) *)`));
+};
+/** A popover, a menu or a dialog that holds the focus, also on its trigger, keeps its keys, unless the pane itself is in it. */
 const inLayer = (t: Element | null, pane: HTMLElement, layout: Element | null) => {
+  if (t && openTrigger(t)) return true;
   for (let el = t?.closest(LAYER); el; el = el.parentElement?.closest(LAYER)) if (!el.contains(pane) && !drawnList(el, layout)) return true;
   return false;
 };
