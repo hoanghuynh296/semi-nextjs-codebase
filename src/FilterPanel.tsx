@@ -14,7 +14,6 @@ import { useDialog } from "./a11y";
 import { useSemiLocale } from "./locale";
 import type { FilterDef } from "./filterParams";
 import type { SortDef } from "./SearchPill";
-import { WRAP_TOUCH } from "./wrapTouch";
 import { cn } from "../styles/utils";
 
 const SEG =
@@ -128,8 +127,8 @@ export function PhoneFilterBar({
             label={typeLabel}
             items={typeItems}
             trigger={
-              <button type="button" className={cn(SEG, "flex-1 min-w-0 px-3")}>
-                <span className={cn("truncate", WRAP_TOUCH)}>{typeLabel}</span>
+              <button type="button" className={cn(SEG, "flex-1 min-w-0 px-3 semi-touch:px-2")}>
+                <span className="truncate semi-touch:whitespace-normal semi-touch:line-clamp-2 semi-touch:text-left">{typeLabel}</span>
                 <Icon name="chevronDown" className="w-3.5 h-3.5 shrink-0 text-muted" />
               </button>
             }
@@ -141,10 +140,10 @@ export function PhoneFilterBar({
         onClick={onOpenFilters}
         aria-haspopup="dialog"
         aria-expanded={filtersOpen}
-        className={cn(SEG, "flex-1 min-w-0 px-3")}
+        className={cn(SEG, "flex-1 min-w-0 px-3 semi-touch:px-2")}
       >
         <Icon name="filter" className="w-4 h-4 shrink-0" />
-        <span className={cn("truncate", WRAP_TOUCH)}>{t.filters}</span>
+        <span className="truncate semi-touch:whitespace-normal semi-touch:line-clamp-2 semi-touch:text-left">{t.filters}</span>
         {activeCount > 0 && (
           <span className="h-5 min-w-5 px-1 rounded-full bg-inverted text-on-inverted text-chrome tabular-nums leading-5 text-center shrink-0">
             {activeCount}
@@ -178,7 +177,7 @@ export function PhoneFilterBar({
             pendingFocus.current = "exit";
             selection.onEnter();
           }}
-          className={cn(SEG, "px-3.5 shrink-0")}
+          className={cn(SEG, "px-3.5 semi-touch:px-2 shrink-0")}
         >
           {t.selectMode}
         </button>

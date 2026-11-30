@@ -737,7 +737,7 @@ export function AppShell({
 
   // the main action: data drawn as a primary button, or the app's own slot (one instance)
   const action = isAction(mainAction) ? mainAction : null;
-  const actionClass = cn(BTN_PRIMARY, "w-full semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
+  const actionClass = cn(BTN_PRIMARY, "w-full semi-touch:px-2 semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
   const actionInner = action && (
     <>
       <Icon name={action.icon ?? "plus"} className="w-4 h-4 shrink-0" />
