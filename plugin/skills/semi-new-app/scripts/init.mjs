@@ -20,7 +20,7 @@ import {
   wireBrand,
   wireSemiLintConfig,
   wireProductLook,
-  knowsTextSize,
+  supportedTextSize,
 } from "./setup.mjs";
 
 function parseArgs(argv) {
@@ -399,11 +399,9 @@ writeNewProjectStarter(webDir, {
   theme: opts.theme,
   brandPkg,
 });
-// A brand kit may pin an older @semi/ui: an attribute it does not know would change the app later, on an upgrade.
-if (opts.textSize !== "none" && !knowsTextSize(webDir)) {
-  console.log(`@semi/ui v${installedVersion} chưa có cỡ chữ (data-text-size, từ 1.5.0): bỏ qua ${opts.textSize}`);
-  opts.textSize = "none";
-}
+const textSize = supportedTextSize(webDir, opts.textSize);
+if (textSize !== opts.textSize) console.log(`@semi/ui v${installedVersion} chưa có cỡ chữ (data-text-size, từ 1.5.0): bỏ qua ${opts.textSize}`);
+opts.textSize = textSize;
 if (opts.density || opts.typeScale || opts.textSize) {
   const look = wireProductLook(webDir, { density: opts.density, typeScale: opts.typeScale, textSize: opts.textSize });
   console.log(look.message);
