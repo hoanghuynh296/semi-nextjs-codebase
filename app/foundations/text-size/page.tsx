@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Icon, type IconSize } from "../../../src/Icon";
 import { PageTitle } from "../../../src/PageTitle";
 import { Table, THead, TBody, TR, TH, TD } from "../../../src/Table";
 import { CARD, SECTION_HEAD, SECTION_TITLE } from "../../../styles/surfaces";
@@ -9,7 +10,7 @@ import { FOUNDATIONS } from "../../../site/foundations.generated";
 
 export const metadata: Metadata = {
   title: "Text size — Semi Design System",
-  description: "The type scale today and under data-text-size dense / standard, on desktop and on touch.",
+  description: "The type scale and the icon sizes today and under data-text-size dense / standard, on desktop and on touch.",
 };
 
 const COLUMNS = [
@@ -20,13 +21,14 @@ const COLUMNS = [
 
 export default function TextSizePage() {
   const { rows, touch } = FOUNDATIONS.textSize;
+  const { icons } = FOUNDATIONS;
   return (
     <>
       <div className="space-y-3">
         <PageTitle title="Cỡ chữ của sản phẩm" />
         <p className="text-ui text-muted max-w-3xl">
           <code className="text-body">data-text-size</code> trên <code className="text-body">&lt;html&gt;</code> (và <code className="text-body">&quot;textSize&quot;</code> trong{" "}
-          <code className="text-body">semi-lint.json</code>): <code className="text-body">dense</code> hoặc <code className="text-body">standard</code>. Không đặt gì thì mọi cỡ chữ giữ nguyên. Cảm ứng là{" "}
+          <code className="text-body">semi-lint.json</code>): <code className="text-body">dense</code> hoặc <code className="text-body">standard</code>. Không đặt gì thì mọi cỡ chữ và icon giữ nguyên. Cảm ứng là{" "}
           <code className="text-body">{touch}</code>. Về{" "}
           <Link href="/foundations/" className={`text-strong underline underline-offset-2 rounded-chip ${FOCUS_RING}`}>
             Foundations
@@ -96,6 +98,60 @@ export default function TextSizePage() {
         </div>
         <p className="text-ui text-muted max-w-3xl">
           Lớp phủ (dialog, menu, popover, toast) được gắn vào <code className="text-body">&lt;body&gt;</code> nên theo <code className="text-body">&lt;html&gt;</code>, không theo wrapper quanh nút mở nó.
+        </p>
+      </section>
+
+      <section id="icons" className="space-y-4">
+        <div className={SECTION_HEAD}>
+          <h2 className={SECTION_TITLE}>Icon theo vai trò</h2>
+          <span className="text-ui text-muted">Cạnh icon, px; nét trong ô 24</span>
+        </div>
+        <Table>
+          <THead>
+            <TR>
+              <TH>Vai trò</TH>
+              <TH>Hôm nay</TH>
+              <TH>Desktop</TH>
+              <TH>Cảm ứng, dense</TH>
+              <TH>Cảm ứng, standard</TH>
+              <TH>Nét</TH>
+            </TR>
+          </THead>
+          <TBody>
+            {icons.map((r) => (
+              <TR key={r.cls}>
+                <TD>
+                  <code className="text-body whitespace-nowrap">{r.cls}</code>
+                </TD>
+                <TD className="tabular-nums whitespace-nowrap">{r.unset}</TD>
+                <TD className="tabular-nums whitespace-nowrap">{r.desktop}</TD>
+                <TD className="tabular-nums whitespace-nowrap">{r.dense}</TD>
+                <TD className="tabular-nums whitespace-nowrap">{r.standard}</TD>
+                <TD className="tabular-nums whitespace-nowrap">{r.stroke}</TD>
+              </TR>
+            ))}
+          </TBody>
+        </Table>
+        <div className="grid gap-group lg:grid-cols-3">
+          {COLUMNS.map((c) => (
+            <div key={c.title} data-text-size={c.id} data-icon-column={c.title} className={`${CARD} p-card space-y-3 min-w-0`}>
+              <h3 className="text-lead font-medium text-strong">{c.title}</h3>
+              <ul className="space-y-2">
+                {icons.map((r) => (
+                  <li key={r.cls} className="flex items-center gap-3 min-w-0">
+                    <span className="w-8 flex justify-center shrink-0">
+                      <Icon name="printer" size={r.cls.slice(5) as IconSize} className="text-strong" />
+                    </span>
+                    <span className="text-ui text-muted min-w-0">{r.cls}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <p className="text-ui text-muted max-w-3xl">
+          Icon theo chữ đứng cạnh: <code className="text-body">&lt;Icon size&gt;</code> nhận vai trò, không viết <code className="text-body">w-* h-*</code> hay <code className="text-body">strokeWidth</code>. Nút chỉ có icon trên một thanh là{" "}
+          <code className="text-body">lg</code>, thao tác trong nội dung là <code className="text-body">md</code>. Hôm nay (không đặt gì) nét luôn là 1.75; khi có cỡ chữ, mật độ không đổi cỡ icon.
         </p>
       </section>
     </>

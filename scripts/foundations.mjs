@@ -4,7 +4,7 @@
 //   site/foundations.generated.ts   imported by app/foundations/page.tsx; written by build-manifest (do not edit)
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { textSizeIds, textSizeTable } from "./token-css.mjs";
+import { iconRoles, textSizeIds, textSizeTable } from "./token-css.mjs";
 
 const SURFACES = [
   ["color-canvas", "bg-canvas", "Nền trang, khung quanh các panel"],
@@ -71,6 +71,12 @@ export function foundationsSource(root) {
           };
         }),
     },
+    // the icon roles: px while nothing is set, then under a text size (box per device, stroke in the 24 box)
+    icons: iconRoles(tokens).map((cls) => {
+      const { unset, stroke, desktop, touch, note } = tokens.icon[cls];
+      const on = (id) => parseFloat(typeof touch === "string" ? touch : touch[id]);
+      return { cls, note, unset: unset * 4, desktop: parseFloat(desktop), dense: on("dense"), standard: on("standard"), stroke };
+    }),
     z: Object.entries(tokens.z).filter(([, v]) => !v?.deprecated).map(([cls, v]) => ({ cls, value: typeof v === "string" ? v : v.value })),
     motion: Object.entries(tokens.motion)
       .filter(([name]) => !name.startsWith("$"))

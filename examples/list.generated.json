@@ -731,7 +731,7 @@
     "id": "icon",
     "title": "Icon",
     "group": "Data display",
-    "description": "The semantic icon registry (stroke 1.75, 24px grid). IconTile is the rounded tinted square that leads cards and dialogs.",
+    "description": "The semantic icon registry (24px grid), sized by role (1.5.0+): box and stroke follow the text beside the icon in a product with a text size; without one a role draws its 1.x size at stroke 1.75. IconTile is the rounded tinted square that leads cards and dialogs.",
     "components": [
       "Icon",
       "IconTile"

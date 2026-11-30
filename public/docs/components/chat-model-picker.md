@@ -35,7 +35,7 @@ export default function ChatModelPickerBasic() {
   const hasEffort = current.models.find((m) => m.id === model && "efforts" in m);
   return (
     <ChatModelPicker
-      providers={PROVIDERS.map((p) => ({ value: p.id, label: p.name, icon: <Icon name="sparkles" className="w-3.5 h-3.5" /> }))}
+      providers={PROVIDERS.map((p) => ({ value: p.id, label: p.name, icon: <Icon name="sparkles" size="md-control" className="icon-unset-3.5" /> }))}
       provider={provider}
       onProviderChange={(v) => {
         setProvider(v);
