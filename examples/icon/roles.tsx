@@ -23,7 +23,7 @@ export default function IconRoles() {
           </li>
         ))}
       </ul>
-      {/* Semi's components carry the role already: Badge icon is xs, Button icon md, Button iconOnly lg. */}
+      {/* Semi's components carry the role already: Badge icon is xs, Button icon md, Button iconOnly (a bar) lg, CardActions md. */}
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="emerald" icon="check">
           Đã duyệt

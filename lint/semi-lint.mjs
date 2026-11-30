@@ -161,7 +161,7 @@ export const RATCHET = [
   ],
   ["all-caps-label", /\>\s*[A-ZĐẮẰẲẴẶÂẤẦẨẪẬÊẾỀỂỄỆÔỐỒỔỖỘƠỚỜỞỠỢƯỨỪỬỮỰ]{4,}(?:[ .·…]+[A-ZĐ0-9…]+)*\s*</g, "button / label text is sentence case"],
   ["inline-svg-path", /<path\b/g, "add the icon to ICONS in @semi/ui (Icon.tsx) instead of inline <path>"],
-  ["thick-stroke", /strokeWidth[=:]\s*\{?"?(2|2\.\d+|3)\b/g, "an icon's stroke comes with its role (<Icon size>, docs/TOKENS.md Icon sizes: 1.4 to 1.9 in a product with a text size, 1.75 without one): leave strokeWidth out, 2 and up is too thick"],
+  ["thick-stroke", /strokeWidth[=:]\s*\{?"?(2|2\.\d+|3)\b/g, "an icon's stroke comes with its role (<Icon size>, 1.5.0+, docs/TOKENS.md Icon sizes: 1.4 to 1.9 in a product with a text size, 1.75 without one): leave strokeWidth out, 2 and up is too thick"],
   ["font-mono", /\bfont-mono\b/g, "numbers use tabular-nums; mono only for code"],
   ["narrow-container", /max-w-(4xl|5xl|6xl)\b/g, "page content uses the full width; only a paragraph keeps a reading measure (max-w-3xl) and dialogs / drawers keep their own max width"],
   ["loading-text", /(Đang tải|Loading\.\.\.)/g, "show a skeleton or a progress bar, not loading text (§13b); a step label of a progress bar or a role=\"status\" line is fine"],
@@ -367,7 +367,7 @@ export const WARN = [
   ["text-control-place", "text-control is for chrome you press (a nav item, a toolbar button, a tab, a segment, a chip): content (a form label, help text, a row, a paragraph) is text-ui, meta that is not pressed (a time, a count, a hint) is text-chrome."],
   ["text-chrome-pressed", "This app has a text size (\"textSize\" in semi-lint.json), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (1.5.0+, 15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."],
   // Icon sizes (#248): stays a warning, also in a major release.
-  ["icon-size", "This app has a text size (\"textSize\" in semi-lint.json): an icon is sized by its role, so it follows the text beside it (1.5.0+, docs/TOKENS.md Icon sizes). Replace the w-* / h-* / size-* class by <Icon size>: xs in a tag or a check · sm chevron, close, in-field, meta · md beside text-ui (nav, button, menu) · md-control beside text-control · lg alone in a bar's button, tab bar · xl empty state. A hand-written size on purpose: // semi-lint-allow icon-size: <reason>."],
+  ["icon-size", "This app has a text size (\"textSize\" in semi-lint.json): an icon is sized by its role, so it follows the text beside it (1.5.0+, docs/TOKENS.md Icon sizes). Replace the w-* / h-* / size-* class by <Icon size>: xs in a tag or a check · sm chevron, close, in-field, meta · md beside text-ui (nav, button, menu) · md-control beside text-control · lg alone in a bar's button, tab bar (an icon-only action in the content is md) · xl empty state. A hand-written size on purpose: // semi-lint-allow icon-size: <reason>."],
 ];
 /** Hard rules that read a whole JSX tag: [id, message]. */
 export const TAG_HARD = [["card-hover-actions-touch", "<CardActions> needs a label (\"Thao tác với <tên>\"): on a touch screen the ⋯ is the only control, and the label is its name."]];

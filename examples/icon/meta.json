@@ -24,8 +24,8 @@
       "use": "the role: a w-* / h-* / size-* class or strokeWidth wins over it, so the icon no longer follows the text (icon-size warns in an app with a textSize). An icon that was not its role's size keeps it with icon-unset-<n> while no text size is set."
     },
     {
-      "need": "An icon-only button",
-      "use": "Button iconOnly (its icon is already the right role)"
+      "need": "An icon-only button of a bar",
+      "use": "Button iconOnly (its icon is lg, md-control at size sm, sm at xs / pill); in the content, CardActions (md)"
     }
   ],
   "a11y": [

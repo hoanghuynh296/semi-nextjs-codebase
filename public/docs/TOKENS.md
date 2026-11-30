@@ -218,7 +218,8 @@ own does the same. With no text size every role draws what it drew before (its o
 - A `w-*` / `h-*` / `size-*` / `stroke-*` class or a `strokeWidth` on the icon wins over the role. `<Icon>` without `size` and
   class stays 16px. `IconTile`, avatars, logos and app icons passed as nodes keep their size.
 - An icon-only button: in a toolbar, a header or another bar `lg`; in the content (a card's `⋯`, a message's copy) `md`, or
-  `md-control` in a 28px button; a chevron or a close stays `sm`.
+  `md-control` in a 28px button; a chevron or a close stays `sm`. `CardActions` is `md`; `Button iconOnly` is a bar's button
+  (`lg`; `md-control` at `sm`, `sm` at `xs` / `pill`).
 - `icon-unset-<n>` is the size (in spacing units) while no text size is set, for an icon whose size was not its role's.
 - In an app with a `"textSize"`, semi-lint's `icon-size` warns on an `<Icon>` with a hand-written size (DESIGN_SYSTEM.md, the lint list).
 - Every role side by side: the docs site's Foundations › Text size page.

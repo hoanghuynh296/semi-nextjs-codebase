@@ -13,7 +13,7 @@ The semantic icon registry (24px grid), sized by role (1.5.0+): box and stroke f
 |---|---|
 | A missing icon | add it to ICONS in @semi/ui (/semi-propose), never an inline <svg> |
 | A size or stroke of your own | the role: a w-* / h-* / size-* class or strokeWidth wins over it, so the icon no longer follows the text (icon-size warns in an app with a textSize). An icon that was not its role's size keeps it with icon-unset-<n> while no text size is set. |
-| An icon-only button | Button iconOnly (its icon is already the right role) |
+| An icon-only button of a bar | Button iconOnly (its icon is lg, md-control at size sm, sm at xs / pill); in the content, CardActions (md) |
 
 ## Import
 
@@ -71,7 +71,7 @@ export default function IconRoles() {
           </li>
         ))}
       </ul>
-      {/* Semi's components carry the role already: Badge icon is xs, Button icon md, Button iconOnly lg. */}
+      {/* Semi's components carry the role already: Badge icon is xs, Button icon md, Button iconOnly (a bar) lg, CardActions md. */}
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="emerald" icon="check">
           Đã duyệt
