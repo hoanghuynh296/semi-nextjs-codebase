@@ -189,7 +189,7 @@ export function Command({
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKey}
           placeholder={placeholder ?? t.commandPlaceholder}
-          className={cn("flex-1 min-w-0 h-full bg-transparent text-strong placeholder:text-muted outline-none", lg ? "text-lead max-sm:text-input" : "text-ui max-sm:text-input")}
+          className={cn("flex-1 min-w-0 h-full bg-transparent text-strong placeholder:text-muted outline-none", lg ? "text-lead max-sm:text-input semi-touch:text-input" : "text-ui max-sm:text-input semi-touch:text-input")}
         />
         {inputEnd}
       </div>
@@ -217,6 +217,7 @@ export function Command({
                 onAuxClick={(e) => e.button === 1 && it.href && newTab(it)}
                 className={cn(
                   "flex items-center rounded-control text-ui cursor-pointer",
+                  "semi-touch:min-h-(--semi-touch-target)",
                   lg ? "gap-3 px-2.5 py-2" : cn("gap-2.5 px-2.5", it.hint ? "py-1.5" : "h-9"),
                   it.disabled ? "opacity-40 cursor-not-allowed" : index === active ? "bg-item-selected text-strong" : "text-body",
                 )}

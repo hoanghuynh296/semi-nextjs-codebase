@@ -12,7 +12,7 @@ const LABEL = "text-ui text-body";
 const DESC = "text-ui text-muted";
 /** A labelled row on a touch phone (`pointer-coarse` + `max-sm`): 12px above and below, so the row, every pixel of which
  *  toggles the control, is at least 44px tall and a list of rows never shares a tap point (#187). */
-const ROW_HIT = "pointer-coarse:max-sm:py-3 pointer-coarse:max-sm:min-w-11";
+const ROW_HIT = "pointer-coarse:max-sm:py-3 pointer-coarse:max-sm:min-w-11 semi-touch:py-3 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
 
 /** Dev-only console warning for a control screen readers cannot name (no label, aria-label or aria-labelledby). */
 function useNameWarning(component: string, named: boolean) {

@@ -55,7 +55,7 @@ export function Carousel({
     return () => track.removeEventListener("scroll", onScroll);
   }, []);
 
-  const nav = cn("w-8 h-8 rounded-full bg-panel border border-line shadow-float flex items-center justify-center text-body hover:text-strong disabled:opacity-0 transition", FOCUS_RING);
+  const nav = cn("w-8 h-8 semi-touch:size-(--semi-touch-target) rounded-full bg-panel border border-line shadow-float flex items-center justify-center text-body hover:text-strong disabled:opacity-0 transition", FOCUS_RING);
   return (
     <section data-semi="Carousel" aria-roledescription="carousel" aria-label={label} className={cn("relative", className)}>
       <div
@@ -95,8 +95,9 @@ export function Carousel({
             </button>
           </div>
           {/* a dot is drawn 6px inside a real button box, 24 × 24 with a mouse and 44 × 44 on any touch screen (phones, tablets,
-              touch laptops), no gap: neighbouring boxes touch and never overlap (no pseudo-element hit area) */}
-          <div className="mt-1 any-pointer-coarse:mt-0 flex justify-center">
+              touch laptops), no gap: neighbouring boxes touch and never overlap (no pseudo-element hit area). Many dots shrink;
+              under a text size they keep 44px and wrap */}
+          <div className="mt-1 any-pointer-coarse:mt-0 flex justify-center semi-touch:flex-wrap">
             {Array.from({ length: pages }, (_, i) => (
               <button
                 key={i}
@@ -104,7 +105,7 @@ export function Carousel({
                 aria-label={t.goToSlide(i + 1)}
                 aria-current={i === index || undefined}
                 onClick={() => go(i)}
-                className={cn("group/dot flex items-center justify-center h-6 min-w-6 rounded-full any-pointer-coarse:size-11", FOCUS_RING)}
+                className={cn("group/dot flex items-center justify-center h-6 min-w-6 rounded-full any-pointer-coarse:size-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)", FOCUS_RING)}
               >
                 <span aria-hidden className={cn("block h-1.5 rounded-full transition-all", i === index ? "w-5 bg-inverted" : "w-1.5 bg-line-hover group-hover/dot:bg-muted")} />
               </button>

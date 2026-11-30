@@ -17,7 +17,7 @@ import type { SortDef } from "./SearchPill";
 import { cn } from "../styles/utils";
 
 const SEG =
-  "h-11 flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
+  "h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
 
 /**
  * The filter controls of a phone list page in one row: an optional type menu (the page's views), "Bộ lọc" with the
@@ -77,7 +77,7 @@ export function PhoneFilterBar({
         data-selection-bar=""
         role="region"
         aria-label={t.bulkActions}
-        className={cn("h-11 flex items-center gap-1.5 px-2.5 rounded-full bg-tint min-w-0", className)}
+        className={cn("h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1.5 px-2.5 rounded-full bg-tint min-w-0", className)}
       >
         <span role="status" aria-live="polite" aria-atomic="true" className="text-ui font-semibold text-strong tabular-nums truncate pl-1 mr-auto">
           {t.nSelected(selection.selected.length)}
@@ -119,7 +119,7 @@ export function PhoneFilterBar({
 
   const currentSort = sort?.options.find((o) => o.value === sort.value);
   return (
-    <div data-semi="PhoneFilterBar" data-filter-row="" className={cn("h-11 flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider", className)}>
+    <div data-semi="PhoneFilterBar" data-filter-row="" className={cn("h-11 semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider", className)}>
       {typeItems && typeLabel && (
         <div className="flex-1 min-w-0 flex">
           <Menu
@@ -250,7 +250,7 @@ export function FilterPanel({
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="w-11 h-11 rounded-control flex items-center justify-center text-strong hover:bg-tint outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+            className="w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-strong hover:bg-tint outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
           >
             <Icon name="close" className="w-5 h-5" />
           </button>
@@ -260,7 +260,7 @@ export function FilterPanel({
           <button
             type="button"
             onClick={onClear}
-            className="h-11 px-3 rounded-control text-ui font-medium text-muted hover:text-strong outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+            className="h-11 semi-touch:min-h-(--semi-touch-target) px-3 rounded-control text-ui font-medium text-muted hover:text-strong outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
           >
             {t.clearFilters}
           </button>
@@ -279,7 +279,7 @@ export function FilterPanel({
                     aria-pressed={o.value === sort.value}
                     onClick={() => sort.onChange(o.value)}
                     className={cn(
-                      "h-9 px-3 rounded-full text-ui font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer",
+                      "h-9 semi-touch:min-h-(--semi-touch-target) px-3 rounded-full text-ui font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer",
                       o.value === sort.value ? "bg-inverted text-on-inverted" : "bg-tint text-body hover:bg-tint-hover hover:text-strong",
                     )}
                   >

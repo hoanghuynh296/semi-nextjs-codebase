@@ -190,7 +190,7 @@ export function MultiCombobox({
         onClick={() => !opt.disabled && toggle(opt.value)}
         onPointerEnter={() => !opt.disabled && setActive(i)}
         className={cn(
-          "w-full min-h-control px-2.5 py-1.5 rounded-control text-ui transition-hover flex items-center gap-2.5 select-none",
+          "w-full min-h-control semi-touch:min-h-(--semi-touch-target) px-2.5 py-1.5 rounded-control text-ui transition-hover flex items-center gap-2.5 select-none",
           opt.disabled
             ? "opacity-40 cursor-not-allowed text-muted"
             : isActive

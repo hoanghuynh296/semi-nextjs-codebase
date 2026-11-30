@@ -171,7 +171,7 @@ export function MegaMenu({
                       onNavigate?.(it.id);
                       onClose();
                     }}
-                    className={cn("flex items-start gap-2.5 rounded-control px-2 py-2 hover:bg-tint transition-hover", FOCUS_RING)}
+                    className={cn("flex items-start gap-2.5 semi-touch:min-h-(--semi-touch-target) rounded-control px-2 py-2 hover:bg-tint transition-hover", !it.hint && "semi-touch:items-center", FOCUS_RING)}
                   >
                     {it.icon && <Icon name={it.icon} className="w-4 h-4 mt-0.5 text-muted shrink-0" />}
                     <span className="min-w-0 flex-1">
@@ -195,7 +195,7 @@ export function MegaMenu({
           <Link
             href={seeAll.href}
             onClick={onClose}
-            className={cn("inline-flex items-center gap-1 rounded-control px-2 py-1 text-ui font-medium text-strong hover:underline", FOCUS_RING)}
+            className={cn("inline-flex items-center gap-1 semi-touch:min-h-(--semi-touch-target) rounded-control px-2 py-1 text-ui font-medium text-strong hover:underline", FOCUS_RING)}
           >
             {seeAll.label ?? t.seeAll}
             <Icon name="arrowRight" className="w-3.5 h-3.5" />

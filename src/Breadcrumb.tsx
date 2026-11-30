@@ -12,7 +12,7 @@ import { FOCUS_RING, cn } from "../styles/utils";
 
 // touch phones (pointer-coarse + max-sm): every link and the "…" button is a 44 × 44px target; the trail grows taller
 // rather than giving its links areas that overlap the chevrons and each other (#187)
-const LINK_HIT = "pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 pointer-coarse:max-sm:justify-center";
+const LINK_HIT = "pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 pointer-coarse:max-sm:justify-center semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:justify-center";
 
 export interface BreadcrumbItem {
   label: string;
@@ -42,7 +42,7 @@ export function Breadcrumb({
   const shown: (BreadcrumbItem | "more")[] = collapse ? [items[0], "more", ...items.slice(-2)] : items;
   return (
     <nav data-semi="Breadcrumb" aria-label={ariaLabel ?? t.breadcrumb} className={className}>
-      <ol className="flex flex-wrap items-center gap-1 text-chrome">
+      <ol className="flex flex-wrap items-center gap-1 text-control">
         {shown.map((it, i) => {
           const last = i === shown.length - 1;
           return (

@@ -7,8 +7,8 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// px → rem for font sizes, the style selectors and the utility-only keys are shared with the Design Lab (scripts/lab.mjs).
-import { aaErrors, SHAPE_SELECTORS, textSizeCss, toRem, UTILITY_KEYS } from "./token-css.mjs";
+// px → rem for font sizes, the style selectors, the touch floor of the control sizes and the utility-only keys are shared with the Design Lab (scripts/lab.mjs).
+import { aaErrors, SHAPE_SELECTORS, shapeValue, textSizeCss, toRem, UTILITY_KEYS } from "./token-css.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = join(root, "tokens", "tokens.json");
@@ -134,13 +134,13 @@ if (darkVars.length > 0) {
   const note = (raw) => (raw.note ? ` /* ${raw.note} */` : "");
   const themeKeys = styleKeys.filter((k) => !UTILITY_KEYS[k]);
   out += `/* Shape (tokens.json "shape"): radii, card shadow and border, fonts, control sizes, the spacing unit */\n`;
-  out += `@theme inline {\n${themeKeys.map((k) => `  --${k}: var(--semi-${k});${note(shape[k])}`).join("\n")}\n}\n\n`;
+  out += `@theme inline {\n${themeKeys.map((k) => `  --${k}: ${shapeValue(tokens, k)};${note(shape[k])}`).join("\n")}\n}\n\n`;
   out += bgUtilities.join("");
   out += caseUtilities.join("");
   out += Object.entries(UTILITY_KEYS).map(([k, [name, prop]]) => `/* ${shape[k].note ?? k} */\n@utility ${name} {\n  ${prop}: var(--semi-${k});\n}\n\n`).join("");
   out += `${SHAPE_SELECTORS.join(",\n")} {\n`;
   out += styleKeys.map((k) => `  --semi-${k}: ${shape[k].value};`).join("\n") + "\n";
-  out += themeKeys.map((k) => `  --${k}: var(--semi-${k});`).join("\n") + "\n}\n\n";
+  out += themeKeys.map((k) => `  --${k}: ${shapeValue(tokens, k)};`).join("\n") + "\n}\n\n";
   // Product choices (tokens.json "product"): density scales Tailwind's spacing unit through the style tokens
   // (--density-spacing, read by [data-theme] scopes below) and sets --semi-spacing itself for the element it is on, so
   // it works on <html> and on any wrapper; the type scale overrides the large text sizes.

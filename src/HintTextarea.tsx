@@ -220,7 +220,7 @@ export function HintTextarea({
           onKeyDown={onKeyDown}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className="block w-full resize-none bg-transparent outline-none px-4 pt-3 text-ui max-sm:text-input text-strong placeholder:text-muted disabled:cursor-not-allowed"
+          className="block w-full resize-none bg-transparent outline-none px-4 pt-3 text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted disabled:cursor-not-allowed"
         />
         <p ref={hintRef} id={`${auto}-hint`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2.5 pt-1 text-ui text-body">
           <Icon name="sparkles" className="w-3.5 h-3.5 shrink-0" />
@@ -264,7 +264,7 @@ export function HintTextarea({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => insertToken(m)}
                   onMouseMove={() => setActive(n)}
-                  className={cn("flex items-center gap-2.5 px-2 py-1.5 rounded-control cursor-pointer", n === current && "bg-item-selected")}
+                  className={cn("flex items-center gap-2.5 px-2 py-1.5 semi-touch:min-h-(--semi-touch-target) rounded-control cursor-pointer", n === current && "bg-item-selected")}
                 >
                   {m.icon && <Icon name={m.icon} className="w-4 h-4 text-muted shrink-0" />}
                   <span className="flex-1 min-w-0">

@@ -43,22 +43,22 @@ export const BTN_DANGER_SUBTLE = `${BASE} px-3 bg-danger-bg hover:bg-danger-bg-h
 
 /** Icon-only button: add to any BTN_* constant (square, h-control); keep `title` + `aria-label`. Carries the phone touch
  * size (BTN_HIT: 44 × 44px on a touch phone), so a hand-built icon button (`${BTN_SUBTLE} ${BTN_ICON}`) gets it too. */
-export const BTN_ICON = "w-control !px-0 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11";
+export const BTN_ICON = "w-control !px-0 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
 
-/** Compact (28px, 12px text) for dense rows and toolbars: add to any BTN_* constant. */
-export const BTN_SM = "!h-7 !px-2.5 !text-chrome";
+/** Compact (28px, text-control 12px) for dense rows and toolbars: add to any BTN_* constant. */
+export const BTN_SM = "!h-7 !px-2.5 !text-control";
 
-/** Smallest (24px, 12px text): the inverse pill of a list title row, chips of actions. Add to any BTN_* constant. */
-export const BTN_XS = "!h-6 !px-2 !text-chrome";
+/** Smallest (24px, text-control 12px): the inverse pill of a list title row, chips of actions. Add to any BTN_* constant. */
+export const BTN_XS = "!h-6 !px-2 !text-control";
 
 /** Large CTA (40px, 14px / 500, the control radius): the one call to action of a page header (#189; lint `one-large-button`). Add to any BTN_* constant. */
 export const BTN_LG = "!h-10 !px-4 !text-ui";
 
-/** Small pill CTA (24px, 12px / 500, fully rounded) (#189). Add to any BTN_* constant. */
-export const BTN_PILL = "!h-6 !px-2.5 !text-chrome !rounded-full";
+/** Small pill CTA (24px, text-control 12px / 500, fully rounded) (#189). Add to any BTN_* constant. */
+export const BTN_PILL = "!h-6 !px-2.5 !text-control !rounded-full";
 
 /** Dialog / full-width commit: 44px and 15px text on phones, h-control from sm. */
-const MODAL_BASE = `${CORE} max-sm:h-11 sm:h-control px-4 sm:px-3 max-sm:text-lead text-ui gap-2`;
+const MODAL_BASE = `${CORE} max-sm:h-11 semi-touch:min-h-(--semi-touch-target) sm:h-control px-4 sm:px-3 max-sm:text-lead text-ui gap-2`;
 
 /** Surface / inverse / ghost at dialog size. */
 export const MODAL_BTN_SURFACE = `${MODAL_BASE} bg-raised hover:bg-raised-2 text-strong`;
@@ -90,7 +90,7 @@ export const MODAL_BTN_DANGER_SUBTLE = `${MODAL_BASE} bg-danger-bg hover:bg-dang
  * The shared touch-target pair (docs/DESIGN_SYSTEM.md "Touch targets"): BTN_HIT grows a control that sits in a dense row
  * (pager, view switch, step nav), HIT_AREA (styles/utils.ts) adds an invisible 44px area around an isolated small one.
  */
-export const BTN_HIT = "pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11";
+export const BTN_HIT = "pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
 
 export type ButtonVariantName = "subtle" | "surface" | "inverse" | "outline" | "ghost" | "primary" | "secondary" | "danger" | "danger-subtle";
 export type ButtonSizeName = "pill" | "xs" | "sm" | "md" | "lg" | "modal";

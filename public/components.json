@@ -2164,7 +2164,7 @@
       "kind": "component",
       "module": "src/Page.tsx",
       "client": true,
-      "summary": "The 240px sub-navigation card of a `two-column` page (`Page layout=\"two-column\" subNav={<SubNav … />}`): padding 20 / 10, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16, `text-chrome` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active `bg-item-selected text-strong`).",
+      "summary": "The 240px sub-navigation card of a `two-column` page (`Page layout=\"two-column\" subNav={<SubNav … />}`): padding 20 / 10, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16, `text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active `bg-item-selected text-strong`).",
       "props": [
         "sections",
         "activeId",
@@ -4089,14 +4089,14 @@
       "kind": "constant",
       "module": "styles/buttons.ts",
       "client": false,
-      "summary": "Compact (28px, 12px text) for dense rows and toolbars: add to any BTN_* constant."
+      "summary": "Compact (28px, text-control 12px) for dense rows and toolbars: add to any BTN_* constant."
     },
     {
       "name": "BTN_XS",
       "kind": "constant",
       "module": "styles/buttons.ts",
       "client": false,
-      "summary": "Smallest (24px, 12px text): the inverse pill of a list title row, chips of actions. Add to any BTN_* constant."
+      "summary": "Smallest (24px, text-control 12px): the inverse pill of a list title row, chips of actions. Add to any BTN_* constant."
     },
     {
       "name": "BTN_LG",
@@ -4110,7 +4110,7 @@
       "kind": "constant",
       "module": "styles/buttons.ts",
       "client": false,
-      "summary": "Small pill CTA (24px, 12px / 500, fully rounded) (#189). Add to any BTN_* constant."
+      "summary": "Small pill CTA (24px, text-control 12px / 500, fully rounded) (#189). Add to any BTN_* constant."
     },
     {
       "name": "MODAL_BTN_SURFACE",
@@ -4467,7 +4467,7 @@
       "kind": "constant",
       "module": "styles/surfaces.ts",
       "client": false,
-      "summary": "Text size of a field you type in: 16px below `sm` (iOS Safari zooms the page on focus into a field under 16px and never zooms back), the size of the component from `sm` up. Add it to every text-entry control."
+      "summary": "Text size of a field you type in: 16px below `sm` (iOS Safari zooms the page on focus into a field under 16px and never zooms back) and, under a text size, on every touch width (17px, an iPad zooms too); the size of the component elsewhere. Add it to every text-entry control."
     },
     {
       "name": "FIELD_INPUT",
@@ -4551,7 +4551,7 @@
       "kind": "constant",
       "module": "styles/utils.ts",
       "client": false,
-      "summary": "The click area of a control drawn smaller than 24px (a dot, a thumb, a text button in a line): at least 24 × 24 px around its centre (WCAG 2.5.8), 44 × 44 px on a touch screen, from a pseudo-element, so the visible size and the layout stay. The control needs `relative` (or another position) and no ::before of its own."
+      "summary": "The click area of a control drawn smaller than 24px (a dot, a thumb, a text button in a line): at least 24 × 24 px around its centre (WCAG 2.5.8), 44 × 44 px on a touch screen (and on every touch width under a text size, `semi-touch:`), from a pseudo-element, so the visible size and the layout stay. The control needs `relative` (or another position) and no ::before of its own."
     },
     {
       "name": "SEGMENT_ON",

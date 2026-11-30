@@ -271,7 +271,7 @@ function MenuPanel({
   const menuRole = { id, role: "menu", "aria-label": label, onKeyDown: onKey };
   const rowCls = (it: MenuItem) =>
     cn(
-      "w-full text-left px-3 py-2 max-sm:py-3 rounded-control text-ui flex items-center gap-2 transition-hover outline-none",
+      "w-full semi-touch:min-h-(--semi-touch-target) text-left px-3 py-2 max-sm:py-3 rounded-control text-ui flex items-center gap-2 transition-hover outline-none",
       it.disabled ? "opacity-40 cursor-not-allowed" : it.loading ? "cursor-progress" : "cursor-pointer",
       it.danger ? "text-danger-fg hover:bg-danger-bg focus-visible:bg-danger-bg" : "text-body hover:bg-item-hover active:bg-item-hover hover:text-strong focus-visible:bg-item-hover focus-visible:text-strong",
     );
@@ -609,7 +609,7 @@ export function Menubar({ menus, label, className }: { menus: MenubarMenu[]; /**
             e.preventDefault();
             keys[e.key]();
           }}
-          className={cn("h-7 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 px-2.5 rounded-control text-chrome font-medium transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus", open === i ? "bg-item-selected text-strong" : "text-body hover:bg-item-hover hover:text-strong")}
+          className={cn("h-7 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2.5 rounded-control text-control font-medium transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus", open === i ? "bg-item-selected text-strong" : "text-body hover:bg-item-hover hover:text-strong")}
         >
           {m.label}
         </button>

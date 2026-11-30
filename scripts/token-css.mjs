@@ -46,6 +46,9 @@ export function textSizeContrast(tokens, id, belowSm) {
   );
 }
 
+/** A shape token's value where it is used: the control sizes are never under the touch target (44px) a text size publishes on touch (nothing set: 0px, so the token itself). */
+export const shapeValue = (tokens, key) => (tokens.product.textSize.$target.raises.includes(key) ? `max(var(--semi-${key}), var(--semi-touch-target, 0rem))` : `var(--semi-${key})`);
+
 /**
  * CSS of the product's text size (data-text-size, #249). Every selector needs the attribute, so with nothing set no rule
  * applies. Density, type scale and text size may sit on <html> or on any wrapper, in any nesting: a text size publishes
@@ -81,6 +84,9 @@ export function textSizeCss(tokens) {
   css += perId((id) => [...decls(textSizeTable(tokens, id, "desktop")), ...decls(textSizeCompact(tokens, id, "desktop"), { suffix: "compact", lines: true })], "");
   css += rule(both('[data-density="compact"]'), read(compactKeys, "compact"));
   css += `@media ${tokens.product.textSize.$touch} {\n`;
+  // the touch target, and the public control sizes re-read where the text size is set (a kit's larger size stays)
+  const { value, raises } = tokens.product.textSize.$target;
+  css += rule(any, [`--semi-touch-target: ${rem(parseFloat(value))};`, ...raises.map((k) => `--${k}: ${shapeValue(tokens, k)};`)], "  ");
   css += perId(
     (id) => [
       ...decls(textSizeTable(tokens, id, "touch")),

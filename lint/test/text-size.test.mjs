@@ -18,7 +18,7 @@ const warn = (code, { file = "app/layout.tsx", cfg = {} } = {}) => {
   writeFileSync(join(dir, file), code);
   const r = scan([join(dir, file)], cfg, dir);
   rmSync(dir, { recursive: true });
-  return r.warnings.filter((w) => /^text-(?:size|label-place)$/.test(w.rule));
+  return r.warnings.filter((w) => /^text-(?:size|control-place)$/.test(w.rule));
 };
 const px = (table) => Object.fromEntries(Object.entries(table).map(([k, { size, line }]) => [k.slice(5), line ? `${size}/${line}` : `${size}`]));
 
@@ -50,6 +50,31 @@ test("text size: opt-in. Every selector it adds needs the attribute, and nothing
   assert.ok(selectors.length > 8);
   for (const s of selectors) assert.match(s, /\[data-text-size="(?:dense|standard)"\]/, s);
   assert.doesNotMatch(block, /\d+px|:root/); // rem only
+});
+
+test("text size: semi-touch and the bare-field rule are the tokens' touch widths inside a text size, and every 44px class of the components is behind semi-touch", () => {
+  const ids = textSizeIds(tokens);
+  const global = readFileSync(join(root, "styles/base-global.css"), "utf8");
+  const variant = /@custom-variant semi-touch \{\s*@media ([^{]+) \{\s*&:where\(([^{]+)\) \{/.exec(global);
+  assert.equal(variant[1], tokens.product.textSize.$touch);
+  assert.equal(variant[2], ids.map((id) => `[data-text-size="${id}"], [data-text-size="${id}"] *`).join(", "));
+  const layers = readFileSync(join(root, "styles/base-layers.css"), "utf8");
+  assert.ok(layers.includes(`@media ${tokens.product.textSize.$touch} {\n    :where(${ids.map((id) => `[data-text-size="${id}"]`).join(", ")}) :is(input`));
+  assert.ok(css.includes("--semi-touch-target: 2.75rem;"));
+  let classes = 0;
+  for (const dir of ["src", "styles"])
+    for (const f of readdirSync(join(root, dir)).filter((f) => /\.tsx?$/.test(f))) {
+      const code = readFileSync(join(root, dir, f), "utf8").replace(/\/\*.*?\*\//gs, "").replace(/^\s*\/\/.*$/gm, "");
+      for (const [c] of code.matchAll(/[^\s"'`]*\(--semi-touch-target\)[^\s"'`]*/g)) {
+        classes++;
+        assert.match(c, /^semi-touch:/, `${f}: ${c}`);
+      }
+      // the phone-only touch size always has its pair, so a tablet under a text size gets it too
+      for (const line of code.split("\n"))
+        for (const [, u] of line.matchAll(/pointer-coarse:max-sm:(min-h-11|min-w-11|size-11|before:h-11)(?![\w.])/g))
+          assert.ok(line.includes(`semi-touch:${u.replace("-11", "-(--semi-touch-target)")}`), `${f}: ${u}`);
+    }
+  assert.ok(classes > 60);
 });
 
 test("text size: a wrong entry in tokens.json fails the build", () => {

@@ -109,7 +109,8 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 | Section heading | `text-section text-strong` (20 / 500 from the token) |
 | Card title, lead text | `text-lead font-medium text-strong` (15) |
 | **Content**: list and table rows, form labels and help, field values, buttons, menu items, dialog text, body | `text-ui` (**14**) `text-body` / `text-muted` |
-| **Shell chrome**: nav, breadcrumb, route header, toolbar compact buttons, meta (times, counts, hints), kbd, badges, tooltips | `text-chrome` (**12**) `text-body` / `text-muted` |
+| **Shell chrome**: meta (times, counts, hints), kbd, badges, tooltips | `text-chrome` (**12**) `text-body` / `text-muted` |
+| **Shell chrome you press**, drawn by Semi: nav, breadcrumb, toolbar compact buttons, section tabs, segments | `text-control` (**12**, the same as `text-chrome` until a text size is set, §19) |
 | Group label, kbd hint, "Untitled" | `text-chrome text-faint`; the nav group label is `text-nav-label` (10 / 500 uppercase, normal tracking, faint; AppShell draws it) |
 | Section label in a form or detail panel ("MODEL", "PROMPT") | `text-overline text-muted` (11 / 600 / +0.1em uppercase) |
 | Tag, chip | `text-tag` (10 / 500 / +0.02em) |
@@ -118,7 +119,7 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 | Code | `font-mono`, only there |
 
 - **Two UI sizes (C-011):** content is 14px (`text-ui`); only the shell chrome around the work is 12px
-  (`text-chrome`). When unsure, it is content. `TOKENS.md` lists which Semi piece uses which.
+  (`text-chrome`; `text-control` where Semi's chrome is pressed). When unsure, it is content. `TOKENS.md` lists which Semi piece uses which.
 - **Headings are not bold.** 400 and 500 do almost everything (`font-title` is 500); 600 only for overlines, "n đã chọn"
   and a few emphasised labels; 700 only in count badges. Never `font-bold`.
 - **Two families.** `font-sans` (the UI face: brand `fonts.sans`, default Geist) for everything; `font-display` (brand
@@ -313,7 +314,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   `--semi-app` to `--semi-panel`, so sticky strips that paint `bg-app` match the card). `page="fixed"`: the card does not scroll, its panels do. `flush`: no centred
   `max-w-[1440px]` container or padding around the page (the page layout decides). `header={false}` drops the row.
 - **Crumbs:** default group (a link: `section.href`, else its first item) › item › sub-item › the record a detail page
-  names with `useRecordCrumb(label)`; or `header.crumbs`. Every crumb is `text-chrome` muted 400 with a chevron, the
+  names with `useRecordCrumb(label)`; or `header.crumbs`. Every crumb is `text-control` muted 400 with a chevron, the
   current one is not highlighted, the trail never wraps (long crumbs truncate). New crumbs enter with
   `animate-crumb-in`, the old ones fade out (`motion-crumb-out`); the shell itself never moves on a route change.
 - **Three header slots (#192):** the RouteHeader always renders three slot containers (`data-route-slot` left / center /
@@ -351,7 +352,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   labels `text-nav-label` (10 / 500, uppercase, normal tracking, `text-faint`) in an h32 row with optional 16px icon actions (`section.right`) · the
   **bottom row** pinned to the bottom (`tools`: 32×32 ghost icon buttons 4px apart with a Tooltip and an optional
   `count` badge, brand-filled, "99+"; `toolsMenu` in a ••• Menu), stacked in the rail. Items are h32, 4px apart,
-  `rounded-control`, `text-chrome` 500, icon 16; inactive `text-muted`, hover `bg-item-hover`, active
+  `rounded-control`, `text-control` 500, icon 16; inactive `text-muted`, hover `bg-item-hover`, active
   `bg-item-selected text-strong`, the fill cross-fading with `transition-nav`. Brand colour in the shell: only the main
   action and count badges.
 - **Responsive priority:** (1) the rail first: always between `md` and `lg`; between `lg` and `railBelow` (1280 by
@@ -399,7 +400,7 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 
 - **Work** (`layout="work"`, default: lists, tables, workspaces): flush, no centred max-width; card padding 16 / 24 (`px-4 sm:px-6`).
 - **Reading** (`layout="reading"`: settings, explore, articles): one column centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding; pass `titleVariant="reading"` (or `<PageTitle variant="reading">`) to opt into the 44 / 500 display title (`font-display text-title-xl font-medium`).
-- **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): a sub-nav card 240px (`md:w-60`), flush left, padding 20 / 10; a 4px gap; the main card to the right edge, padding 24; no wide side padding. Below `md` the sub-nav stacks above the content. When the main card holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the main card's padding + the layout's side-by-side width (956 / 1020 / 1068px for `listWidth` sm / md / lg), the SubNav card hides and a select-like trigger at the top of the main card (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row h32, optional 16px icon actions on the right), then items (h32, `rounded-control`, padding 4 / 16, `text-chrome` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line.
+- **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): a sub-nav card 240px (`md:w-60`), flush left, padding 20 / 10; a 4px gap; the main card to the right edge, padding 24; no wide side padding. Below `md` the sub-nav stacks above the content. When the main card holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the main card's padding + the layout's side-by-side width (956 / 1020 / 1068px for `listWidth` sm / md / lg), the SubNav card hides and a select-like trigger at the top of the main card (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row h32, optional 16px icon actions on the right), then items (h32, `rounded-control`, padding 4 / 16, `text-control` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line.
 - **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes) and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport).
 
 **Vertical rhythm** (owned by `Page`, `PageSection` and `PageGrid`, so pages set no margins on these joins): 32px from the card top to the header block · 28px from the title or tabs to the intro (or toolbar) · 16px from the filter row to the list · 32px between blocks · 16px from a section heading (`PageSection`) to its content · 8px inside grids (`PageGrid`) and cards.
@@ -577,7 +578,7 @@ duration or easing that a token covers.
 Choose the tab or filter control mechanically from §0 "When to use which":
 
 - **`PillTabs`** (5+ sections of one page, or sections with icons, e.g. Cấu hình): no track; h30 fully round pills
-  (`rounded-full`), 16px icon + 4px + label in `text-chrome font-semibold` (12px/600), inactive `text-muted`, active
+  (`rounded-full`), 16px icon + 4px + label in `text-control font-semibold` (12px/600), inactive `text-muted`, active
   `text-strong`; one `bg-item-hover` pill slides behind the active tab in 300ms ease-out (`transition-slide`). WAI-ARIA
   `tablist` / `tab` / `tabpanel` with `id`, `aria-controls` and `aria-labelledby`, roving `tabIndex`, ←/→, Home / End.
 - **`SegmentedControl`** (2–5 filter values shown in full, with optional tabular-nums counts): `bg-raised` track
@@ -685,7 +686,7 @@ neutral for every variant, at least 44 × 44px on a phone with a touch screen (`
 
 Sizes: `md` (h-control 34px, 14px; the default), `lg` (`BTN_LG`, 40px, 14px / 500, the control radius: the one call to
 action of a page header; lint `one-large-button` warns on a second one in the same header), `sm` (`BTN_SM`, 28px, 12px
-`text-chrome`: dense rows, toolbars), `pill` (`BTN_PILL`, 24px, 12px / 500, fully rounded: a small pill CTA), `xs`
+`text-control`: dense rows, toolbars), `pill` (`BTN_PILL`, 24px, 12px / 500, fully rounded: a small pill CTA), `xs`
 (`BTN_XS`, 24px, 12px), `modal` (`MODAL_BTN_*`: 44px / 15px on phones, h-control from sm: dialog footers, a full-width commit; commit
 `primary`, cancel `subtle`, destructive `danger`). `badge` pins an attention `CountBadge` to an icon button's corner.
 Every variant's text reaches 4.5:1 on its fill and on its hover fill in both themes (the token build checks it). Icon-only: add `BTN_ICON` (it carries `BTN_HIT`, so a hand-built `${BTN_SUBTLE} ${BTN_ICON}` is 44px on a touch phone too), or `ICON_BTN` (`w-7 h-7 rounded-control`) inside cards. Big
@@ -1156,6 +1157,11 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   last on a touch phone, chosen after mount (one list; the server renders the full window). `tests/touch-targets.spec.ts`
   measures a sample of each at 390 × 844 (touch), taps near each edge of the 44px box with `elementFromPoint`, checks the
   Carousel dots on a touch tablet and with a mouse, and checks the drawn size at 1440.
+- Touch targets under a text size (#249): inside `data-text-size` every rule here applies on every touch width (tablets,
+  touch laptops, windows under 64rem), not only on a touch phone, and the size is 44px in every density: each
+  `pointer-coarse:max-sm:` class has a `semi-touch:` pair on `--semi-touch-target`, `h-control` / `h-field` are at least
+  44px, and nav rows, sub-items, crumbs, menu and select options, calendar days and small icon buttons grow too. Nothing
+  set: unchanged (`tests/text-size.spec.ts`).
 - Touch targets, selection controls (#187): items of a dense row grow to 44px on a touch phone (`BTN_HIT`,
   `pointer-coarse` + `max-sm`, real size, so neighbours never share a tap point): `SegmentedControl` (the track
   grows to 52px), `PillTabs`, `Tabs`, `TextTabs` (44px tall, the word stays on the baseline), `ToggleGroup` /
@@ -1204,7 +1210,7 @@ ways.
 **The product's look.** Colour (the two brand fills), fonts and voice come from the brand; shape, title weight and the
 font of big numbers are Semi's one look (`tokens.json` "shape"). Density, type scale and text size belong to each **product**, because one brand has a dense dashboard and a
 roomy store: `data-density` / `data-type-scale` / `data-text-size` on `<html>` (or any wrapper; portaled overlays follow `<html>`), mirrored as `"density"` /
-`"typeScale"` / `"textSize"` in `semi-lint.json`; density and type scale are picked in `/semi-new-app` by the kind of product.
+`"typeScale"` / `"textSize"` in `semi-lint.json`; density and type scale are picked in `/semi-new-app` by the kind of product; the text size is a preview (TOKENS.md "Text size"): no product sets it yet.
 
 | Choice | Set by | Token | Read by |
 |---|---|---|---|

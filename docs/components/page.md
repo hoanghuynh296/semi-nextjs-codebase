@@ -190,7 +190,7 @@ arriving after `windowMs` do not animate. Under `prefers-reduced-motion: reduce`
 The 240px sub-navigation card of a `two-column` page (`Page layout="two-column" subNav={<SubNav … />}`):
 padding 20 / 10, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase
 faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16,
-`text-chrome` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active
+`text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active
 `bg-item-selected text-strong`).
 
 | Prop | Type | Default | Description |

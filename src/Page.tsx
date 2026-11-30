@@ -52,7 +52,7 @@ const isActionArray = (a: unknown): a is SubNavAction[] => Array.isArray(a);
  * The 240px sub-navigation card of a `two-column` page (`Page layout="two-column" subNav={<SubNav … />}`):
  * padding 20 / 10, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase
  * faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16,
- * `text-chrome` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active
+ * `text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active
  * `bg-item-selected text-strong`).
  */
 export function SubNav({
@@ -71,7 +71,7 @@ export function SubNav({
 }) {
   const t = useSemiLocale();
   const itemBase = cn(
-    "w-full h-8 py-1 px-4 rounded-control flex items-center gap-2 text-chrome font-medium whitespace-nowrap transition-nav cursor-pointer",
+    "w-full h-8 semi-touch:min-h-(--semi-touch-target) py-1 px-4 rounded-control flex items-center gap-2 text-control font-medium whitespace-nowrap transition-nav cursor-pointer",
     FOCUS_RING,
   );
   return (
@@ -249,7 +249,7 @@ function SubNavSheet({ subNav }: { subNav: React.ReactElement<React.ComponentPro
         aria-expanded={open}
         onClick={() => setOpen(true)}
         className={cn(
-          "h-control max-w-full min-w-0 px-3 rounded-control bg-tint hover:bg-tint-hover text-strong text-chrome font-medium flex items-center gap-2 transition-hover cursor-pointer",
+          "h-control max-w-full min-w-0 px-3 rounded-control bg-tint hover:bg-tint-hover text-strong text-control font-medium flex items-center gap-2 transition-hover cursor-pointer",
           FOCUS_RING,
         )}
       >

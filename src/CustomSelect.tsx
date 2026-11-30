@@ -48,9 +48,9 @@ interface CustomSelectProps {
 
 const TRIGGER: Record<NonNullable<CustomSelectProps["variant"]>, string> = {
   toolbar:
-    "h-control pointer-coarse:max-sm:min-h-11 px-3 bg-field border border-field-line rounded-control text-ui font-medium text-body hover:text-strong focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+    "h-control pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) px-3 bg-field border border-field-line rounded-control text-ui font-medium text-body hover:text-strong focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
   field:
-    "w-full h-field pointer-coarse:max-sm:min-h-11 px-3 bg-field border border-field-line rounded-control text-ui text-strong focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-danger-fg aria-invalid:focus:border-danger-fg",
+    "w-full h-field pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) px-3 bg-field border border-field-line rounded-control text-ui text-strong focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-danger-fg aria-invalid:focus:border-danger-fg",
   inline: "w-full h-7 px-0 bg-transparent text-ui font-medium text-body hover:text-strong rounded-chip focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
   bare: "",
 };
@@ -241,7 +241,7 @@ export function CustomSelect({
                     title={opt.title}
                     onClick={() => pick(opt)}
                     onPointerEnter={() => setActive(i)}
-                    className={`w-full text-left px-3 py-2 rounded-control text-ui transition-hover cursor-pointer flex items-center justify-between gap-3 disabled:opacity-40 disabled:cursor-not-allowed ${
+                    className={`w-full semi-touch:min-h-(--semi-touch-target) text-left px-3 py-2 rounded-control text-ui transition-hover cursor-pointer flex items-center justify-between gap-3 disabled:opacity-40 disabled:cursor-not-allowed ${
                       isSelected
                         ? "bg-item-selected text-strong font-medium"
                         : i === active

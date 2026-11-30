@@ -37,6 +37,12 @@ test("labCss: px in rem like the build, the shape on :root and every theme scope
   const css = labCss(draft({ type: { "text-ui": "15px" }, shape: { "radius-card": "2rem" } }), sources);
   assert.match(css, /:root \{\n {2}--text-ui: 0\.9375rem;/);
   assert.match(css, /:root,\n\[data-theme\] \{[^}]*--semi-radius-card: 2rem;/);
+  // the public control sizes keep the touch floor of a text size, as tokens.css writes them (#249)
+  for (const k of ["spacing-control", "spacing-field"]) {
+    const line = `--${k}: max(var(--semi-${k}), var(--semi-touch-target, 0rem));`;
+    assert.ok(readFileSync(new URL("../../tokens/tokens.css", import.meta.url), "utf8").includes(line));
+    assert.ok(css.includes(line), k);
+  }
   assert.doesNotMatch(css, /data-style/);
   assert.doesNotMatch(css, /--card-border:/, "card-border is a utility of its own, no theme variable");
   // a density's own sizes stay after the :root override

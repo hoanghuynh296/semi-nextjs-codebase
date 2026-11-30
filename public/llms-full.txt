@@ -131,7 +131,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [QR code](./components/qr-code/) ([markdown](./docs/components/qr-code.md)): A scannable QR code as one SVG: VietQR / EMVCo payment payloads, receipts (print variant), links. Fixed black modules on white with a 4-module quiet zone in both themes, four error-correction levels, optional caption and copy button. Components: QRCode.
 - [Separator](./components/separator/) ([markdown](./docs/components/separator.md)): A thin divider between groups of content: horizontal, vertical, or with a short label in the middle (“hoặc”). Components: Separator.
 - [Table](./components/table/) ([markdown](./docs/components/table.md)): A dense table for rows compared column by column. Cells stay on one line (the table scrolls sideways on phones); TD wrap for a long-text column, numeric for figures. Components: Table, THead, TBody, TR, TH, TD.
-- [Typography](./components/typography/) ([markdown](./docs/components/typography.md)): The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 for chrome you press, text-chrome 12 for the shell chrome and meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. The product picks a text size (data-text-size dense / standard, docs/TOKENS.md); nothing set keeps these sizes. Components: Prose.
+- [Typography](./components/typography/) ([markdown](./docs/components/typography.md)): The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 for chrome you press, text-chrome 12 for the shell chrome and meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. Text size (data-text-size dense / standard, docs/TOKENS.md) is a preview: no product sets it yet; nothing set keeps these sizes. Components: Prose.
 
 ### Feedback
 
@@ -217,7 +217,7 @@ Chips (`Chip`, `chipClass(active)`): `rounded-full h-control px-3.5`, no border;
 leading dot or icon (`TONE_DOT`, `chipIconClass(tone)`). Card tiles keep their area tint. No gradients, no glow
 blobs, no `shadow-[0_0_…]` (status dots and power buttons too). Active card = `CARD_ACTIVE` (`border-outline-line`).
 
-**Type (`docs/TOKENS.md`):** `text-hero` 36 (32 below sm) · `text-title-xl` 44 · `text-tab-xl` 28 (24 below sm) · `text-section` 20 · `text-figure` 18 · `text-lead` 15 · **`text-ui` 14, the content size** (rows, form labels and help, fields, buttons, menu items, dialogs, body; compact 13) · `text-input` 16 (typed text below sm: `max-sm:text-input`) · **`text-chrome` 12, shell chrome only** (nav, breadcrumb, toolbar compact buttons, meta, kbd) · `text-tag` 10 · `text-badge` 10 · `text-overline` 11. `font-sans` (Geist or the brand's) everywhere; `font-display` (the brand's display face, else the sans) only for hero, reading-page titles, big tabs, editorial heads. Headings are not bold: 400 / 500 (`font-title` 500), 600 only overlines, 700 only count badges. `tabular-nums` for numbers, `font-mono` only for code. No `text-xs/sm`, no `text-[13px]` ·
+**Type (`docs/TOKENS.md`):** `text-hero` 36 (32 below sm) · `text-title-xl` 44 · `text-tab-xl` 28 (24 below sm) · `text-section` 20 · `text-figure` 18 · `text-lead` 15 · **`text-ui` 14, the content size** (rows, form labels and help, fields, buttons, menu items, dialogs, body; compact 13) · `text-input` 16 (typed text below sm: `max-sm:text-input`) · **`text-chrome` 12, shell chrome only** (meta, kbd; Semi's own nav, breadcrumb, toolbar compact buttons and tabs are `text-control`, also 12 until a text size is set) · `text-tag` 10 · `text-badge` 10 · `text-overline` 11. `font-sans` (Geist or the brand's) everywhere; `font-display` (the brand's display face, else the sans) only for hero, reading-page titles, big tabs, editorial heads. Headings are not bold: 400 / 500 (`font-title` 500), 600 only overlines, 700 only count badges. `tabular-nums` for numbers, `font-mono` only for code. No `text-xs/sm`, no `text-[13px]` ·
 sentence case, no ALL CAPS. The one exception is `text-overline` (uppercase, tracked) for section labels: a sidebar or drawer group, a palette group, a mega menu column, a form or detail section ("MODEL", "PROMPT"; never a single field's `<label>`) (C-032); anywhere but a plain, non-clickable label element it warns (`overline-place`).
 
 **Status, layers, elevation:** callouts / badges `bg-{danger,success,warning,info}-bg border-*-border text-*-fg` (`Alert`) ·
@@ -516,7 +516,8 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 | Section heading | `text-section text-strong` (20 / 500 from the token) |
 | Card title, lead text | `text-lead font-medium text-strong` (15) |
 | **Content**: list and table rows, form labels and help, field values, buttons, menu items, dialog text, body | `text-ui` (**14**) `text-body` / `text-muted` |
-| **Shell chrome**: nav, breadcrumb, route header, toolbar compact buttons, meta (times, counts, hints), kbd, badges, tooltips | `text-chrome` (**12**) `text-body` / `text-muted` |
+| **Shell chrome**: meta (times, counts, hints), kbd, badges, tooltips | `text-chrome` (**12**) `text-body` / `text-muted` |
+| **Shell chrome you press**, drawn by Semi: nav, breadcrumb, toolbar compact buttons, section tabs, segments | `text-control` (**12**, the same as `text-chrome` until a text size is set, §19) |
 | Group label, kbd hint, "Untitled" | `text-chrome text-faint`; the nav group label is `text-nav-label` (10 / 500 uppercase, normal tracking, faint; AppShell draws it) |
 | Section label in a form or detail panel ("MODEL", "PROMPT") | `text-overline text-muted` (11 / 600 / +0.1em uppercase) |
 | Tag, chip | `text-tag` (10 / 500 / +0.02em) |
@@ -525,7 +526,7 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 | Code | `font-mono`, only there |
 
 - **Two UI sizes (C-011):** content is 14px (`text-ui`); only the shell chrome around the work is 12px
-  (`text-chrome`). When unsure, it is content. `TOKENS.md` lists which Semi piece uses which.
+  (`text-chrome`; `text-control` where Semi's chrome is pressed). When unsure, it is content. `TOKENS.md` lists which Semi piece uses which.
 - **Headings are not bold.** 400 and 500 do almost everything (`font-title` is 500); 600 only for overlines, "n đã chọn"
   and a few emphasised labels; 700 only in count badges. Never `font-bold`.
 - **Two families.** `font-sans` (the UI face: brand `fonts.sans`, default Geist) for everything; `font-display` (brand
@@ -720,7 +721,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   `--semi-app` to `--semi-panel`, so sticky strips that paint `bg-app` match the card). `page="fixed"`: the card does not scroll, its panels do. `flush`: no centred
   `max-w-[1440px]` container or padding around the page (the page layout decides). `header={false}` drops the row.
 - **Crumbs:** default group (a link: `section.href`, else its first item) › item › sub-item › the record a detail page
-  names with `useRecordCrumb(label)`; or `header.crumbs`. Every crumb is `text-chrome` muted 400 with a chevron, the
+  names with `useRecordCrumb(label)`; or `header.crumbs`. Every crumb is `text-control` muted 400 with a chevron, the
   current one is not highlighted, the trail never wraps (long crumbs truncate). New crumbs enter with
   `animate-crumb-in`, the old ones fade out (`motion-crumb-out`); the shell itself never moves on a route change.
 - **Three header slots (#192):** the RouteHeader always renders three slot containers (`data-route-slot` left / center /
@@ -758,7 +759,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   labels `text-nav-label` (10 / 500, uppercase, normal tracking, `text-faint`) in an h32 row with optional 16px icon actions (`section.right`) · the
   **bottom row** pinned to the bottom (`tools`: 32×32 ghost icon buttons 4px apart with a Tooltip and an optional
   `count` badge, brand-filled, "99+"; `toolsMenu` in a ••• Menu), stacked in the rail. Items are h32, 4px apart,
-  `rounded-control`, `text-chrome` 500, icon 16; inactive `text-muted`, hover `bg-item-hover`, active
+  `rounded-control`, `text-control` 500, icon 16; inactive `text-muted`, hover `bg-item-hover`, active
   `bg-item-selected text-strong`, the fill cross-fading with `transition-nav`. Brand colour in the shell: only the main
   action and count badges.
 - **Responsive priority:** (1) the rail first: always between `md` and `lg`; between `lg` and `railBelow` (1280 by
@@ -806,7 +807,7 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 
 - **Work** (`layout="work"`, default: lists, tables, workspaces): flush, no centred max-width; card padding 16 / 24 (`px-4 sm:px-6`).
 - **Reading** (`layout="reading"`: settings, explore, articles): one column centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding; pass `titleVariant="reading"` (or `<PageTitle variant="reading">`) to opt into the 44 / 500 display title (`font-display text-title-xl font-medium`).
-- **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): a sub-nav card 240px (`md:w-60`), flush left, padding 20 / 10; a 4px gap; the main card to the right edge, padding 24; no wide side padding. Below `md` the sub-nav stacks above the content. When the main card holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the main card's padding + the layout's side-by-side width (956 / 1020 / 1068px for `listWidth` sm / md / lg), the SubNav card hides and a select-like trigger at the top of the main card (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row h32, optional 16px icon actions on the right), then items (h32, `rounded-control`, padding 4 / 16, `text-chrome` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line.
+- **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): a sub-nav card 240px (`md:w-60`), flush left, padding 20 / 10; a 4px gap; the main card to the right edge, padding 24; no wide side padding. Below `md` the sub-nav stacks above the content. When the main card holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the main card's padding + the layout's side-by-side width (956 / 1020 / 1068px for `listWidth` sm / md / lg), the SubNav card hides and a select-like trigger at the top of the main card (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row h32, optional 16px icon actions on the right), then items (h32, `rounded-control`, padding 4 / 16, `text-control` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line.
 - **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes) and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport).
 
 **Vertical rhythm** (owned by `Page`, `PageSection` and `PageGrid`, so pages set no margins on these joins): 32px from the card top to the header block · 28px from the title or tabs to the intro (or toolbar) · 16px from the filter row to the list · 32px between blocks · 16px from a section heading (`PageSection`) to its content · 8px inside grids (`PageGrid`) and cards.
@@ -984,7 +985,7 @@ duration or easing that a token covers.
 Choose the tab or filter control mechanically from §0 "When to use which":
 
 - **`PillTabs`** (5+ sections of one page, or sections with icons, e.g. Cấu hình): no track; h30 fully round pills
-  (`rounded-full`), 16px icon + 4px + label in `text-chrome font-semibold` (12px/600), inactive `text-muted`, active
+  (`rounded-full`), 16px icon + 4px + label in `text-control font-semibold` (12px/600), inactive `text-muted`, active
   `text-strong`; one `bg-item-hover` pill slides behind the active tab in 300ms ease-out (`transition-slide`). WAI-ARIA
   `tablist` / `tab` / `tabpanel` with `id`, `aria-controls` and `aria-labelledby`, roving `tabIndex`, ←/→, Home / End.
 - **`SegmentedControl`** (2–5 filter values shown in full, with optional tabular-nums counts): `bg-raised` track
@@ -1092,7 +1093,7 @@ neutral for every variant, at least 44 × 44px on a phone with a touch screen (`
 
 Sizes: `md` (h-control 34px, 14px; the default), `lg` (`BTN_LG`, 40px, 14px / 500, the control radius: the one call to
 action of a page header; lint `one-large-button` warns on a second one in the same header), `sm` (`BTN_SM`, 28px, 12px
-`text-chrome`: dense rows, toolbars), `pill` (`BTN_PILL`, 24px, 12px / 500, fully rounded: a small pill CTA), `xs`
+`text-control`: dense rows, toolbars), `pill` (`BTN_PILL`, 24px, 12px / 500, fully rounded: a small pill CTA), `xs`
 (`BTN_XS`, 24px, 12px), `modal` (`MODAL_BTN_*`: 44px / 15px on phones, h-control from sm: dialog footers, a full-width commit; commit
 `primary`, cancel `subtle`, destructive `danger`). `badge` pins an attention `CountBadge` to an icon button's corner.
 Every variant's text reaches 4.5:1 on its fill and on its hover fill in both themes (the token build checks it). Icon-only: add `BTN_ICON` (it carries `BTN_HIT`, so a hand-built `${BTN_SUBTLE} ${BTN_ICON}` is 44px on a touch phone too), or `ICON_BTN` (`w-7 h-7 rounded-control`) inside cards. Big
@@ -1563,6 +1564,11 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   last on a touch phone, chosen after mount (one list; the server renders the full window). `tests/touch-targets.spec.ts`
   measures a sample of each at 390 × 844 (touch), taps near each edge of the 44px box with `elementFromPoint`, checks the
   Carousel dots on a touch tablet and with a mouse, and checks the drawn size at 1440.
+- Touch targets under a text size (#249): inside `data-text-size` every rule here applies on every touch width (tablets,
+  touch laptops, windows under 64rem), not only on a touch phone, and the size is 44px in every density: each
+  `pointer-coarse:max-sm:` class has a `semi-touch:` pair on `--semi-touch-target`, `h-control` / `h-field` are at least
+  44px, and nav rows, sub-items, crumbs, menu and select options, calendar days and small icon buttons grow too. Nothing
+  set: unchanged (`tests/text-size.spec.ts`).
 - Touch targets, selection controls (#187): items of a dense row grow to 44px on a touch phone (`BTN_HIT`,
   `pointer-coarse` + `max-sm`, real size, so neighbours never share a tap point): `SegmentedControl` (the track
   grows to 52px), `PillTabs`, `Tabs`, `TextTabs` (44px tall, the word stays on the baseline), `ToggleGroup` /
@@ -1611,7 +1617,7 @@ ways.
 **The product's look.** Colour (the two brand fills), fonts and voice come from the brand; shape, title weight and the
 font of big numbers are Semi's one look (`tokens.json` "shape"). Density, type scale and text size belong to each **product**, because one brand has a dense dashboard and a
 roomy store: `data-density` / `data-type-scale` / `data-text-size` on `<html>` (or any wrapper; portaled overlays follow `<html>`), mirrored as `"density"` /
-`"typeScale"` / `"textSize"` in `semi-lint.json`; density and type scale are picked in `/semi-new-app` by the kind of product.
+`"typeScale"` / `"textSize"` in `semi-lint.json`; density and type scale are picked in `/semi-new-app` by the kind of product; the text size is a preview (TOKENS.md "Text size"): no product sets it yet.
 
 | Choice | Set by | Token | Read by |
 |---|---|---|---|
@@ -3213,25 +3219,28 @@ and `text-tone-*` are one fixed palette for every brand. Their text (light: the 
 | `text-lead` | 15 · lh 24 | lead text, card titles |
 | `text-input` | 16 · lh 24 | text you type in, below `sm` only (`max-sm:text-input`): iOS zooms into a field under 16px |
 | `text-ui` | **14 · lh 22, the content size** (13 compact) | list and table rows, form labels and help text, field values and placeholders, buttons, menu items, dialog text, body and reading copy |
-| `text-control` | 12 · lh 18 (the same as `text-chrome` until the app sets a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a filter chip, a breadcrumb link. Semi's own components still use `text-chrome` there (they move with the component PRs of #249) |
-| `text-chrome` | **12 · lh 18, the shell chrome size** | nav items, group-label rows, breadcrumb, route-header and toolbar compact buttons (`BTN_SM`), meta (timestamps, counts, hints, captions), kbd and the "/" hint, tooltips, status pills and badges |
+| `text-control` | 12 · lh 18 (the same as `text-chrome` until the app sets a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a filter chip, a breadcrumb link. Semi's own pressed chrome uses it (list below) |
+| `text-chrome` | **12 · lh 18, the shell chrome size** | group-label rows, meta (timestamps, counts, hints, captions), kbd and the "/" hint, tooltips, status pills and badges |
 | `text-tag` | 10 · 500 · +0.02em | tags, chips |
 | `text-badge` | 10 · 700 · lh 1 | count badges only |
 | `text-overline` | 11 · 600 · +0.1em · uppercase | section labels |
 | `text-nav-label` | 10 · 500 · normal tracking · uppercase · `text-faint` | AppShell nav and `SubNav` group labels |
 
-Two sizes for UI text (C-011, #155): **content is 14px, only the shell chrome is 12px.** 12px suits the frame around the
+Two sizes for UI text with nothing set (C-011, #155): **content is 14px, only the shell chrome is 12px**
+(`text-control` where it is pressed, `text-chrome` for the rest). 12px suits the frame around the
 work (nav, breadcrumb, toolbars, meta), but dense content at 12px reads poorly, Vietnamese diacritics most of all.
 `text-ui` keeps its pre-1.0 name and size (14px), so apps' content text does not change; `text-chrome` is new. When
 unsure, it is content: `text-ui`. (The 14px size is not called `text-body`: that is the body text colour, and one
 Tailwind `text-*` name cannot be both a size and a colour.)
 
-Which Semi piece uses which: **`text-chrome`**: the AppShell sidebar (nav items, sub-items, group labels, product name,
-create button, utilities), Breadcrumb, Kbd and SearchPill's "/" hint, the command palette's group labels, hints and
-footer, `BTN_SM`, `headerPrimary`, Badge, `STATUS_PILL` / `BADGE_BASE` / `COUNT_PILL` / `TAG`, Tooltip, the Menubar,
-ThemeToggle, table header cells, chart axes and tooltip labels, calendar weekday row, counts and timers (Tabs, Item meta,
+Which Semi piece uses which: **`text-control`** (12/18 until a text size is set): the AppShell nav items, sub-items,
+product name, CTA under the main action, and the phone drawer's section rows and bottom row; SubNav items, both breadcrumbs, the
+MinimalHeader link, `BTN_SM` / `BTN_XS` / `BTN_PILL`, `headerPrimary`, PillTabs, SegmentedControl, ThemeSwitcher, the
+Menubar, the model picker chips. **`text-chrome`**: the drawer's plain section labels, Kbd and SearchPill's "/" hint,
+the command palette's group labels, hints and footer, Badge, `STATUS_PILL` / `BADGE_BASE` / `COUNT_PILL` / `TAG`,
+Tooltip, table header cells, chart axes and tooltip labels, calendar weekday row, counts and timers (Tabs, Item meta,
 FileDrop sizes, DetailOverlay position, TaskHost timer, FilterChipRow / FilterPanel counts), menu-item descriptions and
-shortcuts, Separator labels, field-row hints of HintTextarea, MobileTabBar labels. **`text-ui`**: everything else that
+shortcuts, Separator labels, field-row hints of HintTextarea, MobileTabBar labels (11 under a text size). **`text-ui`**: everything else that
 is UI text: buttons (`BTN_*`, `MODAL_BTN_*`), Field labels, help and errors, inputs and placeholders, select / combobox /
 menu items, list and table rows (DataTable's folded column values too), dialogs and their subtitles (Modal,
 DetailOverlay, the WorkspaceLayout header), a field's help line (HintTextarea's hint under the field), toasts, empty
@@ -3286,12 +3295,16 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
 - **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ) and `text-control-place`
   (`text-control` on an element nobody presses), both warnings. Density's `type-mix` counts `text-control` and `text-chrome`
   as one size under a text size.
-- **Not yet:** Semi's components still use `text-chrome` for pressed chrome, and controls stay 34 / 36px on touch; both
-  come with the component PRs of #249. Until then a text size is a preview: do not set it in a product, and do not use
-  `text-control` in app code.
-- **Known limit, until the component PRs:** fields take `text-input` only below `sm`, so on touch at 640px and wider
-  (tablets) they stay at `text-ui`: 15 under dense, and an iPad may zoom into a field under 16px. This blocks `dense` as
-  the default.
+
+- **Components** under a text size, on touch: chrome you press (nav items, SubNav, compact buttons, tabs, segments,
+  breadcrumb) is `text-control`; `MobileTabBar` labels are 11; a field you type in is `text-input` (17) on every touch
+  width, a bare `input` / `textarea` / `select` too; `h-control`, `h-field`, buttons, rows and options are at least
+  44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too; a few small
+  controls are not yet (`ICON_BTN`, the `VIEWPORT_*` tools, Chat's jump button, NumPadPopup's keys, SearchPill's clear). The `semi-touch:`
+  variant (base.css) is this condition: touch, inside a text size. Nothing set: every size, height and area as before.
+- **Still a preview:** crowded layouts (nav labels, KPI deltas, file names, toolbars) are not fitted to the sizes yet and
+  the agent rules do not name it. Do not set it in a product, and do not use `text-control` in app code, until the last
+  PR of #249.
 
 Values: `tokens/tokens.json` "product.textSize"; every size side by side: the docs site's Foundations › Text size page.
 
@@ -3611,7 +3624,7 @@ The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, a brand fil
 |---|---|---|---|
 | `ref` | `React.Ref<HTMLButtonElement>` |  |  |
 | `variant` | `ButtonVariant` | `"subtle"` | Look of the button. `subtle` ordinary action · `surface` toolbar action · `inverse` the main action of a card or a list title row · `outline` beside an inverse one · `ghost` icon buttons, the nav bottom row · `primary` / `secondary` the brand fill, only for the one main button of a page, a dialog (its commit) or the nav, or a case the app's owner asks for (`secondary` is the brand secondary; the primary when the brand has none) · `danger` a destructive action: solid red with white text · `danger-subtle` a destructive action that is not the main one: the danger tint and line with danger text. Disabled is neutral for every variant. |
-| `size` | `'pill' \| 'xs' \| 'sm' \| 'md' \| 'lg' \| 'modal'` | `"md"` | md = h-control (34px, 14px text) · lg = 40px, 14px text: the one call to action of a page header (lint `one-large-button`) · sm = 28px, 12px text (dense rows, toolbars) · xs = 24px, 12px text (the inverse pill of a list title row) · pill = 24px, 12px text, fully rounded (a small pill CTA) · modal = 44px and 15px text on phones, h-control from sm (dialog footers, a full-width commit). On a touch phone every size is at least 44 × 44px. |
+| `size` | `'pill' \| 'xs' \| 'sm' \| 'md' \| 'lg' \| 'modal'` | `"md"` | md = h-control (34px, 14px text) · lg = 40px, 14px text: the one call to action of a page header (lint `one-large-button`) · sm = 28px, text-control (12px) (dense rows, toolbars) · xs = 24px, text-control (12px) (the inverse pill of a list title row) · pill = 24px, text-control (12px), fully rounded (a small pill CTA) · modal = 44px and 15px text on phones, h-control from sm (dialog footers, a full-width commit). On a touch phone every size is at least 44 × 44px. |
 | `badge` | `number` |  | Attention count at the top-right corner (brand fill, "99+" cap), for an icon button: unread, waiting jobs. 0 hides it. The drawn badge is aria-hidden: with an `aria-label`, say the count in it ("Thông báo, 12 chưa đọc"); without one, Button adds the count as screen-reader text. |
 | `icon` | `IconName` |  | Leading icon from the Semi registry. |
 | `loading` | `boolean` | `false` | Shows a spinner in place of the icon and blocks clicks (aria-busy). |
@@ -10435,7 +10448,7 @@ arriving after `windowMs` do not animate. Under `prefers-reduced-motion: reduce`
 The 240px sub-navigation card of a `two-column` page (`Page layout="two-column" subNav={<SubNav … />}`):
 padding 20 / 10, sections separated by a 1px `bg-raised` line, group labels in `text-nav-label` (10 / 500 uppercase
 faint, row h32, optional 16px icon actions on the right), and items (h32, `rounded-control`, padding 4 / 16,
-`text-chrome` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active
+`text-control` 12 / 500, 16px icon, 2px apart; inactive `text-muted`, hover `bg-item-hover`, active
 `bg-item-selected text-strong`).
 
 | Prop | Type | Default | Description |
@@ -14756,7 +14769,7 @@ A column header cell (`scope="col"`); `align` for numeric columns.
 
 # Typography
 
-The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 for chrome you press, text-chrome 12 for the shell chrome and meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. The product picks a text size (data-text-size dense / standard, docs/TOKENS.md); nothing set keeps these sizes.
+The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 for chrome you press, text-chrome 12 for the shell chrome and meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. Text size (data-text-size dense / standard, docs/TOKENS.md) is a preview: no product sets it yet; nothing set keeps these sizes.
 
 ## When to use
 

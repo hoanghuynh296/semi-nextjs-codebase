@@ -24,7 +24,7 @@ export function InputGroup({
     <div data-semi="InputGroup"
       data-field-frame=""
       className={cn(
-        "flex items-stretch w-full h-field pointer-coarse:max-sm:min-h-11 bg-field border border-field-line rounded-control transition-colors",
+        "flex items-stretch w-full h-field pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) bg-field border border-field-line rounded-control transition-colors",
         "focus-within:border-field-line-focus focus-within:bg-field-focus has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-focus",
         "[&_input]:h-full [&_input]:min-w-0 [&_input]:flex-1 [&_input]:!border-0 [&_input]:!bg-transparent [&_input]:!rounded-none [&_input]:!outline-0",
         start ? "[&_input]:!pl-0" : "",

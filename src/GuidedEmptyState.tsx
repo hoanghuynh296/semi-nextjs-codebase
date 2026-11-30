@@ -43,7 +43,7 @@ export interface GuideTemplateGroup {
 }
 
 const NAV = cn(
-  "w-8 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-tint",
+  "w-8 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-tint",
   FOCUS_RING,
 );
 const TILE = cn("flex items-start gap-3 p-card rounded-card bg-card text-left hover:bg-tint-hover transition-colors min-w-0", FOCUS_RING);
@@ -101,7 +101,7 @@ export function GuidedEmptyState({
         <div className="flex items-start gap-3">
           <H className="flex-1 min-w-0 text-lead font-title font-medium text-strong">{title}</H>
           {tutorial && (
-            <Link href={tutorial.href} className={cn("max-sm:hidden shrink-0 inline-flex items-center gap-1 text-ui font-medium text-strong hover:underline rounded-chip", FOCUS_RING)}>
+            <Link href={tutorial.href} className={cn("max-sm:hidden shrink-0 semi-touch:min-h-(--semi-touch-target) inline-flex items-center gap-1 text-ui font-medium text-strong hover:underline rounded-chip", FOCUS_RING)}>
               {tutorial.label}
               <Icon name="arrowRight" className="w-3.5 h-3.5" />
             </Link>
@@ -161,12 +161,12 @@ export function GuidedEmptyState({
             <H2 className="flex-1 min-w-0 text-ui font-medium text-strong">{g.category}</H2>
             {(g.seeAllHref || g.onSeeAll) &&
               (g.seeAllHref ? (
-                <Link href={g.seeAllHref} className={cn("text-ui font-medium text-muted hover:text-strong inline-flex items-center gap-1 rounded-chip", FOCUS_RING)}>
+                <Link href={g.seeAllHref} className={cn("text-ui font-medium text-muted hover:text-strong semi-touch:min-h-(--semi-touch-target) inline-flex items-center gap-1 rounded-chip", FOCUS_RING)}>
                   {g.seeAllLabel ?? t.seeAll}
                   <Icon name="chevron" className="w-3.5 h-3.5" />
                 </Link>
               ) : (
-                <button type="button" onClick={g.onSeeAll} className={cn("text-ui font-medium text-muted hover:text-strong inline-flex items-center gap-1 rounded-chip", FOCUS_RING)}>
+                <button type="button" onClick={g.onSeeAll} className={cn("text-ui font-medium text-muted hover:text-strong semi-touch:min-h-(--semi-touch-target) inline-flex items-center gap-1 rounded-chip", FOCUS_RING)}>
                   {g.seeAllLabel ?? t.seeAll}
                   <Icon name="chevron" className="w-3.5 h-3.5" />
                 </button>

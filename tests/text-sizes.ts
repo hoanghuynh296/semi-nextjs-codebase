@@ -62,3 +62,48 @@ export const allSizes = (page: Page): Promise<Sizes> =>
       }),
     ),
   ) as Promise<Sizes>;
+
+// ---------- Class constants (styles/*.ts): the controls, fields and hit areas an app builds with ----------
+
+/** Every string constant of Semi's styles under `root`, by name (records as NAME.key): BTN_*, FIELD_*, HEADER_*, HIT_AREA … */
+export async function constants(root = process.cwd()): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const file of ["buttons", "surfaces", "appChrome", "utils"]) {
+    const mod = (await import(join(root, `styles/${file}.ts`))) as Record<string, unknown>;
+    for (const [name, v] of Object.entries(mod)) {
+      if (typeof v === "string") out[name] = v;
+      else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (typeof x === "string") out[`${name}.${k}`] = x;
+    }
+    // what Button composes: variant × size, with and without an icon only
+    const make = mod.buttonClass as ((v: string, s: string, o: object) => string) | undefined;
+    for (const size of make ? ["pill", "xs", "sm", "md", "lg", "modal"] : [])
+      for (const iconOnly of [false, true]) out[`buttonClass ${size}${iconOnly ? " icon" : ""}`] = make!("subtle", size, { iconOnly });
+  }
+  return out;
+}
+
+/** Semi's CSS (base.css, or the scoped entry) with every class of `classes`. */
+export const classCss = (root: string, classes: string[], entry: "base" | "scoped" = "base") =>
+  build(`${entry === "scoped" ? '@import "./styles/scoped.css";' : '@import "tailwindcss" source(none);\n@import "./tokens/tokens.css";\n@import "./styles/base.css";'}\n@source inline("relative ${[...new Set(classes.flatMap((c) => c.split(/\s+/)))].filter((c) => c && !/["\\{}]/.test(c)).join(" ")}");`, root);
+
+/**
+ * One element per constant (a field constant on an <input>, the rest on a <button>), each in a block of its own. Every
+ * element is 20px wide unless its classes ask for more: a box as wide as its glyph (and so its ::before) is 0.2px wider
+ * on Linux than on a Mac.
+ */
+export async function renderConstants(page: Page, css: string, all: Record<string, string>, html: Attrs) {
+  const row = ([name, cls]: [string, string]) => `<div style="position:relative;width:600px;height:400px">${/FIELD_(?:INPUT|TEXTAREA|TEXT)/.test(name) ? `<input data-const="${name}" class="${cls}" style="width:20px">` : `<button data-const="${name}" class="${name === "HIT_AREA" ? "relative " : ""}${cls}" style="width:20px">Ẩ</button>`}</div>`;
+  await page.setContent(`<!doctype html><html${attrs(html)}><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body>${Object.entries(all).map(row).join("")}</body></html>`);
+}
+/** "font/line min-width×min-height height, ::before w×h" of each: what a text size may change and an unset app may not see. The box width is the test's own, so only its minimum is kept. */
+export const constantSizes = (page: Page): Promise<Record<string, string>> =>
+  page.evaluate(() =>
+    Object.fromEntries(
+      [...document.querySelectorAll<HTMLElement>("[data-const]")].map((el) => {
+        const [s, b] = [getComputedStyle(el), getComputedStyle(el, "::before")];
+        const n = (v: string) => String(Math.round(parseFloat(v) * 10) / 10);
+        const before = b.content !== "none" && b.position === "absolute" ? ` ::before ${n(b.width)}×${n(b.height)}` : "";
+        return [el.dataset.const!, `${n(s.fontSize)}/${s.lineHeight === "normal" ? "normal" : n(s.lineHeight)} min ${s.minWidth}×${s.minHeight} h ${s.height === "auto" ? "auto" : n(s.height)}${before}`];
+      }),
+    ),
+  );

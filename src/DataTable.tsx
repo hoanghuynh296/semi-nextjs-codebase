@@ -294,7 +294,7 @@ export function DataTable<T>({
             <THead>
               <TR>
                 {selectable && (
-                  <TH data-check="" {...pinned(false, 0)} className={cn("w-10 pointer-coarse:max-sm:h-11", pinned(false, 0).className)}>
+                  <TH data-check="" {...pinned(false, 0)} className={cn("w-10 pointer-coarse:max-sm:h-11 semi-touch:h-(--semi-touch-target)", pinned(false, 0).className)}>
                     <Checkbox
                       checked={onPage > 0 && onPage === visibleIds.length}
                       indeterminate={onPage > 0 && onPage < visibleIds.length}

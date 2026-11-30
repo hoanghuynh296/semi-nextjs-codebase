@@ -3,6 +3,7 @@
 // isolated controls). With a mouse the drawn size stays (owner direction C-014).
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import { PRERENDER_PORT } from "../playwright.config";
 
 /** The hit box of a control: its own box, or its absolutely positioned ::before when that is larger (sized from the
  *  pseudo-element's computed size around the control's centre). It is then proven with elementFromPoint 2px inside each
@@ -72,6 +73,190 @@ test("touch phone 390x844: icon-only buttons and small dismiss / remove controls
   expect(Math.min(dot.w, dot.h)).toBeGreaterThanOrEqual(44);
   expect(dot.lands).toBe(true);
   await page.close();
+});
+
+for (const size of ["dense", "standard"])
+  test(`text size ${size}: at 820 and 1180 touch the same controls, the shell's nav and crumbs have a 44 × 44 hit area (#249)`, async ({ browser }) => {
+    for (const [width, height] of [[820, 1180], [1180, 820]]) {
+      const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
+      let at = "";
+      const open = async (path: string) => {
+        await page.goto(path);
+        await page.waitForLoadState("networkidle");
+        await page.evaluate((s) => document.documentElement.setAttribute("data-text-size", s), size);
+      };
+      for (const [doc, sel, name] of CONTROLS) {
+        if (doc !== at) await open(`/components/${(at = doc)}/`);
+        const el = page.locator("main").locator(sel).first();
+        if (!(await el.isVisible())) continue; // a phone-only control
+        const box = await hitBox(el);
+        expect.soft(Math.min(box.w, box.h), `${width} ${name}`).toBeGreaterThanOrEqual(43.5);
+        expect.soft(box.lands, `${width} ${name}: a tap near each edge lands on it`).toBe(true);
+      }
+      // the shell: the brand, every nav row, tool and crumb (the rail at 820, the full nav at 1180)
+      await open("/demo/app-shell/");
+      const rows = page.locator("[data-semi-nav-panel], nav:has(ol), header").locator("a:visible, button:visible");
+      await expect(rows.nth(5)).toBeVisible();
+      const n = await rows.count();
+      for (let i = 0; i < n; i++) {
+        const box = await hitBox(rows.nth(i));
+        expect.soft(Math.min(box.w, box.h), `${width} shell ${i}: ${await rows.nth(i).getAttribute("aria-label")} ${await rows.nth(i).innerText()}`).toBeGreaterThanOrEqual(43.5);
+        expect.soft(box.lands, `${width} shell ${i} ${await rows.nth(i).innerText()}`).toBe(true);
+      }
+      await page.close();
+    }
+  });
+
+/** tests/prerender-app/app/text-size under a text size and a density, on touch. */
+async function textSizePage(page: Page, size: string, density = "") {
+  await page.goto(`http://127.0.0.1:${PRERENDER_PORT}/text-size`);
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(([s, d]) => {
+    document.documentElement.setAttribute("data-text-size", s);
+    if (d) document.documentElement.setAttribute("data-density", d);
+  }, [size, density]);
+}
+
+for (const size of ["dense", "standard"]) {
+  test(`text size ${size}: at 1180 touch a control in a nav row's right slot keeps its own taps, the row keeps the rest (#249)`, async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true });
+    await textSizePage(page, size);
+    await page.getByRole("button", { name: "Mở rộng menu" }).tap(); // a rail by default at this width
+    await page.waitForTimeout(400); // the width transition
+    for (const [i, name] of ["Pin link", "Pin button"].entries()) {
+      const pin = page.getByRole("button", { name, exact: true });
+      const b = (await pin.boundingBox())!;
+      for (const [x, y] of [[b.x + b.width / 2, b.y + b.height / 2], [b.x + 2, b.y + 2], [b.x + b.width - 2, b.y + b.height - 2]]) await page.touchscreen.tap(x, y);
+      await expect(page.getByTestId("pins")).toHaveText(String((i + 1) * 3));
+    }
+    expect(new URL(page.url()).search, "no tap on a control navigated").toBe("");
+    // the row itself: a tap near its top and bottom edge, left of the control
+    const row = page.getByRole("link", { name: /Link row/ });
+    const r = (await row.boundingBox())!;
+    expect(r.height).toBeGreaterThanOrEqual(43.5);
+    for (const y of [r.y + 2, r.y + r.height - 2])
+      expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)!.closest("a")?.getAttribute("href"), [r.x + r.width / 2, y])).toBe("/text-size?to=link");
+    await page.touchscreen.tap(r.x + 20, r.y + 2);
+    await expect(page).toHaveURL(/to=link/);
+    await page.close();
+  });
+
+  test(`text size ${size}: the open mega menu, shell drawer and phone site menu have 44px rows, also in compact (#249)`, async ({ browser }) => {
+    for (const density of ["", "compact"]) {
+      const all = async (rows: Locator, name: string, min: number) => {
+        await expect(rows.first()).toBeVisible();
+        await rows.page().waitForTimeout(350); // the panel's own entrance
+        const n = await rows.count();
+        expect(n, name).toBeGreaterThanOrEqual(min);
+        for (let i = 0; i < n; i++) {
+          const b = (await rows.nth(i).boundingBox())!;
+          const what = `${name} ${density || "regular"}: ${(await rows.nth(i).getAttribute("aria-label")) ?? (await rows.nth(i).innerText())}`;
+          expect.soft(Math.min(b.width, b.height), what).toBeGreaterThanOrEqual(43.9);
+        }
+      };
+      for (const [width, height] of [[820, 1180], [1180, 820]]) {
+        const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
+        await textSizePage(page, size, density);
+        await page.locator("[data-semi-nav-panel]").getByRole("button", { name: "Catalog" }).tap();
+        await all(page.getByRole("dialog", { name: "Catalog" }).getByRole("link"), `mega menu ${width}`, 4);
+        await page.close();
+      }
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await textSizePage(page, size, density);
+      await page.getByRole("main").getByRole("button", { name: "Site" }).tap();
+      await all(page.getByRole("dialog", { name: "Site" }).getByRole("link"), "site menu", 2);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await all(page.getByRole("button", { name: "Mở menu" }), "menu button", 1);
+      await page.getByRole("button", { name: "Mở menu" }).tap();
+      await all(page.getByRole("dialog").locator("a:visible, button:visible"), "drawer", 8); // with the collapsible "More"
+      await page.getByRole("dialog").getByRole("button", { name: /Catalog/ }).tap();
+      await all(page.getByRole("dialog").locator("a:visible, button:visible"), "drawer level", 5);
+      await page.close();
+    }
+  });
+}
+
+test("text size dense: an open toast and detail overlay, and the carousel dots, are 44px on touch, also in compact (#249)", async ({ browser }) => {
+  for (const [width, height] of [[390, 844], [1180, 820]])
+    for (const density of ["", "compact"]) {
+      const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
+      const open = async (doc: string) => {
+        await page.goto(`/components/${doc}/`);
+        await hydrated(page);
+        await page.waitForLoadState("networkidle");
+        await page.evaluate((d) => {
+          document.documentElement.setAttribute("data-text-size", "dense");
+          if (d) document.documentElement.setAttribute("data-density", d);
+        }, density);
+      };
+      const check = async (rows: Locator, name: string, min: number) => {
+        await expect(rows.first()).toBeVisible();
+        await page.waitForTimeout(350);
+        expect(await rows.count(), name).toBeGreaterThanOrEqual(min);
+        for (let i = 0; i < (await rows.count()); i++) {
+          const b = (await rows.nth(i).boundingBox())!;
+          expect.soft(Math.min(b.width, b.height), `${width} ${density || "regular"} ${name} ${i}`).toBeGreaterThanOrEqual(43.9);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), name).toBeLessThanOrEqual(0);
+      };
+      await open("toast");
+      await page.locator('[data-example="toast/tones"] [data-density-view] button').first().tap();
+      const toast = page.locator('[data-semi="ToastHost.Toast"]').last();
+      await check(toast.locator("button"), "toast", 2);
+      await open("detail-overlay");
+      await page.locator("[data-example] [data-density-view] [data-semi] button, [data-example] [data-density-view] button").first().tap();
+      await check(page.getByRole("dialog").locator("[data-detail-header] button:visible"), "detail overlay", 3);
+      await open("carousel");
+      await check(page.locator("main").getByRole("button", { name: /2$/ }).filter({ hasNotText: /./ }), "carousel dots", 1);
+      await page.close();
+    }
+});
+
+test("text size dense: the dots of a 12-slide carousel stay inside it and keep 44px at 390 and 320 touch (#249)", async ({ browser }) => {
+  for (const width of [390, 320])
+    for (const density of ["", "compact"]) {
+      const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+      await textSizePage(page, "dense", density);
+      const res = await page.locator('[data-semi="Carousel"]').evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const dots = [...el.querySelectorAll("button")].filter((b) => b.className.includes("group/dot")).map((b) => b.getBoundingClientRect());
+        return { box: [box.left, box.right], left: Math.min(...dots.map((d) => d.left)), right: Math.max(...dots.map((d) => d.right)), min: Math.min(...dots.map((d) => Math.min(d.width, d.height))), n: dots.length };
+      });
+      const where = `${width} ${density || "regular"}`;
+      expect(res.n, where).toBe(12);
+      expect(res.box[0], where).toBeGreaterThanOrEqual(0);
+      expect(res.box[1], where).toBeLessThanOrEqual(width);
+      expect(res.left, where).toBeGreaterThanOrEqual(res.box[0] - 0.5);
+      expect(res.right, where).toBeLessThanOrEqual(res.box[1] + 0.5);
+      expect(res.min, where).toBeGreaterThanOrEqual(43.9);
+      await page.close();
+    }
+});
+
+test("no text size: the same surfaces keep their v1.4.0 heights on touch (#249)", async ({ browser }) => {
+  const heights = async (rows: Locator) => {
+    await expect(rows.first()).toBeVisible();
+    await rows.page().waitForTimeout(350);
+    return rows.evaluateAll((els) => els.map((el) => (el as HTMLElement).offsetHeight));
+  };
+  const at = async (width: number, height: number) => {
+    const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
+    await page.goto(`http://127.0.0.1:${PRERENDER_PORT}/text-size`);
+    await page.waitForLoadState("networkidle");
+    return page;
+  };
+  const tablet = await at(1180, 820);
+  await tablet.locator("[data-semi-nav-panel]").getByRole("button", { name: "Catalog" }).tap();
+  expect(await heights(tablet.getByRole("dialog", { name: "Catalog" }).getByRole("link"))).toEqual([38, 56, 38, 30]);
+  await tablet.close();
+  const phone = await at(390, 844);
+  await phone.getByRole("main").getByRole("button", { name: "Site" }).tap();
+  expect(await heights(phone.getByRole("dialog", { name: "Site" }).getByRole("link"))).toEqual([38, 38]);
+  await phone.keyboard.press("Escape");
+  await phone.getByRole("button", { name: "Mở menu" }).tap();
+  expect(await heights(phone.getByRole("dialog").getByRole("button", { name: "More" }))).toEqual([34]);
+  await phone.close();
 });
 
 test("touch phone: Pagination and ViewSwitch grow instead, on one row, and adjacent hit areas do not overlap (#186)", async ({ browser }) => {

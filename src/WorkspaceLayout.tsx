@@ -87,7 +87,7 @@ export function WorkspaceHeader({
   const t = useSemiLocale();
   const H = `h${headingLevel}` as const;
   const label = backLabel ?? t.back;
-  const round = cn("w-8 h-8 shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center", FOCUS_RING);
+  const round = cn("w-8 h-8 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center", FOCUS_RING);
   return (
     <div data-semi="WorkspaceHeader" className="flex flex-col gap-3">
       {tabs}
@@ -200,9 +200,9 @@ export function Stepper({
     e.preventDefault();
     set(to);
   };
-  const btn = "w-9 h-9 pointer-coarse:max-sm:size-11 shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-tint-hover disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed";
+  const btn = "w-9 h-9 pointer-coarse:max-sm:size-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-tint-hover disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed";
   return (
-    <div data-semi="Stepper" className={cn("flex items-center gap-1 h-11 px-1 pointer-coarse:max-sm:px-0 rounded-control bg-tint", disabled && "opacity-60", className)}>
+    <div data-semi="Stepper" className={cn("flex items-center gap-1 h-11 px-1 pointer-coarse:max-sm:px-0 semi-touch:px-0 rounded-control bg-tint", disabled && "opacity-60", className)}>
       <button type="button" tabIndex={-1} className={btn} onClick={() => set(value - step)} disabled={disabled || value <= min} aria-label={t.decrease(label)} title={t.decrease(label)}>
         <Icon name="minus" className="w-4 h-4" />
       </button>

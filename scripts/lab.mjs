@@ -11,7 +11,7 @@
 //   }
 //
 // No Node imports: the docs site runs labCss / diffDraft in the browser, scripts/lab-apply.mjs runs applyDraft.
-import { SHAPE_SELECTORS, toRem, UTILITY_KEYS } from "./token-css.mjs";
+import { SHAPE_SELECTORS, shapeValue, toRem, UTILITY_KEYS } from "./token-css.mjs";
 
 export const LAB_VERSION = 1;
 const PRODUCT = ["density", "typeScale"];
@@ -179,7 +179,7 @@ export function labCss(draft, sources) {
     const keys = Object.keys(v.shape);
     css += `${SHAPE_SELECTORS.join(",\n")} {\n`;
     css += keys.map((k) => `  --semi-${k}: ${v.shape[k]};`).join("\n") + "\n";
-    css += keys.filter((k) => !UTILITY_KEYS[k]).map((k) => `  --${k}: var(--semi-${k});`).join("\n") + "\n}\n";
+    css += keys.filter((k) => !UTILITY_KEYS[k]).map((k) => `  --${k}: ${shapeValue(sources.tokens, k)};`).join("\n") + "\n}\n";
   }
   // Product scopes after :root and the shape, as in tokens.css: a density's own sizes keep winning over :root.
   for (const [id, d] of Object.entries(v.density))

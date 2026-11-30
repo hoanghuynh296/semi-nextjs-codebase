@@ -18,18 +18,18 @@ export function CodeBlock({ code, title, className }: { code: string; /** File n
     setTimeout(() => setCopied(false), 1500);
   };
   const button = (
-    <Button size="sm" variant="ghost" iconOnly icon={copied ? "check" : "copy"} aria-label={copied ? t.copied : t.copy} title={copied ? t.copied : t.copy} onClick={copy} className={title ? "" : "!absolute right-2 top-2 pointer-coarse:max-sm:right-1 pointer-coarse:max-sm:top-1"} />
+    <Button size="sm" variant="ghost" iconOnly icon={copied ? "check" : "copy"} aria-label={copied ? t.copied : t.copy} title={copied ? t.copied : t.copy} onClick={copy} className={title ? "" : "!absolute right-2 top-2 pointer-coarse:max-sm:right-1 pointer-coarse:max-sm:top-1 semi-touch:right-1 semi-touch:top-1"} />
   );
   return (
     <div data-semi="CodeBlock" className={cn("relative rounded-control border border-line bg-field", className)}>
       {title && (
-        <div className="flex items-center justify-between gap-2 border-b border-divider px-3 h-9 pointer-coarse:max-sm:h-12">
+        <div className="flex items-center justify-between gap-2 border-b border-divider px-3 h-9 pointer-coarse:max-sm:h-12 semi-touch:h-12">
           <span className="text-chrome font-medium text-muted truncate">{title}</span>
           {button}
         </div>
       )}
       {!title && button}
-      <pre tabIndex={0} className={cn("overflow-x-auto p-3 text-ui leading-relaxed text-body outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-control", !title && "pr-12 pointer-coarse:max-sm:pr-14 pointer-coarse:max-sm:min-h-13")}>
+      <pre tabIndex={0} className={cn("overflow-x-auto p-3 text-ui leading-relaxed text-body outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-control", !title && "pr-12 pointer-coarse:max-sm:pr-14 pointer-coarse:max-sm:min-h-13 semi-touch:pr-14 semi-touch:min-h-13")}>
         <code className="font-mono">{code}</code>
       </pre>
     </div>

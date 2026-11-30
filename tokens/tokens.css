@@ -813,8 +813,8 @@
   --shadow-card: var(--semi-shadow-card); /* Resting card shadow */
   --font-sans: var(--semi-font-sans); /* The UI face: everything except the few display uses (font-sans). A brand kit sets --font-sans-family */
   --font-display: var(--semi-font-display); /* The brand display face: hero, reading-page title, big tabs, editorial section heads (font-display). Without fonts.display in the brand kit it is the UI sans */
-  --spacing-control: var(--semi-spacing-control); /* Toolbar controls: buttons, pills, chips, search (h-control, w-control) */
-  --spacing-field: var(--semi-spacing-field); /* Form inputs and selects (h-field) */
+  --spacing-control: max(var(--semi-spacing-control), var(--semi-touch-target, 0rem)); /* Toolbar controls: buttons, pills, chips, search (h-control, w-control) */
+  --spacing-field: max(var(--semi-spacing-field), var(--semi-touch-target, 0rem)); /* Form inputs and selects (h-field) */
   --font-figure: var(--semi-font-figure); /* Big numbers: KPI values (font-figure) */
   --font-weight-title: var(--semi-font-weight-title); /* Weight of page and card titles (font-title). Headings are not bold: 400 and 500; 600 only for overlines and a few emphasised labels; 700 only in count badges */
   --spacing: var(--semi-spacing); /* Tailwind spacing unit (p-4 = 4 × it). The product's density (data-density on <html>) scales every padding and gap */
@@ -868,8 +868,8 @@
   --shadow-card: var(--semi-shadow-card);
   --font-sans: var(--semi-font-sans);
   --font-display: var(--semi-font-display);
-  --spacing-control: var(--semi-spacing-control);
-  --spacing-field: var(--semi-spacing-field);
+  --spacing-control: max(var(--semi-spacing-control), var(--semi-touch-target, 0rem));
+  --spacing-field: max(var(--semi-spacing-field), var(--semi-touch-target, 0rem));
   --font-figure: var(--semi-font-figure);
   --font-weight-title: var(--semi-font-weight-title);
   --spacing: var(--semi-spacing);
@@ -948,6 +948,11 @@
   --text-input--line-height: var(--semi-text-input-compact--line-height);
 }
 @media (width < 64rem), (pointer: coarse) {
+  :is([data-text-size="dense"], [data-text-size="standard"]) {
+    --semi-touch-target: 2.75rem;
+    --spacing-control: max(var(--semi-spacing-control), var(--semi-touch-target, 0rem));
+    --spacing-field: max(var(--semi-spacing-field), var(--semi-touch-target, 0rem));
+  }
   :is([data-text-size="dense"], [data-text-size="standard"]) {
     --text-hero: 2.125rem;
     --text-hero--line-height: calc(41 / 34);

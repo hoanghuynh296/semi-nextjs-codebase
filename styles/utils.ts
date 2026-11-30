@@ -17,10 +17,10 @@ export const FOCUS_RING =
 export const PRESS = "motion-safe:active:scale-[0.98]";
 
 /** The click area of a control drawn smaller than 24px (a dot, a thumb, a text button in a line): at least 24 × 24 px
- * around its centre (WCAG 2.5.8), 44 × 44 px on a touch screen, from a pseudo-element, so the visible size and the
+ * around its centre (WCAG 2.5.8), 44 × 44 px on a touch screen (and on every touch width under a text size, `semi-touch:`), from a pseudo-element, so the visible size and the
  * layout stay. The control needs `relative` (or another position) and no ::before of its own. */
 export const HIT_AREA =
-  "before:absolute before:top-1/2 before:left-1/2 before:size-6 before:min-w-full before:min-h-full before:-translate-1/2 any-pointer-coarse:before:size-[44px]";
+  "before:absolute before:top-1/2 before:left-1/2 before:size-6 before:min-w-full before:min-h-full before:-translate-1/2 any-pointer-coarse:before:size-[44px] semi-touch:before:size-(--semi-touch-target)";
 
 /** The chosen segment of a segmented control (Toggle, theme / style switcher). The tonal fill alone
  * is too faint to tell which one is on, so an inset control-line ring marks it at ≥ 3:1 (WCAG 1.4.11). */

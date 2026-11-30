@@ -5,6 +5,16 @@
 /* `dark:` and `light:` variants follow a class or data-theme attribute (Semi is dark-first by default). */
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 @custom-variant light (&:where(.light, .light *, [data-theme="light"], [data-theme="light"] *));
+/* `semi-touch:` (#249): a touch width (the touch column of the text size table, tokens.json product.textSize.$touch)
+   inside a text size. Without data-text-size no such class applies, so an app that sets nothing renders as before.
+   `:where` adds no specificity; Tailwind orders it after its own variants (max-sm, pointer-coarse). */
+@custom-variant semi-touch {
+  @media (width < 64rem), (pointer: coarse) {
+    &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+      @slot;
+    }
+  }
+}
 /* Hover follows any-hover, not Tailwind's default (hover: hover) (#218): iPadOS reports its primary input as touch even
    with a trackpad or mouse attached, so (hover: hover) gave it no hover at all. any-hover is true when any attached
    pointer can hover; a phone or a tablet without one still gets none. Tradeoffs: on an iPad with a trackpad attached a
