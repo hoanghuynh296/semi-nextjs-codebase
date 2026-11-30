@@ -403,7 +403,8 @@ semi density --snippet [--scope <css>]
 Measures the density budgets (DESIGN_SYSTEM.md §4c) on rendered pages: a dev server's URLs, at 1280px and 375px by
 default, inside <main> (--scope body for a page without one). Exit 1 when a budget is broken.
 Uses Playwright from the app (or @playwright/test) and the installed Chrome. Without Playwright, --snippet prints one
-JavaScript expression: evaluate it on the page with a browser tool (it returns the hits as JSON).`;
+JavaScript expression: evaluate it on the page with a browser tool (it returns the hits as JSON).
+PW_CHROMIUM=<path> starts that chromium binary instead of Chrome.`;
 
 /** Playwright's chromium, from the app first, then next to this file; null when neither has it. */
 export async function chromium() {
@@ -418,6 +419,16 @@ export async function chromium() {
       } catch {}
     }
   return null;
+}
+
+/** The installed Chrome, else Playwright's own browser. PW_CHROMIUM=<path to a chromium binary> is the only one tried when set. */
+export async function launchChromium(pw, executablePath = process.env.PW_CHROMIUM) {
+  if (!executablePath) return pw.launch({ channel: "chrome" }).catch(() => pw.launch());
+  try {
+    return await pw.launch({ executablePath });
+  } catch (cause) {
+    throw new Error(`PW_CHROMIUM (${executablePath}) could not start: ${cause.message}`, { cause });
+  }
 }
 
 /** The expression a browser tool evaluates on the page. */
@@ -441,7 +452,7 @@ export async function runDensity(argv = process.argv.slice(2)) {
   }
   const widths = (opt("width") || "1280,375").split(",").map(Number);
   const theme = opt("theme");
-  const browser = await pw.launch({ channel: "chrome" }).catch(() => pw.launch());
+  const browser = await launchChromium(pw);
   const results = [];
   try {
     for (const url of urls)

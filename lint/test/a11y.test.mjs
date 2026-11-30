@@ -33,10 +33,10 @@ test("a11y: the CLI prints its usage, and --snippet the expression", () => {
 });
 
 test("a11y: focus-ring compares a control with itself unfocused, so a dialog's first control that already has focus passes, and a control with no ring still fails (#126)", async (t) => {
-  const { chromium } = await import("../density.mjs");
+  const { chromium, launchChromium } = await import("../density.mjs");
   const pw = await chromium();
-  const browser = pw && (await pw.launch({ channel: "chrome" }).catch(() => pw.launch().catch(() => null)));
-  if (!browser) return t.skip("no Chrome / Playwright browser here");
+  const browser = pw && (await launchChromium(pw).catch((e) => void t.diagnostic(e.message)));
+  if (!browser) return t.skip(process.env.PW_CHROMIUM ? `the browser in PW_CHROMIUM (${process.env.PW_CHROMIUM}) did not start` : "no Chrome / Playwright browser here");
   await browser.close();
   const page = (hash) => `file://${join(root, "lint/test/fixtures/a11y-focus-ring.html")}#${hash}`;
   const run = (url) => {
