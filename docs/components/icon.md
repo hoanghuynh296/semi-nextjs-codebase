@@ -1,16 +1,19 @@
 # Icon
 
-The semantic icon registry (stroke 1.75, 24px grid). IconTile is the rounded tinted square that leads cards and dialogs.
+The semantic icon registry (24px grid), sized by role (1.5.0+): box and stroke follow the text beside the icon in a product with a text size; without one a role draws its 1.x size at stroke 1.75. IconTile is the rounded tinted square that leads cards and dialogs.
 
 ## When to use
 
 - Every icon in the UI: pick the semantic name (trash = delete, close = dismiss, refresh = reload). See docs/ICONS.md.
+- Its size is its role (1.5.0+): size="xs" in a tag or a check, "sm" chevron, close, in-field and meta, "md" beside text-ui, "md-control" beside text-control, "lg" alone in a bar's button (a toolbar, a header) and in the tab bar, "xl" an empty state. An action in the content (a card's ⋯, a message's copy) stays md. See docs/TOKENS.md, Icon sizes.
 
 ## Use something else when
 
 | Need | Use |
 |---|---|
 | A missing icon | add it to ICONS in @semi/ui (/semi-propose), never an inline <svg> |
+| A size or stroke of your own | the role: a w-* / h-* / size-* class or strokeWidth wins over it, so the icon no longer follows the text (icon-size warns in an app with a textSize). An icon that was not its role's size keeps it with icon-unset-<n> while no text size is set. |
+| An icon-only button of a bar | Button iconOnly (its icon is lg, md-control at size sm, sm at xs / pill); in the content, CardActions (md) |
 
 ## Import
 
@@ -28,11 +31,57 @@ import { Icon, IconTile } from "@semi/ui";
 export default function IconBasic() {
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <Icon name="printer" className="w-5 h-5 text-body" />
-      <Icon name="trash" className="w-5 h-5 text-danger-fg" title="Xoá" />
-      <Icon name="refresh" className="w-5 h-5 text-strong" />
+      <Icon name="printer" size="lg" className="text-body" />
+      <Icon name="trash" size="lg" className="text-danger-fg" title="Xoá" />
+      <Icon name="refresh" size="lg" className="text-strong" />
       <IconTile name="box" tone="green" />
       <IconTile name="camera" tone="sky" size="lg" />
+    </div>
+  );
+}
+```
+
+### Sizes by role
+
+Pick the role by the place, never by the pixels.
+
+```tsx
+import { Badge, Button, Icon, type IconName, type IconSize } from "@semi/ui";
+
+const ROLES: { size: IconSize; icon: IconName; use: string }[] = [
+  { size: "xs", icon: "check", use: "Trong tag, badge, dấu chọn" },
+  { size: "sm", icon: "chevron", use: "Mũi tên, nút đóng, trong ô nhập, meta, nút 24px" },
+  { size: "md", icon: "printer", use: "Cạnh chữ text-ui: nav, nút, menu" },
+  { size: "md-control", icon: "filter", use: "Cạnh chữ text-control: nút toolbar, tab" },
+  { size: "lg", icon: "bell", use: "Nút chỉ có icon trên thanh, thanh tab" },
+  { size: "xl", icon: "box", use: "Trạng thái rỗng" },
+];
+
+export default function IconRoles() {
+  return (
+    <div className="space-y-4 min-w-0">
+      <ul className="space-y-2">
+        {ROLES.map((r) => (
+          <li key={r.size} className="flex items-center gap-3 text-ui text-body">
+            <span className="w-8 flex justify-center shrink-0">
+              <Icon name={r.icon} size={r.size} className="text-strong" />
+            </span>
+            <code className="w-24 shrink-0">{r.size}</code>
+            <span className="min-w-0">{r.use}</span>
+          </li>
+        ))}
+      </ul>
+      {/* Semi's components carry the role already: Badge icon is xs, Button icon md, Button iconOnly (a bar) lg, CardActions md. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone="emerald" icon="check">
+          Đã duyệt
+        </Badge>
+        <Button icon="plus">Thêm máy in</Button>
+        <Button variant="ghost">
+          Xem tất cả <Icon name="chevron" size="sm" />
+        </Button>
+        <Button variant="ghost" iconOnly icon="bell" aria-label="Thông báo" title="Thông báo" />
+      </div>
     </div>
   );
 }

@@ -302,6 +302,62 @@ export const FOUNDATIONS = {
       }
     ]
   },
+  "icons": [
+    {
+      "cls": "icon-xs",
+      "note": "In a tag, a badge, a check",
+      "unset": 12,
+      "desktop": 12,
+      "dense": 12,
+      "standard": 12,
+      "stroke": 1.75
+    },
+    {
+      "cls": "icon-sm",
+      "note": "Chevron, close, in-field, meta, a 24px button",
+      "unset": 14,
+      "desktop": 15,
+      "dense": 16,
+      "standard": 16,
+      "stroke": 1.6
+    },
+    {
+      "cls": "icon-md",
+      "note": "Nav, button and menu icons beside text-ui",
+      "unset": 16,
+      "desktop": 16,
+      "dense": 20,
+      "standard": 22,
+      "stroke": 1.9
+    },
+    {
+      "cls": "icon-md-control",
+      "note": "icon-md beside text-control (nav items, small buttons, tabs)",
+      "unset": 16,
+      "desktop": 16,
+      "dense": 20,
+      "standard": 20,
+      "stroke": 1.9
+    },
+    {
+      "cls": "icon-lg",
+      "note": "Icon-only bar buttons, the tab bar",
+      "unset": 20,
+      "desktop": 20,
+      "dense": 24,
+      "standard": 28,
+      "stroke": 1.4
+    },
+    {
+      "cls": "icon-xl",
+      "note": "Empty state, number pad",
+      "unset": 24,
+      "desktop": 24,
+      "dense": 28,
+      "standard": 28,
+      "stroke": 1.75
+    }
+  ],
   "z": [
     {
       "cls": "z-sticky",

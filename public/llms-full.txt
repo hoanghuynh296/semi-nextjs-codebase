@@ -122,7 +122,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Code block](./components/code-block/) ([markdown](./docs/components/code-block.md)): Code to read or copy: a mono block with a copy button and an optional title (file name); long lines scroll sideways. Plain text, no highlighting. Components: CodeBlock.
 - [Collapsible](./components/collapsible/) ([markdown](./docs/components/collapsible.md)): One section that opens and closes under its trigger row (advanced options, details of a log line). Components: Collapsible.
 - [Data table](./components/data-table/) ([markdown](./docs/components/data-table.md)): A table that sorts, filters, selects and pages rows on the client, built on Table: give it rows and columns, it keeps the state (or you control it). Components: DataTable.
-- [Icon](./components/icon/) ([markdown](./docs/components/icon.md)): The semantic icon registry (stroke 1.75, 24px grid). IconTile is the rounded tinted square that leads cards and dialogs. Components: Icon, IconTile.
+- [Icon](./components/icon/) ([markdown](./docs/components/icon.md)): The semantic icon registry (24px grid), sized by role (1.5.0+): box and stroke follow the text beside the icon in a product with a text size; without one a role draws its 1.x size at stroke 1.75. IconTile is the rounded tinted square that leads cards and dialogs. Components: Icon, IconTile.
 - [Item](./components/item/) ([markdown](./docs/components/item.md)): A list row — leading icon / avatar / image, title and description, meta on the right, actions — and ItemGroup, which stacks rows in a card with dividers. Components: Item, ItemGroup.
 - [Kbd](./components/kbd/) ([markdown](./docs/components/kbd.md)): A key or a shortcut (⌘ K, Ctrl Enter) as key caps, for menus, tooltips, the command palette and help text. Components: Kbd.
 - [KPI card](./components/kpi-card/) ([markdown](./docs/components/kpi-card.md)): A metric card: label, a large tabular figure in the style's figure font, a sub line coloured good / danger. One featured card leads the row; icons are optional and neutral. Components: KpiCard.
@@ -246,7 +246,7 @@ control drawn under 24px gets `HIT_AREA` · UI text in shared components comes f
   - `KpiCard`: metric card with a `tabular-nums` value in the style's figure font (`font-figure`), optional neutral icon (`iconTone` only for a status), `featured` for the screen's main number, shimmer `loading` state.
   - `Modal`: portal dialog with `MODAL_BACKDROP`, `MODAL_PANEL`, `MODAL_HEAD`, `MODAL_CLOSE`, and `footer` (`MODAL_FOOT`).
 - **Controls (`@semi/ui`):**
-  - `Icon` (stroke 1.75, `w-4 h-4`), `IconTile` (`size="sm|md|lg"`). Follow semantic icon mapping in `docs/ICONS.md` (e.g. `trash` for delete, `close` for dialog dismiss, `refresh` for sync, `sliders` for parameters, `user` for profiles, `filter` for lists, `sun`/`moon` for theme). New icons go into `ICONS` in `@semi/ui` (never inline `<svg><path>`; no ✕ ✓ ✗ glyphs).
+  - `Icon` by role (1.5.0+; older: `w-4 h-4`): `size="xs"` tag, check 12 · `"sm"` chevron, close, in-field, meta 14 · `"md"` beside `text-ui` 16 · `"md-control"` beside `text-control` 16 · `"lg"` alone in a bar's button, tab bar 20 · `"xl"` empty state 24, stroke 1.75; under a text size box and stroke follow the text (`docs/TOKENS.md` Icon sizes); an icon-only action in the content stays `md`; no `w-* h-*` class or `strokeWidth` (`icon-size` warns in an app with a `textSize`). `IconTile` (`size="sm|md|lg"`). Follow semantic icon mapping in `docs/ICONS.md` (e.g. `trash` for delete, `close` for dialog dismiss, `refresh` for sync, `sliders` for parameters, `user` for profiles, `filter` for lists, `sun`/`moon` for theme). New icons go into `ICONS` in `@semi/ui` (never inline `<svg><path>`; no ✕ ✓ ✗ glyphs).
   - `Pills`, `Chip` (+ `tone`), `Badge` (`tone="purple|blue|emerald|amber|rose|sky|..."`), `SearchInput`, `CustomSelect` (toolbar default vs `variant="field"` in forms), `CustomCombobox`, `DatePicker`, `Pagination`, `NumberInput` (+ `NumPadPopup`). Never native `<select>`, `type="date"`, `type="number"`.
   - `AppHeader` (stand-alone tool/3D app top bar), `PageActions`, `SidePanel`, `RefreshButton`, `ExternalLink`, `Markdown`.
   - Loading: `Skeleton` / `SkeletonCard` / `SkeletonGrid` / `SkeletonRows` / `PageSkeleton` (`shape="cards|list|detail|workspace"`, quiet `motion-pulse` opacity pulse, stops under reduced motion); no "Đang tải…" text or page spinners. Only exception: `BootLoader` (below).
@@ -1392,9 +1392,10 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
 **Semantic Icon Guide** in `docs/ICONS.md`: every icon has an explicit purpose, do's & don'ts, and canonical action mapping
 (e.g. `trash` for delete, `close` for dialog dismiss, `refresh` for sync, `sliders` for process parameters, `user` for profile, `filter` for search filters).
 
-Stroke 1.75, round caps and joins, no fills (play / stop too). Size by role (1.5.0+): `<Icon size="xs|sm|md|md-control|lg|xl">`
+Round caps and joins, no fills (play / stop too). Stroke: 1.75, or the role's own under `data-text-size` (1.4 to 1.9, TOKENS.md); never
+2 or more (`thick-stroke`). Size by role (1.5.0+): `<Icon size="xs|sm|md|md-control|lg|xl">`
 (a tag or check · chevron, close, in-field, meta · beside `text-ui` · beside `text-control` · icon-only bar button, tab bar ·
-empty state). Without a text size that is 12 / 14 / 16 / 16 / 20 / 24px; under `data-text-size` box and stroke follow the text
+empty state); an icon-only action in the content (a card's `⋯`, a message's copy) is `md`, not `lg`. Without a text size that is 12 / 14 / 16 / 16 / 20 / 24px; under `data-text-size` box and stroke follow the text
 (TOKENS.md, "Icon sizes"). A `w-*` / `h-*` / `size-*` class or `strokeWidth` wins; `w-4 h-4` without either. No emoji or unicode pictograms (✕ ✓ ✗ ⚠) in UI
 text, toasts or buttons: use `<Icon name="close" />`, `check`, etc. An app-only icon (a product logo) lives in the app
 and is listed in `semi-lint.json` → `skip.inline-svg-path`.
@@ -1709,6 +1710,7 @@ catches and what it must not:
   - **`text-size`** (#249): warns on a `data-text-size` / `"textSize"` that is not `dense` or `standard`, and on a root layout (the first `<html>` of an `app/**/layout` file; not email or print templates) that does not say what `semi-lint.json` says (a value the code computes is not checked).
   - **`text-control-place`** (#249): warns on `text-control` on an element nobody presses (`label`, `p`, a heading, a cell …): content is `text-ui`, meta is `text-chrome`.
   - **`text-chrome-pressed`** (#249): in an app with a `"textSize"`, warns on `text-chrome` in the `className` of an element people press (`button`, `a`, `summary`, a name that ends in `Button`, `Link` or `Tab`, `motion.button`, or a pressed `role`): chrome you press is `text-control`, a row or a sentence is `text-ui`. Without a text size the two are the same 12 / 18 and nothing is said. Not checked: a class constant, text inside the pressed element (a count, a hint), a pressed count or time (`tabular-nums`), a footnote link, a string that also names `text-control` (`text-chrome max-lg:text-control`), a `label`, an element pressed only through `onClick` (a row is content), a text size set only on a wrapper.
+  - **`icon-size`** (#248): in an app with a `"textSize"`, warns on a hand-written size (`w-*`, `h-*`, `size-*`, 12 to 28px, also in a `cn()`, a ternary or a template) in the `className` of Semi's `<Icon>` (imported from `@semi/ui`): `<Icon size>` takes the role. Always a warning. Without a `"textSize"` nothing is said: the role and the class draw the same. Not checked: a class constant, a lookup or a computed size, a size no role has (a 10px mark, a 32px illustration), `em`, `full` and variables, a brand mark (`name="shopee"`), an icon in a tile or a picture's placeholder of the app (a square of 28px and up, or one that fills its frame, that nobody presses), other icon libraries, an app's `<svg>`; `import * as` and a default import beside the names (`import S, { Icon }`); a variant that names its parent (`[.dark_&]:w-4`); an icon after an apostrophe or a URL's `//` in text on the same line, or after a backtick or a `/*` in JSX text (the string reader loses its place there).
   - **`removed-token`:** warns on tokens, classes, CSS variables and style attributes removed in 1.0 (`bg-accent-subtle`, `border-accent-line`, `text-accent-fg`, `text-contrast`, `text-caption`, `text-label`, `text-title*`, `text-heading*`, `text-kpi`, `z-keypad`, `data-style`, `@semi/ui/styles.json`), naming the 1.0 replacement from `docs/MIGRATION-1.0.md`.
   - **`one-large-button` (#189):** warns on a second `<Button size="lg">` (or `SplitButton`) inside the same page header (`RouteHeader`, `AppHeader`, `WorkspaceHeader`, `MinimalHeader`, `ReaderHeader`, `PageHeader` or a `<header>`: its props such as `actions={…}` and its children). `lg` is the one call to action; give the other actions `md`. Mutually exclusive branches count once; `lg` outside a header is not checked.
   - **`heading-weight`:** warns on `font-semibold` / `font-bold` (≥ 600) on `<h1>`–`<h6>`, `PageTitle`, or heading/display utilities (`text-hero`, `text-title-xl`, `text-tab-xl`, `text-section`), and `font-medium`+ on big `TextTabs` (`text-tab-xl`, weight 400). `text-overline` headings are exempt.
@@ -1911,8 +1913,9 @@ Mọi dự án web thuộc Semi (bao gồm `3D Noobs Studio`, `auton`, `iot`, `b
 1. **Một component duy nhất:** Sử dụng `<Icon name="..." />` hoặc `<IconTile name="..." tone="..." />` từ `@semi/ui`.
 2. **Không dùng inline SVG:** Không được copy `<svg><path ... /></svg>` vào file giao diện.
 3. **Không dùng Unicode Glyphs:** Không dùng `✓`, `✕`, `✗`, `⚠`, `☑`, `☒` — luôn dùng `check`, `close`, `alert`.
-4. **Chuẩn đồ hoạ:** ViewBox `0 0 24 24`, nét vẽ `strokeWidth={1.75}`, `stroke="currentColor"`, `fill="none"`.
-5. **Dùng đúng ngữ nghĩa (Semantic consistency):** Mỗi icon được chỉ định rõ ràng cho một mục đích cụ thể. Không dùng sai ngữ cảnh (ví dụ: dùng `close` để xoá dữ liệu là vi phạm nghiêm trọng).
+4. **Chuẩn đồ hoạ:** ViewBox `0 0 24 24`, `stroke="currentColor"`, `fill="none"`. Nét đi theo vai trò của icon (token): 1.75 khi sản phẩm không đặt cỡ chữ; dưới `data-text-size` (1.5.0+) là 1.4 đến 1.9 tuỳ vai trò (`icon-lg` 1.4 · `icon-sm` 1.6 · `icon-xs`, `icon-xl` 1.75 · `icon-md`, `icon-md-control` 1.9; `docs/TOKENS.md`, "Icon sizes"). Không tự đặt `strokeWidth`; từ 2 trở lên là quá dày (`thick-stroke`).
+5. **Cỡ theo vai trò (1.5.0+):** `<Icon size="xs|sm|md|md-control|lg|xl">`, chọn theo chỗ đứng: trong tag, dấu chọn `xs` · mũi tên, nút đóng, trong ô nhập, meta `sm` · cạnh chữ `text-ui` `md` · cạnh chữ `text-control` `md-control` · nút chỉ có icon trên một thanh, thanh tab `lg` · trạng thái rỗng `xl`. Thao tác trong nội dung (⋯ của thẻ, nút copy của tin nhắn) là `md`. Không viết `w-* h-* size-*` lên icon: class đó thắng vai trò nên icon không còn theo chữ (`icon-size` cảnh báo trong app có `textSize`).
+6. **Dùng đúng ngữ nghĩa (Semantic consistency):** Mỗi icon được chỉ định rõ ràng cho một mục đích cụ thể. Không dùng sai ngữ cảnh (ví dụ: dùng `close` để xoá dữ liệu là vi phạm nghiêm trọng).
 
 ---
 
@@ -2192,7 +2195,7 @@ Khi cần hiển thị biểu tượng cho một hành động hoặc trạng th
 > [!TIP] **Cơ chế màu sắc đặc trưng của Brand Icons (Semi Calibrated Brand Styling)**:
 > - **Giữ màu sắc nhận diện thương hiệu nhưng chuẩn hoá theo Semi Design System**: Các icon Brand & TMĐT VN mặc định hiển thị theo màu sắc nhận diện đặc trưng (Shopee cam `text-tone-orange`, Tiki xanh dương nhạt `text-tone-sky`, MoMo hồng `text-tone-pink`, GHTK/Grab xanh lá `text-tone-emerald`, Lazada xanh tím `text-tone-indigo` & hồng đỏ `text-tone-rose`, v.v.) thông qua hệ thống token `text-tone-*` và `text-strong`. Hệ màu này tự động tương thích và đạt chuẩn tương phản WCAG AA trên cả hai giao diện Dark và Light mà không gây chói mắt.
 > - **Tự động áp dụng màu nền trong `IconTile`**: Khi dùng `<IconTile name="shopee" />`, component sẽ tự động lấy tone màu thương hiệu tương ứng (`BRAND_TONES`) mà lập trình viên không cần truyền thuộc tính `tone` thủ công.
-> - **Chế độ đơn sắc (Monochrome Override)**: Khi cần đặt icon brand trong danh sách menu phụ hoặc trạng thái vô hiệu hoá/trung tính, chỉ cần truyền class màu chữ cụ thể (ví dụ `<Icon name="shopee" className="w-4 h-4 text-muted" />` hoặc `text-strong`). Icon sẽ tự động chuyển sang chế độ đơn sắc đồng bộ với text của bạn.
+> - **Chế độ đơn sắc (Monochrome Override)**: Khi cần đặt icon brand trong danh sách menu phụ hoặc trạng thái vô hiệu hoá/trung tính, chỉ cần truyền class màu chữ cụ thể (ví dụ `<Icon name="shopee" size="md" className="text-muted" />` hoặc `text-strong`). Icon sẽ tự động chuyển sang chế độ đơn sắc đồng bộ với text của bạn.
 
 ---
 
@@ -2446,7 +2449,7 @@ Nếu một dự án mới thực sự cần một icon mới chưa có trong da
 
 ## 5. Nguồn hình và giấy phép (Icon sources & licence)
 
-Hình học các icon Lucide-derived lấy từ [Lucide](https://lucide.dev) (ISC), vẽ lại cùng lưới 24 và nét 1.75 của Semi; vài icon vẽ riêng cho cùng lưới (`textColor`, `horizontalRule`, `pageBreak`, `footnote`, `quote`, `table`, `tableDeleteRow`, `tableDeleteColumn`, `tableDelete`, `tableHeaderRow`). `hourglass`, `circleX`, `equal`, `globe`, `thumbsUp`, `thumbsDown` là hình Lucide (ISC); vòng tròn của `circleX` và `globe` thu về bán kính 9 như `clock`, `block`. Bộ soạn thảo (§2.12) đối chiếu thêm với Material Symbols (`format_*`), Tabler, Phosphor, Font Awesome và thanh công cụ của Tiptap, TinyMCE, CKEditor 5, Quill, Lexical, Google Docs, Notion để chọn đủ tên; chỉ hình học Lucide (ISC / MIT) được sao chép. Icon bắt nguồn từ Feather (`italic`, `type`→`fontFamily`, `link`→`hyperlink`, `smile`→`emoji`, `at-sign`→`mention`, `code`, `search`…) theo giấy phép MIT.
+Hình học các icon Lucide-derived lấy từ [Lucide](https://lucide.dev) (ISC), vẽ lại cùng lưới 24 của Semi (nét theo vai trò, mặc định 1.75); vài icon vẽ riêng cho cùng lưới (`textColor`, `horizontalRule`, `pageBreak`, `footnote`, `quote`, `table`, `tableDeleteRow`, `tableDeleteColumn`, `tableDelete`, `tableHeaderRow`). `hourglass`, `circleX`, `equal`, `globe`, `thumbsUp`, `thumbsDown` là hình Lucide (ISC); vòng tròn của `circleX` và `globe` thu về bán kính 9 như `clock`, `block`. Bộ soạn thảo (§2.12) đối chiếu thêm với Material Symbols (`format_*`), Tabler, Phosphor, Font Awesome và thanh công cụ của Tiptap, TinyMCE, CKEditor 5, Quill, Lexical, Google Docs, Notion để chọn đủ tên; chỉ hình học Lucide (ISC / MIT) được sao chép. Icon bắt nguồn từ Feather (`italic`, `type`→`fontFamily`, `link`→`hyperlink`, `smile`→`emoji`, `at-sign`→`mention`, `code`, `search`…) theo giấy phép MIT.
 
 > Lucide: ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Feather: MIT License, Copyright (c) 2013-present Cole Bemis. Permission to use, copy, modify, and/or distribute these icons is granted provided that the above copyright notices and the licence permission notices (ISC and MIT) are retained in all copies; the icons are provided "as is", without warranty.
 
@@ -3298,7 +3301,7 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
   mount in `<body>`, so a wrapper around their trigger does not reach them (the same as density and type scale). Set a
   product's size on `<html>`; a wrapper is for a preview or an embedded region.
 - **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ), `text-control-place`
-  (`text-control` on an element nobody presses) and, in an app with a `"textSize"`, `text-chrome-pressed` (`text-chrome` on an element people press), all warnings. Density's `type-mix` counts `text-control` and `text-chrome`
+  (`text-control` on an element nobody presses) and, in an app with a `"textSize"`, `text-chrome-pressed` (`text-chrome` on an element people press) and `icon-size` (a hand-written size on an `<Icon>`), all warnings. Density's `type-mix` counts `text-control` and `text-chrome`
   as one size under a text size.
 
 - **Components** under a text size, on touch: chrome you press (nav items, SubNav, compact buttons, tabs, segments,
@@ -3341,8 +3344,11 @@ own does the same. With no text size every role draws what it drew before (its o
 - A `w-*` / `h-*` / `size-*` / `stroke-*` class or a `strokeWidth` on the icon wins over the role. `<Icon>` without `size` and
   class stays 16px. `IconTile`, avatars, logos and app icons passed as nodes keep their size.
 - An icon-only button: in a toolbar, a header or another bar `lg`; in the content (a card's `⋯`, a message's copy) `md`, or
-  `md-control` in a 28px button; a chevron or a close stays `sm`.
+  `md-control` in a 28px button; a chevron or a close stays `sm`. `CardActions` is `md`; `Button iconOnly` is a bar's button
+  (`lg`; `md-control` at `sm`, `sm` at `xs` / `pill`).
 - `icon-unset-<n>` is the size (in spacing units) while no text size is set, for an icon whose size was not its role's.
+- In an app with a `"textSize"`, semi-lint's `icon-size` warns on an `<Icon>` with a hand-written size (DESIGN_SYSTEM.md, the lint list).
+- Every role side by side: the docs site's Foundations › Text size page.
 - Values: `tokens/tokens.json` "icon"; a text size publishes them as `--semi-icon-<role>` and `--semi-icon-<role>-stroke`.
 
 ## Fonts
@@ -3400,6 +3406,7 @@ All web UI here follows the **Semi Design System** (`@semi/ui`, repo `https://gi
    - Type scale only (`docs/TOKENS.md`): `text-ui` (14, content: rows, labels, fields, buttons, body) · `text-control` (12, 1.5.0+; older: `text-chrome`; chrome you press: a nav item, a toolbar button, a tab, a segment, a small chip; never a form label) · `text-chrome` (12, meta that is not pressed: a time, a count, a hint) · `text-lead` 15 · `text-figure` 18 · `text-section` 20 · `text-tab-xl` · `text-title-xl` · `text-hero` · `text-tag` / `text-badge` 10 · `text-overline` · `max-sm:text-input` 16 for fields; text colours `text-strong|body|muted|faint`; headings not bold (400 / 500, `font-title` 500; 600 only overlines, 700 only count badges), titles and big numbers `font-title` / `font-figure`; `tabular-nums` for numbers; sentence case (the one uppercase style is `text-overline`, only as a group or section label: a nav / drawer group, a palette group, a mega menu column, a section of a form or detail panel; never one field's label, a button, a link or a heading: `overline-place`). Content (list rows, table cells, field labels and help, buttons, menu items, sentences) is `text-ui` (14); only the chrome around the work is smaller: pressed (nav, breadcrumb, toolbar compact buttons, tabs) `text-control`, meta (a time, a count, a hint) `text-chrome`. Each size sets its own line height: no `leading-*` on body text.
    - Spacing by role (scaled by density): `p-card` inside every card, popover and panel section (`<Card>` sets it; `p-card sm:p-panel` for a roomy one), `gap-stack` between items in a card or form, `gap-group` between cards, `gap-section` between page sections. `gap-1`–`gap-2`, `px-2`, `py-1` only inside one control or row. A card is never tighter than `p-card` (`card-padding`). No arbitrary spacing, z-index or opacity (`p-[13px]`, `z-[9999]`, `bg-panel/[0.05]`: `arbitrary-value`); no `shadow-sm…2xl` (`tw-shadow`), `uppercase` (`text-case`) or `leading-*` other than `leading-tight` (`leading-override`); no colours, sizes or radii in `style={{}}` (`inline-style-value`) or in `.css` (`css-raw-value`).
    - Shape and size are Semi's one look (no styles since 1.0; a leftover `data-style` does nothing): `rounded-chip|control|card|panel|full`, `shadow-card`, `h-control`, `h-field`. Never `rounded-lg`, `rounded-[Npx]`, `h-[34px]` or `[data-style]` selectors. Density, type scale and text size are this product's (`data-density`, `data-type-scale`, `data-text-size="dense|standard"` on `<html>`, mirrored in `semi-lint.json`; the text size is opt-in, @semi/ui 1.5.0+, nothing set keeps the sizes above, under it they follow the device: `docs/TOKENS.md` "Text size"): never tune paddings or text sizes by hand for that. Under a text size an app's own `truncate` / `line-clamp-*` cuts the top mark of a stacked capital (Ẫ, Ổ): add `pt-[0.12em] -mt-[0.12em]` to it, with no other top margin or padding.
+   - Icons by role, never by pixels (1.5.0+; older: `w-4 h-4`): `<Icon size>` `xs` in a tag or a check · `sm` chevron, close, in-field, meta · `md` beside `text-ui` · `md-control` beside `text-control` · `lg` alone in a button of a bar (a toolbar, a header), tab bar · `xl` empty state; an icon-only action in the content (a card's ⋯, a copy) stays `md` (`CardActions` already does; `Button iconOnly` is a bar's button: `lg`, `md-control` at `sm`, `sm` at `xs` / `pill`). No `w-* h-* size-*` class and no `strokeWidth` on an icon: they win over the role, so it stops following the text size (`icon-size`, a warning in an app with a `textSize`; `docs/TOKENS.md` "Icon sizes").
    - Layers: `z-sticky` < `z-drawer` < `z-modal` < `z-dialog` < `z-popover` < `z-toast` < `z-tooltip`; never `z-[9999]`.
 4. **Not the generic AI screen** (`DESIGN_SYSTEM.md` §19): one main block per screen (`KpiCard featured`, not four equal cards); icons neutral unless they mean a status; proof (a real number, a quote, a product shot) instead of three icon feature cards; icons only where they help scanning; sample data and empty states from this product, never "Lorem", "John Doe" or another domain.
    **Density budgets** (`DESIGN_SYSTEM.md` §4c, measured on the page by `npx semi density <url>`): at most three frames inside each other (page panel › card › tile); at most four text sizes and three colours (brand + status) in one box; one filled brand button per page or modal; text 12px from a box's sides and 8px from its top and bottom; a list row at least `h-control` tall (`Item`, `Menu`, `DataTable`); 8px or more between boxes; one line between two things (no `border-b` on a card's last row). `px-2` / `py-1` are for the inside of a control, never a row's or a box's padding.
@@ -8898,7 +8905,7 @@ export default function AppHeaderTool() {
     <div className="rounded-card border border-line overflow-hidden">
       <AppHeader title="Phối màu" productName="3D Noobs" logoIcon="palette" homeHref="#">
         <button type="button" className={`${HEADER_ICON_BTN} ${HEADER_ICON_OFF}`} aria-label="Trợ lý AI" title="Trợ lý AI">
-          <Icon name="sparkles" className="w-4 h-4" />
+          <Icon name="sparkles" size="lg" className="icon-unset-4" />
         </button>
         <button type="button" className={headerPrimary(true)}>
           Xong
@@ -11454,7 +11461,7 @@ export default function SectionHeaderBasic() {
       description="Được cộng đồng tải nhiều nhất tuần này."
       actions={
         <Button variant="ghost">
-          Xem tất cả <Icon name="chevron" className="w-3.5 h-3.5" />
+          Xem tất cả <Icon name="chevron" size="sm" />
         </Button>
       }
     />
@@ -11491,7 +11498,7 @@ export default function SectionHeaderRail() {
         title="Video mới"
         actions={
           <Button variant="ghost">
-            Xem tất cả <Icon name="chevron" className="w-3.5 h-3.5" />
+            Xem tất cả <Icon name="chevron" size="sm" />
           </Button>
         }
         pager={{ target: rail }}
@@ -14006,17 +14013,20 @@ The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort
 
 # Icon
 
-The semantic icon registry (stroke 1.75, 24px grid). IconTile is the rounded tinted square that leads cards and dialogs.
+The semantic icon registry (24px grid), sized by role (1.5.0+): box and stroke follow the text beside the icon in a product with a text size; without one a role draws its 1.x size at stroke 1.75. IconTile is the rounded tinted square that leads cards and dialogs.
 
 ## When to use
 
 - Every icon in the UI: pick the semantic name (trash = delete, close = dismiss, refresh = reload). See docs/ICONS.md.
+- Its size is its role (1.5.0+): size="xs" in a tag or a check, "sm" chevron, close, in-field and meta, "md" beside text-ui, "md-control" beside text-control, "lg" alone in a bar's button (a toolbar, a header) and in the tab bar, "xl" an empty state. An action in the content (a card's ⋯, a message's copy) stays md. See docs/TOKENS.md, Icon sizes.
 
 ## Use something else when
 
 | Need | Use |
 |---|---|
 | A missing icon | add it to ICONS in @semi/ui (/semi-propose), never an inline <svg> |
+| A size or stroke of your own | the role: a w-* / h-* / size-* class or strokeWidth wins over it, so the icon no longer follows the text (icon-size warns in an app with a textSize). An icon that was not its role's size keeps it with icon-unset-<n> while no text size is set. |
+| An icon-only button of a bar | Button iconOnly (its icon is lg, md-control at size sm, sm at xs / pill); in the content, CardActions (md) |
 
 ## Import
 
@@ -14034,11 +14044,57 @@ import { Icon, IconTile } from "@semi/ui";
 export default function IconBasic() {
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <Icon name="printer" className="w-5 h-5 text-body" />
-      <Icon name="trash" className="w-5 h-5 text-danger-fg" title="Xoá" />
-      <Icon name="refresh" className="w-5 h-5 text-strong" />
+      <Icon name="printer" size="lg" className="text-body" />
+      <Icon name="trash" size="lg" className="text-danger-fg" title="Xoá" />
+      <Icon name="refresh" size="lg" className="text-strong" />
       <IconTile name="box" tone="green" />
       <IconTile name="camera" tone="sky" size="lg" />
+    </div>
+  );
+}
+```
+
+### Sizes by role
+
+Pick the role by the place, never by the pixels.
+
+```tsx
+import { Badge, Button, Icon, type IconName, type IconSize } from "@semi/ui";
+
+const ROLES: { size: IconSize; icon: IconName; use: string }[] = [
+  { size: "xs", icon: "check", use: "Trong tag, badge, dấu chọn" },
+  { size: "sm", icon: "chevron", use: "Mũi tên, nút đóng, trong ô nhập, meta, nút 24px" },
+  { size: "md", icon: "printer", use: "Cạnh chữ text-ui: nav, nút, menu" },
+  { size: "md-control", icon: "filter", use: "Cạnh chữ text-control: nút toolbar, tab" },
+  { size: "lg", icon: "bell", use: "Nút chỉ có icon trên thanh, thanh tab" },
+  { size: "xl", icon: "box", use: "Trạng thái rỗng" },
+];
+
+export default function IconRoles() {
+  return (
+    <div className="space-y-4 min-w-0">
+      <ul className="space-y-2">
+        {ROLES.map((r) => (
+          <li key={r.size} className="flex items-center gap-3 text-ui text-body">
+            <span className="w-8 flex justify-center shrink-0">
+              <Icon name={r.icon} size={r.size} className="text-strong" />
+            </span>
+            <code className="w-24 shrink-0">{r.size}</code>
+            <span className="min-w-0">{r.use}</span>
+          </li>
+        ))}
+      </ul>
+      {/* Semi's components carry the role already: Badge icon is xs, Button icon md, Button iconOnly (a bar) lg, CardActions md. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone="emerald" icon="check">
+          Đã duyệt
+        </Badge>
+        <Button icon="plus">Thêm máy in</Button>
+        <Button variant="ghost">
+          Xem tất cả <Icon name="chevron" size="sm" />
+        </Button>
+        <Button variant="ghost" iconOnly icon="bell" aria-label="Thông báo" title="Thông báo" />
+      </div>
     </div>
   );
 }
@@ -16508,7 +16564,7 @@ export default function ChatModelPickerBasic() {
   const hasEffort = current.models.find((m) => m.id === model && "efforts" in m);
   return (
     <ChatModelPicker
-      providers={PROVIDERS.map((p) => ({ value: p.id, label: p.name, icon: <Icon name="sparkles" className="w-3.5 h-3.5" /> }))}
+      providers={PROVIDERS.map((p) => ({ value: p.id, label: p.name, icon: <Icon name="sparkles" size="md-control" className="icon-unset-3.5" /> }))}
       provider={provider}
       onProviderChange={(v) => {
         setProvider(v);

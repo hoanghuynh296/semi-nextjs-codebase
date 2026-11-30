@@ -99,6 +99,10 @@ export default function FoundationsPage() {
           <Link href="/foundations/text-size/" className={`text-strong underline underline-offset-2 rounded-chip ${FOCUS_RING}`}>
             dense hoặc standard
           </Link>
+          ; icon đi theo{" "}
+          <Link href="/foundations/text-size/#icons" className={`text-strong underline underline-offset-2 rounded-chip ${FOCUS_RING}`}>
+            vai trò của nó
+          </Link>
           .
         </p>
       </section>

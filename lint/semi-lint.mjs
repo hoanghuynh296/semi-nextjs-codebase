@@ -161,7 +161,7 @@ export const RATCHET = [
   ],
   ["all-caps-label", /\>\s*[A-ZĐẮẰẲẴẶÂẤẦẨẪẬÊẾỀỂỄỆÔỐỒỔỖỘƠỚỜỞỠỢƯỨỪỬỮỰ]{4,}(?:[ .·…]+[A-ZĐ0-9…]+)*\s*</g, "button / label text is sentence case"],
   ["inline-svg-path", /<path\b/g, "add the icon to ICONS in @semi/ui (Icon.tsx) instead of inline <path>"],
-  ["thick-stroke", /strokeWidth[=:]\s*\{?"?(2|2\.\d+|3)\b/g, "icon stroke is 1.75"],
+  ["thick-stroke", /strokeWidth[=:]\s*\{?"?(2|2\.\d+|3)\b/g, "an icon's stroke comes with its role (<Icon size>, 1.5.0+, docs/TOKENS.md Icon sizes: 1.4 to 1.9 in a product with a text size, 1.75 without one): leave strokeWidth out, 2 and up is too thick"],
   ["font-mono", /\bfont-mono\b/g, "numbers use tabular-nums; mono only for code"],
   ["narrow-container", /max-w-(4xl|5xl|6xl)\b/g, "page content uses the full width; only a paragraph keeps a reading measure (max-w-3xl) and dialogs / drawers keep their own max width"],
   ["loading-text", /(Đang tải|Loading\.\.\.)/g, "show a skeleton or a progress bar, not loading text (§13b); a step label of a progress bar or a role=\"status\" line is fine"],
@@ -366,6 +366,8 @@ export const WARN = [
   ["text-size", "The product's text size is data-text-size=\"dense\" or \"standard\" on <html>, mirrored as \"textSize\" in semi-lint.json (docs/TOKENS.md, Text size); nothing set keeps today's sizes."],
   ["text-control-place", "text-control is for chrome you press (a nav item, a toolbar button, a tab, a segment, a chip): content (a form label, help text, a row, a paragraph) is text-ui, meta that is not pressed (a time, a count, a hint) is text-chrome."],
   ["text-chrome-pressed", "This app has a text size (\"textSize\" in semi-lint.json), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (1.5.0+, 15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."],
+  // Icon sizes (#248): stays a warning, also in a major release.
+  ["icon-size", "This app has a text size (\"textSize\" in semi-lint.json): an icon is sized by its role, so it follows the text beside it (1.5.0+, docs/TOKENS.md Icon sizes). Replace the w-* / h-* / size-* class by <Icon size>: xs in a tag or a check · sm chevron, close, in-field, meta · md beside text-ui (nav, button, menu) · md-control beside text-control · lg alone in a bar's button, tab bar (an icon-only action in the content is md) · xl empty state. A hand-written size on purpose: // semi-lint-allow icon-size: <reason>."],
 ];
 /** Hard rules that read a whole JSX tag: [id, message]. */
 export const TAG_HARD = [["card-hover-actions-touch", "<CardActions> needs a label (\"Thao tác với <tên>\"): on a touch screen the ⋯ is the only control, and the label is its name."]];
@@ -771,8 +773,69 @@ export function textSizeHits(src, cfg, name = "") {
       if (isFootnote(code, host)) continue;
       out.push(["text-chrome-pressed", lineOf(code, m.index)]);
     }
+    for (const line of iconSizeLines(src)) out.push(["icon-size", line]);
   }
   return out;
+}
+/** The brand marks of ICONS (BRAND_PATHS in src/Icon.tsx): a logo keeps the size it is given. */
+export const BRAND_ICONS = ["shopee", "lazada", "tiki", "sendo", "tiktok", "chotot", "momo", "zalopay", "vnpay", "viettelMoney", "ghtk", "ghn", "viettelPost", "vnpost", "grab", "be", "zalo", "fpt", "viettel", "vinfast", "tgdd"];
+/** A width, height or size utility an icon role stands for, 12 to 28px (w-4, h-3.5, size-[18px], w-[1.125rem]). Not: one no role has (a 10px mark, a 32px illustration), full, a fraction, em, a variable. */
+const isIconSize = (utility) => {
+  const m = /^(?:w|h|size)-(?:(\d+(?:\.\d+)?)|\[(\d*\.?\d+)(px|rem)\])$/.exec(utility);
+  const px = m && (m[1] ? Number(m[1]) * 4 : Number(m[2]) * (m[3] === "rem" ? 16 : 1));
+  return !!m && px >= 12 && px <= 28;
+};
+/** A variant whose styles land on another box than the icon's own. */
+const OTHER_BOX = /^(?:before|after|file|marker|placeholder|selection|first-letter|first-line|\*{1,2}|\[.*&.*\])$/;
+/**
+ * Lines of the hand-written sizes on Semi's <Icon> (imported from @semi/ui, also under another name), one per icon.
+ * Read from the string literals of its own className, so comments and code samples in strings say nothing.
+ * Not seen, on purpose: a class constant or a lookup (className={SIZES[s]}), the part of a size that is computed
+ * (`w-${n}`), a brand mark, a tile's icon, an <svg> of the app (inline-svg-path), another library's icon, a wrapper's [&_svg]:size-*.
+ */
+export function iconSizeLines(src) {
+  const names = [];
+  for (const m of src.matchAll(/\bimport\s*\{([^}]*)\}\s*from\s*["']@semi\/ui["']/g))
+    for (const part of m[1].split(",")) {
+      const as = /^\s*Icon(?:\s+as\s+([A-Za-z_]\w*))?\s*$/.exec(part);
+      if (as) names.push(as[1] ?? "Icon");
+    }
+  if (!names.length) return [];
+  const strings = extractStrings(src);
+  const out = [];
+  for (const m of src.matchAll(new RegExp(`<(?:${names.join("|")})(?=[\\s/])`, "g"))) {
+    if (strings.some((s) => s.start <= m.index && m.index < s.end)) continue;
+    const tag = tagFrom(src, m.index);
+    if (!hasOwnAttr(tag.text, "name")) continue; // a local variable called Icon
+    const brand = /^\sname=\{?\s*["'`](\w+)["'`]/.exec(tag.text.slice(ownAttrIndex(tag.text, "name")));
+    if (brand && BRAND_ICONS.includes(brand[1])) continue;
+    const at = ownAttrIndex(tag.text, "className");
+    if (at < 0 || inTile(src, m.index)) continue;
+    const from = m.index + at;
+    const to = from + (attrValue(tag.text.slice(at), "className") ?? "").length + " className={}".length;
+    const hit = strings.find((s) => s.open > from && s.end < to && iconClasses(src, s).some((t) => {
+      const { variants, utility } = splitToken(t);
+      return isIconSize(utility) && !variants.some((v) => OTHER_BOX.test(v));
+    }));
+    if (hit) out.push(lineOf(src, hit.open));
+  }
+  return out;
+}
+/** Whether the icon at `index` sits in a tile of the app: a fixed square of 28px and up, or a box that fills its frame (a picture's placeholder), that nobody presses. As in IconTile its icon belongs to the box, not to a text. */
+function inTile(src, index) {
+  const parent = openStack(src.slice(Math.max(0, index - 1500), index)).at(-1);
+  if (!parent || !/^(?:div|span|i|figure)$/.test(parent.name) || /\s(?:onClick|tabIndex)=|\srole=/.test(parent.attrs)) return false;
+  const cls = attrValue(parent.attrs, "className") ?? "";
+  return isSquare(cls) || /(?<![\w:-])(?:size-full(?![\w-])|w-full(?![\w-])[^]*(?<![\w:-])h-full(?![\w-])|h-full(?![\w-])[^]*(?<![\w:-])w-full(?![\w-]))/.test(cls);
+}
+/** The class tokens of a string literal, without the ones a template expression completes (`w-1${n}`). */
+function iconClasses(src, s) {
+  const tokens = tokensOf(s.value);
+  if (src[s.open] === "`") {
+    if (src[s.end] === "$" && /\S$/.test(s.value)) tokens.pop();
+    if (src[s.start - 1] === "}" && /^\S/.test(s.value)) tokens.shift();
+  }
+  return tokens;
 }
 /** An element people press: a button, link or tab by its name (motion.button, NavLink, Tabs.Tab, an app's SaveButton) or by its own role. Never a label (it names a field). */
 const isPressed = (host) => {

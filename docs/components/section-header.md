@@ -35,7 +35,7 @@ export default function SectionHeaderBasic() {
       description="Được cộng đồng tải nhiều nhất tuần này."
       actions={
         <Button variant="ghost">
-          Xem tất cả <Icon name="chevron" className="w-3.5 h-3.5" />
+          Xem tất cả <Icon name="chevron" size="sm" />
         </Button>
       }
     />
@@ -72,7 +72,7 @@ export default function SectionHeaderRail() {
         title="Video mới"
         actions={
           <Button variant="ghost">
-            Xem tất cả <Icon name="chevron" className="w-3.5 h-3.5" />
+            Xem tất cả <Icon name="chevron" size="sm" />
           </Button>
         }
         pager={{ target: rail }}
