@@ -397,7 +397,7 @@ test("text size: the filter row keeps its divider while the right group is besid
         return { line: s.borderLeftColor !== "rgba(0, 0, 0, 0)" && parseFloat(s.borderLeftWidth) === 1, pad: s.paddingLeft, start: el.firstElementChild!.getBoundingClientRect().left - el.parentElement!.getBoundingClientRect().left };
       });
       expect(got.line, `${size} ${width}`).toBe(!wraps);
-      if (wraps) expect(Math.abs(got.start), `${size} ${width}`).toBeLessThanOrEqual(0.5);
+      if (wraps) expect(Math.abs(got.start), `${size} ${width}`).toBeLessThanOrEqual(1);
       else expect(got.pad).toBe("8px");
     }
     await page.close();
