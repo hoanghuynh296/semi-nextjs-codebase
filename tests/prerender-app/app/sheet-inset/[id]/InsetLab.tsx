@@ -13,6 +13,7 @@ import { Item, ItemGroup } from "../../../../../src/Item";
 import { ListReaderLayout } from "../../../../../src/ListReader";
 import { Modal } from "../../../../../src/Modal";
 import { Page } from "../../../../../src/Page";
+import { PageEnter } from "../../../../../src/PageEnter";
 import { startTask, TaskHost } from "../../../../../src/TaskHost";
 import { WorkspaceLayout } from "../../../../../src/WorkspaceLayout";
 
@@ -45,6 +46,7 @@ export function InsetLab({ mode }: { mode: string }) {
   const [open, setOpen] = useState(false);
   const [two, setTwo] = useState(false);
   const [modal, setModal] = useState(false);
+  const [shell, setShell] = useState(0);
   const [nav, setNav] = useState("orders");
   const task = () => void startTask({ label: "Đang tải lên", value: 40, onCancel: () => {} });
   const is = (m: string) => mode === m || mode === `tabs-${m}`;
@@ -87,6 +89,12 @@ export function InsetLab({ mode }: { mode: string }) {
     <Page title="Đơn hàng" actions={openers}>
       <Rows />
     </Page>
+  ) : is("enter") ? (
+    <PageEnter>
+      <Page title="Đơn hàng" actions={openers}>
+        <Rows />
+      </Page>
+    </PageEnter>
   ) : is("dock") ? (
     <div className="relative flex-1 min-h-0">
       {openers}
@@ -109,7 +117,8 @@ export function InsetLab({ mode }: { mode: string }) {
     <div>
       <TaskHost />
         <AppShell
-          flush={mode in WRAP || is("dock") || is("flush") || is("fixed") || is("chat") || is("form")}
+          key={shell}
+          flush={mode in WRAP || is("dock") || is("enter") || is("flush") || is("fixed") || is("chat") || is("form")}
           containerClassName={CONTAINER[mode]}
           page={is("fixed") || is("chat") || is("dock") ? "fixed" : "scroll"}
           mobileNav={mode.startsWith("tabs") ? "tabs" : "drawer"}
@@ -121,6 +130,7 @@ export function InsetLab({ mode }: { mode: string }) {
                 { id: "stock", label: "Kho", icon: "box", onClick: () => setNav("stock"), children: [{ id: "in", label: "Nhập kho", href: "#in" }, { id: "out", label: "Xuất kho", href: "#out" }] },
                 { id: "sheet", label: "Mở bảng đơn", icon: "file", onClick: () => setOpen(true) },
                 { id: "task", label: "Chạy việc", icon: "upload", onClick: task },
+                { id: "chain", label: "Chạy hai việc", icon: "refresh", onClick: () => { task(); setOpen(false); setTimeout(task, 600); } },
                 { id: "shut", label: "Đóng bảng đơn", icon: "close", onClick: () => setOpen(false) },
                 { id: "dialog", label: "Mở từ menu", icon: "info", onClick: () => setModal(true) },
                 ...Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, label: `Mục ${i + 1}`, icon: "folder" as const })),
@@ -136,7 +146,7 @@ export function InsetLab({ mode }: { mode: string }) {
         >
           {page}
         </AppShell>
-      <Drawer open={open} onClose={() => setOpen(false)} side="bottom" detents={BOTH} nonModalAtMedium title="Đơn 2041" footer={<Button data-two="" onClick={() => setTwo(true)}>Mở bảng trên</Button>}>
+      <Drawer open={open} onClose={() => setOpen(false)} side="bottom" detents={BOTH} nonModalAtMedium title="Đơn 2041" footer={<><Button data-remount="" onClick={() => setShell((n) => n + 1)}>Dựng lại</Button><Button data-two="" onClick={() => setTwo(true)}>Mở bảng trên</Button></>}>
         <Field label="Ghi chú"><Input /></Field>
         {Array.from({ length: 12 }, (_, i) => <p key={i}>Mốc {i + 1}</p>)}
       </Drawer>

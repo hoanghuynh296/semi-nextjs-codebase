@@ -919,11 +919,17 @@ Focus comes in when a sheet turns modal, unless another dialog on top has it. On
 leaves 5rem of the large height, so the two always differ. A link or control in the title comes before the grabber. `nonModalAtMedium` is the only way to leave the page usable, and only at medium: no backdrop, trap, lock or
 `inert`; over another modal dialog it stays modal. `--semi-sheet-inset` on the root is then the covered height. **`AppShell`
 takes it by itself** (#247): end padding and `scroll-padding` of its scrolling card, a shorter card with `page="fixed"` (its
-panels end above the sheet; on a very short screen little is left of them), so the last rows and every focused control can
-be scrolled clear of it; what is above the sheet does not move. Short content that is centred or pinned to the bottom
+panels end above the sheet; on a very short screen little is left of them) and with `flush` without `Page` as the content's
+own element (its wrappers may scroll, or the rows run past them), so the last rows and every focused control can
+be scrolled clear of it; what is above the sheet does not move. A shorter card shows no rows behind the sheet's corners or
+while it is dragged. Only while such a sheet is open: an app's own end, scroll padding and bottom border of the card come
+back with its closing. Short content that is centred or pinned to the bottom
 takes the room that is left; a page at its very end scrolls back when the sheet closes. The bottom bars inside (`FormActions`, the `WorkspaceLayout` action, `ChatComposer`) sit on the sheet
-without the safe area, which the sheet covers; `MobileTabBar` lies under the sheet and is `inert` meanwhile; toasts (top on phones)
-stay. The phone nav opens above the sheet, which is there again afterwards. A page without `AppShell` (it scrolls the
+without the safe area, which the sheet covers; `MobileTabBar` lies under the sheet and is `inert` meanwhile (a sheet opened from a tab gives focus back to it); toasts (top on phones)
+stay. The phone nav opens above the sheet, which is there again afterwards; a task (`TaskHost`) started over the sheet, or from
+that nav, is above both. Limits: a task running when the sheet opens, or started over a modal one, keeps its place in the app's
+tree; `ConfirmHost` and `ToastHost` stay there too, above the sheet by the z scale, so no element around them may be a
+stacking context of its own (`isolate`, `transform`). A page without `AppShell` (it scrolls the
 document, `AppHeader`) sets both paddings by hand. With the on-screen keyboard a sheet whose field has focus takes the
 space left and goes back afterwards (no `onDetentChange`). It opens and closes with `motion-disclosure` /
 `motion-disclosure-close` and settles with `motion-slide`; reduced motion fades and settles at once. Never a hand-made

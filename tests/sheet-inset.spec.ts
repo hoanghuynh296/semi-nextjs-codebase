@@ -55,7 +55,7 @@ const boxes = (p: Page) =>
     }),
   );
 
-const MODES = ["scroll", "flush", "fixed", "form", "work", "chat", "tabs", "tabs-flush", "tabs-fixed", "tabs-form", "tabs-work", "page", "wrap-flex", "wrap-full", "wrap-min", "wrap-inner", "gap", "between", "grid"];
+const MODES = ["scroll", "flush", "fixed", "form", "work", "chat", "tabs", "tabs-flush", "tabs-fixed", "tabs-form", "tabs-work", "page", "enter", "wrap-flex", "wrap-full", "wrap-min", "wrap-inner", "gap", "between", "grid"];
 for (const size of SIZES)
   for (const mode of MODES)
     test(`${mode} at ${size.width}: the last rows and every focused control clear the sheet, nothing above it moves`, async ({ page }) => {
@@ -72,7 +72,7 @@ for (const size of SIZES)
       expect(end.sheet).toBe(size.height - Math.round(parseFloat(await inset(page))));
       expect(end.last).toBeLessThanOrEqual(end.sheet);
       // not more room than the sheet takes
-      if (["scroll", "flush", "tabs", "tabs-flush", "work", "page", "gap", "between", "grid"].includes(mode))
+      if (["scroll", "flush", "tabs", "tabs-flush", "work", "page", "enter", "gap", "between", "grid"].includes(mode))
         expect(await scrolls(page)).toBeLessThanOrEqual(range + parseFloat(await inset(page)));
       // nor more than what is under it
       if (!["fixed", "chat", "form", "work", "wrap-inner"].includes(mode.replace("tabs-", ""))) expect(end.last).toBeGreaterThan(end.sheet - 110);
@@ -102,7 +102,7 @@ for (const size of SIZES)
     });
 
 test("the page still shows behind the sheet's corners, but for a flush page without Page: its card is shorter", async ({ page }) => {
-  for (const [mode, clip] of [["scroll", 844], ["page", 844], ["flush", 844], ["gap", 844], ["tabs-flush", 844], ["wrap-flex", 422], ["wrap-inner", 422]] as const) {
+  for (const [mode, clip] of [["scroll", 844], ["page", 844], ["enter", 844], ["flush", 844], ["gap", 844], ["tabs-flush", 844], ["wrap-flex", 422], ["wrap-inner", 422]] as const) {
     await go(page, mode);
     await open(page);
     // where the scrolling box cuts its rows
@@ -239,6 +239,12 @@ test("tabs: focus does not go under the sheet into the tab bar; it is back when 
   await grab(page).press("Enter");
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toHaveCount(0);
+  await expect.poll(inert).toBe(false);
+  // a shell that mounts under an open sheet
+  await open(page);
+  await page.locator("[data-remount]").click();
+  expect(await inert()).toBe(true);
+  await grab(page).press("Escape");
   await expect.poll(inert).toBe(false);
   await bar.getByRole("button", { name: "Kho" }).focus();
   await page.keyboard.press("Enter");
@@ -432,6 +438,19 @@ for (const from of ["the page", "the nav", "the nav, its sheet closed meanwhile"
     if (!from.includes("closed")) await expect(sheet(page)).toBeVisible();
   });
 
+test("a task that replaces one over a sheet takes its place, the sheet gone meanwhile", async ({ page }) => {
+  await go(page, "scroll");
+  await open(page);
+  await navButton(page).click();
+  await nav(page).getByRole("button", { name: "Chạy hai việc" }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  await page.evaluate(() => document.querySelector("[data-over-sheet]")!.removeAttribute("data-over-sheet")); // as if the nav were gone too
+  const first = await taskBox(page).elementHandle();
+  await page.waitForTimeout(800); // the second one starts at 600ms
+  expect(await first!.evaluate((e) => e.isConnected)).toBe(true);
+  expect(await taskOnTop(page)).toBe(true);
+});
+
 test("a task looks the same over a sheet as without one, and stays in the app's tree without one", async ({ page }) => {
   await go(page, "scroll");
   await page.addStyleTag({ content: "body { color: rgb(255, 0, 0) }" });
@@ -452,6 +471,14 @@ test("a task looks the same over a sheet as without one, and stays in the app's 
   };
   const plain = await look();
   expect(plain.onBody).toBe(false);
+  // nor from the nav
+  await navButton(page).click();
+  await nav(page).getByRole("button", { name: "Chạy việc" }).click();
+  expect(await taskOnTop(page)).toBe(true);
+  expect(await taskBox(page).evaluate((e) => e.parentElement === document.body)).toBe(false);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(nav(page)).toHaveCount(0);
   await open(page);
   const over = await look();
   expect(over.onBody).toBe(true);

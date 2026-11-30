@@ -279,7 +279,7 @@
   scroll-padding-bottom: var(--semi-sheet-inset);
 }
 /* That padding follows the container, so a scrolling Page's container is as tall as its page. */
-:root[style*="--semi-sheet-inset"] [data-shell-card][data-page="scroll"] > :is(:has(> [data-page-layout]:not([data-page-fixed])), :has(> [data-motion-enter] > [data-page-layout]:not([data-page-fixed]))) {
+:root[style*="--semi-sheet-inset"] [data-shell-container]:has(> [data-page-layout]:not([data-page-fixed]), > [data-motion-enter] > [data-page-layout]:not([data-page-fixed])) {
   min-height: auto;
 }
 /* Any other `flush` page may run past its own wrappers, or scroll in them: the card itself is that much shorter. */
