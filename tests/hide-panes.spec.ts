@@ -528,3 +528,145 @@ test("a hard load of ?open= leaves the focus alone, with and without a remembere
   await expect(list(page)).toBeHidden();
   await expect(page.locator("[data-reader-focus]")).toBeFocused();
 });
+
+/** /panes/late with these switches on; `flip` clicks one by script, so the focus stays where it is. */
+async function late(page: Page, ...on: string[]) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/panes/late`);
+  await hydrated(page);
+  for (const k of on) await flip(page, k);
+}
+const flip = (page: Page, k: string) => page.locator(`[data-switch="${k}"]`).evaluate((el: HTMLElement) => el.click());
+const atBody = (page: Page) => page.evaluate(() => document.activeElement === document.body);
+
+test("options that arrive late apply: a subNav after the options, defaultHidden after the prop; focus in the pane goes to the toggle; the person's choice stays", async ({ page }) => {
+  await late(page, "hide", "hidden");
+  await flip(page, "sub");
+  await expect(nav(page)).toBeHidden();
+  await expect(toggle(page, "subnav")).toHaveAccessibleName("Hiện menu phụ");
+  // no prop, then start hidden, while the focus is in the panes
+  for (const [kind, pane] of [["subnav", nav(page)], ["list", list(page)]] as const) {
+    await late(page, "sub", "layout", "header");
+    await pane.getByRole("button").first().focus();
+    await flip(page, "hidden");
+    await expect(pane).toBeVisible();
+    await flip(page, "hide");
+    await expect(pane).toBeHidden();
+    await expect(toggle(page, kind)).toBeFocused();
+    await flip(page, "hidden");
+    await expect(pane).toBeVisible();
+    await expect(toggle(page, kind)).toBeFocused();
+    // shown by the person: a later option changes nothing, also when the pane leaves and comes back
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await flip(page, "hidden");
+    await expect(pane).toBeVisible();
+    for (let i = 0; i < 2; i++) await flip(page, kind === "subnav" ? "sub" : "hide");
+    await expect(pane).toBeVisible();
+    await expect(toggle(page, kind)).toBeVisible();
+  }
+});
+
+test("storageKey: read late it wins over defaultHidden, not over the person; another key has its own choice", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("semi:pane:late-1", "hidden"));
+  await late(page, "sub", "hide");
+  await expect(nav(page)).toBeVisible();
+  await nav(page).getByRole("button").first().focus();
+  await flip(page, "key1");
+  await expect(nav(page)).toBeHidden();
+  await expect(toggle(page, "subnav")).toBeFocused();
+  await flip(page, "key2"); // nothing stored there: defaultHidden
+  await expect(nav(page)).toBeVisible();
+  await flip(page, "hidden");
+  await expect(nav(page)).toBeHidden();
+  await toggle(page, "subnav").click();
+  await expect(nav(page)).toBeVisible();
+  await flip(page, "key2");
+  await expect(nav(page)).toBeHidden();
+  await flip(page, "key2");
+  await expect(nav(page)).toBeVisible();
+  // chosen before the key came
+  await late(page, "sub", "hide");
+  for (let i = 0; i < 2; i++) await toggle(page, "subnav").click();
+  await flip(page, "key1");
+  await page.waitForTimeout(100);
+  await expect(nav(page)).toBeVisible();
+});
+
+test("Page enter: after a route change the hand-over on a resize still works, for both panes, and steals nothing", async ({ page }) => {
+  await late(page, "sub", "layout", "header", "title", "hide");
+  const resize = (width: number) => page.setViewportSize({ width, height: 900 });
+  for (const at of ["first", "a", "b"]) {
+    if (at !== "first") {
+      await page.evaluate((at) => {
+        (document.querySelector("[data-page-main]") as unknown as { old?: boolean }).old = true;
+        history.pushState(null, "", `/panes/late/${at}`);
+      }, at);
+      await page.waitForFunction(() => !(document.querySelector("[data-page-main]") as unknown as { old?: boolean }).old);
+    }
+    await toggle(page, "subnav").focus();
+    await resize(1000);
+    await expect(page.locator("[data-page-subnav-trigger] button"), at).toBeFocused();
+    await resize(1440);
+    await expect(toggle(page, "subnav"), at).toBeFocused();
+    await toggle(page, "list").focus();
+    await resize(700);
+    await expect(page.getByRole("button", { name: "Về danh sách" }), at).toBeFocused();
+    await resize(1440);
+    await expect(toggle(page, "list"), at).toBeFocused();
+    await page.getByLabel("Trả lời").focus();
+    await resize(700);
+    await page.waitForTimeout(150);
+    await expect(page.getByLabel("Trả lời"), at).toBeFocused();
+    await resize(1440);
+  }
+  await nav(page).getByRole("button").first().focus();
+  await page.keyboard.press("Alt+BracketLeft");
+  await expect(nav(page)).toBeHidden();
+  await expect(toggle(page, "subnav")).toBeFocused();
+});
+
+test("the toggle changes its place (title, ReaderHeader): a focused one hands the focus to the new one, nothing else does", async ({ page }) => {
+  await late(page, "sub", "layout", "hide");
+  for (const [kind, k] of [["subnav", "title"], ["subnav", "title"], ["list", "header"], ["list", "rekey"], ["list", "header"]] as const) {
+    await toggle(page, kind).focus();
+    await flip(page, k);
+    await page.waitForTimeout(100);
+    await expect(toggle(page, kind), k).toBeFocused();
+  }
+  for (const k of ["title", "header", "rekey", "header", "title"]) {
+    await page.getByLabel("Trả lời").focus();
+    await flip(page, k);
+    await page.waitForTimeout(50);
+    await expect(page.getByLabel("Trả lời"), k).toBeFocused();
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    await flip(page, k);
+    await page.waitForTimeout(50);
+    expect(await atBody(page), k).toBe(true);
+    await flip(page, k);
+  }
+});
+
+test("a ListReaderLayout that mounts collapses the sub-nav without a resize: focus goes to the sheet trigger", async ({ page }) => {
+  for (const hidden of [false, true]) {
+    await late(page, "sub", "title", "hide", ...(hidden ? ["hidden"] : []));
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await (hidden ? toggle(page, "subnav") : nav(page).getByRole("button").first()).focus();
+    await flip(page, "layout");
+    await expect(page.locator("[data-page-subnav-trigger] button")).toBeFocused();
+  }
+});
+
+test("a listbox drawn in the main card or the reader keeps the key alive", async ({ page }) => {
+  await late(page, "sub", "layout", "header", "hide");
+  await expect(toggle(page, "subnav")).toHaveAttribute("title", /\[/);
+  for (const [name, key, pane] of [["Dòng trong thẻ", "Alt+BracketLeft", nav(page)], ["Tệp đính kèm", "Alt+Backslash", list(page)], ["Tệp đính kèm", "Alt+BracketLeft", nav(page)]] as const) {
+    const row = page.getByRole("option", { name });
+    await row.focus();
+    await page.keyboard.press(key);
+    await expect(pane, `${name} ${key}`).toBeHidden();
+    await expect(row).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(pane, `${name} ${key}`).toBeVisible();
+  }
+});
