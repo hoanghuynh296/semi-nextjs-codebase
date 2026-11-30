@@ -228,6 +228,39 @@ test("text size · the docs page: its three columns measure today, dense and sta
     });
 });
 
+test("text size · the docs page: its icon columns draw what its icon table says, at most one line per role, and the icon example fits", async ({ browser }) => {
+  const ICONS: [string, number, number, number, number, number][] = [
+    ["icon-xs", 12, 12, 12, 12, 1.75],
+    ["icon-sm", 14, 15, 16, 16, 1.6],
+    ["icon-md", 16, 16, 20, 22, 1.9],
+    ["icon-md-control", 16, 16, 20, 20, 1.9],
+    ["icon-lg", 20, 20, 24, 28, 1.4],
+    ["icon-xl", 24, 24, 28, 28, 1.75],
+  ];
+  for (const v of VIEWPORTS.slice(0, 4))
+    await at(browser, v, async (page) => {
+      await page.goto("/foundations/text-size/");
+      await page.waitForLoadState("networkidle");
+      const table = await page.locator("#icons tbody tr").evaluateAll((rows) => rows.map((r) => [...r.children].map((c) => c.textContent!.trim())));
+      expect(table).toEqual(ICONS.map((r) => r.map(String)));
+      const drawn = await page.locator("#icons [data-icon-column]").evaluateAll((cols) =>
+        cols.map((c) => [...c.querySelectorAll("li")].map((li) => {
+          const svg = li.querySelector("svg")!;
+          return [li.textContent!.trim(), svg.getBoundingClientRect().width, parseFloat(getComputedStyle(svg).strokeWidth)];
+        })),
+      );
+      const touch = isTouch(v);
+      expect(drawn, v[0]).toEqual([ICONS.map((r) => [r[0], r[1], 1.75]), ICONS.map((r) => [r[0], touch ? r[3] : r[2], r[5]]), ICONS.map((r) => [r[0], touch ? r[4] : r[2], r[5]])]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), v[0]).toBe(0);
+      for (const size of ["", "dense", "standard"]) {
+        await page.goto("/components/icon/");
+        await page.evaluate((id) => (id ? document.documentElement.setAttribute("data-text-size", id) : document.documentElement.removeAttribute("data-text-size")), size);
+        const spill = await page.locator("[data-example-preview]").evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length);
+        expect(spill, `${v[0]} ${size}`).toBe(0);
+      }
+    });
+});
+
 test("text size · dense and standard also apply through base.css and the scoped entry", async ({ browser }) => {
   for (const entry of ["base", "scoped"] as const) {
     const sheet = await typeCss(ROOT, entry);
