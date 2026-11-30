@@ -370,7 +370,13 @@ test("icons · the sort icon of a table header takes no more width on touch than
     for (const id of ["dense", "standard"])
       for (const [density, unit] of [["regular", 4], ["compact", 3.6]] as const) {
         await textSize(page, id, density);
-        const heads = await page.locator("main th button:has(> svg):visible").evaluateAll((all) => all.map((b) => parseFloat(getComputedStyle(b).columnGap) + b.querySelector("svg")!.getBoundingClientRect().width));
+        // found and measured in one call: a locator does it in two, and a table that folds in between (it does once React
+        // has hydrated, which is late on a slow machine) takes a header out of the page, with no styles left to read
+        const heads = await page.evaluate(() =>
+          [...document.querySelectorAll("main th button:has(> svg)")]
+            .filter((b) => b.checkVisibility({ visibilityProperty: true }))
+            .map((b) => parseFloat(getComputedStyle(b).columnGap) + b.querySelector("svg")!.getBoundingClientRect().width),
+        );
         expect(heads.length).toBeGreaterThan(2);
         for (const w of heads) expect(w, `${id} ${density}`).toBeCloseTo(4.5 * unit, 1);
       }
