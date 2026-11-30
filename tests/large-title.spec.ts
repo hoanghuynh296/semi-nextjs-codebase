@@ -79,9 +79,9 @@ for (const [name, viewport] of Object.entries(SIZES))
               const s = getComputedStyle(el);
               const r = el.firstElementChild!.getBoundingClientRect();
               const slot = el.closest("[data-route-slot]")!.getBoundingClientRect();
-              return { text: el.textContent, hidden: el.getAttribute("aria-hidden"), size: s.fontSize, weight: s.fontWeight, duration: s.transitionDuration, inside: r.left >= slot.left - 0.5 && r.right <= slot.right + 0.5, one: r.height < 30, room: slot.right - r.left };
+              return { text: el.textContent, hidden: el.getAttribute("aria-hidden"), size: s.fontSize, weight: s.fontWeight, duration: s.transitionDuration, inside: r.left >= slot.left - 0.5 && r.right <= slot.right + 0.5, one: r.height < 30, room: slot.right - r.left, whole: getComputedStyle(el.closest("[data-route-slot]")!).overflowY === "visible" || r.height <= slot.height };
             });
-            expect(bar).toMatchObject({ hidden: "true", weight: "500", size: size ? "17px" : "15px", duration: "0.15s", inside: true, one: true });
+            expect(bar).toMatchObject({ hidden: "true", weight: "500", size: size ? "17px" : "15px", duration: "0.15s", inside: true, one: true, whole: true });
             expect(bar.room).toBeGreaterThan(70);
             expect(bar.text!.replace(/\s+/g, " ").trim()).toBe(await h1(p).evaluate((e) => e.textContent!.replace(/\s+/g, " ").trim()));
           }
@@ -224,6 +224,8 @@ test("a long title: three lines at rest and the toggle; it opens in full and kee
     await go(p, "shell-huge", { size });
     await state(p, "rest");
     await expect(h1(p)).toHaveCSS("-webkit-line-clamp", "3");
+    // room for the marks of a stacked capital on the first line (Ẫ, Ổ), taken back by the margin
+    expect(await h1(p).evaluate((e) => { const s = getComputedStyle(e); return [parseFloat(s.paddingTop) / parseFloat(s.fontSize), parseFloat(s.marginTop) / parseFloat(s.fontSize)].map((n) => n.toFixed(2)); })).toEqual(["0.20", "-0.20"]);
     const lines = () => h1(p).evaluate((e) => { const s = getComputedStyle(e); return Math.round((e.clientHeight - parseFloat(s.paddingTop)) / parseFloat(s.lineHeight)); });
     expect(await lines()).toBe(3);
     const toggle = p.locator("[data-title-toggle]");
@@ -331,6 +333,20 @@ test("a bar that mounts after the page", async ({ page: p }) => {
   await state(p, "rest");
   await scrollTo(p, end - 4);
   await state(p, "bar");
+});
+
+test("a title further down the page than the window is not one that has scrolled away", async ({ page: p }) => {
+  for (const mode of ["doc-below", "shell-below"]) {
+    await go(p, mode);
+    await state(p, "rest");
+    await scrollTo(p, 200);
+    await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await state(p, "rest");
+    await scrollTo(p, 2400);
+    await state(p, "bar");
+    await scrollTo(p, 0);
+    await state(p, "rest");
+  }
 });
 
 test("a title in a Drawer does not drive the bar behind it", async ({ page: p }) => {

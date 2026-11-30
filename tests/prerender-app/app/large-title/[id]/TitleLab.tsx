@@ -78,7 +78,7 @@ export function TitleLab({ id }: { id: string }) {
     </Page>
   );
   const wrapped = is("wrapx") ? <div className="overflow-x-auto">{page}</div> : is("inner") ? <div className="flex-1 min-h-0 overflow-y-auto" data-inner="">{page}</div> : page;
-  const body = <div className={none ? "[&_h1]:hidden" : undefined}>{wrapped}</div>;
+  const body = <div className={none ? "[&_h1]:hidden" : undefined}>{is("below") && <div className="h-[200vh]" />}{wrapped}</div>;
 
   let frame: React.ReactNode;
   if (is("doc"))
@@ -101,7 +101,7 @@ export function TitleLab({ id }: { id: string }) {
         activeId="orders"
         header={{ crumbs, ...head, banner }}
       >
-        {is("wrapper") ? body : wrapped}
+        {is("wrapper") || is("below") ? body : wrapped}
       </AppShell>
     );
   return is("strict") ? <StrictMode>{frame}</StrictMode> : frame;
