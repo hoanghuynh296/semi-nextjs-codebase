@@ -72,6 +72,38 @@ function Dropping() {
   );
 }
 
+/** 60 rows on 6 pages: a search, a page size, a sort or the app's filter that leaves fewer pages, rows deleted. */
+function Resetting() {
+  const all = Array.from({ length: 60 }, (_, i) => ({ id: `R-${i + 1}`, kind: i % 12 < 5 ? "mực" : "giấy" }));
+  const [n, setN] = useState(60);
+  const [q, setQ] = useState("");
+  const [size, setSize] = useState(10);
+  const [inks, setInks] = useState(false);
+  const rows = all.slice(0, n).filter((r) => !inks || r.kind === "mực");
+  return (
+    <section data-testid="resetting">
+      <DataTable label="Vật tư" rows={rows} columns={[{ key: "id", header: "Mã", sortable: true }, { key: "kind", header: "Loại" }]} getRowId={(r) => r.id} search={q} pageSize={size} />
+      <button type="button" onClick={() => setQ("mực")}>Tìm mực</button>
+      <button type="button" onClick={() => setQ("không có")}>Tìm không có</button>
+      <button type="button" onClick={() => setQ("")}>Bỏ tìm</button>
+      <button type="button" onClick={() => setSize(25)}>25 dòng</button>
+      <button type="button" onClick={() => setInks(true)}>Lọc mực</button>
+      <button
+        type="button"
+        onClick={() => {
+          setQ("mực");
+          setN(35);
+        }}
+      >
+        Tìm và bớt dòng
+      </button>
+      <button type="button" onClick={() => setN(51)}>Còn 51 dòng</button>
+      <button type="button" onClick={() => setN(42)}>Còn 42 dòng</button>
+      <button type="button" onClick={() => setN(7)}>Còn 7 dòng</button>
+    </section>
+  );
+}
+
 /** Search on Enter in a toolbar. */
 function ToolbarSearch() {
   const [draft, setDraft] = useState("");
@@ -125,6 +157,7 @@ export default function PagerSearchFixture() {
         <output>{`${submitted}|${searched}`}</output>
       </form>
       <Dropping />
+      <Resetting />
       <ToolbarSearch />
       <Locking />
     </main>

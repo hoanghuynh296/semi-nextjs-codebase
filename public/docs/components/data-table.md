@@ -228,7 +228,7 @@ The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort
 | `onSelectedChange` | `(ids: string[]) => void` |  |  |
 | `activeRowId` | `null \| string` |  | ID of the currently open record (`useDetailParam().openId`): paints that row `bg-item-selected` (`aria-current="true"`), distinct from checked rows (`bg-item-checked`). |
 | `bulkActions` | `(ids: string[]) => ReactNode` |  | Shown above the table while rows are selected: buttons that act on the selection. On 1.0 list pages (#149), prefer `FilterChipRow` / `PhoneFilterBar` `selection` instead so checking a row never pushes the list down. |
-| `pageSize` | `number` | `0` | Rows per page; 0 shows all rows. When the rows no longer reach the current page, the table shows the last page that has some. |
+| `pageSize` | `number` | `0` | Rows per page; 0 shows all rows. A new search, sort or page size starts at page 1; when the rows no longer reach the current page, the table shows the last page that has some. |
 | `loading` | `boolean` | `false` |  |
 | `empty` | `React.ReactNode` |  | Shown when there are no rows (or none match the search). |
 | `onRowClick` | `(row: T) => void` |  | Make rows clickable (open the record). Keep a link or button in the row for keyboard users. |
@@ -245,7 +245,7 @@ The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort
 
 - Folding is measured on the table's own box (not the viewport), from each column's one-line width: a table in a split view or next to the rail folds as soon as it is too narrow. Folding happens after hydration: the server HTML shows every column, so a table with priorities may shift once on first load at tablet width.
 - The order the table shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (or read it from `onResultsChange`): use it to step through the results in a DetailOverlay (‹ ›, “n / N”), see the detail-overlay docs.
-- When the rows no longer reach the current page (deleted, filtered), the table shows the last page that has some; a list emptied for a moment (a reload) keeps its page.
+- A new `search`, sort or `pageSize` starts at page 1. When rows go away and no longer reach the current page (deleted, filtered by the app), the table shows the last page that has some; a list emptied for a moment (a reload) keeps its page.
 - `colSpan` counts the columns as you pass them: an app that hides or reorders columns returns the count for those. The cell covers the same columns whatever is folded: it sits on those still shown, and is on the folded line (with its own column's header) when none is. It can widen its columns, so it counts in what folds; `wrap` lets it wrap instead. With `stickyFirstColumn`, while the table scrolls, a first cell over several columns stays in the pinned column and an empty cell covers the others.
 - Pass `activeRowId` to highlight the open record's row (`bg-item-selected`, `aria-current="true"`); checked rows use `bg-item-checked`.
 - A table wider than its box draws a 2px strong line (outline-line) on each edge that has columns past it (in every table; with `stickyFirstColumn` the left line is the pinned column's edge) and keeps the first column (and the checkbox column) in place with `stickyFirstColumn`; the table then sits on `bg-card`. The sorted column never folds: its header is the only sort control.

@@ -108,7 +108,7 @@ export function DataTable<T>({
    * On 1.0 list pages (#149), prefer `FilterChipRow` / `PhoneFilterBar` `selection` instead so checking a row never pushes the list down.
    */
   bulkActions?: (ids: string[]) => React.ReactNode;
-  /** Rows per page; 0 shows all rows. When the rows no longer reach the current page, the table shows the last page that has some. */
+  /** Rows per page; 0 shows all rows. A new search, sort or page size starts at page 1; when the rows no longer reach the current page, the table shows the last page that has some. */
   pageSize?: number;
   loading?: boolean;
   /** Shown when there are no rows (or none match the search). */
@@ -132,7 +132,13 @@ export function DataTable<T>({
     onSelectedChange?.(ids);
   };
   const [page, setPage] = useState(1);
-  useEffect(() => setPage(1), [search, sort?.key, sort?.dir, pageSize]);
+  // A new search, sort or page size starts at page 1. Set while rendering, so no commit shows another page of the new
+  // result, and the clamp below never sees the old page with it.
+  const [pageOf, setPageOf] = useState({ search, key: sort?.key, dir: sort?.dir, pageSize });
+  if (pageOf.search !== search || pageOf.key !== sort?.key || pageOf.dir !== sort?.dir || !Object.is(pageOf.pageSize, pageSize)) {
+    setPageOf({ search, key: sort?.key, dir: sort?.dir, pageSize });
+    setPage(1);
+  }
 
   const valueOf = (col: DataTableColumn<T>, row: T) => (col.value ? col.value(row) : (row as Record<string, unknown>)[col.key]) as string | number | null | undefined;
   const filtered = useMemo(() => searchRows(rows, columns, search), [rows, columns, search]);
@@ -151,11 +157,11 @@ export function DataTable<T>({
     onResultsChangeRef.current(sorted);
   }, [sorted]);
   const pages = pageSize > 0 ? Math.max(1, Math.ceil(sorted.length / pageSize)) : 1;
-  // Fewer rows than the page needs (deleted, filtered): the last page that has rows (#227), never an empty one with rows
-  // before it. With no rows at all (a reload that empties the list) the page is kept for when they are back.
+  // Fewer rows than the page needs (deleted, filtered by the app): the last page that has rows (#227), never an empty
+  // one with rows before it. With no rows at all (a reload that empties the list) the page is kept for when they are back.
   const current = Math.min(page, pages);
   useEffect(() => {
-    if (!loading && sorted.length > 0 && page > pages) setPage(pages);
+    if (!loading && sorted.length > 0) setPage((p) => Math.min(p, pages));
   }, [loading, sorted.length, page, pages]);
   const visible = useMemo(() => (pageSize > 0 ? sorted.slice((current - 1) * pageSize, current * pageSize) : sorted), [sorted, current, pageSize]);
   const visibleIds = visible.map(getRowId);

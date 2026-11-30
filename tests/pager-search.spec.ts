@@ -362,6 +362,71 @@ test("DataTable: rows that no longer reach the page show the last page that has 
   await expect(nav.locator("[aria-current]")).toHaveText("1");
 });
 
+/** The table's first cells after every commit from now on (a MutationObserver runs before the next paint). */
+const commits = (page: Page) =>
+  page.getByTestId("resetting").evaluate((el) => {
+    const w = window as unknown as { seen: string[] };
+    w.seen = [];
+    const read = () => w.seen.push([...el.querySelectorAll("tbody tr")].map((r) => r.firstElementChild!.textContent).join());
+    new MutationObserver(read).observe(el, { childList: true, subtree: true, characterData: true });
+  });
+const lastPage = async (page: Page) => {
+  await open(page, FIXTURE);
+  const s = page.getByTestId("resetting");
+  const nav = s.getByRole("navigation", { name: "Phân trang" });
+  await nav.getByRole("button", { name: "Trang 6", exact: true }).click();
+  await expect(s.locator("tbody tr").first()).toContainText("R-51");
+  await commits(page);
+  return { s, nav, rows: s.locator("tbody tr") };
+};
+// where v1.4.0 lands: page 1. Never by way of another page or an empty one.
+for (const [name, first, pages] of [
+  ["Tìm mực", "R-1", 3],
+  ["25 dòng", "R-1", 3],
+  ["Tìm và bớt dòng", "R-1", 2],
+] as const)
+  test(`DataTable: from the last page, "${name}" lands on page 1 in one commit (#227)`, async ({ page }) => {
+    const { s, nav, rows } = await lastPage(page);
+    await s.getByRole("button", { name, exact: true }).click();
+    await expect(rows.first()).toContainText("R-1");
+    await expect(nav.locator("[aria-current]")).toHaveText("1");
+    await expect(nav.getByRole("button")).toHaveCount(pages + 2);
+    const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+    expect([...new Set(seen)]).toHaveLength(1);
+    expect(seen[0].split(",")[0]).toBe(first);
+  });
+
+test("DataTable: a sort, a search without results and back land on page 1; the app's own filter clamps (#227)", async ({ page }) => {
+  let { s, nav, rows } = await lastPage(page);
+  await s.getByRole("button", { name: "Mã" }).click();
+  await expect(nav.locator("[aria-current]")).toHaveText("1");
+  await expect(rows.first()).toContainText("R-1");
+  ({ s, nav, rows } = await lastPage(page));
+  await s.getByRole("button", { name: "Tìm không có" }).click();
+  await expect(rows).toHaveCount(0);
+  await expect(nav).toHaveCount(0);
+  await s.getByRole("button", { name: "Bỏ tìm" }).click();
+  await expect(nav.locator("[aria-current]")).toHaveText("1");
+  ({ s, nav, rows } = await lastPage(page));
+  await s.getByRole("button", { name: "Lọc mực" }).click(); // only rows go away: v1.4.0 showed an empty page 6 of 3
+  await expect(nav.locator("[aria-current]")).toHaveText("3");
+  await expect(rows).toHaveCount(5);
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen.filter((x) => x === ""))).toEqual([]);
+});
+
+test("DataTable: rows deleted on the last page show the last page that has some, with no empty frame (#227)", async ({ page }) => {
+  const { s, nav, rows } = await lastPage(page);
+  for (const [name, current, first] of [
+    ["Còn 51 dòng", "6", "R-51"],
+    ["Còn 42 dòng", "5", "R-41"],
+  ] as const) {
+    await s.getByRole("button", { name, exact: true }).click();
+    await expect(nav.locator("[aria-current]")).toHaveText(current);
+    await expect(rows.first()).toContainText(first);
+  }
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen.filter((x) => x === ""))).toEqual([]);
+});
+
 test("SubpageToolbar: search on Enter, clear and lock reach its search (#228)", async ({ page }) => {
   await open(page, FIXTURE);
   const s = page.getByTestId("toolbar-search");
