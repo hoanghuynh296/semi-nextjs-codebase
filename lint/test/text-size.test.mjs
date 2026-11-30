@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { textSizeCompact, textSizeContrast, textSizeCss, textSizeIds, textSizeTable } from "../../scripts/token-css.mjs";
+import { iconRoles, iconUtilities, textSizeCompact, textSizeContrast, textSizeCss, textSizeIds, textSizeTable } from "../../scripts/token-css.mjs";
 import { scan, TEXT_SIZES, WARN } from "../semi-lint.mjs";
 
 const root = join(import.meta.dirname, "../..");
@@ -45,7 +45,7 @@ test("text size: compact is 14 / 15 on desktop and the plain table on touch; con
 test("text size: opt-in. Every selector it adds needs the attribute, and nothing else in tokens.css mentions it", () => {
   const block = textSizeCss(tokens);
   assert.ok(css.includes(block));
-  assert.doesNotMatch(css.replace(block, "").replace(/\/\*.*?\*\//gs, ""), /data-text-size|--semi-text-[\w-]+-(?:compact|contrast|even)/);
+  assert.doesNotMatch(css.replace(block, "").replace(iconUtilities(tokens), "").replace(/\/\*.*?\*\//gs, ""), /data-text-size|--semi-text-[\w-]+-(?:compact|contrast|even)/);
   const selectors = [...block.replace(/\/\*.*?\*\//gs, "").matchAll(/([^{}]+)\{(?=[^{}]*\})/g)].flatMap((m) => m[1].trim().split(/,\n\s*/));
   assert.ok(selectors.length > 8);
   for (const s of selectors) assert.match(s, /\[data-text-size="(?:dense|standard)"\]/, s);
@@ -266,4 +266,27 @@ test("migrations: a rerun of 1.0.0-foundation, and of every migration of a 1.x r
       assert.deepEqual(flags.filter((f) => /text-control/.test(JSON.stringify(f))), [], name);
     }
   }
+});
+
+test("every <Icon> of the components takes a role, never a hand-written size (#248)", () => {
+  const bad = [];
+  for (const file of readdirSync(join(root, "src")).filter((f) => f.endsWith(".tsx") && f !== "Icon.tsx")) {
+    const src = readFileSync(join(root, "src", file), "utf8").replace(/^\s*(\*|\/\/).*$/gm, "");
+    for (const [tag] of src.matchAll(/<Icon\s+name=[^>]*?\/>/g)) if (/(?<![\w-])(?:w|h|size)-(?:\d|\[|\()/.test(tag) || !/\bsize=|className=\{(?:iconCls|CHIP_CHECK)\}/.test(tag)) bad.push(`${file}: ${tag}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("icon sizes: one utility per role, its size and stroke from tokens.json only under a text size (#248)", () => {
+  for (const role of iconRoles(tokens)) {
+    assert.match(css, new RegExp(`@utility ${role} \\{\\n  --tw-sort: size;\\n  width: var\\(--semi-${role}, var\\(--semi-icon-unset, --spacing\\(${tokens.icon[role].unset}\\)\\)\\)`));
+    assert.ok(css.includes(`--semi-${role}-stroke: ${tokens.icon[role].stroke};`), role);
+    assert.ok(tokens.icon[role].stroke < 2, `${role}: thick-stroke blocks 2`);
+  }
+  // the utilities read the sizes and never set them; inside them the attribute only guards the stroke
+  const utilities = iconUtilities(tokens);
+  assert.ok(css.includes(utilities));
+  assert.doesNotMatch(utilities, /--semi-icon-(?!unset:)[\w-]+:/);
+  assert.equal(utilities.match(/&:where\([^{]*data-text-size[^{]*\) \{\s*stroke-width: [^;]+;\s*\}/g).length, iconRoles(tokens).length);
+  assert.doesNotMatch(css.replace(textSizeCss(tokens), ""), /--semi-icon-(?!unset:)[\w-]+: [\d.]/);
 });

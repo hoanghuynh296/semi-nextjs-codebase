@@ -50,7 +50,7 @@ export function Terminal({
   return (
     <div data-semi="Terminal" className={cn("w-full rounded-card border border-line bg-field overflow-hidden", className)}>
       <div className="flex items-center gap-2 border-b border-divider px-3 h-9">
-        <Icon name="terminal" size="md-control" className="text-muted shrink-0" />
+        <Icon name="terminal" size="sm" className="icon-unset-4 text-muted shrink-0" />
         <span className="flex-1 min-w-0 truncate semi-marks text-chrome font-medium text-muted">{name}</span>
         {status === "running" ? (
           <Spinner className="icon-sm text-strong" label={t.toolStatus.running} />

@@ -1503,7 +1503,7 @@ function PhoneDrawer({
                 // the name is the label, then the visible count ("Thông báo 12"), in reading order
                 const body = (
                   <>
-                    <Icon name={u.icon ?? "box"} size="lg" className={u.iconHidden ? "opacity-0" : undefined} />
+                    <Icon name={u.icon ?? "box"} size="md" className={cn("icon-unset-5", u.iconHidden && "opacity-0")} />
                     <span className="truncate semi-marks max-w-full">{u.label}</span>{" "}
                     {!!u.count && (
                       <span className="absolute top-1 left-1/2 ml-1.5 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-badge leading-4 tabular-nums text-center">
