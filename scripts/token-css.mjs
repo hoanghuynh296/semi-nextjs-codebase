@@ -194,6 +194,8 @@ export function resolveColor(tokens, key, theme, seen = []) {
 function resolveValue(tokens, v, theme, seen) {
   if (/^#[0-9a-f]{6}$/i.test(v)) return [v.toLowerCase(), 1];
   if (v === "transparent") return ["#000000", 0];
+  const rgba = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(v);
+  if (rgba) return [hexOf(rgba.slice(1, 4).map((c) => c / 255)), +rgba[4]];
   const ref = /^var\(--semi-([a-z0-9-]+)\)$/.exec(v);
   if (ref) return resolveColor(tokens, `color-${ref[1]}`, theme, seen);
   // a palette colour (var(--color-rose-500)): tokens.json palette / gray / status, hex or oklch
@@ -332,12 +334,22 @@ export function contrastTokens(tokens) {
   return { ...tokens, semantic };
 }
 
+/** Lines: bg-<line> on a button or link is a fill with text on it (bg-line while pressed), so there it keeps its value. */
+const isLine = (key) => /-(line|divider|border)(-|$)/.test(key);
+const FILLED = 'button, a, [role="button"]';
+const name = (key) => key.replace(/^color-/, "");
+
 /**
- * The contrast block of tokens.css: the overridden source variables in every theme scope. Each selector is doubled, so
- * it wins over a brand.css (or an app's :root rule) that sets one of these neutrals, and it names no brand token.
+ * The contrast block of tokens.css: the overridden source variables in every theme scope (and --semi-<line>-fill, a
+ * line's value without the setting). Each selector is doubled, so it wins over a brand.css (or an app's :root rule) that
+ * sets one of these neutrals, and it names no brand token.
  */
 export function contrastCss(tokens) {
-  const vars = (theme) => contrastEntries(tokens).filter(([, e]) => e[theme]).map(([k, e]) => `    --semi-${k.replace(/^color-/, "")}: ${e[theme]};`).join("\n");
+  const vars = (theme) =>
+    contrastEntries(tokens)
+      .filter(([, e]) => e[theme])
+      .flatMap(([k, e]) => [`    --semi-${name(k)}: ${e[theme]};`, ...(isLine(k) ? [`    --semi-${name(k)}-fill: ${tokens.semantic[k][theme]};`] : [])])
+      .join("\n");
   const rule = (selectors, theme) => `  ${selectors.map((s) => s + s).join(",\n  ")} {\n${vars(theme)}\n  }\n`;
   return (
     `/* Increase contrast (tokens.json "contrast", #245): stronger lines and secondary text in both themes; no surface and no brand token changes */\n${CONTRAST_MEDIA} {\n` +
@@ -347,14 +359,13 @@ export function contrastCss(tokens) {
   );
 }
 
-/** The `on` fills: bg-<token> keeps its theme colour and, under the setting, another one on the elements named. */
+/** bg-<token> keeps its theme colour and, under the setting, takes another one on the elements named (one class more specific). */
 export function contrastUtilities(tokens) {
+  const on = ([k, e]) => ({ ...(isLine(k) ? { [FILLED]: `var(--semi-${name(k)}-fill)` } : {}), ...e.on });
   return contrastEntries(tokens)
-    .filter(([, e]) => e.on)
-    .map(([k, e]) => {
-      const rules = Object.entries(e.on).map(([sel, v]) => `    &:is(${sel}) {\n      background-color: ${v};\n    }\n`).join("");
-      return `@utility bg-${k.replace(/^color-/, "")} {\n  ${CONTRAST_MEDIA} {\n${rules}  }\n}\n\n`;
-    })
+    .map((entry) => [entry[0], Object.entries(on(entry))])
+    .filter(([, rules]) => rules.length)
+    .map(([k, rules]) => `@utility bg-${name(k)} {\n  ${CONTRAST_MEDIA} {\n${rules.map(([sel, v]) => `    &:is(${sel}) {\n      background-color: ${v};\n    }\n`).join("")}  }\n}\n\n`)
     .join("");
 }
 
@@ -387,6 +398,9 @@ export function contrastPairs(tokens, theme) {
   }
   for (const k of CONTROL_LINES) for (const [on, bg] of grounds) pairs.push({ kind: "border", fg: k, on, min: 3, ratio: contrastRatio(solid(k), bg) });
   for (const [on, bg] of grounds) pairs.push({ kind: "divider", fg: "color-divider", on, min: 2, ratio: contrastRatio(composite(resolveColor(t, "color-divider", theme), bg), bg) });
+  // a button filled with a line keeps today's fill: the text on it
+  for (const [fg, fill] of [...["color-text-strong", "color-text-body", "color-text-muted"].flatMap((k) => [[k, "color-line"], [k, "color-line-hover"]]), ["color-danger-fg", "color-danger-border"]])
+    for (const s of CONTRAST_SURFACES.slice(0, -1)) pairs.push({ kind: "text", fg, on: `a ${fill} fill over ${s}`, min: 4.5, ratio: contrastRatio(solid(fg), composite(resolveColor(tokens, fill, theme), solid(s))) });
   return pairs;
 }
 

@@ -713,17 +713,29 @@
     --semi-text-muted: #e3e3e3;
     --semi-text-faint: #c4c4c4;
     --semi-line: #9a9a9a;
+    --semi-line-fill: rgba(255, 255, 255, 0.12);
     --semi-line-hover: #c4c4c4;
+    --semi-line-hover-fill: rgba(255, 255, 255, 0.2);
     --semi-divider: color-mix(in oklab, var(--semi-contrast) 30%, transparent);
+    --semi-divider-fill: rgba(255, 255, 255, 0.05);
     --semi-field-line: #a8a8a8;
+    --semi-field-line-fill: color-mix(in oklab, var(--semi-contrast) 10%, transparent);
     --semi-field-line-focus: var(--semi-text-strong);
+    --semi-field-line-focus-fill: color-mix(in oklab, var(--semi-contrast) 25%, transparent);
     --semi-outline-line: #a8a8a8;
+    --semi-outline-line-fill: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
     --semi-control-line: #a8a8a8;
+    --semi-control-line-fill: color-mix(in oklab, var(--semi-text-muted) 65%, transparent);
     --semi-control-line-hover: var(--semi-text-strong);
+    --semi-control-line-hover-fill: var(--semi-text-muted);
     --semi-danger-border: var(--color-rose-400);
+    --semi-danger-border-fill: color-mix(in oklab, var(--color-rose-500) 25%, transparent);
     --semi-success-border: var(--color-emerald-400);
+    --semi-success-border-fill: color-mix(in oklab, var(--color-emerald-500) 25%, transparent);
     --semi-warning-border: var(--color-amber-400);
+    --semi-warning-border-fill: color-mix(in oklab, var(--color-amber-500) 25%, transparent);
     --semi-info-border: var(--color-sky-400);
+    --semi-info-border-fill: color-mix(in oklab, var(--color-sky-500) 25%, transparent);
     --semi-danger-fg: var(--color-rose-200);
     --semi-success-fg: var(--color-emerald-200);
     --semi-warning-fg: var(--color-amber-200);
@@ -746,17 +758,29 @@
     --semi-text-muted: #2b2b2b;
     --semi-text-faint: #454545;
     --semi-line: #626262;
+    --semi-line-fill: rgba(0, 0, 0, 0.08);
     --semi-line-hover: #454545;
+    --semi-line-hover-fill: rgba(0, 0, 0, 0.16);
     --semi-divider: color-mix(in oklab, var(--semi-contrast) 35%, transparent);
+    --semi-divider-fill: rgba(0, 0, 0, 0.05);
     --semi-field-line: #585858;
+    --semi-field-line-fill: color-mix(in oklab, var(--semi-contrast) 10%, transparent);
     --semi-field-line-focus: var(--semi-text-strong);
+    --semi-field-line-focus-fill: color-mix(in oklab, var(--semi-contrast) 25%, transparent);
     --semi-outline-line: #585858;
+    --semi-outline-line-fill: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
     --semi-control-line: #585858;
+    --semi-control-line-fill: color-mix(in oklab, var(--semi-text-muted) 80%, transparent);
     --semi-control-line-hover: var(--semi-text-strong);
+    --semi-control-line-hover-fill: var(--semi-text-muted);
     --semi-danger-border: var(--color-rose-800);
+    --semi-danger-border-fill: color-mix(in oklab, var(--color-rose-500) 30%, transparent);
     --semi-success-border: var(--color-emerald-800);
+    --semi-success-border-fill: color-mix(in oklab, var(--color-emerald-500) 30%, transparent);
     --semi-warning-border: var(--color-amber-800);
+    --semi-warning-border-fill: color-mix(in oklab, var(--color-amber-500) 30%, transparent);
     --semi-info-border: var(--color-sky-800);
+    --semi-info-border-fill: color-mix(in oklab, var(--color-sky-500) 30%, transparent);
     --semi-danger-fg: color-mix(in oklab, var(--color-rose-900), var(--color-rose-950));
     --semi-success-fg: color-mix(in oklab, var(--color-emerald-900), var(--color-emerald-950));
     --semi-warning-fg: color-mix(in oklab, var(--color-amber-900), var(--color-amber-950));
@@ -780,17 +804,29 @@
     --semi-text-muted: #2b2b2b;
     --semi-text-faint: #454545;
     --semi-line: #626262;
+    --semi-line-fill: rgba(0, 0, 0, 0.08);
     --semi-line-hover: #454545;
+    --semi-line-hover-fill: rgba(0, 0, 0, 0.16);
     --semi-divider: color-mix(in oklab, var(--semi-contrast) 35%, transparent);
+    --semi-divider-fill: rgba(0, 0, 0, 0.05);
     --semi-field-line: #585858;
+    --semi-field-line-fill: color-mix(in oklab, var(--semi-contrast) 10%, transparent);
     --semi-field-line-focus: var(--semi-text-strong);
+    --semi-field-line-focus-fill: color-mix(in oklab, var(--semi-contrast) 25%, transparent);
     --semi-outline-line: #585858;
+    --semi-outline-line-fill: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
     --semi-control-line: #585858;
+    --semi-control-line-fill: color-mix(in oklab, var(--semi-text-muted) 80%, transparent);
     --semi-control-line-hover: var(--semi-text-strong);
+    --semi-control-line-hover-fill: var(--semi-text-muted);
     --semi-danger-border: var(--color-rose-800);
+    --semi-danger-border-fill: color-mix(in oklab, var(--color-rose-500) 30%, transparent);
     --semi-success-border: var(--color-emerald-800);
+    --semi-success-border-fill: color-mix(in oklab, var(--color-emerald-500) 30%, transparent);
     --semi-warning-border: var(--color-amber-800);
+    --semi-warning-border-fill: color-mix(in oklab, var(--color-amber-500) 30%, transparent);
     --semi-info-border: var(--color-sky-800);
+    --semi-info-border-fill: color-mix(in oklab, var(--color-sky-500) 30%, transparent);
     --semi-danger-fg: color-mix(in oklab, var(--color-rose-900), var(--color-rose-950));
     --semi-success-fg: color-mix(in oklab, var(--color-emerald-900), var(--color-emerald-950));
     --semi-warning-fg: color-mix(in oklab, var(--color-amber-900), var(--color-amber-950));
@@ -950,7 +986,7 @@
 @utility bg-line {
   @media (prefers-contrast: more) and (forced-colors: none) {
     &:is(button, a, [role="button"]) {
-      background-color: var(--semi-tint-hover);
+      background-color: var(--semi-line-fill);
     }
   }
 }
@@ -958,7 +994,15 @@
 @utility bg-line-hover {
   @media (prefers-contrast: more) and (forced-colors: none) {
     &:is(button, a, [role="button"]) {
-      background-color: var(--semi-tint-hover);
+      background-color: var(--semi-line-hover-fill);
+    }
+  }
+}
+
+@utility bg-divider {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-divider-fill);
     }
   }
 }
@@ -971,10 +1015,74 @@
   }
 }
 
+@utility bg-field-line {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-field-line-fill);
+    }
+  }
+}
+
+@utility bg-field-line-focus {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-field-line-focus-fill);
+    }
+  }
+}
+
+@utility bg-outline-line {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-outline-line-fill);
+    }
+  }
+}
+
+@utility bg-control-line {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-control-line-fill);
+    }
+  }
+}
+
+@utility bg-control-line-hover {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-control-line-hover-fill);
+    }
+  }
+}
+
 @utility bg-danger-border {
   @media (prefers-contrast: more) and (forced-colors: none) {
     &:is(button, a, [role="button"]) {
-      background-color: var(--semi-danger-bg-hover);
+      background-color: var(--semi-danger-border-fill);
+    }
+  }
+}
+
+@utility bg-success-border {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-success-border-fill);
+    }
+  }
+}
+
+@utility bg-warning-border {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-warning-border-fill);
+    }
+  }
+}
+
+@utility bg-info-border {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-info-border-fill);
     }
   }
 }
