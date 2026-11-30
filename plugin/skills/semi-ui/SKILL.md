@@ -156,5 +156,8 @@ phone (a store, a landing page): `standard`. Nothing set changes nothing; never 
 Under it fields are 17px and controls 44px on touch, labels take a second line, and Semi's rows grow: check every page at 390, 820
 (touch) and 1440. In the app's own code: chrome you press (a nav item, a toolbar button, a tab, a segment, a small chip) is
 `text-control` (1.5.0+), never a form label (`text-ui`); meta stays `text-chrome` (`text-chrome-pressed` and `text-control-place` warn);
+icons take their role (1.5.0+): `<Icon size="md">` beside `text-ui`, `md-control` beside `text-control`, `sm` for a chevron, a close or a meta
+icon, `lg` alone in a button of a bar, `md` for an icon-only action in the content, never `w-* h-*` or `strokeWidth` (`icon-size`
+warns; a size that was not its role's: `icon-unset-<n>` keeps it while no text size is set);
 the app's own `truncate` / `line-clamp-*` box cuts the top mark of a stacked capital (Ẫ, Ổ): give it
 `pt-[0.12em] -mt-[0.12em]` and no other top margin or padding. An app's own `text-control` / `--color-control` must be renamed first.

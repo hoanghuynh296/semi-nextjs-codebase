@@ -175,7 +175,7 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
   mount in `<body>`, so a wrapper around their trigger does not reach them (the same as density and type scale). Set a
   product's size on `<html>`; a wrapper is for a preview or an embedded region.
 - **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ), `text-control-place`
-  (`text-control` on an element nobody presses) and, in an app with a `"textSize"`, `text-chrome-pressed` (`text-chrome` on an element people press), all warnings. Density's `type-mix` counts `text-control` and `text-chrome`
+  (`text-control` on an element nobody presses) and, in an app with a `"textSize"`, `text-chrome-pressed` (`text-chrome` on an element people press) and `icon-size` (a hand-written size on an `<Icon>`), all warnings. Density's `type-mix` counts `text-control` and `text-chrome`
   as one size under a text size.
 
 - **Components** under a text size, on touch: chrome you press (nav items, SubNav, compact buttons, tabs, segments,
@@ -220,6 +220,8 @@ own does the same. With no text size every role draws what it drew before (its o
 - An icon-only button: in a toolbar, a header or another bar `lg`; in the content (a card's `⋯`, a message's copy) `md`, or
   `md-control` in a 28px button; a chevron or a close stays `sm`.
 - `icon-unset-<n>` is the size (in spacing units) while no text size is set, for an icon whose size was not its role's.
+- In an app with a `"textSize"`, semi-lint's `icon-size` warns on an `<Icon>` with a hand-written size (DESIGN_SYSTEM.md, the lint list).
+- Every role side by side: the docs site's Foundations › Text size page.
 - Values: `tokens/tokens.json` "icon"; a text size publishes them as `--semi-icon-<role>` and `--semi-icon-<role>-stroke`.
 
 ## Fonts
