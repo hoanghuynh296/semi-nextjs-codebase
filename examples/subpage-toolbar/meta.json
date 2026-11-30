@@ -22,7 +22,8 @@
   ],
   "a11y": [
     "The primary action is icon-only, so primaryActionLabel is required (aria-label + title).",
-    "The Bộ lọc button says the active count (“Bộ lọc · 2”) and opens a modal FilterPanel (or a bottom Drawer for collapseFilters): focus trap, Escape, focus back to the button; the ⋯ menu is named “Thao tác khác”."
+    "The Bộ lọc button says the active count (“Bộ lọc · 2”) and opens a modal FilterPanel (or a bottom Drawer for collapseFilters): focus trap, Escape, focus back to the button; the ⋯ menu is named “Thao tác khác”.",
+    "On touch from 640px the icon buttons (add, search, refresh) are 12px apart with 44px hit areas."
   ],
   "examples": [
     {

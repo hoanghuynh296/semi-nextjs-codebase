@@ -350,7 +350,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   ordinary primary button with the app's label and icon, a `Menu` when it has `items`, its icon with a Tooltip in the
   rail; or your own slot) · the groups (`sections`, `pinned`) separated by a 24px spacer with a 1px `bg-raised` line,
   labels `text-nav-label` (10 / 500, uppercase, normal tracking, `text-faint`) in an h32 row with optional 16px icon actions (`section.right`) · the
-  **bottom row** pinned to the bottom (`tools`: 32×32 ghost icon buttons 4px apart with a Tooltip and an optional
+  **bottom row** pinned to the bottom (`tools`: 32×32 ghost icon buttons 4px apart (12px with a coarse pointer: four in a row, a fifth wraps, §18) with a Tooltip and an optional
   `count` badge, brand-filled, "99+"; `toolsMenu` in a ••• Menu), stacked in the rail. Items are h32, 4px apart,
   `rounded-control`, `text-control` 500, icon 16; inactive `text-muted`, hover `bg-item-hover`, active
   `bg-item-selected text-strong`, the fill cross-fading with `transition-nav`. Brand colour in the shell: only the main
@@ -392,6 +392,11 @@ Also:
   default and open only while the parent or a sub-item is active; no colour dot, no count. The rail, widths below `lg`
   and phones never show them: pages read `useAppShell().submenuVisible` and offer the same choice in their own toolbar
   when it is false.
+- **Depth, two levels at most (#250):** the nav holds an area and its sub-items, nothing under them (`ShellNavChild` has
+  no children). A third level belongs to the page: a list page (`Page layout="work"` with a `DataTable`, or
+  `ListReaderLayout`) when people look for one of many records, a `SubNav` (`Page layout="two-column"`) when the area has
+  a fixed set of places. Beyond that a row opens its record (`?open=`, `DetailOverlay`) and the crumbs show the way back.
+  Never nest menus or put a folder tree in the nav, and give one area either sub-items or a `SubNav`, not both.
 - Every flex / grid child that holds text gets `min-w-0` + `truncate`, so long names never push the page wider; a work page's title wraps
   instead (§4a). Under a text size Semi's own rows take a second line on touch instead (TOKENS.md "Text size").
 
@@ -1177,6 +1182,18 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   last on a touch phone, chosen after mount (one list; the server renders the full window). `tests/touch-targets.spec.ts`
   measures a sample of each at 390 × 844 (touch), taps near each edge of the 44px box with `elementFromPoint`, checks the
   Carousel dots on a touch tablet and with a mouse, and checks the drawn size at 1440.
+- Touch spacing (1.5.0+, #250): with a coarse pointer from 640px up, icon-only controls next to each other are **44px from
+  centre to centre**, and each takes the taps of the 44 × 44px around its centre (invisible, so the areas never overlap).
+  The drawn size stays. The gap is 12px for 32 to 36px controls, 16px for 28px (`sm`, `ICON_BTN`) and 24px for 24px and
+  less (`xs`, `pill`); in compact density, where most are drawn smaller, what 44px needs. It is on for every coarse pointer, no
+  prop. Semi's own rows carry it: the shell's bottom row and rail, the route header's right slot, `PageTitle` and
+  `SubpageToolbar` actions, `PageActions`, `SectionHeader`, `GuidedEmptyState` steps, `Item` actions, `ReaderHeader`,
+  `AppHeader`, the `AIChat` header, `BarActions`, `DataTable` bulk actions. A row with fewer than two icon-only controls keeps its gap. The ‹ ›
+  of `DetailOverlay` are 44px apart already and only take the area. An app's own row adds `TOUCH_ROW` (`@semi/ui/styles`)
+  beside its gap: `cn("flex gap-2", TOUCH_ROW)`; the controls must be its direct children. `SubNav` group actions (20px, area 44px) are 24px apart at every width, wherever
+  their area is 44px. Segments of one choice (`ViewSwitch`, `ToggleGroup`, `ThemeSwitcher`), joined groups
+  (`ButtonGroup`, `SplitButton`) and Pagination keep their gaps. Below 640px, with a mouse and inside a text size nothing
+  is added: there the controls are 44px themselves, or need not be. `semi a11y` warns where it is missing (`touch-spacing`).
 - Touch targets under a text size (#249): inside `data-text-size` every rule here applies on every touch width (tablets,
   touch laptops, windows under 64rem), not only on a touch phone, and the size is 44px in every density: each
   `pointer-coarse:max-sm:` class has a `semi-touch:` pair on `--semi-touch-target`, `h-control` / `h-field` are at least

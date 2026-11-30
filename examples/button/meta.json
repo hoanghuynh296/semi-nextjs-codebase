@@ -35,7 +35,8 @@
     "Renders a real <button type=\"button\"> (pass type=\"submit\" in forms).",
     "iconOnly requires aria-label (the types enforce it); keep a title for the tooltip. With badge, say the count in the aria-label (\"Thông báo, 3 chưa đọc\").",
     "loading sets aria-busy and blocks clicks. Keyboard focus is a 2px outline in the strong text colour on every variant; disabled is neutral for every variant.",
-    "A 24px hit area at every size that grows to 44px on a touch screen (any-pointer-coarse), without a bigger drawn button."
+    "A 24px hit area at every size that grows to 44px on a touch screen (any-pointer-coarse), without a bigger drawn button.",
+    "Icon-only buttons side by side: put TOUCH_ROW on the row (cn(\"flex gap-2\", TOUCH_ROW)). With a coarse pointer from 640px they are 44px from centre to centre and each takes its own 44px; the drawn size and every other screen stay. Semi's own rows (page title, toolbar, route header, item actions) have it."
   ],
   "examples": [
     {

@@ -34,7 +34,8 @@
     "An item with sub-items has aria-expanded; its sub-items are a list named after it. A mega item has aria-haspopup=\"dialog\" and aria-expanded.",
     "Bottom-row tools are named with their count (\"Thông báo (12)\"); the badge itself is hidden from assistive tech.",
     "Nav shortcuts (Alt + digit) click the link, so the router and an unsaved-changes guard run; ignored while composing (IME), in fields and editors, and when the app already took the key.",
-    "The phone drawer is a modal dialog: focus moves in, Tab stays in, Escape goes back a level or closes, and focus returns to the menu button."
+    "The phone drawer is a modal dialog: focus moves in, Tab stays in, Escape goes back a level or closes, and focus returns to the menu button.",
+    "With a coarse pointer from 640px the rail's items and the bottom-row tools are 44px from centre to centre (12px apart, drawn 32px): four tools fit the open menu's row, a fifth wraps."
   ],
   "notes": [
     "Render it once in the root layout (or a route group layout); pages render only their content. It never remounts on a route change or a resize.",
@@ -50,7 +51,8 @@
     "Sub-items (children) open under their parent while the parent or one of them is the activeId. The rail and widths below lg never show them: read useAppShell().submenuVisible and give the page its own picker when it is false.",
     "Pinned items in the rail: give each a distinct icon, or none so the rail shows its initials (shortLabel to choose them).",
     "Shortcut hints in a CommandPalette: shortcut: useAppShell().shortcuts[id] inside the shell, or navShortcutKeys(n) outside it.",
-    "The nav's stored choice is set on <html> (data-semi-nav) by an inline script before paint: give <html> suppressHydrationWarning, as ThemeScript already asks. A slot main action is not repeated in the phone drawer (one instance): give phones its action elsewhere, or pass the data form."
+    "The nav's stored choice is set on <html> (data-semi-nav) by an inline script before paint: give <html> suppressHydrationWarning, as ThemeScript already asks. A slot main action is not repeated in the phone drawer (one instance): give phones its action elsewhere, or pass the data form.",
+    "Two levels at most in the nav: an area and its sub-items (children have no children). What is deeper belongs to the page: a list page when people look for one of many records, a SubNav (Page layout=\"two-column\") for a fixed set of places. One area has either sub-items or a SubNav, not both."
   ],
   "examples": [
     {

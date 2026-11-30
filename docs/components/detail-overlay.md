@@ -30,7 +30,7 @@ Open a row, step with ← →, press Back: the list is where you left it.
 ```tsx
 "use client";
 
-import { Badge, Button, DetailOverlay, Item, ItemGroup, Menu, SplitButton, toast, useDetailParam } from "@semi/ui";
+import { Badge, Button, DetailOverlay, Item, ItemGroup, Menu, SplitButton, TOUCH_ROW, toast, useDetailParam } from "@semi/ui";
 
 const ORDERS = Array.from({ length: 12 }, (_, i) => ({
   id: `DH-${1040 + i}`,
@@ -82,7 +82,7 @@ export default function DetailOverlayList() {
                   { label: "Khách tự lấy", icon: "store", onSelect: () => toast({ title: "Khách tự lấy" }) },
                 ]}
               />
-              <div className="flex items-center gap-2">
+              <div className={`flex items-center gap-2 ${TOUCH_ROW}`}>
                 <Button iconOnly icon="printer" aria-label="In đơn" />
                 <Button iconOnly icon="copy" aria-label="Nhân bản" />
                 <Menu
@@ -210,6 +210,7 @@ export default function DetailOverlayTable() {
 
 - A modal dialog named by its title (an h2), focus trapped and returned to the row that opened it; Escape closes.
 - ‹ › are labelled (Mục trước / Mục sau, with aria-keyshortcuts) and disabled at the ends, where focus moves to the other one; “n / N” is read as “Mục n trên N”; ← → do not fire inside inputs, menus or sliders.
+- ‹ › are 44px from centre to centre; on touch from 640px each takes its own 44px, drawn 36px.
 
 ## Notes
 

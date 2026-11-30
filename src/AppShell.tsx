@@ -58,7 +58,8 @@ export interface ShellNavItem {
   /**
    * Sub-items. Closed by default; they open under the item while the item or one of them is the `activeId`, and
    * close again when another item is chosen. Never shown in the rail; on phones the drawer shows them as a drill-down
-   * (›). Read `useAppShell()` and give the page its own way to reach them where the nav cannot show them.
+   * (›). Read `useAppShell()` and give the page its own way to reach them where the nav cannot show them. Two levels at
+   * most: what is deeper is a list page or a `SubNav` of the page.
    */
   children?: ShellNavChild[];
   /** Opens a MegaMenu flyout (category columns, New badges, See all) instead of navigating; a drill-down on phones. */
@@ -223,7 +224,7 @@ export interface AppShellProps {
   navFooter?: React.ReactNode;
   /** A group under the main nav (saved views, frequent records). */
   pinned?: ShellPinned;
-  /** The bottom row of the nav: 32×32 ghost icon buttons (help, notifications), stacked in the rail. */
+  /** The bottom row of the nav: 32×32 ghost icon buttons (help, notifications), stacked in the rail; 4px apart, 12px on touch (44px from centre to centre: four fit a row). */
   tools?: ShellTool[];
   /** The rest of the bottom row, in a ••• Menu after the tools. */
   toolsMenu?: MenuItem[];

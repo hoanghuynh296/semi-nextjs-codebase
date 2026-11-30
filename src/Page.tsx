@@ -43,7 +43,7 @@ export interface SubNavAction {
 /** One section of a `SubNav`: an optional faint 10/500 uppercase label row (h32) + items (h32, 2px apart). */
 export interface SubNavSection {
   label?: string;
-  /** Optional 16px icon actions at the right end of the group label row. */
+  /** Optional 16px icon actions at the right end of the group label row: 4px apart, 24px where their hit area is 44px (touch). */
   actions?: SubNavAction[] | React.ReactNode;
   items: SubNavItem[];
 }
