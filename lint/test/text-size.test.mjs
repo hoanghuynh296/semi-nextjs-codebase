@@ -176,7 +176,17 @@ test("text-chrome-pressed: only in an app with a text size, on the className of 
     `<Button size="sm" className="!text-chrome">A</Button>`,
     `<div role="tab" className="text-chrome">A</div>`,
     `<div role={"menuitemcheckbox"} className="text-chrome">A</div>`,
-    `<li onClick={() => go(a > b)} className={\`px-2 text-chrome \${x}\`}>A</li>`,
+    `<li role="option" onClick={() => go(a > b)} className={\`px-2 text-chrome \${x}\`}>A</li>`,
+    `<Tab className="text-chrome">A</Tab>`,
+    `<Tabs.Tab id="a" className="text-chrome">A</Tabs.Tab>`,
+    `<NavLink href="/a" className="text-chrome">A</NavLink>`,
+    `<motion.button whileTap={{ scale: 0.98 }} className="text-chrome">A</motion.button>`,
+    `<button icon={<Icon name="x" className="w-4" />} className="text-chrome">A</button>`,
+    `<Button icon={on ? <Icon className="w-4" /> : <X />} onClick={() => go(a > b)} className="text-chrome">A</Button>`,
+    `<button className={cn("text-chrome", big && "text-control")}>A</button>`,
+    `<sup>1</sup><a href="/a#b" className="text-chrome">A</a>`,
+    `<a href="#refunds" className="text-chrome">A</a>`,
+    `<button aria-label="text-control" className="text-chrome">A</button>`,
     `<summary className="text-chrome/5">A</summary>`,
     `<button\n  type="button"\n  title="text"\n  className={on ? "text-chrome" : "text-ui"}\n>A</button>`,
   ];
@@ -193,6 +203,19 @@ test("text-chrome-pressed: only in an app with a text size, on the className of 
     `<Button icon={<span className="text-chrome" />} className="text-ui">A</Button>`,
     `<Item onClick={go} className="px-2" meta={\`text-chrome\`} />`,
     `<a href="/a" className="before:text-chrome hover:placeholder:text-chrome [&_svg]:text-chrome *:text-chrome">A</a>`,
+    `<Button labelClassName="text-chrome" className="text-ui">A</Button>`,
+    `<div onClick={go} className="text-chrome">A</div>`, // a row or a box: its text is content or meta, not pressed chrome
+    `<tr onClick={go} className="text-chrome"><td>A</td></tr>`,
+    `<Item onClick={go} href="/a" className="text-chrome">A</Item>`,
+    `<label onClick={go} className="text-chrome">Tên</label>`,
+    `<label role="button" className="text-chrome">Tên</label>`,
+    `<div icon={<b role="tab" />} className="text-chrome">A</div>`, // another element's role
+    `<button className="text-chrome max-lg:text-control">A</button>`, // it says where it is pressed chrome
+    `<a href="/a" className={cn("px-2 max-lg:text-control lg:text-chrome", on && "x")}>A</a>`,
+    `<sup><a href={url} className="text-chrome">1</a></sup>`, // a footnote mark
+    `<a href="#fn-1" className="text-chrome">1</a>`,
+    `<a href={\`#ref-\${i}\`} className="text-chrome">1</a>`,
+    `<Link role="doc-noteref" href={to} className="text-chrome">1</Link>`,
     `<button className="my-text-chrome text-chrome-x">A</button>`,
     `const TAB = "h-8 text-chrome cursor-pointer";`, // a constant: where it lands is not visible
     `// <button className="text-chrome">A</button>`,

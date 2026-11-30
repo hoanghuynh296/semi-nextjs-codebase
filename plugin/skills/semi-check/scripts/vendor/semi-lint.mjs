@@ -365,7 +365,7 @@ export const WARN = [
   // Text size (#249): warnings first.
   ["text-size", "The product's text size is data-text-size=\"dense\" or \"standard\" on <html>, mirrored as \"textSize\" in semi-lint.json (docs/TOKENS.md, Text size); nothing set keeps today's sizes."],
   ["text-control-place", "text-control is for chrome you press (a nav item, a toolbar button, a tab, a segment, a chip): content (a form label, help text, a row, a paragraph) is text-ui, meta that is not pressed (a time, a count, a hint) is text-chrome."],
-  ["text-chrome-pressed", "This app has a text size (\"textSize\" in semi-lint.json), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."],
+  ["text-chrome-pressed", "This app has a text size (\"textSize\" in semi-lint.json), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (1.5.0+, 15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."],
 ];
 /** Hard rules that read a whole JSX tag: [id, message]. */
 export const TAG_HARD = [["card-hover-actions-touch", "<CardActions> needs a label (\"Thao tác với <tên>\"): on a touch screen the ⋯ is the only control, and the label is its name."]];
@@ -505,8 +505,8 @@ function attrValue(tag, name) {
   }
   return rest.slice(1);
 }
-/** Whether a tag sets the attribute itself, at the top level (not inside an object in another attribute). */
-function hasOwnAttr(tag, name) {
+/** Where a tag sets the attribute itself, at the top level (not inside an object or JSX in another attribute): the index of the space before it, or -1. */
+function ownAttrIndex(tag, name) {
   let depth = 0;
   let quote = null;
   for (let k = 0; k < tag.length; k++) {
@@ -519,10 +519,11 @@ function hasOwnAttr(tag, name) {
     if ((c === '"' || c === "'" || c === "`") && opensString(tag, k)) quote = c;
     else if (c === "{") depth++;
     else if (c === "}") depth--;
-    else if (depth === 0 && /\s/.test(c) && tag.startsWith(name + "=", k + 1)) return true;
+    else if (depth === 0 && /\s/.test(c) && tag.startsWith(name + "=", k + 1)) return k;
   }
-  return false;
+  return -1;
 }
+const hasOwnAttr = (tag, name) => ownAttrIndex(tag, name) >= 0;
 
 const ALPHA = String.raw`(?:\/(?:\d+|\[[\d.]+\]))?`;
 const ROUND_FILL = new RegExp(String.raw`(?<![\w-])(?:[\w-]+:)*bg-(?:(?:tint|field|raised|card(?:-field)?|panel(?:-\d)?|app|canvas)${ALPHA}|(?:black|white)\/(?:\d+|\[[\d.]+\]))(?![\w-])`);
@@ -751,25 +752,37 @@ export function textSizeHits(src, cfg, name = "") {
     if (host && NEVER_PRESSED.test(host.name) && !/\s(?:onClick|href|tabIndex)=|\srole=/.test(host.text)) out.push(["text-control-place", lineOf(code, m.index)]);
   }
   // text-chrome on an element people press. Only in an app with a text size: without one the two are the same 12 / 18.
+  // Not seen, on purpose: a class constant, an element pressed only through onClick (a row, a box, an app's own component: its
+  // text is mostly content), a spread className, a text size set only on a wrapper, a text-control in another string of the same cn().
   if (TEXT_SIZES.includes(cfg.textSize)) {
     for (const m of code.matchAll(/(?<![\w-])text-chrome(?![\w-])/g)) {
       const host = enclosingTag(code, m.index);
       if (!host || !isPressed(host)) continue;
       // its own className, not another prop (labelClassName, icon={…}); not a variant for another box (placeholder:, before:, [&_svg]:)
-      const cls = attrValue(host.text, "className");
-      const rel = m.index - host.start - (/\sclassName=/.exec(host.text)?.index ?? 0);
+      const at = ownAttrIndex(host.text, "className");
+      const cls = at < 0 ? null : attrValue(host.text.slice(at), "className");
+      const rel = m.index - host.start - at;
       if (cls === null || rel < 0 || rel > cls.length + " className={".length) continue;
       const variants = /[^\s"'`]*$/.exec(code.slice(host.start, m.index))[0];
       if (/(?:^|:)(?:placeholder|before|after|file|marker|selection|first-letter|first-line|\*{1,2}|\[[^\]]*&[^\]]*\]):/.test(variants)) continue;
       if (/(?<![\w-])tabular-nums(?![\w-])/.test(cls)) continue; // a count, a time or a citation that opens something is meta
+      const literal = /[^"'`]*$/.exec(code.slice(host.start, m.index))[0] + /^[^"'`]*/.exec(code.slice(m.index, host.end))[0];
+      if (/(?<![\w-])text-control(?![\w-])/.test(literal)) continue; // it says where it is pressed chrome (text-chrome max-lg:text-control)
+      if (isFootnote(code, host)) continue;
       out.push(["text-chrome-pressed", lineOf(code, m.index)]);
     }
   }
   return out;
 }
-/** An element people press: a control or link, or one with its own click, target or role. */
-const isPressed = (host) =>
-  /^(?:button|a|summary|Link|Button|IconButton)$/.test(host.name) || /\s(?:onClick|href)=/.test(host.text) || /\srole=\{?\s*["'](?:button|link|tab|menuitem\w*|option|checkbox|radio|switch)["']/.test(host.text);
+/** An element people press: a button, link or tab by its name (motion.button, NavLink, Tabs.Tab, an app's SaveButton) or by its own role. Never a label (it names a field). */
+const isPressed = (host) => {
+  if (/^(?:[\w.]+\.)?(?:button|a|summary)$|(?:Button|Link|Tab)$/.test(host.name)) return true;
+  const at = host.name === "label" ? -1 : ownAttrIndex(host.text, "role");
+  return at >= 0 && /^\srole=\{?\s*["'](?:button|link|tab|menuitem\w*|option|checkbox|radio|switch)["']/.test(host.text.slice(at));
+};
+/** A footnote or source mark: in a <sup>, role="doc-noteref", or a link to #fn… / #ref… / #cite… of the page. */
+const isFootnote = (code, host) =>
+  /<sup\b[^<>]*>\s*$/.test(code.slice(Math.max(0, host.start - 200), host.start)) || /\srole=["']doc-(?:noteref|backlink|biblioref)["']|\shref=\{?\s*["'`]#(?:fn|fnref|footnote|ref|cite)(?:[-_:\d]|\$\{)/.test(host.text);
 const NEVER_PRESSED = /^(?:label|p|h[1-6]|td|th|li|dt|dd|time|small|kbd|legend|figcaption|caption)$/;
 
 /** Warnings [rule, line, message] for tokens, classes, CSS variables and style props removed in 1.0 (T1). */
