@@ -107,7 +107,7 @@ test("desktop with a mouse: nothing of it, the header and the title are those wi
         await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         await state(p, null);
         await expect(p.locator("[data-bar-title]")).toHaveCount(0);
-        const plain = (l: ReturnType<typeof h1>) => l.evaluate((e) => e.outerHTML.replace(/_r_\w+_|_R_\w+_/g, "").replace(/ semi-large[:-][^\s"]+/g, ""));
+        const plain = (l: ReturnType<typeof h1>) => l.evaluate((e) => e.outerHTML.replace(/<!--.*?-->/g, "").replace(/_r_\w+_|_R_\w+_/g, "").replace(/ semi-large[:-][^\s"]+/g, ""));
         out.push([await plain(header(p)), await plain(h1(p)), await h1(p).evaluate((e) => [getComputedStyle(e).font, getComputedStyle(e).webkitLineClamp, getComputedStyle(e).padding, getComputedStyle(e).margin, ...Object.values(e.getBoundingClientRect().toJSON())].join(" "))]);
         await p.context().close();
       }
@@ -294,7 +294,10 @@ test("a long title: three lines at rest and the toggle; it opens in full and kee
     await p.keyboard.press("Enter");
     expect(await lines()).toBe(3);
   }
+  // three lines in any system font: no toggle
+  await p.setViewportSize({ width: 480, height: 844 });
   await go(p, "shell-long");
+  expect(await h1(p).evaluate((e) => Math.round((e.clientHeight - 0.3 * parseFloat(getComputedStyle(e).fontSize)) / parseFloat(getComputedStyle(e).lineHeight)))).toBe(3);
   await expect(p.locator("[data-title-toggle]")).toHaveCount(0);
 });
 
@@ -619,15 +622,22 @@ test("a crumb the title had replaced does not come back to fade out", async ({ p
   expect(await p.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
 });
 
-test("document scroller: a reload restores the scroll and the bar with it", async ({ page: p }) => {
-  await go(p, "doc-long");
-  await scrollTo(p, 700);
-  await state(p, "bar");
-  await p.reload();
-  await ready(p);
-  await expect.poll(() => p.evaluate(() => scrollY)).toBe(700);
-  await state(p, "bar");
-});
+for (const mode of ["doc-long", "doc-huge", "doc-off-huge"])
+  test(`${mode}, document scroller: a reload and a resize keep the scroll, measuring the title moves nothing`, async ({ page: p }) => {
+    const want = mode.includes("off") ? null : "bar";
+    await go(p, mode);
+    await scrollTo(p, 700);
+    await state(p, want);
+    await p.reload();
+    await ready(p);
+    await state(p, want);
+    await scrollTo(p, await p.evaluate(() => scrollY)); // what measures after hydration has run
+    expect(await p.evaluate(() => scrollY)).toBe(700);
+    if (mode.endsWith("huge")) await expect(p.locator("[data-title-toggle]")).toHaveCount(1);
+    await p.setViewportSize({ width: 380, height: 844 });
+    await scrollTo(p, await p.evaluate(() => scrollY));
+    expect(await p.evaluate(() => scrollY)).toBe(700);
+  });
 
 test("the server HTML has the whole title; nothing shifts when the page hydrates", async ({ page: p, request }) => {
   const html = await (await request.get(`${URL}/shell-long`)).text();

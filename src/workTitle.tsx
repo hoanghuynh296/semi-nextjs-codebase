@@ -14,9 +14,12 @@ import { cn } from "../styles/utils";
 /**
  * Whether the text has more than its two lines, as if the toggle were not there: the toggle takes 28px, so a title that
  * fits again only without it would keep it. Put back before the frame is drawn; nothing here changes what the answer
- * is read from, so the observers settle.
+ * is read from, so the observers settle. The row keeps its height meanwhile: what is under it does not move, or scroll
+ * anchoring would scroll a page that is further down.
  */
 function measure(h1: HTMLElement): boolean {
+  const row = h1.parentElement!;
+  row.style.height = getComputedStyle(row).height;
   const toggle = h1.nextElementSibling as HTMLElement | null;
   if (toggle) toggle.style.position = "absolute"; // out of the row, still focused
   const shown = h1.clientHeight;
@@ -24,6 +27,7 @@ function measure(h1: HTMLElement): boolean {
   const all = h1.clientHeight;
   h1.style.webkitLineClamp = "";
   if (toggle) toggle.style.position = "";
+  row.style.height = "";
   return all > shown + 1;
 }
 
