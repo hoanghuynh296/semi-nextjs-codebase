@@ -146,7 +146,7 @@ export function SubpageToolbar({
               .map((f) => <FilterChip key={f.key} def={f} onChange={(sel) => filters.onChange(f.key, sel)} />)}
         </div>
       )}
-      <div className={cn("flex flex-wrap items-center gap-2 ml-auto shrink-0 max-sm:w-full max-sm:justify-end", phoneLayout && "max-sm:flex-nowrap")}>
+      <div className={cn("flex flex-wrap items-center gap-2 sm:touch-space:gap-3 ml-auto shrink-0 max-sm:w-full max-sm:justify-end", phoneLayout && "max-sm:flex-nowrap")}>
         {(collapseFilters || filters) && filterButton("sm:hidden max-sm:mr-auto")}
         {right}
         {secondaryActions?.filter((a) => !a.hidden).map((a, i) => (

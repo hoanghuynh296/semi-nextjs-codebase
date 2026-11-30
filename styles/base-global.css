@@ -15,6 +15,15 @@
     }
   }
 }
+/* `touch-space:` (#250 draft): a coarse pointer under data-touch-spacing="44" (opt-in while the number is open), except under a
+   text size, where the controls are 44px themselves. 32px controls 12 apart, 28px ones 16: 44px from centre to centre. */
+@custom-variant touch-space {
+  @media (pointer: coarse) {
+    &:where([data-touch-spacing="44"], [data-touch-spacing="44"] *):not(:where([data-text-size], [data-text-size] *)) {
+      @slot;
+    }
+  }
+}
 /* Hover follows any-hover, not Tailwind's default (hover: hover) (#218): iPadOS reports its primary input as touch even
    with a trackpad or mouse attached, so (hover: hover) gave it no hover at all. any-hover is true when any attached
    pointer can hover; a phone or a tablet without one still gets none. Tradeoffs: on an iPad with a trackpad attached a

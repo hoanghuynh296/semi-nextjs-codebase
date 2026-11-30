@@ -134,7 +134,7 @@ export function SectionHeader({ title, description, actions, pager, headingLevel
         <div className="shrink-0 flex items-center gap-2">
           {actions}
           {prev && next && (
-            <div role="group" aria-labelledby={headingId} className="flex items-center gap-1">
+            <div role="group" aria-labelledby={headingId} className="flex items-center gap-1 sm:touch-space:gap-4">
               <Button iconOnly variant="subtle" size="sm" shape="round" icon="back" aria-label={pager?.prevLabel ?? t.prevItem} onClick={prev.onClick} disabled={prev.disabled} />
               <Button iconOnly variant="subtle" size="sm" shape="round" icon="chevron" aria-label={pager?.nextLabel ?? t.nextItem} onClick={next.onClick} disabled={next.disabled} />
             </div>

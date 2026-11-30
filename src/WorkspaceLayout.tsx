@@ -23,7 +23,7 @@ export function WorkspaceLayout({
 }: {
   /** Top of the panel: a `WorkspaceHeader` (back + tool name), segmented tabs above it when the tool has parts. */
   header?: React.ReactNode;
-  /** The controls: `WorkspaceSection`s. Scrolls inside the panel on `lg+`. */
+  /** The controls: `WorkspaceSection`s. Scrolls inside the panel side by side (from 832px of layout width). */
   panel: React.ReactNode;
   /** Optional main action (one primary `Button` or `SplitButton` with `fullWidth`, a secondary beside it at most). Pinned to the panel's bottom; omit for a read-only viewer so no pinned bar is rendered. */
   action?: React.ReactNode;
@@ -37,17 +37,19 @@ export function WorkspaceLayout({
 }) {
   const t = useSemiLocale();
   return (
-    <div data-semi="WorkspaceLayout" data-page-type="workspace" className={cn("flex flex-col lg:flex-row lg:items-start gap-group", className)}>
+    // The container its own width is measured on (#250): panel 380 + gap 16 + a result of at least 436 = 832px (52rem).
+    <div data-semi="WorkspaceLayout" data-page-type="workspace" className={cn("@container/workspace w-full min-w-0", className)}>
+    <div className="flex flex-col @min-[52rem]/workspace:flex-row @min-[52rem]/workspace:items-start gap-group">
       <section
         aria-label={panelLabel ?? t.workspacePanel}
-        className="lg:w-[380px] shrink-0 flex flex-col bg-panel-3 rounded-panel lg:sticky lg:top-4 lg:max-h-[calc(100dvh-3rem)] min-h-0"
+        className="@min-[52rem]/workspace:w-[380px] shrink-0 flex flex-col bg-panel-3 rounded-panel @min-[52rem]/workspace:sticky @min-[52rem]/workspace:top-4 @min-[52rem]/workspace:max-h-[calc(100dvh-3rem)] min-h-0"
       >
         {header && <div className="px-4 pt-4 pb-2 shrink-0">{header}</div>}
-        <div className={cn("lg:flex-1 min-h-0 lg:overflow-y-auto lg:overscroll-contain px-4 pb-4 flex flex-col gap-section", !header && "pt-4")}>{panel}</div>
+        <div className={cn("@min-[52rem]/workspace:flex-1 min-h-0 @min-[52rem]/workspace:overflow-y-auto @min-[52rem]/workspace:overscroll-contain px-4 pb-4 flex flex-col gap-section", !header && "pt-4")}>{panel}</div>
         {action !== undefined && action !== null && action !== false && (
           <div
             data-workspace-action=""
-            className="sticky bottom-[var(--semi-bottom-bar,0px)] z-sticky shrink-0 p-4 pb-[var(--semi-bottom-pad,max(1rem,env(safe-area-inset-bottom)))] lg:pb-4 border-t border-divider bg-panel-3 rounded-b-panel"
+            className="sticky bottom-[var(--semi-bottom-bar,0px)] z-sticky shrink-0 p-4 pb-[var(--semi-bottom-pad,max(1rem,env(safe-area-inset-bottom)))] @min-[52rem]/workspace:pb-4 border-t border-divider bg-panel-3 rounded-b-panel"
           >
             {action}
           </div>
@@ -56,6 +58,7 @@ export function WorkspaceLayout({
       <section aria-label={resultLabel ?? t.workspaceResult} className="flex-1 min-w-0 flex flex-col gap-section">
         {result}
       </section>
+    </div>
     </div>
   );
 }

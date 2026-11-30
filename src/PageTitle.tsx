@@ -53,7 +53,7 @@ export function PageTitle({
   return (
     <div data-semi="PageTitle" className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
       {heading("min-w-0 semi-touch:min-w-40 flex-1")}
-      <div className="flex flex-wrap items-center gap-2 shrink-0 justify-end">{actions}</div>
+      <div className="flex flex-wrap items-center gap-2 sm:touch-space:gap-3 shrink-0 justify-end">{actions}</div>
     </div>
   );
 }

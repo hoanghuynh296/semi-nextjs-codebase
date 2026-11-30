@@ -30,6 +30,7 @@ export * from "./TextTabs";
 export * from "./Page";
 export * from "./PageEnter";
 export * from "./ListReader";
+export type { PaneHideOptions } from "./paneHide";
 export * from "./PageTitle";
 export * from "./SubpageToolbar";
 export * from "./SearchPill";

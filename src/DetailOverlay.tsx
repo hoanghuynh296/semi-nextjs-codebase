@@ -11,7 +11,7 @@ import { useDialog } from "./a11y";
 import { currentSearch, navigationApi, patchSearch, subscribeUrl } from "./urlState";
 import { useSemiLocale } from "./locale";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
-import { cn } from "../styles/utils";
+import { cn, TOUCH_SPACE_HIT } from "../styles/utils";
 
 /** What useDetailParam returns: the open id and the ways to change it (all write the URL). */
 export interface DetailParamState {
@@ -105,7 +105,7 @@ export function useDetailParam(key = "open"): DetailParamState {
 
 /** The round icon button of the header (close, copy link, ‹ ›). */
 const NAV =
-  "w-9 h-9 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-focus";
+  "relative w-9 h-9 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-focus " + TOUCH_SPACE_HIT;
 
 export function DetailOverlay({
   open,
@@ -142,7 +142,7 @@ export function DetailOverlay({
   label?: string;
   /** The item itself. */
   children: React.ReactNode;
-  /** The action panel: a SplitButton, a row of icon buttons, a ⋯ Menu, then facts. Right column from `lg`, below the content before. */
+  /** The action panel: a SplitButton, a row of icon buttons, a ⋯ Menu, then facts. Right column from 1024px of overlay width, below the content before. */
   side?: React.ReactNode;
   /** Related items, under the main content. */
   related?: React.ReactNode;
@@ -218,7 +218,9 @@ export function DetailOverlay({
   if (!shown) return null;
   const counted = index !== undefined && total !== undefined && total > 0;
   return createPortal(
-    <div data-semi="DetailOverlay" className="fixed inset-0 z-modal flex items-stretch justify-center sm:p-4 lg:p-6">
+    // The root is the container (#250): as wide as the window in an ordinary page, narrower when the app's body is.
+    <div data-semi="DetailOverlay" className="@container/detail fixed inset-0 z-modal">
+    <div className="relative size-full flex items-stretch justify-center @min-[40rem]/detail:p-4 @min-[64rem]/detail:p-6">
       <div className="absolute inset-0 bg-overlay backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
         ref={ref}
@@ -226,11 +228,11 @@ export function DetailOverlay({
         aria-modal="true"
         aria-labelledby={label ? undefined : titleId}
         aria-label={label}
-        className="relative w-full max-w-[1240px] flex flex-col bg-panel-3 sm:rounded-panel shadow-overlay overflow-hidden"
+        className="relative w-full max-w-[1240px] flex flex-col bg-panel-3 @min-[40rem]/detail:rounded-panel shadow-overlay overflow-hidden"
       >
         {/* One row (56px) while the title keeps 60% of it; in a narrow dialog the counter and ‹ › wrap to a row under
             the title, which then may take up to 3 lines (#188) */}
-        <div data-detail-header="" className="@container/detail-header flex flex-wrap items-center gap-2 min-h-14 py-1 px-3 sm:px-4 border-b border-divider shrink-0">
+        <div data-detail-header="" className="@container/detail-header flex flex-wrap items-center gap-2 min-h-14 py-1 px-3 @min-[40rem]/detail:px-4 border-b border-divider shrink-0">
           <button type="button" onClick={onClose} aria-label={t.close} title={`${t.close} (Esc)`} className={NAV}>
             <Icon name="close" size="sm" className="icon-unset-4" />
           </button>
@@ -255,7 +257,7 @@ export function DetailOverlay({
           </div>
           <div data-detail-nav="" className="ml-auto shrink-0 flex items-center gap-2">
             {onCopyLink && (
-              <button type="button" onClick={onCopyLink} aria-label={t.copyLink} title={t.copyLink} className={cn(NAV, "max-sm:hidden")}>
+              <button type="button" onClick={onCopyLink} aria-label={t.copyLink} title={t.copyLink} className={cn(NAV, "@max-[40rem]/detail:hidden")}>
                 <Icon name="copy" size="lg" className="icon-unset-4" />
               </button>
             )}
@@ -279,18 +281,19 @@ export function DetailOverlay({
             )}
           </div>
         </div>
-        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div data-detail-scroll className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 flex flex-col gap-6 min-w-0">
+        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain @min-[64rem]/detail:overflow-hidden @min-[64rem]/detail:grid @min-[64rem]/detail:grid-cols-[minmax(0,1fr)_360px]">
+          <div data-detail-scroll className="@container @min-[64rem]/detail:overflow-y-auto @min-[64rem]/detail:overscroll-contain p-4 @min-[40rem]/detail:p-6 flex flex-col gap-6 min-w-0">
             {children}
             {related}
           </div>
           {side && (
-            <aside data-detail-scroll aria-label={t.actions} className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 lg:bg-panel-4 flex flex-col gap-5 max-lg:border-t max-lg:border-divider">
+            <aside data-detail-scroll aria-label={t.actions} className="@container @min-[64rem]/detail:overflow-y-auto @min-[64rem]/detail:overscroll-contain p-4 @min-[40rem]/detail:p-6 @min-[64rem]/detail:bg-panel-4 flex flex-col gap-5 @max-[64rem]/detail:border-t @max-[64rem]/detail:border-divider">
               {side}
             </aside>
           )}
         </div>
       </div>
+    </div>
     </div>,
     document.body,
   );

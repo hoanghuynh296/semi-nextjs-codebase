@@ -2,6 +2,8 @@
 // 1.0 (#146): ordinary actions are neutral; the brand fill (PRIMARY / SECONDARY) is only for the one main button of a
 // page, a dialog or the nav, or a case the app's owner asks for.
 
+import { TOUCH_SPACE_HIT } from "./utils";
+
 /**
  * What every variant shares: content text (text-ui, 14px), hover in 150ms (transition-hover = --motion-hover), a 2px
  * focus outline (outline-focus, the strong text colour, as on fields), a neutral disabled look for every variant
@@ -136,6 +138,7 @@ export function buttonClass(
     POSITIONED.test(className.split(/\s+/).filter((c) => !/(^|:)(before|after):/.test(c)).join(" ")) ? "" : "relative",
     hit && BTN_HIT,
     iconOnly && (hit ? BTN_ICON : "w-control !px-0"),
+    iconOnly && hit && TOUCH_SPACE_HIT,
     iconOnly && ICON_W[size],
     round && "!rounded-full",
     fullWidth && "w-full",
