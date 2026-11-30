@@ -905,9 +905,9 @@ const SPACING: SpacingRow[] = [
   { name: "subnav actions", sel: "[data-row=subnav] .semi-touch-actions > button", drawn: 20, gap: 24 },
 ];
 
-async function spacingPage(browser: Browser, width: number, height: number, attrs: Record<string, string> = {}, touch = true) {
+async function spacingPage(browser: Browser, width: number, height: number, attrs: Record<string, string> = {}, touch = true, path = "") {
   const page = await browser.newPage({ viewport: { width, height }, ...(touch ? { isMobile: true, hasTouch: true } : {}) });
-  await page.goto(`http://127.0.0.1:${PRERENDER_PORT}/touch-spacing`);
+  await page.goto(`http://127.0.0.1:${PRERENDER_PORT}/touch-spacing${path}`);
   await page.waitForLoadState("networkidle");
   await page.evaluate((a) => Object.entries(a).forEach(([k, v]) => document.documentElement.setAttribute(k, v)), attrs);
   await page.waitForTimeout(300);
@@ -932,6 +932,14 @@ async function controls(page: Page, sel: string) {
   }
   return out;
 }
+/** A tap 2px inside the left and right edge of a control lands on it. */
+const edgesOwn = async (el: Locator) => {
+  await el.scrollIntoViewIfNeeded();
+  return el.evaluate((n) => {
+    const r = n.getBoundingClientRect();
+    return [r.left + 2, r.right - 2].map((x) => n.contains(document.elementFromPoint(x, r.top + r.height / 2)));
+  });
+};
 const apart = (a: { cx: number; cy: number }, b: { cx: number; cy: number }) => Math.max(Math.abs(a.cx - b.cx), Math.abs(a.cy - b.cy));
 
 for (const [width, height] of [[640, 900], [820, 1180], [1180, 820]])
@@ -953,6 +961,10 @@ for (const [width, height] of [[640, 900], [820, 1180], [1180, 820]])
           }
         }
       }
+      // a tap near the edge of a text button beside them is its own too
+      for (const [name, sel] of [["section action", "[data-row=section-header] .semi-touch-row > button:not(.semi-icon-btn)"], ["title action", "[data-row=page-title] .semi-touch-row > button:not(.semi-icon-btn)"], ["title action of text", "[data-row=page-title-text] .semi-touch-row > button:not(.semi-icon-btn)"]])
+        for (const el of await page.locator(sel).all())
+          expect.soft(await edgesOwn(el), name).toEqual([true, true]);
       // one icon button among text buttons keeps the 8px of the row
       const gaps = await page.locator("[data-row=page-title-text] .semi-touch-row > *").evaluateAll((els) => els.slice(1).map((el, i) => Math.round(el.getBoundingClientRect().left - els[i].getBoundingClientRect().right)));
       if (!density) expect(gaps).toEqual([8, 8]);
@@ -1054,4 +1066,85 @@ test("touch 820: the same keyboard order, focus and activation as with a mouse (
     return names;
   };
   expect(await walk(true)).toEqual(await walk(false));
+});
+
+test("touch 820: a gap the app set stays or grows, never shrinks; only controls that are there count (#250)", async ({ browser }) => {
+  const gaps = async (page: Page) => Object.fromEntries(await page.locator("[data-row]").evaluateAll((rows) =>
+    rows.flatMap((row) => {
+      const els = [...(row.querySelector(".semi-touch-row")?.children ?? [])].filter((el) => (el as HTMLElement).checkVisibility() && !["absolute", "fixed"].includes(getComputedStyle(el).position));
+      if (els.length < 2) return [];
+      return [[row.getAttribute("data-row"), els.slice(1).map((el, i) => Math.round(el.getBoundingClientRect().left - els[i].getBoundingClientRect().right))]];
+    })));
+  const page = await spacingPage(browser, 820, 1180, {}, true, "/app");
+  const got = await gaps(page);
+  await page.close();
+  const want = { slot: 24, "row gap-1": 12, "row gap-6": 24, "row md:gap-6": 24, "row gap-[24px]": 24, "row gap-x-6": 24, "row both": 24, "row css": 24, "row layer": 24, "row none": 12, "xs gap-3": 24, "hand-sized": 16, shown: 12 };
+  for (const [row, gap] of Object.entries(want)) expect.soft(got[row], row).toEqual([gap]);
+  // one visible icon button: the row of text buttons keeps its 8px
+  expect(got.hidden).toEqual([8, 8]);
+  // with a mouse every row has its own gap
+  const mouse = await spacingPage(browser, 820, 1180, {}, false, "/app");
+  const own = await gaps(mouse);
+  await mouse.close();
+  for (const [row, gap] of Object.entries({ slot: 24, "row gap-1": 4, "row gap-6": 24, "row md:gap-6": 24, "row gap-[24px]": 24, "row gap-x-6": 24, "row both": 24, "row css": 24, "row layer": 24, "row none": 0, "xs gap-3": 12, "hand-sized": 4, shown: 8 })) expect.soft(own[row], `${row}, mouse`).toEqual([gap]);
+});
+
+test("touch 820: hand-sized 28px controls are 44px apart and share no tap (#250)", async ({ browser }) => {
+  const page = await spacingPage(browser, 820, 1180, {}, true, "/app");
+  const boxes = await controls(page, "[data-row=hand-sized] button");
+  expect(apart(boxes[0], boxes[1])).toBe(44);
+  expect(boxes.map((b) => [b.drawn, b.lands])).toEqual(Array(2).fill([[28, 28], true]));
+  await page.close();
+});
+
+test("touch 820: a position, a child and a pseudo-element the app put on an icon button stay as with a mouse (#250)", async ({ browser }) => {
+  const look = async (touch: boolean) => {
+    const page = await spacingPage(browser, 820, 1180, {}, touch, "/app");
+    const out = await page.evaluate(() => {
+      const at = (row: string, sel: string) => [...document.querySelectorAll(`[data-row=${row}] ${sel}`)];
+      const before = (el: Element) => { const s = getComputedStyle(el, "::before"); return [s.content, s.position, s.width, s.height, s.top, s.right]; };
+      return {
+        position: at("positioned", "button").map((el) => getComputedStyle(el).position),
+        corners: at("positioned", "button:nth-child(4)").map((el) => [Math.round(el.getBoundingClientRect().right), Math.round(el.getBoundingClientRect().bottom)]),
+        badges: at("badge", "[data-badge]").map((el) => [Math.round(el.getBoundingClientRect().x), Math.round(el.getBoundingClientRect().width)]),
+        dots: [...at("dot", "button:nth-child(n + 2)"), ...at("css-dot", "button:nth-child(2)")].map(before),
+      };
+    });
+    await page.close();
+    return out;
+  };
+  const touch = await look(true);
+  expect(touch).toEqual(await look(false));
+  expect(touch.position).toEqual(["relative", "static", "relative", "absolute", "relative", "sticky", "relative", "absolute"]);
+  expect(touch.dots[0].slice(2, 4)).toEqual(["8px", "8px"]);
+});
+
+test("touch 820: the hit areas make nothing scroll (#250)", async ({ browser }) => {
+  const page = await spacingPage(browser, 820, 1180, {}, true, "/app");
+  for (const row of ["scroll-title", "scroll-row", "scroll-sm"])
+    expect.soft(await page.locator(`[data-row=${row}]`).evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight, getComputedStyle(el.querySelector("button")!, "::before").width]), row).toEqual([0, 0, "44px"]);
+  await page.close();
+  // Semi's own rows in a box that just holds them
+  const own = await spacingPage(browser, 820, 1180);
+  const over = await own.locator("[data-row] .semi-touch-row").evaluateAll((rows) => rows.filter((r) => r.querySelector(":scope > .semi-icon-btn")).map((r) => {
+    (r as HTMLElement).style.overflow = "auto";
+    return [r.closest("[data-row]")!.getAttribute("data-row"), r.scrollWidth - r.clientWidth, r.scrollHeight - r.clientHeight];
+  }));
+  expect(over.length).toBeGreaterThan(9);
+  expect(over.filter(([, x, y]) => x || y)).toEqual([]);
+  await own.close();
+});
+
+test("touch 820: the Alt number of a rail item with a trailing control sits on its corner, as with a mouse (#250)", async ({ browser }) => {
+  const at = async (touch: boolean) => {
+    const page = await spacingPage(browser, 820, 1180, {}, touch);
+    await page.keyboard.down("Alt");
+    await expect(page.locator("[data-nav-num='2']")).toBeVisible();
+    const x = await page.locator("[data-nav-num]").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().x));
+    await page.close();
+    return x;
+  };
+  const touch = await at(true);
+  expect(touch).toEqual(await at(false));
+  expect(new Set(touch).size).toBe(1);
 });

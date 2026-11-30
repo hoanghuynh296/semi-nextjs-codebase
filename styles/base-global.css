@@ -16,15 +16,42 @@
   }
 }
 /* Touch spacing (#250): with a coarse pointer from 640px, icon-only controls that stand next to each other are 44px from
-   centre to centre and each takes the taps of 44 × 44px around its centre; the drawn size stays. The gap is 12px (32 to
-   36px controls), 16px (28px) or 24px (24px and less); in compact density, where the controls are smaller, what 44px
-   needs. Inside a text size the controls are 44px themselves and nothing is added. `semi-touch-row` (TOUCH_ROW) marks
-   the row, `semi-icon-btn` an icon-only control drawn by Semi, `semi-touch-hit` one that only needs the area. */
+   centre to centre and each takes the taps of 44 × 44px around its centre (base-layers.css); the drawn size stays. The
+   gap is 12px (32 to 36px controls), 16px (28px) or 24px (24px and less); in compact density, where the controls are
+   smaller, what 44px needs. Inside a text size the controls are 44px themselves and nothing is added. `semi-touch-row`
+   (TOUCH_ROW) marks the row, `semi-icon-btn` an icon-only control drawn by Semi, `semi-touch-hit` one that only needs
+   the area. The row gets the least gap it needs as a variable, and its own `gap-*` class, whichever applies, is at least
+   that: so a larger gap of an app stays, a smaller one grows. */
+@property --semi-touch-gap { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@utility gap-* {
+  &:where(.semi-touch-row) {
+    gap: max(--spacing(--value(number)), var(--semi-touch-gap, 0px));
+    gap: max(--value([length], [percentage], [*]), var(--semi-touch-gap, 0px));
+  }
+}
+@utility gap-x-* {
+  &:where(.semi-touch-row) {
+    column-gap: max(--spacing(--value(number)), var(--semi-touch-gap, 0px));
+    column-gap: max(--value([length], [percentage], [*]), var(--semi-touch-gap, 0px));
+  }
+}
+@utility gap-y-* {
+  &:where(.semi-touch-row) {
+    row-gap: max(--spacing(--value(number)), var(--semi-touch-gap, 0px));
+    row-gap: max(--value([length], [percentage], [*]), var(--semi-touch-gap, 0px));
+  }
+}
 @media (pointer: coarse) and (width >= 40rem) {
-  .semi-touch-row:is(:has(> .semi-icon-btn ~ .semi-icon-btn), :has(> .semi-icon-btn):has(> .semi-touch-row > .semi-icon-btn)):not(:where([data-text-size="dense"] *, [data-text-size="standard"] *)) {
-    gap: max(var(--semi-spacing) * 3, 44px - var(--semi-spacing) * 8);
-    &:has(> .semi-icon-btn-sm) { gap: max(var(--semi-spacing) * 4, 44px - var(--semi-spacing) * 7); }
-    &:has(> .semi-icon-btn-xs) { gap: max(var(--semi-spacing) * 6, 44px - var(--semi-spacing) * 6); }
+  /* a control that is hidden here, or placed by the app, is no neighbour */
+  .semi-touch-row:is(:has(> .semi-icon-btn:not([hidden], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :is(.hidden:not(.inline-flex), .sm\:hidden):not([class*=":flex"], [class*=":inline-flex"], [class*=":grid"], [class*=":block"])) ~ .semi-icon-btn:not([hidden], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :is(.hidden:not(.inline-flex), .sm\:hidden):not([class*=":flex"], [class*=":inline-flex"], [class*=":grid"], [class*=":block"]))), :has(> .semi-icon-btn:not([hidden], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :is(.hidden:not(.inline-flex), .sm\:hidden):not([class*=":flex"], [class*=":inline-flex"], [class*=":grid"], [class*=":block"]))):has(> .semi-touch-row > .semi-icon-btn:not([hidden], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :is(.hidden:not(.inline-flex), .sm\:hidden):not([class*=":flex"], [class*=":inline-flex"], [class*=":grid"], [class*=":block"])))):not(:where([data-text-size="dense"] *, [data-text-size="standard"] *)) {
+    --semi-touch-gap: max(var(--semi-spacing) * 3, 44px - var(--semi-spacing) * 8);
+    /* by its mark, or by the class of a hand-sized one (`!w-7`, `size-6`) */
+    &:has(> .semi-icon-btn:not([hidden], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :is(.hidden:not(.inline-flex), .sm\:hidden):not([class*=":flex"], [class*=":inline-flex"], [class*=":grid"], [class*=":block"])):is(.semi-icon-btn-sm, [class*="w-7"], [class*="size-7"])) { --semi-touch-gap: max(var(--semi-spacing) * 4, 44px - var(--semi-spacing) * 7); }
+    &:has(> .semi-icon-btn:not([hidden], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :is(.hidden:not(.inline-flex), .sm\:hidden):not([class*=":flex"], [class*=":inline-flex"], [class*=":grid"], [class*=":block"])):is(.semi-icon-btn-xs, [class*="w-6"], [class*="size-6"])) { --semi-touch-gap: max(var(--semi-spacing) * 6, 44px - var(--semi-spacing) * 6); }
+  }
+  /* a text button before a pager (SectionHeader): clear of the area of its ‹ (8px; in compact what that needs) */
+  .semi-touch-row:has(> .semi-touch-row > .semi-icon-btn:not([hidden], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :is(.hidden:not(.inline-flex), .sm\:hidden):not([class*=":flex"], [class*=":inline-flex"], [class*=":grid"], [class*=":block"])) ~ .semi-icon-btn:not([hidden], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :is(.hidden:not(.inline-flex), .sm\:hidden):not([class*=":flex"], [class*=":inline-flex"], [class*=":grid"], [class*=":block"]))):not(:has(> .semi-icon-btn:not([hidden], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :is(.hidden:not(.inline-flex), .sm\:hidden):not([class*=":flex"], [class*=":inline-flex"], [class*=":grid"], [class*=":block"])))):not(:where([data-text-size="dense"] *, [data-text-size="standard"] *)) {
+    --semi-touch-gap: calc(22px - var(--semi-spacing) * 3.5);
   }
   /* ‹ › of DetailOverlay: 36px, its 8px gap is 44px from centre to centre already (compact: 32px) */
   .semi-touch-row-lg:not(:where([data-text-size="dense"] *, [data-text-size="standard"] *)) {
@@ -33,24 +60,6 @@
   /* the toggle after a title cut short, before the row's icon buttons */
   .semi-touch-title-end:not(:where([data-text-size="dense"] *, [data-text-size="standard"] *)) {
     margin-inline-end: max(var(--semi-spacing), 44px - 16px - var(--semi-spacing) * 6);
-  }
-  :is(
-    .semi-touch-row:is(:has(> .semi-icon-btn ~ .semi-icon-btn), :has(> .semi-touch-row > .semi-icon-btn)) > .semi-icon-btn:not(.absolute, .fixed),
-    .semi-touch-row:has(> .semi-icon-btn) > .semi-touch-row > .semi-icon-btn:not(.absolute, .fixed),
-    .semi-touch-hit
-  ):not(:where([data-text-size="dense"] *, [data-text-size="standard"] *)) {
-    position: relative;
-    &::before {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 44px;
-      height: 44px;
-      min-width: 100%;
-      min-height: 100%;
-      translate: -50% -50%;
-    }
   }
   /* the rail of AppShell: its items are icon-only there (full width: rows with a label, as before) */
   @container nav (width < 120px) {
@@ -61,9 +70,10 @@
     }
     .semi-touch-rail:not(:where([data-text-size="dense"] *, [data-text-size="standard"] *)) {
       gap: max(var(--semi-spacing) * 3, 44px - var(--semi-spacing) * 8);
-      > .semi-touch-rail-hit, > * > .semi-touch-rail-hit {
-        position: relative;
-        overflow: visible;
+      > .semi-touch-rail-hit, > * > .semi-touch-rail-hit { position: relative; }
+      /* a button inside its row (an item with `right`): the area and the badge both sit on the row, which is positioned */
+      > * > .semi-touch-rail-in { overflow: visible; }
+      > .semi-touch-rail-hit, > * > :is(.semi-touch-rail-hit, .semi-touch-rail-in) {
         &::before {
           content: "";
           position: absolute;
@@ -336,7 +346,7 @@
   position: absolute;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: max(0.5rem, var(--semi-touch-gap, 0px));
   flex-shrink: 0;
   max-width: 0;
   overflow: hidden;
