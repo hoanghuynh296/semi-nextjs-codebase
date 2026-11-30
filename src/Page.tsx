@@ -43,7 +43,7 @@ export interface SubNavAction {
 /** One section of a `SubNav`: an optional faint 10/500 uppercase label row (h32) + items (h32, 2px apart). */
 export interface SubNavSection {
   label?: string;
-  /** Optional 16px icon actions at the right end of the group label row. */
+  /** Optional 16px icon actions at the right end of the group label row: 4px apart, 24px where their hit area is 44px (touch). */
   actions?: SubNavAction[] | React.ReactNode;
   items: SubNavItem[];
 }
@@ -91,7 +91,7 @@ export function SubNav({
               <div className="h-8 px-4 py-1.5 flex items-center justify-between gap-2 select-none shrink-0">
                 <span className="text-nav-label truncate semi-marks">{section.label}</span>
                 {section.actions && (
-                  <span className="flex items-center gap-1 shrink-0 text-muted">
+                  <span className="semi-touch-actions flex items-center gap-1 shrink-0 text-muted">
                     {isActionArray(section.actions)
                       ? section.actions.map((act) => (
                           <Tooltip key={act.label} content={act.label}>

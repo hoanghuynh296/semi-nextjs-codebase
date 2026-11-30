@@ -232,6 +232,7 @@ Compact 8px (`gap-2`) grid inside a `<PageSection>` or `<Card>`, sized by `@cont
 - Page renders one h1 via PageTitle, groups its header in <header>, and SubNav is an <aside> landmark with <nav> lists and aria-current on the active item.
 - SubNav icon actions carry aria-label, Tooltip, HIT_AREA and FOCUS_RING.
 - `hideSubNav` (1.5.0+): one toggle before the title hides and brings back the SubNav, so focus stays on it; its name says what it does now (Ẩn / Hiện menu phụ). A hidden SubNav is out of the tab order; hidden by the shortcut from inside it, focus moves to the toggle.
+- SubNav group actions (20px) are 24px apart wherever their hit area is 44px (a touch screen, or a text size at a touch width), so no tap is shared.
 
 ## Notes
 

@@ -7,6 +7,7 @@ import React from "react";
 import { useSemiLocale } from "./locale";
 import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
+import { cn, TOUCH_ROW } from "../styles/utils";
 
 export function AppHeader({
   title,
@@ -73,7 +74,7 @@ export function AppHeader({
             {brand}
           </Link>
         )}
-        <div className="flex-1 min-w-0 flex items-center justify-end gap-2">{children}</div>
+        <div className={cn("flex-1 min-w-0 flex items-center justify-end gap-2", TOUCH_ROW)}>{children}</div>
       </div>
     </header>
   );

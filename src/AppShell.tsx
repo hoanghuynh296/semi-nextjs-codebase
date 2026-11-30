@@ -28,7 +28,7 @@ import { navShortcutKeys, shortcutText, useNavShortcuts } from "./navShortcuts";
 export { navShortcutKeys };
 import { BTN_PRIMARY } from "../styles/buttons";
 import { SHELL_CARD, SHELL_COLUMN, SHELL_CONTAINER, SHELL_NAV, SHELL_OUTER } from "../styles/surfaces";
-import { cn, FOCUS_RING } from "../styles/utils";
+import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
 
 /** A sub-item under a nav item (a mailbox folder, a saved view). Neutral like the menu: no colour, no count (§4). */
@@ -58,7 +58,8 @@ export interface ShellNavItem {
   /**
    * Sub-items. Closed by default; they open under the item while the item or one of them is the `activeId`, and
    * close again when another item is chosen. Never shown in the rail; on phones the drawer shows them as a drill-down
-   * (›). Read `useAppShell()` and give the page its own way to reach them where the nav cannot show them.
+   * (›). Read `useAppShell()` and give the page its own way to reach them where the nav cannot show them. Two levels at
+   * most: what is deeper is a list page or a `SubNav` of the page.
    */
   children?: ShellNavChild[];
   /** Opens a MegaMenu flyout (category columns, New badges, See all) instead of navigating; a drill-down on phones. */
@@ -223,7 +224,7 @@ export interface AppShellProps {
   navFooter?: React.ReactNode;
   /** A group under the main nav (saved views, frequent records). */
   pinned?: ShellPinned;
-  /** The bottom row of the nav: 32×32 ghost icon buttons (help, notifications), stacked in the rail. */
+  /** The bottom row of the nav: 32×32 ghost icon buttons (help, notifications), stacked in the rail; 4px apart, 12px on touch (44px from centre to centre: four fit a row). */
   tools?: ShellTool[];
   /** The rest of the bottom row, in a ••• Menu after the tools. */
   toolsMenu?: MenuItem[];
@@ -577,7 +578,7 @@ export function AppShell({
               setMegaId(megaId === item.id ? null : item.id);
             }}
             title={title}
-            className={cn(navItemClass, stateClass)}
+            className={cn(navItemClass, stateClass, "semi-touch-rail-hit")}
           >
             {inner}
           </button>
@@ -594,7 +595,7 @@ export function AppShell({
           items={item.menu}
           trigger={
             <Tooltip content={tip(item.label, item.id)} side="right">
-              <button type="button" {...index} title={title} className={cn(navItemClass, stateClass)}>
+              <button type="button" {...index} title={title} className={cn(navItemClass, stateClass, "semi-touch-rail-hit")}>
                 {inner}
               </button>
             </Tooltip>
@@ -615,7 +616,7 @@ export function AppShell({
             aria-current={activeId === item.id || open ? "page" : undefined}
             {...expanded}
             title={title}
-            className={cn(navItemClass, stateClass, "group", Boolean(item.right) && "pr-1.5 @max-[120px]/nav:pr-2")}
+            className={cn(navItemClass, stateClass, "semi-touch-rail-hit group", Boolean(item.right) && "pr-1.5 @max-[120px]/nav:pr-2")}
           >
             {inner}
             {item.right && <span className={cn("flex items-center shrink-0 ml-auto semi-touch:relative", `@max-[120px]/nav:hidden`)}>{item.right}</span>}
@@ -633,7 +634,7 @@ export function AppShell({
         aria-current={item.onClick ? undefined : active ? "page" : undefined}
         {...expanded}
         title={title}
-        className={item.right ? cn("flex-1 min-w-0 h-full flex items-center gap-2 text-left cursor-pointer overflow-hidden focus:outline-none semi-touch:@max-[120px]/nav:-mx-4 semi-touch:@max-[120px]/nav:px-4", RAIL_CENTER) : cn(navItemClass, stateClass)}
+        className={item.right ? cn("semi-touch-rail-in flex-1 min-w-0 h-full flex items-center gap-2 text-left cursor-pointer overflow-hidden focus:outline-none semi-touch:@max-[120px]/nav:-mx-4 semi-touch:@max-[120px]/nav:px-4", RAIL_CENTER) : cn(navItemClass, stateClass, "semi-touch-rail-hit")}
       >
         {inner}
       </button>
@@ -741,7 +742,7 @@ export function AppShell({
 
   // the main action: data drawn as a primary button, or the app's own slot (one instance)
   const action = isAction(mainAction) ? mainAction : null;
-  const actionClass = cn(BTN_PRIMARY, "w-full semi-touch:px-2 semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 semi-touch:@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
+  const actionClass = cn(BTN_PRIMARY, "semi-touch-rail-hit w-full semi-touch:px-2 semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 semi-touch:@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
   const actionInner = action && (
     <>
       <Icon name={action.icon ?? "plus"} size="md" className="shrink-0" />
@@ -785,7 +786,7 @@ export function AppShell({
   ) : null;
 
   const ctaClass = cn(
-    "shrink-0 w-full h-8 px-2 rounded-control bg-subtle-button hover:bg-item-hover border border-outline-line text-strong flex items-center gap-2 text-control font-medium transition-hover cursor-pointer",
+    "semi-touch-rail-hit shrink-0 w-full h-8 px-2 rounded-control bg-subtle-button hover:bg-item-hover border border-outline-line text-strong flex items-center gap-2 text-control font-medium transition-hover cursor-pointer",
     NAV_HIT,
     FOCUS_RING,
     `@max-[120px]/nav:px-0 @max-[120px]/nav:justify-center`,
@@ -799,7 +800,7 @@ export function AppShell({
 
   // ─── Bottom row ─────────────────────────────────────────────────────────────────────────────────────────────
   const toolSide = rail ? "right" : "top";
-  const toolClass = cn("relative w-8 h-8 semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING);
+  const toolClass = cn("semi-icon-btn relative w-8 h-8 semi-touch:size-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING);
   const countBadge = (count?: number) =>
     count ? (
       <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-badge leading-4 tabular-nums text-center">
@@ -883,7 +884,7 @@ export function AppShell({
               style={{ ["--semi-nav-pad" as string]: `${(railWidth - 32) / 2}px` }}
               className={SHELL_NAV}
             >
-              <div className="shrink-0 px-(--semi-nav-pad) pt-4 flex flex-col gap-4">
+              <div className="semi-touch-rail-top shrink-0 px-(--semi-nav-pad) pt-4 flex flex-col gap-4">
                 {/* Logo + collapse toggle (in the rail at lg+ the logo expands it) */}
                 <div className={cn("h-8 semi-touch:min-h-(--semi-touch-target) flex items-center justify-between gap-2 shrink-0", RAIL_CENTER)}>
                   {rail && canToggle ? (
@@ -921,7 +922,7 @@ export function AppShell({
                 </div>
 
                 {(actionNode || primaryCta) && (
-                  <div className="flex flex-col gap-2">
+                  <div className="semi-touch-rail flex flex-col gap-2">
                     {actionNode}
                     {primaryCta && (
                       <Tooltip content={tip(primaryCta.label)} side="right">
@@ -949,7 +950,7 @@ export function AppShell({
               </div>
 
               {/* Scrollable nav: sections, then the pinned group; the padding keeps the rail's corner badges visible */}
-              <div className="flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden px-(--semi-nav-pad) py-4">
+              <div className="semi-touch-rail-top flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden px-(--semi-nav-pad) py-4">
                 {sections.map((section, idx) => {
                   if (!section.loading && (!section.items || section.items.length === 0)) return null;
                   const open = isSectionOpen(section, idx);
@@ -968,7 +969,7 @@ export function AppShell({
                       <nav
                         id={section.collapsible ? navId : undefined}
                         aria-label={section.label ?? (idx === 0 ? t.mainMenu : `Menu ${idx + 1}`)}
-                        className={cn("flex-col gap-1", open ? "flex" : "hidden @max-[120px]/nav:flex")}
+                        className={cn("semi-touch-rail flex-col gap-1", open ? "flex" : "hidden @max-[120px]/nav:flex")}
                       >
                         {section.loading
                           ? Array.from({ length: section.loadingCount ?? 5 }, (_, i) => (
@@ -986,7 +987,7 @@ export function AppShell({
                   <>
                     {groupSpacer}
                     {groupLabel(pinned.label)}
-                    <nav aria-label={pinned.label} className="flex flex-col gap-1">
+                    <nav aria-label={pinned.label} className="semi-touch-rail flex flex-col gap-1">
                       {renderItems(pinned.items)}
                     </nav>
                   </>
@@ -1008,7 +1009,7 @@ export function AppShell({
 
               {/* Bottom row: the tools and the ••• menu, stacked in the rail */}
               {(tools.length > 0 || toolsMenu.length > 0) && (
-                <div className={cn("shrink-0 px-(--semi-nav-pad) pb-4 flex flex-row flex-wrap items-center gap-1", `@max-[120px]/nav:flex-col semi-touch:@max-[120px]/nav:flex-nowrap`)}>
+                <div className={cn("shrink-0 px-(--semi-nav-pad) pb-4 flex flex-row flex-wrap items-center gap-1", TOUCH_ROW, `@max-[120px]/nav:flex-col semi-touch:@max-[120px]/nav:flex-nowrap`)}>
                   {tools.map(renderTool)}
                   {toolsMenu.length > 0 && (
                     <Menu

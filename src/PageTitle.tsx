@@ -7,7 +7,7 @@
 import React from "react";
 import { PAGE_TITLE_READING_TEXT } from "./pageTitleText";
 import { WorkTitle } from "./workTitle";
-import { cn } from "../styles/utils";
+import { cn, TOUCH_ROW } from "../styles/utils";
 
 /**
  * The page's heading (`h1`). By default (`variant="work"`) it is 18 / 400 in the UI sans on the same row as `actions`
@@ -53,7 +53,7 @@ export function PageTitle({
   return (
     <div data-semi="PageTitle" className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
       {heading("min-w-0 semi-touch:min-w-40 flex-1")}
-      <div className="flex flex-wrap items-center gap-2 shrink-0 justify-end">{actions}</div>
+      <div className={cn("flex flex-wrap items-center gap-2 shrink-0 justify-end", TOUCH_ROW)}>{actions}</div>
     </div>
   );
 }

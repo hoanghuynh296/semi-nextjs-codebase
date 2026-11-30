@@ -18,7 +18,7 @@ import { STATUS_ICON } from "./Toast";
 import { useDialog, type SemiName } from "./a11y";
 import { useSemiLocale } from "./locale";
 import { MODAL_CLOSE } from "../styles/surfaces";
-import { cn, FOCUS_RING } from "../styles/utils";
+import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 // ─── Classes ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -781,7 +781,7 @@ export function ChatPanel({
           </div>
         </div>
       )}
-      <div className="relative px-4 pt-3 pb-2.5 flex items-center gap-2.5 border-b border-divider shrink-0">
+      <div className={cn("relative px-4 pt-3 pb-2.5 flex items-center gap-2.5 border-b border-divider shrink-0", TOUCH_ROW)}>
         <IconTile name={icon} tone="green" size="sm" />
         <h2 id={titleId} className="min-w-0 flex-1 text-lead font-medium text-strong tracking-tight truncate semi-marks">
           {title}

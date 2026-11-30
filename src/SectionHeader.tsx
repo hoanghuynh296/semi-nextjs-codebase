@@ -7,7 +7,7 @@
 import React, { useCallback, useEffect, useId, useState } from "react";
 import { Button } from "./Button";
 import { useSemiLocale } from "./locale";
-import { cn } from "../styles/utils";
+import { cn, TOUCH_ROW } from "../styles/utils";
 
 /** Pager driven by your own handlers (a Carousel of yours, pages of data). */
 export interface SectionHeaderPagerHandlers {
@@ -131,10 +131,10 @@ export function SectionHeader({ title, description, actions, pager, headingLevel
         {description && <p className="text-ui text-muted">{description}</p>}
       </div>
       {(actions || pager) && (
-        <div className="shrink-0 flex items-center gap-2">
+        <div className={cn("semi-touch-pager shrink-0 flex items-center gap-2", TOUCH_ROW)}>
           {actions}
           {prev && next && (
-            <div role="group" aria-labelledby={headingId} className="flex items-center gap-1">
+            <div role="group" aria-labelledby={headingId} className={cn("flex items-center gap-1", TOUCH_ROW)}>
               <Button iconOnly variant="subtle" size="sm" shape="round" icon="back" aria-label={pager?.prevLabel ?? t.prevItem} onClick={prev.onClick} disabled={prev.disabled} />
               <Button iconOnly variant="subtle" size="sm" shape="round" icon="chevron" aria-label={pager?.nextLabel ?? t.nextItem} onClick={next.onClick} disabled={next.disabled} />
             </div>

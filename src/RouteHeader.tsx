@@ -10,7 +10,7 @@ import { LetterAvatar } from "./Feedback";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { useSemiLocale } from "./locale";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
-import { cn, FOCUS_RING } from "../styles/utils";
+import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 /** One crumb of the route header. Every crumb is muted; the last is the current page and needs no `href`. */
 export interface RouteCrumb {
@@ -92,7 +92,7 @@ export function AccountMenu({ name, detail, avatarSrc, items = [], onSignOut, th
       }
       trigger={
         <Tooltip content={name}>
-          <button type="button" aria-label={label} className={cn("w-8 h-8 max-md:w-11 max-md:h-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
+          <button type="button" aria-label={label} className={cn("semi-icon-btn w-8 h-8 max-md:w-11 max-md:h-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
             <span aria-hidden className="inline-flex">
               <LetterAvatar name={name} src={avatarSrc} size="md" />
             </span>
@@ -237,7 +237,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
       </div>
       <div
         data-route-slot="right"
-        className="flex shrink-0 min-w-fit items-center justify-end gap-1 md:group-has-[[data-route-slot=center]>*]/route-header:flex-[1_1_0%]"
+        className={cn("flex shrink-0 min-w-fit items-center justify-end gap-1 md:group-has-[[data-route-slot=center]>*]/route-header:flex-[1_1_0%]", TOUCH_ROW)}
       >
         {right !== undefined ? (
           right

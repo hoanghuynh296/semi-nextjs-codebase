@@ -17,6 +17,7 @@ export const A11Y_RULES = [
   ["name", "Every control has a name a screen reader can say: a visible text, a Field label, or aria-label on an icon-only control. A placeholder is not a label (WCAG 4.1.2, 1.3.1)."],
   ["focus-ring", "Every control shows where focus is when reached with Tab: FOCUS_RING, or a Semi component that draws it (WCAG 2.4.7)."],
   ["target-size", "Every control you click or tap is at least 24×24px, or keeps 24px from the next one (WCAG 2.5.8); Semi controls are h-control (44px touch target on phones via BTN_HIT)."],
+  ["touch-spacing", "Warning: on touch, icon-only controls next to each other are at least 44px from centre to centre and their hit areas do not overlap: TOUCH_ROW on the row (Semi's own rows carry it)."],
   ["img-alt", "An image has alt (alt=\"\" when it only decorates); an element with role=img has aria-label (WCAG 1.1.1)."],
   ["lang", "<html lang> names the page's language, so a screen reader reads it with the right voice (WCAG 3.1.1)."],
   ["field-size", "A field you type in has text of 16px or more below 640px: iOS Safari zooms the page into a smaller one on focus and never zooms back (use FIELD_INPUT, or add max-sm:text-input)."],
@@ -27,7 +28,7 @@ export const A11Y_RULES = [
  * Check the page against the rules of A11Y_RULES. Runs in the browser.
  * @param {{ scope?: string, limit?: number, only?: string[] }} [opts] scope: CSS selector of the area to check (default
  *   body); limit: hits kept per rule (default 20); only: the rule ids to run (default all).
- * @returns {{ rule: string, where: string, cls: string, text: string, value: string }[]}
+ * @returns {{ rule: string, where: string, cls: string, text: string, value: string, level?: "warn" }[]} level "warn": reported, not an error
  */
 export function a11yAudit(opts) {
   const o = opts || {};
@@ -113,14 +114,14 @@ export function a11yAudit(opts) {
   const out = [];
   const seen = new Set();
   const count = {};
-  const hit = (rule, el, value) => {
+  const hit = (rule, el, value, level) => {
     const cls = el && typeof el.className === "string" ? el.className.trim().replace(/\s+/g, " ").slice(0, 120) : "";
     const text = el ? textOf(el) : "";
     const key = `${rule}|${cls}|${text}|${value}`;
     if (seen.has(key) || (count[rule] || 0) >= limit) return;
     seen.add(key);
     count[rule] = (count[rule] || 0) + 1;
-    out.push({ rule, where: el ? where(el) : "document", cls, text, value });
+    out.push({ rule, where: el ? where(el) : "document", cls, text, value, ...(level ? { level } : {}) });
   };
   const inScope = (sel) => [...root.querySelectorAll(sel)].filter((el) => !el.closest(SKIP));
 
@@ -335,8 +336,10 @@ export function a11yAudit(opts) {
 
   // ─── Target size (2.5.8) ────────────────────────────────────────────────────────────────────────────────────────
   const TARGET = "button, a[href], select, summary, input[type=checkbox], input[type=radio], [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option], [role=slider]";
-  if (on("target-size")) {
-    const targets = inScope(TARGET).filter((el) => shown(el) && !hidden(el) && !disabled(el) && getComputedStyle(el).opacity !== "0" && !el.parentElement.closest(TARGET));
+  const touch = on("touch-spacing") && matchMedia("(pointer: coarse)").matches;
+  if (on("target-size") || touch) {
+    const all = inScope(TARGET).filter((el) => shown(el) && !hidden(el) && getComputedStyle(el).opacity !== "0" && !el.parentElement.closest(TARGET));
+    const targets = all.filter((el) => !disabled(el));
     // The area that takes the click: the element, grown by an absolute ::before / ::after of it or of a wrapper that
     // hugs it (HIT_AREA, the touch area of Checkbox / Switch), translate included.
     const area = (el) => {
@@ -384,7 +387,7 @@ export function a11yAudit(opts) {
       return null;
     };
     const layers = targets.map(layerOf);
-    targets.forEach((el, i) => {
+    if (on("target-size")) targets.forEach((el, i) => {
       const r = rects[i];
       if (r.width >= 23.5 && r.height >= 23.5) return;
       // A link inside a sentence is exempt; so is a box whose label (or wrapper it fills) is big enough.
@@ -408,6 +411,37 @@ export function a11yAudit(opts) {
       });
       if (crowded) hit("target-size", el, `${Math.round(r.width)}×${Math.round(r.height)}px, 24px from another target needed`);
     });
+
+    // ─── Icon-only neighbours on touch (#250, a warning) ────────────────────────────────────────────────────────
+    // A disabled one counts: it takes the same place. Joined segments (one choice of several) are one control.
+    if (touch) {
+      const drawsText = (el) => {
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (!n.textContent.trim() || n.parentElement.closest("svg")) continue;
+          const b = n.parentElement.getBoundingClientRect();
+          // a count on its corner is no label; a visually hidden label is 1px
+          if (b.width > 1 && b.height > 1 && getComputedStyle(n.parentElement).position !== "absolute") return true;
+        }
+        return false;
+      };
+      const SEGMENTS = "[role=radiogroup], [role=tablist], [data-semi=ViewSwitch]";
+      const icons = all.filter((el) => el.matches("button, a[href], summary, [role=button]") && el.offsetWidth <= 60 && el.offsetHeight <= 60 && !drawsText(el));
+      const boxes = icons.map((el) => ({ el, r: el.getBoundingClientRect(), a: area(el), layer: layerOf(el), seg: el.closest(SEGMENTS) }));
+      boxes.forEach((p, i) => {
+        for (const q of boxes.slice(i + 1)) {
+          if (p.layer !== q.layer || (p.seg && p.seg === q.seg)) continue;
+          const gx = Math.max(p.r.left - q.r.right, q.r.left - p.r.right);
+          const gy = Math.max(p.r.top - q.r.bottom, q.r.top - p.r.bottom);
+          // side by side or stacked, and no further apart than the widest gap that helps; a drawn overlap is a design of its own
+          if (Math.max(gx, gy) > 24 || Math.max(gx, gy) < -0.5 || Math.min(gx, gy) >= 0) continue;
+          const over = Math.min(Math.min(p.a.right, q.a.right) - Math.max(p.a.left, q.a.left), Math.min(p.a.bottom, q.a.bottom) - Math.max(p.a.top, q.a.top));
+          const apart = gx >= gy ? Math.abs(p.r.left + p.r.right - q.r.left - q.r.right) / 2 : Math.abs(p.r.top + p.r.bottom - q.r.top - q.r.bottom) / 2;
+          if (over > 0.5) hit("touch-spacing", q.el, `its hit area overlaps the one of "${nameOf(p.el).slice(0, 30)}" by ${Math.round(over)}px`, "warn");
+          else if (apart < 43.5) hit("touch-spacing", q.el, `${Math.round(apart)}px from the centre of "${nameOf(p.el).slice(0, 30)}", 44 needed on touch`, "warn");
+        }
+      });
+    }
   }
 
   // ─── Focus visible (2.4.7) ──────────────────────────────────────────────────────────────────────────────────────
@@ -472,7 +506,8 @@ const HELP = `semi a11y <url…> [--scope <css>] [--width <px>[,<px>]] [--theme 
 semi a11y --snippet [--scope <css>]
 
 Checks accessibility (DESIGN_SYSTEM.md §18) on rendered pages: a dev server's URLs, in dark and light, at 1280px and
-375px by default: contrast, field edges, names, focus rings, target size, image alt, lang, zoom. When the app has
+375px by default: contrast, field edges, names, focus rings, target size, image alt, lang, zoom. On touch (375px and an
+820px tablet) it warns about icon-only controls too close to each other (a warning does not change the exit code). When the app has
 axe-core installed (npm i -D axe-core), its serious and critical WCAG 2.2 AA findings are added. Exit 1 on a hit.
 Uses Playwright from the app (or @playwright/test) and the installed Chrome. Without Playwright, --snippet prints one
 JavaScript expression: evaluate it on the page with a browser tool, in each theme (it returns the hits as JSON).
@@ -494,7 +529,26 @@ async function axeSource() {
 /** The expression a browser tool evaluates on the page. */
 export const a11ySnippet = (opts = { scope: "body" }) => `(${a11yAudit.toString()})(${JSON.stringify(opts)})`;
 
-/** Hits per URL, theme and width, as markdown for an agent (or JSON). */
+/** The errors (`hits`, they fail the run) and the warnings of one page, apart. */
+export const byLevel = (found) => ({ hits: found.filter((h) => !h.level), warnings: found.filter((h) => h.level) });
+
+/** The result of one page in a line: "2 hits, 1 warning", "ok, 1 warning", "ok". */
+export const summary = (hits, warnings) => {
+  const n = (list, word) => `${list.length} ${word}${list.length > 1 ? "s" : ""}`;
+  return [hits.length ? n(hits, "hit") : "ok", ...(warnings.length ? [n(warnings, "warning")] : [])].join(", ");
+};
+
+/** A touch tablet, 820px, in one theme: only the spacing of icon-only controls (warnings). Nothing when there are none. */
+export async function touchTablet(browser, url, theme, scope = "body") {
+  const page = await browser.newPage({ viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true, colorScheme: theme === "light" ? "light" : "dark" });
+  await page.addInitScript((t) => localStorage.setItem("semi-theme", t), theme);
+  await page.goto(url, { waitUntil: "networkidle" });
+  const found = byLevel(await page.evaluate(a11yAudit, { scope: (await page.$(scope)) ? scope : "body", only: ["touch-spacing"] }));
+  await page.close();
+  return found.warnings.length ? [{ url, theme, width: 820, ...found }] : [];
+}
+
+/** Hits (and warnings) per URL, theme and width, as markdown for an agent (or JSON). */
 export async function runA11y(argv = process.argv.slice(2)) {
   const opt = (n) => {
     const i = argv.indexOf(`--${n}`);
@@ -540,21 +594,23 @@ export async function runA11y(argv = process.argv.slice(2)) {
             );
             for (const x of v) for (const n of x.nodes) hits.push({ rule: `axe/${x.id}`, where: n, cls: "", text: "", value: x.help });
           }
-          results.push({ url, theme, width, hits });
+          results.push({ url, theme, width, ...byLevel(hits) });
           await page.close();
         }
+    // last, so the results before it keep their places; the phone width above checks the spacing too
+    if (!opt("width")) for (const url of urls) results.push(...(await touchTablet(browser, url, themes[0], scope)));
   } finally {
     await browser.close();
   }
-  const total = results.reduce((n, r) => n + r.hits.length, 0);
+  const total = results.reduce((n, r) => n + r.hits.length, 0); // a warning does not fail the run
   if (argv.includes("--json")) console.log(JSON.stringify(results, null, 2));
   else {
     const used = new Set();
-    for (const { url, theme, width, hits } of results) {
-      console.log(`## ${url} · ${theme} · ${width}px: ${hits.length ? `${hits.length} hit${hits.length > 1 ? "s" : ""}` : "ok"}`);
-      for (const h of hits) {
+    for (const { url, theme, width, hits, warnings } of results) {
+      console.log(`## ${url} · ${theme} · ${width}px: ${summary(hits, warnings)}`);
+      for (const h of [...hits, ...warnings]) {
         used.add(h.rule);
-        console.log(`- \`${h.rule}\` ${h.value}${h.text ? ` — "${h.text}"` : ""}${h.cls ? `\n  class: ${h.cls}` : ""}\n  at: ${h.where}`);
+        console.log(`- ${h.level ? "warning " : ""}\`${h.rule}\` ${h.value}${h.text ? ` — "${h.text}"` : ""}${h.cls ? `\n  class: ${h.cls}` : ""}\n  at: ${h.where}`);
       }
     }
     if (!axe && !argv.includes("--no-axe")) console.log(`\naxe-core is not installed: add it (npm i -D axe-core) for the full WCAG 2.2 AA rule set.`);

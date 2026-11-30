@@ -13,7 +13,7 @@ import { TABLE, TBody, TD, TH, THead, TR } from "./Table";
 import { foldColumns, rowCells, type FoldSpan } from "./dataTableFold";
 import { searchRows, sortRows } from "./listQuery";
 import { useSemiLocale } from "./locale";
-import { FOCUS_RING, HIT_AREA, cn } from "../styles/utils";
+import { FOCUS_RING, HIT_AREA, cn, TOUCH_ROW } from "../styles/utils";
 import { BTN_HIT } from "../styles/buttons";
 
 export interface DataTableColumn<T> {
@@ -320,7 +320,7 @@ export function DataTable<T>({
       {selectable && selected.length > 0 && bulkActions && (
         <div role="region" aria-label={t.selectedCount(selected.length)} className="flex flex-wrap items-center gap-2 rounded-control border border-line bg-field px-3 py-2">
           <span className="text-ui font-medium text-strong tabular-nums">{t.selectedCount(selected.length)}</span>
-          <span className="ml-auto flex flex-wrap gap-2">{bulkActions(selected)}</span>
+          <span className={cn("ml-auto flex flex-wrap gap-2", TOUCH_ROW)}>{bulkActions(selected)}</span>
         </div>
       )}
       <div className={cn("rounded-card border border-line overflow-hidden", stickyFirstColumn && "bg-card")}>

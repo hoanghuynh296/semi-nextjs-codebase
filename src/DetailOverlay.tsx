@@ -253,7 +253,7 @@ export function DetailOverlay({
             </div>
             {subtitle && <div className="text-ui text-muted truncate semi-marks">{subtitle}</div>}
           </div>
-          <div data-detail-nav="" className="ml-auto shrink-0 flex items-center gap-2">
+          <div data-detail-nav="" className="semi-touch-row-lg ml-auto shrink-0 flex items-center gap-2">
             {onCopyLink && (
               <button type="button" onClick={onCopyLink} aria-label={t.copyLink} title={t.copyLink} className={cn(NAV, "max-sm:hidden")}>
                 <Icon name="copy" size="lg" className="icon-unset-4" />
@@ -269,10 +269,10 @@ export function DetailOverlay({
             )}
             {(onPrev || onNext || counted) && (
               <>
-                <button ref={prevBtn} type="button" onClick={onPrev} disabled={!onPrev} aria-label={t.prevItem} title={`${t.prevItem} (←)`} aria-keyshortcuts="ArrowLeft" className={NAV}>
+                <button ref={prevBtn} type="button" onClick={onPrev} disabled={!onPrev} aria-label={t.prevItem} title={`${t.prevItem} (←)`} aria-keyshortcuts="ArrowLeft" className={cn(NAV, "semi-touch-hit")}>
                   <Icon name="back" size="sm" className="icon-unset-4" />
                 </button>
-                <button ref={nextBtn} type="button" onClick={onNext} disabled={!onNext} aria-label={t.nextItem} title={`${t.nextItem} (→)`} aria-keyshortcuts="ArrowRight" className={NAV}>
+                <button ref={nextBtn} type="button" onClick={onNext} disabled={!onNext} aria-label={t.nextItem} title={`${t.nextItem} (→)`} aria-keyshortcuts="ArrowRight" className={cn(NAV, "semi-touch-hit")}>
                   <Icon name="chevron" size="sm" className="icon-unset-4" />
                 </button>
               </>

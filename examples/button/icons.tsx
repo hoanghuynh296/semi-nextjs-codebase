@@ -1,8 +1,8 @@
-import { Button } from "@semi/ui";
+import { Button, TOUCH_ROW } from "@semi/ui";
 
 export default function ButtonIcons() {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={`flex flex-wrap items-center gap-2 ${TOUCH_ROW}`}>
       <Button variant="primary" icon="plus">
         Thêm máy in
       </Button>

@@ -43,7 +43,7 @@ export const BTN_DANGER_SUBTLE = `${BASE} px-3 bg-danger-bg hover:bg-danger-bg-h
 
 /** Icon-only button: add to any BTN_* constant (square, h-control); keep `title` + `aria-label`. Carries the phone touch
  * size (BTN_HIT: 44 × 44px on a touch phone), so a hand-built icon button (`${BTN_SUBTLE} ${BTN_ICON}`) gets it too. */
-export const BTN_ICON = "w-control !px-0 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
+export const BTN_ICON = "semi-icon-btn w-control !px-0 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)";
 
 /** Compact (28px, text-control 12px) for dense rows and toolbars: add to any BTN_* constant. */
 export const BTN_SM = "!h-7 !px-2.5 !text-control";
@@ -105,8 +105,8 @@ const MODAL: Record<ButtonVariantName, string> = {
 };
 /** The size classes added to a variant's md constant. */
 const SIZE: Record<Exclude<ButtonSizeName, "md" | "modal">, string> = { pill: BTN_PILL, xs: BTN_XS, sm: BTN_SM, lg: BTN_LG };
-/** Icon-only width per size (square; pill is a circle). */
-const ICON_W: Partial<Record<ButtonSizeName, string>> = { pill: "!w-6", xs: "!w-6", sm: "!w-7", lg: "!w-10" };
+/** Icon-only width per size (square; pill is a circle), and the size TOUCH_ROW spaces it for (#250). */
+const ICON_W: Partial<Record<ButtonSizeName, string>> = { pill: "semi-icon-btn-xs !w-6", xs: "semi-icon-btn-xs !w-6", sm: "semi-icon-btn-sm !w-7", lg: "!w-10" };
 /** A className that positions the button itself (then it is already a containing block: no `relative`). */
 const POSITIONED = /(^|\s)(?:[\w-]+:)*(absolute|fixed|sticky)(?=\s|$)/;
 

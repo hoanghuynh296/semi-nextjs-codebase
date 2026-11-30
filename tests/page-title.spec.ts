@@ -167,8 +167,8 @@ const drawing = (section: Locator, noSizeClasses = false) =>
       const e = node as HTMLElement;
       const s = getComputedStyle(e);
       const layout = [s.display, s.whiteSpace, s.overflow, s.textOverflow, s.webkitLineClamp, s.paddingTop, s.marginTop].join(" ");
-      // class names in any order; data-semi and ids are not drawn
-      out.push(`${e.tagName} .${[...e.classList].filter((c) => !noSizeClasses || !c.startsWith("semi-")).sort().join(".")} ${place(e.getBoundingClientRect())} client ${e.clientWidth} ${e.clientHeight} scroll ${e.scrollWidth} ${e.scrollHeight} ${layout}`);
+      // class names in any order; data-semi, ids and the mark of a touch row (#250: its gap is in `place`) are not drawn
+      out.push(`${e.tagName} .${[...e.classList].filter((c) => !c.startsWith("semi-touch-row") && (!noSizeClasses || !c.startsWith("semi-"))).sort().join(".")} ${place(e.getBoundingClientRect())} client ${e.clientWidth} ${e.clientHeight} scroll ${e.scrollWidth} ${e.scrollHeight} ${layout}`);
       if (e.tagName === "H1") out.push([...s].map((p) => `${p}: ${s.getPropertyValue(p)}`).join("; "));
       e.childNodes.forEach(walk);
     };

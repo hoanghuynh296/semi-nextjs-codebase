@@ -1,7 +1,7 @@
 // The a11y audit (lint/a11y.mjs) on hand-made pages: each rule catches its bad case and stays quiet on the good one
 // next to it.
 import { expect, test, type Page } from "@playwright/test";
-import { a11yAudit } from "../lint/a11y.mjs";
+import { a11yAudit, touchTablet } from "../lint/a11y.mjs";
 
 const HEAD = `<meta name="viewport" content="width=device-width, initial-scale=1">`;
 const RING = "<style>.ring:focus-visible{outline:2px solid #0a6}</style>";
@@ -258,3 +258,39 @@ for (const [what, fails] of [
       expect(await page.locator("textarea").evaluate((e) => [e.scrollTop, e.getAttribute("style")])).toEqual([at, before]);
     }
   });
+
+// #250: icon-only controls next to each other on touch: a warning, never an error, and nothing with a mouse
+test("a11y · touch-spacing: warns about hit areas that overlap and centres under 44px apart, on touch only", async ({ browser }) => {
+  const icon = (size: number, extra = "", name = "Xoá") => `<button class="ring ${extra}" aria-label="${name}" style="width:${size}px;height:${size}px;padding:0;border:0;background:#888"></button>`;
+  const row = (gap: number, html: string) => `<div style="display:flex;gap:${gap}px;padding:24px">${html}</div>`;
+  const AREA = "<style>.hit{position:relative}.hit::before{content:'';position:absolute;top:50%;left:50%;width:44px;height:44px;translate:-50% -50%}</style>";
+  const run = async (body: string, touch: boolean, wrap = "") => {
+    const page = await browser.newPage({ viewport: { width: 820, height: 800 }, ...(touch ? { isMobile: true, hasTouch: true } : {}) });
+    await page.setContent(`<html lang="vi"><head>${HEAD}${RING}${AREA}</head><body style="font:14px sans-serif;margin:0;background:#fff;color:#222"><div ${wrap}>${body}</div></body></html>`);
+    const hits = await page.evaluate(a11yAudit, {});
+    await page.close();
+    return hits.filter((h) => h.rule === "touch-spacing").map((h) => [h.level, h.value.replace(/".*"/, "…")]);
+  };
+  const near = row(8, icon(34) + icon(34, "", "Sửa"));
+  const overlap = row(4, icon(20, "hit") + icon(20, "hit", "Sửa"));
+  expect(await run(near, true)).toEqual([["warn", "42px from the centre of …, 44 needed on touch"]]);
+  expect(await run(overlap, true)).toEqual([["warn", "its hit area overlaps the one of … by 20px"]]);
+  expect(await run(`<div style="display:flex;flex-direction:column;gap:4px">${icon(32) + icon(32, "", "Sửa")}</div>`, true)).toEqual([["warn", "36px from the centre of …, 44 needed on touch"]]);
+  // a disabled neighbour takes the same place (‹ at the start of a pager)
+  expect(await run(row(4, icon(28).replace("<button", "<button disabled") + icon(28, "", "Sau")), true)).toHaveLength(1);
+  // enough room; a button with a label; one choice of several; far apart
+  expect(await run(row(12, icon(34, "hit") + icon(34, "hit", "Sửa")) + row(24, icon(20, "hit") + icon(20, "hit", "Sửa")), true)).toEqual([]);
+  expect(await run(row(4, icon(34) + `<button class="ring" style="height:34px;border:0;background:#eee;color:#222">Lưu</button>`), true)).toEqual([]);
+  expect(await run(near, true, 'role="radiogroup" aria-label="Kiểu xem"')).toEqual([]);
+  expect(await run(near, true, 'data-a11y-skip="specimen"')).toEqual([]);
+  // with a mouse: nothing
+  expect(await run(near + overlap, false)).toEqual([]);
+});
+
+test("a11y · the 820px touch pass runs in the theme it names", async ({ browser }) => {
+  const icon = (name: string) => `<button aria-label="${name}" style="width:34px;height:34px;border:0"></button>`;
+  const url = `data:text/html,${encodeURIComponent(`<html lang="vi"><style>div{display:flex;gap:8px}@media (prefers-color-scheme: light){div{gap:20px}}</style><body><div>${icon("Xoá")}${icon("Sửa")}</div>`)}`;
+  const dark = await touchTablet(browser, url, "dark");
+  expect(dark.map((r) => [r.theme, r.width, r.hits.length, r.warnings.map((h) => h.rule)])).toEqual([["dark", 820, 0, ["touch-spacing"]]]);
+  expect(await touchTablet(browser, url, "light")).toEqual([]);
+});

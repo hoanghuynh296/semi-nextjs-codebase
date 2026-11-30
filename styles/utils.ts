@@ -22,6 +22,15 @@ export const PRESS = "motion-safe:active:scale-[0.98]";
 export const HIT_AREA =
   "before:absolute before:top-1/2 before:left-1/2 before:size-6 before:min-w-full before:min-h-full before:-translate-1/2 any-pointer-coarse:before:size-[44px] semi-touch:before:size-(--semi-touch-target)";
 
+/** A flex row (or column) of icon-only controls (#250): with a coarse pointer from 640px they are 44px from centre to centre
+ * (gap 12, 16 for `sm`, 24 for `xs` / `pill`) and each takes the taps of 44px around its centre; the drawn size stays.
+ * Its direct children count: `Button iconOnly`, `BTN_ICON`, `ICON_BTN`, `MODAL_CLOSE`, `HEADER_ICON_BTN`, `Menu`,
+ * `SearchInput`, `RefreshButton`; one that is hidden (`hidden`, `sm:hidden`) does not. Keep your own gap class beside it
+ * (`cn("flex gap-2", TOUCH_ROW)`): it holds everywhere else, and a larger one (`gap-4` and up) there too. A larger gap
+ * written another way (`md:gap-6`, `gap-x-6`, `gap-[24px]`, a CSS layer) becomes the step there: use the plain class.
+ * Semi's own rows (page title, toolbar, route header, item actions, …) carry it already. */
+export const TOUCH_ROW = "semi-touch-row";
+
 /** The chosen segment of a segmented control (Toggle, theme / style switcher). The tonal fill alone
  * is too faint to tell which one is on, so an inset control-line ring marks it at ≥ 3:1 (WCAG 1.4.11). */
 export const SEGMENT_ON = "bg-raised text-strong ring-1 ring-inset ring-control-line";
