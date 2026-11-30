@@ -335,7 +335,7 @@ export function contrastTokens(tokens) {
 }
 
 /** Lines: bg-<line> on a button or link is a fill with text on it (bg-line while pressed), so there it keeps its value. */
-const isLine = (key) => /-(line|divider|border)(-|$)/.test(key);
+const isLine = (key) => /-(line|divider|border)(-|$)/.test(key) && !/control-line/.test(key);
 const FILLED = 'button, a, [role="button"]';
 const name = (key) => key.replace(/^color-/, "");
 

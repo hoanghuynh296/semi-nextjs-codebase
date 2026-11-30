@@ -725,9 +725,7 @@
     --semi-outline-line: #a8a8a8;
     --semi-outline-line-fill: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
     --semi-control-line: #a8a8a8;
-    --semi-control-line-fill: color-mix(in oklab, var(--semi-text-muted) 65%, transparent);
     --semi-control-line-hover: var(--semi-text-strong);
-    --semi-control-line-hover-fill: var(--semi-text-muted);
     --semi-danger-border: var(--color-rose-400);
     --semi-danger-border-fill: color-mix(in oklab, var(--color-rose-500) 25%, transparent);
     --semi-success-border: var(--color-emerald-400);
@@ -770,9 +768,7 @@
     --semi-outline-line: #585858;
     --semi-outline-line-fill: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
     --semi-control-line: #585858;
-    --semi-control-line-fill: color-mix(in oklab, var(--semi-text-muted) 80%, transparent);
     --semi-control-line-hover: var(--semi-text-strong);
-    --semi-control-line-hover-fill: var(--semi-text-muted);
     --semi-danger-border: var(--color-rose-800);
     --semi-danger-border-fill: color-mix(in oklab, var(--color-rose-500) 30%, transparent);
     --semi-success-border: var(--color-emerald-800);
@@ -816,9 +812,7 @@
     --semi-outline-line: #585858;
     --semi-outline-line-fill: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
     --semi-control-line: #585858;
-    --semi-control-line-fill: color-mix(in oklab, var(--semi-text-muted) 80%, transparent);
     --semi-control-line-hover: var(--semi-text-strong);
-    --semi-control-line-hover-fill: var(--semi-text-muted);
     --semi-danger-border: var(--color-rose-800);
     --semi-danger-border-fill: color-mix(in oklab, var(--color-rose-500) 30%, transparent);
     --semi-success-border: var(--color-emerald-800);
@@ -1035,22 +1029,6 @@
   @media (prefers-contrast: more) and (forced-colors: none) {
     &:is(button, a, [role="button"]) {
       background-color: var(--semi-outline-line-fill);
-    }
-  }
-}
-
-@utility bg-control-line {
-  @media (prefers-contrast: more) and (forced-colors: none) {
-    &:is(button, a, [role="button"]) {
-      background-color: var(--semi-control-line-fill);
-    }
-  }
-}
-
-@utility bg-control-line-hover {
-  @media (prefers-contrast: more) and (forced-colors: none) {
-    &:is(button, a, [role="button"]) {
-      background-color: var(--semi-control-line-hover-fill);
     }
   }
 }
