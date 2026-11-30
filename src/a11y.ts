@@ -3,7 +3,7 @@
 // Dialog behaviour shared by Modal, ConfirmHost, NumPadPopup and Drawer: focus moves in, Tab stays in, focus returns
 // to the opener on close, the page behind does not scroll, Escape closes.
 import type React from "react";
-import { useEffect, useId, useRef, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { dialogStack, isTopDialog } from "./dialogStack";
 
 const FOCUSABLE =
@@ -158,6 +158,12 @@ export function useFocusTrap(
 ) {
   const escRef = useRef(onEscape);
   escRef.current = onEscape;
+
+  // A dialog opened outside a click or key (a timer, a fetch, FeatureIntro) would get the effect below in a task after
+  // its first paint: until then it is on screen without Escape, the Tab trap or focus. A state update in a layout effect
+  // makes React run all remaining effects before the paint, as it does for a dialog opened by a click.
+  const [, setShown] = useState(false);
+  useLayoutEffect(() => setShown(active), [active]);
 
   useEffect(() => {
     if (!active) return;
