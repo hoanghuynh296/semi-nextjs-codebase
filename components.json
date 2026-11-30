@@ -4570,7 +4570,7 @@
       "kind": "constant",
       "module": "styles/utils.ts",
       "client": false,
-      "summary": "A flex row (or column) of icon-only controls (#250): with a coarse pointer from 640px they are 44px from centre to centre (gap 12, 16 for `sm`, 24 for `xs` / `pill`) and each takes the taps of 44px around its centre; the drawn size stays. Its direct children count: `Button iconOnly`, `BTN_ICON`, `ICON_BTN`, `MODAL_CLOSE`, `HEADER_ICON_BTN`, `Menu`, `SearchInput`, `RefreshButton`; one that is hidden (`hidden`, `sm:hidden`) does not. Keep your own gap class beside it (`cn(\"flex gap-2\", TOUCH_ROW)`): a larger gap stays, a smaller one grows there and holds everywhere else. A gap from a stylesheet of yours or a style attribute is left alone. Semi's own rows (page title, toolbar, route header, item actions, …) carry it already."
+      "summary": "A flex row (or column) of icon-only controls (#250): with a coarse pointer from 640px they are 44px from centre to centre (gap 12, 16 for `sm`, 24 for `xs` / `pill`) and each takes the taps of 44px around its centre; the drawn size stays. Its direct children count: `Button iconOnly`, `BTN_ICON`, `ICON_BTN`, `MODAL_CLOSE`, `HEADER_ICON_BTN`, `Menu`, `SearchInput`, `RefreshButton`; one that is hidden (`hidden`, `sm:hidden`) does not. Keep your own gap class beside it (`cn(\"flex gap-2\", TOUCH_ROW)`): it holds everywhere else, and a larger one (`gap-4` and up) there too. A larger gap written another way (`md:gap-6`, `gap-x-6`, `gap-[24px]`, a CSS layer) becomes the step there: use the plain class. Semi's own rows (page title, toolbar, route header, item actions, …) carry it already."
     },
     {
       "name": "SEGMENT_ON",

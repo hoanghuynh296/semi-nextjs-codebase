@@ -27,8 +27,8 @@
     /* a text button before a pager (SectionHeader) stays clear of the area of ‹, also in compact */
     &:where(.semi-touch-pager) { gap: max(var(--semi-spacing) * 2, 22px - var(--semi-spacing) * 3.5); }
     &:where(.semi-touch-row:has(> :nth-child(2 of .semi-icon-btn:not([hidden], .hidden, .sm\:hidden, .absolute, .fixed, .sticky, .sm\:absolute, .sm\:fixed, .sm\:sticky)), > .semi-icon-btn + .semi-touch-row > .semi-icon-btn)) {
-      &:where(:not(.gap-7, .gap-8, .gap-9, .gap-10, .gap-11, .gap-12, .gap-14, .gap-16)) {
-        &:where(:not(.gap-4, .gap-5, .gap-6)) { gap: max(var(--semi-spacing) * 3, 44px - var(--semi-spacing) * 8); }
+      &:where(:not(.gap-7, .gap-8, .gap-9, .gap-10, .gap-11, .gap-12, .gap-14, .gap-16, .gap-section)) {
+        &:where(:not(.gap-4, .gap-5, .gap-6, .gap-group)) { gap: max(var(--semi-spacing) * 3, 44px - var(--semi-spacing) * 8); }
         &:where(:has(> .semi-icon-btn-sm):not(.gap-5, .gap-6)) { gap: max(var(--semi-spacing) * 4, 44px - var(--semi-spacing) * 7); }
         &:where(:has(> .semi-icon-btn-xs)) { gap: max(var(--semi-spacing) * 6, 44px - var(--semi-spacing) * 6); }
       }

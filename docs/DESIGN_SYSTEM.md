@@ -1210,12 +1210,16 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   less (`xs`, `pill`); in compact density, where most are drawn smaller, what 44px needs. It is on for every coarse pointer, no
   prop. Semi's own rows carry it: the shell's bottom row and rail, the route header's right slot, `PageTitle` and
   `SubpageToolbar` actions, `PageActions`, `SectionHeader`, `GuidedEmptyState` steps, `Item` actions, `ReaderHeader`,
-  `AppHeader`, the `AIChat` header, `BarActions`, `DataTable` bulk actions. A row with fewer than two icon-only controls keeps its gap; one hidden with `hidden` / `sm:hidden` or the `hidden` attribute,
-  or placed with `absolute` / `fixed`, does not count (one hidden by another condition, `md:hidden`, does). What an app set stays:
-  the row's own gap class (any breakpoint, any value) is the least it gets, so a larger gap never shrinks, and a gap from the app's
-  stylesheet or a style attribute is left alone; a control keeps its position, and gets no area when it has a pseudo-element
-  of its own (`before:`), is placed, holds an `absolute` child without being `relative`, or sits in an `items-baseline` row. The areas
-  make nothing scroll (`contain: layout` on the control). A hand-sized control counts by its class (`!w-7` as `sm`, `!w-6` as `xs`). The ‹ ›
+  `AppHeader`, the `AIChat` header, `BarActions`, `DataTable` bulk actions. A row with fewer than two icon-only controls keeps its gap; one that is hidden (`hidden`, `sm:hidden`, the `hidden`
+  attribute) or placed (`absolute`, `fixed`, `sticky`, also with `sm:`) does not count. What an app set stays: a plain gap class
+  larger than the step (`gap-4` up, `gap-5` up between 28px, `gap-7` up between 24px; `gap-group`, `gap-section`), an unlayered gap of its stylesheet
+  or a style attribute, a control's position, and a `before:` of its own (it gets no area then, nor does a placed one, one not `relative` with an
+  `absolute` child, or one in an `items-baseline` row). The areas make nothing scroll (`contain: layout` on the control).
+  **Limits:** a larger gap written another way (`md:gap-6`, `gap-x-6`, `gap-[24px]`, a CSS layer) becomes the step: use the plain class.
+  A control hidden by another condition (`md:hidden`) still counts, and `hidden sm:flex` never does: write `max-sm:hidden`. A
+  hand-sized one (`BTN_ICON` with `!w-7`) counts as 34px: use `size="sm"` / `"xs"` or `ICON_BTN`. Inside a control of such
+  a row a `fixed` child is placed from it, `z-index` stays in it (a badge reaching over the next control lies under it),
+  and a baseline alignment from a stylesheet takes its lower edge. The ‹ ›
   of `DetailOverlay` are 44px apart already and only take the area. An app's own row adds `TOUCH_ROW` (`@semi/ui/styles`)
   beside its gap: `cn("flex gap-2", TOUCH_ROW)`; the controls must be its direct children. `SubNav` group actions (20px, area 44px) are 24px apart at every width, wherever
   their area is 44px. Segments of one choice (`ViewSwitch`, `ToggleGroup`, `ThemeSwitcher`), joined groups

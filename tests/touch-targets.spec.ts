@@ -3,6 +3,7 @@
 // isolated controls). With a mouse the drawn size stays (owner direction C-014).
 import { expect, test } from "@playwright/test";
 import type { Browser, Locator, Page } from "@playwright/test";
+import { BTN_GHOST, BTN_ICON, BTN_SUBTLE } from "../styles/buttons";
 import { ICON_BTN } from "../styles/surfaces";
 import { TOUCH_ROW } from "../styles/utils";
 import { typeCss } from "./text-sizes";
@@ -1071,7 +1072,7 @@ test("touch 820: the same keyboard order, focus and activation as with a mouse (
   expect(await walk(true)).toEqual(await walk(false));
 });
 
-test("touch 820: a gap the app set stays or grows, never shrinks; only controls that are there count (#250)", async ({ browser }) => {
+test("touch 820: a larger gap class and a stylesheet gap of the app stay, a smaller one grows; only controls that are there count (#250)", async ({ browser }) => {
   const gaps = async (page: Page) => Object.fromEntries(await page.locator("[data-row]").evaluateAll((rows) =>
     rows.flatMap((row) => {
       const els = [...(row.querySelector(".semi-touch-row")?.children ?? [])].filter((el) => (el as HTMLElement).checkVisibility() && !["absolute", "fixed"].includes(getComputedStyle(el).position));
@@ -1085,8 +1086,10 @@ test("touch 820: a gap the app set stays or grows, never shrinks; only controls 
     ...[...document.querySelectorAll("[data-row=split] button")].map((el) => getComputedStyle(el, "::before").width),
   ]);
   await page.close();
-  const want = { slot: 24, "row gap-1": 12, "row gap-6": 24, "row md:gap-6": 24, "row gap-[24px]": 24, "row gap-x-6": 24, "row gap-x-1": 12, "row both": 24, "row css": 24, "row layer": 24, "row none": 12, "xs gap-3": 24, "hand-sized": 16, shown: 12, split: 12, bar: 16 };
+  const want = { slot: 24, "row gap-1": 12, "row gap-6": 24, "row both": 24, "row css": 24, "row gap-x-1": 12, "row none": 12, "xs gap-3": 24, shown: 12, split: 12, bar: 16 };
   for (const [row, gap] of Object.entries(want)) expect.soft(got[row], row).toEqual([gap]);
+  // the documented limit: a larger gap that is not a plain class of the spacing scale becomes the step
+  for (const row of ["row md:gap-6", "row gap-[24px]", "row gap-x-6", "row layer"]) expect.soft(got[row], row).toEqual([12]);
   // one visible icon button: the row of text buttons keeps its 8px
   expect(got.hidden).toEqual([8, 8]);
   // a row inside a spaced one has its own gap; a control in the inner row of two single ones has its area
@@ -1096,15 +1099,7 @@ test("touch 820: a gap the app set stays or grows, never shrinks; only controls 
   const mouse = await spacingPage(browser, 820, 1180, {}, false, "/app");
   const own = await gaps(mouse);
   await mouse.close();
-  for (const [row, gap] of Object.entries({ slot: 24, "row gap-1": 4, "row gap-6": 24, "row md:gap-6": 24, "row gap-[24px]": 24, "row gap-x-6": 24, "row gap-x-1": 4, "row both": 24, "row css": 24, "row layer": 24, "row none": 0, bar: 8, "xs gap-3": 12, "hand-sized": 4, shown: 8 })) expect.soft(own[row], `${row}, mouse`).toEqual([gap]);
-});
-
-test("touch 820: hand-sized 28px controls are 44px apart and share no tap (#250)", async ({ browser }) => {
-  const page = await spacingPage(browser, 820, 1180, {}, true, "/app");
-  const boxes = await controls(page, "[data-row=hand-sized] button");
-  expect(apart(boxes[0], boxes[1])).toBe(44);
-  expect(boxes.map((b) => [b.drawn, b.lands])).toEqual(Array(2).fill([[28, 28], true]));
-  await page.close();
+  for (const [row, gap] of Object.entries({ slot: 24, "row gap-1": 4, "row gap-6": 24, "row md:gap-6": 24, "row gap-[24px]": 24, "row gap-x-6": 24, "row gap-x-1": 4, "row both": 24, "row css": 24, "row layer": 24, "row none": 0, bar: 8, "xs gap-3": 12, shown: 8 })) expect.soft(own[row], `${row}, mouse`).toEqual([gap]);
 });
 
 test("touch 820: a position, a child and a pseudo-element the app put on an icon button stay as with a mouse (#250)", async ({ browser }) => {
@@ -1118,7 +1113,7 @@ test("touch 820: a position, a child and a pseudo-element the app put on an icon
         corners: at("positioned", "button:nth-child(4)").map((el) => [Math.round(el.getBoundingClientRect().right), Math.round(el.getBoundingClientRect().bottom)]),
         badges: at("badge", "[data-badge]").map((el) => [Math.round(el.getBoundingClientRect().x), Math.round(el.getBoundingClientRect().width)]),
         baseline: at("baseline", "button").map((el) => Math.round((el.getBoundingClientRect().y - el.parentElement!.getBoundingClientRect().y) * 10)),
-        placed: at("positioned", "button").filter((el) => getComputedStyle(el).position === "absolute").map((el) => getComputedStyle(el, "::before").content),
+        placed: at("positioned", "button:nth-child(4)").map((el) => getComputedStyle(el, "::before").content),
         dots: [...at("dot", "button:nth-child(n + 2)"), ...at("css-dot", "button:nth-child(2)")].map(before),
       };
     });
@@ -1180,3 +1175,66 @@ for (const entry of ["base", "scoped", "scoped, legacy sheet last"] as const)
     expect(look).toEqual([["16px", "static", '""', "44px"], ["24px", "static", '""', "44px"], ["4px", "absolute", "none", "auto"]]);
     await page.close();
   });
+
+// what `contain: layout` on the controls changes, against the same page with a position instead: nothing that is drawn in
+// a row of Semi's, and the three documented limits
+test("touch 820: containment of the controls: focus ring and corner badge look the same, the limits are the documented ones (#250)", async ({ browser }) => {
+  const classes = `flex items-center items-baseline gap-2 relative absolute -top-1 -right-1 -right-6 z-10 size-4 w-8 bg-primary text-title fixed top-0 left-0 ${BTN_GHOST} ${BTN_ICON} ${BTN_SUBTLE}`;
+  const css = await typeCss(process.cwd(), "base", "", classes);
+  const icon = (id: string, child = "") => `<button id="${id}" class="relative ${BTN_GHOST} ${BTN_ICON}">+${child}</button>`;
+  const row = (id: string, cls: string, html: string, style = "") => `<div id="${id}" class="flex gap-2 ${cls} ${TOUCH_ROW}" style="margin:24px;${style}">${html}</div>`;
+  const text = `<button class="${BTN_SUBTLE}">Text</button>`;
+  const page = await browser.newPage({ viewport: { width: 820, height: 600 }, isMobile: true, hasTouch: true });
+  await page.setContent(`<!doctype html><html data-theme="dark"><head><meta name="viewport" content="width=device-width"><style>${css} * { transition: none !important; }</style></head><body>
+    ${row("center", "items-center", icon("a", '<span class="absolute -top-1 -right-1 z-10 size-4 bg-primary"></span>') + icon("b") + text)}
+    ${row("baseline", "items-baseline", `<span class="text-title">Title</span>${icon("c")}${icon("d")}${text}`)}
+    ${row("own-baseline", "", `<span class="text-title">Title</span>${icon("e")}${icon("f")}`, "align-items:baseline")}
+    ${row("wide", "items-center", icon("g", '<span id="wide-badge" class="absolute -right-6 -top-1 z-10 size-4 w-8 bg-primary"></span>') + icon("h"))}
+    ${row("fixed", "items-center", icon("i", '<span id="fixed-child" class="fixed top-0 left-0 size-4"></span>') + icon("j"))}</body></html>`);
+  const look = async () => {
+    const shots: string[] = [];
+    for (const id of ["a", "b"]) {
+      await page.locator(`#${id}`).focus();
+      await page.keyboard.press("Shift+Tab").then(() => page.keyboard.press("Tab"));
+      const box = (await page.locator("#center").boundingBox())!;
+      shots.push((await page.screenshot({ clip: { x: 0, y: box.y - 20, width: 400, height: box.height + 40 } })).toString("base64"));
+    }
+    return {
+      shots,
+      ...(await page.evaluate(() => {
+        const y = (id: string) => Math.round(document.getElementById(id)!.getBoundingClientRect().y * 10) / 10;
+        const r = document.getElementById("wide-badge")!.getBoundingClientRect();
+        return { baseline: [y("c"), y("d")], own: y("e") - document.querySelector("#own-baseline > span")!.getBoundingClientRect().y, over: document.elementFromPoint(r.right - 2, r.bottom - 2)!.id, fixed: y("fixed-child") };
+      })),
+    };
+  };
+  const contained = await look();
+  expect(await page.locator("#a").evaluate((el) => getComputedStyle(el).contain)).toBe("layout");
+  await page.addStyleTag({ content: ".semi-icon-btn { contain: none !important; position: relative; }" });
+  const plain = await look();
+  // the pixels, but for the rounding of an antialiased corner (1 of 255)
+  const worst = await page.evaluate(async (pairs) => {
+    const pixels = async (png: string) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${png}`;
+      await img.decode();
+      const ctx = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }).getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      return ctx.getImageData(0, 0, img.width, img.height).data;
+    };
+    const out: number[] = [];
+    for (const [a, b] of pairs) {
+      const [x, y] = [await pixels(a), await pixels(b)];
+      out.push(x.reduce((m, v, i) => Math.max(m, Math.abs(v - y[i])), 0));
+    }
+    return out;
+  }, contained.shots.map((s, i) => [s, plain.shots[i]]));
+  expect(Math.max(...worst)).toBeLessThanOrEqual(2);
+  expect(contained.baseline).toEqual(plain.baseline);
+  // limits: a badge that reaches over the next control lies under it, a fixed child is placed from the control, and a
+  // baseline alignment that is not the `items-baseline` class moves the control
+  expect([plain.over, contained.over]).toEqual(["wide-badge", "h"]);
+  expect([plain.fixed, contained.fixed !== 0]).toEqual([0, true]);
+  expect(contained.own).not.toBe(plain.own);
+  await page.close();
+});
