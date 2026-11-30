@@ -210,8 +210,8 @@ export function MultiCombobox({
           {checked && <Icon name="check" className="w-3 h-3" />}
         </span>
         <span className="flex-1 min-w-0">
-          <span className="block truncate">{opt.label}</span>
-          {opt.hint && <span className="block text-chrome text-muted truncate">{opt.hint}</span>}
+          <span className="block truncate semi-marks">{opt.label}</span>
+          {opt.hint && <span className="block text-chrome text-muted truncate semi-marks">{opt.hint}</span>}
         </span>
       </div>
     );
@@ -229,7 +229,7 @@ export function MultiCombobox({
           key={o.value}
           className="inline-flex items-center gap-1 h-7 pl-2.5 pr-1 rounded-full bg-raised border border-field-line text-ui text-strong max-w-full"
         >
-          <span className="truncate">{o.label}</span>
+          <span className="truncate semi-marks">{o.label}</span>
           <button
             type="button"
             disabled={disabled}

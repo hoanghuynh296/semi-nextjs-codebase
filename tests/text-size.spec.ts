@@ -1,6 +1,6 @@
 // The product's text size (data-text-size, #249): nothing set = the sizes of v1.4.0; dense / standard = the issue's
 // table at phone, tablet, touch laptop width and desktop; density, type scale, wrappers, overlays.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { allSizes, classCss, constants, constantSizes, ENTRIES, isTouch, render, renderConstants, sizes, TYPE_CLASSES, typeCss, VIEWPORTS, type Entry, type Sizes } from "./text-sizes";
@@ -267,8 +267,8 @@ for (const entry of ["base", "scoped"] as const)
   test(`text size · dense and standard (${entry}.css): buttons, icon buttons and fields are at least 44px and typed text is 17 on every touch width, also compact; nothing grows on desktop`, async ({ browser }) => {
     const all = await constants();
     const sheet = await classCss(process.cwd(), [...Object.values(all), "block", "h-control"], entry);
-    const targets = Object.keys(all).filter((n) => /^(buttonClass .*|MODAL_BTN_\w+|BTN_HIT|HEADER_ICON_BTN|MODAL_CLOSE|FIELD_INPUT)$/.test(n));
-    expect(targets.length).toBe(25);
+    const targets = Object.keys(all).filter((n) => /^(buttonClass .*|MODAL_BTN_\w+|BTN_HIT|HEADER_ICON_BTN|MODAL_CLOSE|FIELD_INPUT|ICON_BTN|ICON_BTN_DANGER|VIEWPORT_TOOL|VIEWPORT_PILL_BTN|VIEWPORT_ROUND_BTN)$/.test(n));
+    expect(targets.length).toBe(30);
     const num = (s: string, re: RegExp) => parseFloat(re.exec(s)![1]);
     for (const v of VIEWPORTS)
       await at(browser, v, async (page) => {
@@ -280,7 +280,7 @@ for (const entry of ["base", "scoped"] as const)
             for (const n of targets) {
               const h = num(got[n], / h ([\d.]+)/);
               if (isTouch(v)) expect.soft(h, `${where} ${n}: ${got[n]}`).toBeGreaterThanOrEqual(44);
-              else expect.soft(h, `${where} ${n}: ${got[n]}`).toBeLessThanOrEqual(40);
+              else expect.soft(h, `${where} ${n}: ${got[n]}`).toBeLessThanOrEqual(n.startsWith("VIEWPORT_") ? 44 : 40);
             }
             const typed = isTouch(v) ? "17/22" : density ? "14/22" : "15/22";
             for (const n of ["FIELD_INPUT", "FIELD_TEXTAREA"]) expect.soft(got[n].split(" ")[0], `${where} ${n}`).toBe(typed);
@@ -323,4 +323,131 @@ test("text size · docs: pressed chrome and the MobileTabBar take the table's si
         expect(await read(), size).toEqual(["11px", "16.5px", "500", true]);
       }
     });
+});
+
+// ---------- Fit (PR 3a): stacked marks, second lines, one-row headers ----------
+
+test("text size · Semi's truncating box does not cut a stacked Vietnamese capital, and the text does not move; nothing set, the box is as before", async ({ browser }) => {
+  for (const entry of ["base", "scoped"] as const) {
+    const sheet = await typeCss(ROOT, entry, "", "truncate line-clamp-2");
+    for (const v of VIEWPORTS.slice(0, 4))
+      await at(browser, v, async (page) => {
+        for (const size of ["", "dense", "standard"])
+          for (const clip of ["truncate semi-marks", "line-clamp-2 semi-marks"]) {
+            await page.setContent(`<!doctype html><html${size ? ` data-text-size="${size}"` : ""}><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body style="font-family:sans-serif;padding:20px">${["text-ui", "text-lead", "text-figure", "text-section", "text-control", "text-chrome"].map((c) => `<div style="display:flex;flex-direction:column"><p class="${c}" style="background:none"><span>ẪỔẶ</span></p><p class="${c} ${clip}"><span>ẪỔẶ</span></p><p class="${c}"><span>ẪỔẶ</span></p></div>`).join("")}</body></html>`);
+            const rows = await page.evaluate(() =>
+              [...document.querySelectorAll<HTMLElement>("body > div")].map((d) => {
+                const [a, b, c] = [...d.children] as HTMLElement[];
+                const s = getComputedStyle(b);
+                const top = (el: Element) => el.querySelector("span")!.getBoundingClientRect().top;
+                return { cls: a.className, pad: parseFloat(s.paddingTop), font: parseFloat(s.fontSize), move: top(b) - top(a) - (top(c) - top(b)) };
+              }),
+            );
+            for (const r of rows) {
+              const where = `${entry} ${v[0]} ${size || "unset"} ${clip} ${r.cls}`;
+              expect.soft(Math.abs(r.move), where).toBeLessThan(0.6);
+              if (size) expect.soft(r.pad / r.font, where).toBeGreaterThan(0.11);
+              else expect.soft(r.pad, where).toBe(0);
+            }
+          }
+      });
+  }
+});
+
+// A margin, padding or space-y utility replaces one half of a padding / margin pair, so the room above a stacked capital
+// is only in Semi's own labels (`semi-marks`): an app's truncating box measures as if nothing were set.
+const COMBOS: [string, string][] = [
+  ["", "mt-1"], ["", "-mt-1"], ["", "my-2"], ["", "m-2"], ["", "mt-2"], ["", "pt-1"], ["", "py-0.5 px-2 rounded-chip"], ["", "p-2"], ["space-y-1", ""], ["space-y-1", "mb-1"], ["flex flex-col gap-1", "mt-1"],
+];
+test("text size · a truncating box with a margin, padding or space-y utility keeps its text, height and place; KpiCard's sub line keeps its -4px", async ({ browser }) => {
+  const all = [...new Set(COMBOS.flat().join(" ").split(" "))].join(" ");
+  const kpi = /className=\{`([^`]*-mt-\[[^`]*?) \$\{WRAP_TOUCH\}`\}/.exec(readFileSync(join(process.cwd(), "src/KpiCard.tsx"), "utf8"))![1];
+  expect(kpi).toContain("semi-marks");
+  for (const entry of ["base", "scoped"] as const) {
+    const sheet = await typeCss(process.cwd(), entry, "", `truncate line-clamp-2 -mt-1 ${all} ${kpi}`);
+    for (const v of VIEWPORTS.slice(0, 4))
+      await at(browser, v, async (page) => {
+        for (const size of ["", "dense", "standard"]) {
+          const box = (parent: string, cls: string) => `<div class="${parent}" data-box><p class="text-ui">A</p><p class="text-ui ${cls}"><span>ẪỔẶ</span></p><p class="text-ui">B</p></div>`;
+          const pairs = [
+            ...["truncate", "line-clamp-2"].flatMap((clip) => COMBOS.flatMap(([p, c]) => ["text-ui", "text-section"].map((t) => [box(p, `${t} ${c}`), box(p, `${t} ${c} ${clip}`)]))),
+            [box("flex flex-col gap-2", "text-ui text-muted -mt-1"), box("flex flex-col gap-2", kpi)],
+          ];
+          // the reference box is clipped too (a scroll container, so its margins and baseline count alike), without the class
+          await page.setContent(`<!doctype html><html${size ? ` data-text-size="${size}"` : ""}><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body style="font-family:sans-serif;padding:20px">${pairs.map(([a, b]) => `<section>${a.replace(/(<p class="[^"]*")><span>/, '$1 style="overflow:hidden"><span>')}${b}</section>`).join("")}</body></html>`);
+          const rows = await page.evaluate(() =>
+            [...document.querySelectorAll("section")].map((s) => {
+              const at = (d: Element) => {
+                const top = d.getBoundingClientRect().top;
+                const [, p, last] = [...d.children];
+                return { text: p.querySelector("span")!.getBoundingClientRect().top - top, next: last.getBoundingClientRect().top - top, height: d.getBoundingClientRect().height };
+              };
+              const [a, b] = [...s.children].map(at);
+              return { cls: s.lastElementChild!.className + " > " + s.lastElementChild!.children[1].className, a, b };
+            }),
+          );
+          expect(rows.length).toBe(pairs.length);
+          for (const { cls, a, b } of rows) for (const k of ["text", "next", "height"] as const) expect.soft(Math.abs(a[k] - b[k]), `${entry} ${v[0]} ${size || "unset"} ${cls}: ${k}`).toBeLessThan(0.1);
+        }
+      });
+  }
+});
+
+// The class strings of v1.4.0's components (f89224f) that gained text-size classes in PR 3a, copied from its sources. Each
+// is still in the component once `semi-touch:*` and `semi-marks` are taken off, and computes the same with them on.
+const COMPONENT_CLASSES = JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/component-classes-1.4.0.json"), "utf8")) as Record<string, string[]>;
+/** Strings that are written differently since v1.4.0: now (without the text-size classes) to v1.4.0. */
+const REWRITTEN: [string, string, string][] = [
+  ["src/AppShell.tsx", "hidden w-full text-center text-control font-semibold leading-none truncate", "hidden w-full text-center text-chrome font-semibold leading-none truncate"],
+  ["src/AppShell.tsx", "truncate text-control font-semibold text-strong tracking-tight", "truncate text-chrome font-semibold text-strong tracking-tight"],
+  ["src/Item.tsx", "block text-ui font-medium truncate", "block text-ui font-medium text-strong truncate"],
+  ["src/KpiCard.tsx", "text-ui text-muted truncate -mt-[calc(var(--spacing)+var(--semi-marks,0px))] tabular-nums", "text-ui text-muted truncate -mt-1 tabular-nums"],
+];
+const key = (cls: string[]) => [...cls].sort().join(" ");
+test("text size · nothing set: the components' labels, rows and controls compute to what their v1.4.0 classes do, in every density", async ({ browser }) => {
+  const words = (s: string) => s.replace(/\$\{[^}]*(\}|$)/g, " ").split(/\s+/).filter(Boolean);
+  const wrap = /"([^"]+)"/.exec(readFileSync(join(process.cwd(), "src/wrapTouch.ts"), "utf8"))![1];
+  const now: Record<string, Map<string, string>> = {};
+  for (const name of readdirSync(join(process.cwd(), "src")).filter((f) => /\.tsx?$/.test(f))) {
+    const map = (now[`src/${name}`] = new Map<string, string>());
+    for (const line of readFileSync(join(process.cwd(), "src", name), "utf8").split("\n"))
+      for (const [, literal] of line.matchAll(/["`]([^"`]*)["`]/g)) {
+        const all = words(literal);
+        const added = all.some((c) => c.startsWith("semi-touch:") || c === "semi-marks");
+        const k = key(all.filter((c) => !c.startsWith("semi-touch:") && c !== "semi-marks"));
+        // the same string may stand with and without text-size classes: the one with them is measured
+        if (added || !map.has(k)) map.set(k, all.join(" ") + (added && line.includes("WRAP_TOUCH") ? ` ${wrap}` : ""));
+      }
+  }
+  const pairs = [...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => [f, c, c])), ...REWRITTEN];
+  expect(pairs.length).toBeGreaterThan(70);
+  const rows = pairs.map(([f, is, was]) => {
+    const cls = now[f].get(key(words(is)));
+    expect(cls, `${f}: no class string is "${is}" without its text-size classes`).toBeTruthy();
+    return [f, was, cls!];
+  });
+  for (const entry of ["base", "scoped"] as const) {
+    const sheet = await classCss(process.cwd(), rows.flatMap(([, a, b]) => [a, b]), entry);
+    for (const v of VIEWPORTS)
+      await at(browser, v, async (page) => {
+        for (const density of ["", "compact"]) {
+          const el = (c: string) => `<div style="position:relative;display:flex;flex-direction:column;width:200px"><p class="${c.replaceAll('"', "&quot;")}">ẪỔ dài hơn một dòng ở đây</p></div>`;
+          await page.setContent(`<!doctype html><html${density ? ` data-density="${density}"` : ""}><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body>${rows.map(([, a, b]) => `<section>${el(a)}${el(b)}</section>`).join("")}</body></html>`);
+          const diff = await page.evaluate(() =>
+            [...document.querySelectorAll("section")].map((s) => {
+              const [a, b] = [...s.querySelectorAll("p")];
+              const out: string[] = [];
+              for (const pseudo of [undefined, "::before"]) {
+                const [x, y] = [getComputedStyle(a, pseudo), getComputedStyle(b, pseudo)];
+                for (const p of x) if (!p.startsWith("--") && x.getPropertyValue(p) !== y.getPropertyValue(p)) out.push(`${pseudo ?? ""} ${p}: ${x.getPropertyValue(p)} -> ${y.getPropertyValue(p)}`);
+              }
+              return out;
+            }),
+          );
+          expect(diff.length).toBe(rows.length);
+          // Item's title takes its colour from another string (`locked`)
+          diff.forEach((d, i) => expect.soft(rows[i][0] === "src/Item.tsx" ? d.filter((p) => !/color|decoration|emphasis|fill|stroke/.test(p)) : d, `${entry} ${v[0]} ${density || "-"} ${rows[i][0]}: ${rows[i][1]}`).toEqual([]));
+        }
+      });
+  }
 });

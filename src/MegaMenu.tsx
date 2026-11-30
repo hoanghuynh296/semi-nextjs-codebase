@@ -176,12 +176,12 @@ export function MegaMenu({
                     {it.icon && <Icon name={it.icon} className="w-4 h-4 mt-0.5 text-muted shrink-0" />}
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-ui font-medium text-strong">
-                        <span className="truncate">{it.label}</span>
+                        <span className="truncate semi-marks">{it.label}</span>
                         {it.isNew && (
                           <NewTag />
                         )}
                       </span>
-                      {it.hint && <span className="block text-chrome text-muted truncate">{it.hint}</span>}
+                      {it.hint && <span className="block text-chrome text-muted truncate semi-marks">{it.hint}</span>}
                     </span>
                   </Link>
                 </li>

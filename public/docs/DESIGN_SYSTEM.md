@@ -392,7 +392,8 @@ Also:
   default and open only while the parent or a sub-item is active; no colour dot, no count. The rail, widths below `lg`
   and phones never show them: pages read `useAppShell().submenuVisible` and offer the same choice in their own toolbar
   when it is false.
-- Every flex / grid child that holds text gets `min-w-0` + `truncate`, so long names never push the page wider.
+- Every flex / grid child that holds text gets `min-w-0` + `truncate`, so long names never push the page wider. Under a text
+  size Semi's own rows take a second line on touch instead (TOKENS.md "Text size").
 
 ## 4a. Page layouts and rhythm (#149)
 
@@ -688,7 +689,7 @@ Sizes: `md` (h-control 34px, 14px; the default), `lg` (`BTN_LG`, 40px, 14px / 50
 action of a page header; lint `one-large-button` warns on a second one in the same header), `sm` (`BTN_SM`, 28px, 12px
 `text-control`: dense rows, toolbars), `pill` (`BTN_PILL`, 24px, 12px / 500, fully rounded: a small pill CTA), `xs`
 (`BTN_XS`, 24px, 12px), `modal` (`MODAL_BTN_*`: 44px / 15px on phones, h-control from sm: dialog footers, a full-width commit; commit
-`primary`, cancel `subtle`, destructive `danger`). `badge` pins an attention `CountBadge` to an icon button's corner.
+`primary`, cancel `subtle`, destructive `danger`). `badge` pins an attention `CountBadge` to an icon button's corner; in a button with text it sits after the text (neutral on `primary`, `secondary` and `danger`). Children that are not plainly text (an `<Icon>`, a label drawn by a component or hidden at some width) keep the corner.
 Every variant's text reaches 4.5:1 on its fill and on its hover fill in both themes (the token build checks it). Icon-only: add `BTN_ICON` (it carries `BTN_HIT`, so a hand-built `${BTN_SUBTLE} ${BTN_ICON}` is 44px on a touch phone too), or `ICON_BTN` (`w-7 h-7 rounded-control`) inside cards. Big
 state toggles (power) are round: `w-20 h-20 sm:w-24 sm:h-24 rounded-full`, flat `bg-inverted text-on-inverted` when on (an "on" state is neutral, §0),
 `bg-field` when off. A running action shows a spinner inside its own button only.
@@ -1051,7 +1052,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 
 | Need | Use |
 |---|---|
-| Any action | `Button` (`variant` subtle (default) / surface / inverse / outline / ghost / primary / secondary (brand) / danger, `size` xs / sm / md / modal, `badge` (attention count on an icon button), `icon`, `iconOnly` + `aria-label`, `shape="round"` for a round icon button, `loading`); `Spinner` only inside a button or field running its own action, never for a page) |
+| Any action | `Button` (`variant` subtle (default) / surface / inverse / outline / ghost / primary / secondary (brand) / danger, `size` xs / sm / md / modal, `badge` (attention count: after the text of a button with text, else the corner), `icon`, `iconOnly` + `aria-label`, `shape="round"` for a round icon button, `loading`); `Spinner` only inside a button or field running its own action, never for a page) |
 | Overflow actions of a row / card / page | `Menu` (icon-only "more" trigger or your own; `danger` items always last; `group`, `description`, `checked`, `loading`, `href`, `hidden`; a bottom sheet below `sm`) (§9 G2, G4, G5) |
 | Other ways to start the main action | `SplitButton` (Thêm khách hàng \| ▾ Nhập từ file, Tìm trong Data Hub) (§9 G1) |
 | Quick actions on a card or media tile | `CardActions` (inside a `group relative` card; `label` names the item) |

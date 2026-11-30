@@ -323,7 +323,7 @@ export function ChatList({
           aria-label={t.chatJumpToLatest}
           title={t.chatJumpToLatest}
           className={cn(
-            "absolute bottom-3 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-raised border border-line text-body hover:text-strong shadow-float flex items-center justify-center transition",
+            "absolute bottom-3 left-1/2 -translate-x-1/2 w-8 h-8 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full bg-raised border border-line text-body hover:text-strong shadow-float flex items-center justify-center transition",
             FOCUS_RING,
           )}
         >
@@ -783,7 +783,7 @@ export function ChatPanel({
       )}
       <div className="relative px-4 pt-3 pb-2.5 flex items-center gap-2.5 border-b border-divider shrink-0">
         <IconTile name={icon} tone="green" size="sm" />
-        <h2 id={titleId} className="min-w-0 flex-1 text-lead font-medium text-strong tracking-tight truncate">
+        <h2 id={titleId} className="min-w-0 flex-1 text-lead font-medium text-strong tracking-tight truncate semi-marks">
           {title}
         </h2>
         {actions}

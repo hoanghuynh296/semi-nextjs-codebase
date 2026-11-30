@@ -11,6 +11,7 @@ import { Icon, type IconName } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { CARD } from "../styles/surfaces";
 import { FOCUS_RING, cn } from "../styles/utils";
+import { WRAP_TOUCH } from "./wrapTouch";
 
 export function Item({
   icon,
@@ -79,8 +80,8 @@ export function Item({
     <>
       {media ?? (icon && <Icon name={icon} className="w-4 h-4 text-muted shrink-0" />)}
       <span className="min-w-0 flex-1">
-        <span className={cn("block text-ui font-medium truncate", locked ? "text-muted" : "text-strong")}>{title}</span>
-        {description && <span className="block text-ui text-muted truncate">{description}</span>}
+        <span className={cn("block text-ui font-medium truncate semi-marks", WRAP_TOUCH, locked ? "text-muted" : "text-strong")}>{title}</span>
+        {description && <span className={cn("block text-ui text-muted truncate semi-marks", WRAP_TOUCH)}>{description}</span>}
         {reason && (
           <span id={reasonId} className="block text-ui text-muted">
             {reason}

@@ -86,8 +86,8 @@ export function AccountMenu({ name, detail, avatarSrc, items = [], onSignOut, th
       items={all}
       header={
         <>
-          <span className="block truncate text-ui font-medium text-strong">{name}</span>
-          {detail && <span className="block truncate text-chrome text-muted">{detail}</span>}
+          <span className="block truncate semi-marks text-ui font-medium text-strong">{name}</span>
+          {detail && <span className="block truncate semi-marks text-chrome text-muted">{detail}</span>}
         </>
       }
       trigger={
@@ -143,7 +143,7 @@ function Trail({ crumbs, className, label, hidden }: { crumbs: RouteCrumb[]; cla
         const inner = (
           <>
             {c.icon && <Icon name={c.icon} className="w-3.5 h-3.5 shrink-0" />}
-            <span className="truncate">{c.label}</span>
+            <span className="truncate semi-marks">{c.label}</span>
           </>
         );
         // phones (below sm): only the current page; the trail above it is a tap on the menu (or the browser's Back) away (#188)

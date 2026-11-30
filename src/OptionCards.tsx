@@ -132,7 +132,7 @@ export function OptionCards<T extends string = string>({
               </span>
             )}
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <span className={cn("text-ui font-medium truncate", selected ? "text-strong" : "text-body")}>{o.label}</span>
+              <span className={cn("text-ui font-medium truncate semi-marks", selected ? "text-strong" : "text-body")}>{o.label}</span>
               {o.description && <span className="text-ui text-muted">{o.description}</span>}
             </span>
           </button>

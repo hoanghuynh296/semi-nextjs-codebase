@@ -66,7 +66,7 @@ export function Drawer({
       >
         <div className="px-5 pt-4 max-sm:pt-[max(1rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-3 border-b border-divider shrink-0">
           <div className="min-w-0 flex-1 min-h-9 sm:min-h-8 pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1">
-            <h2 id={titleId} ref={clamp.ref} className={cn(MODAL_TITLE, "flex-1", !clamp.expanded && "line-clamp-3", clamp.expanded && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-control")}
+            <h2 id={titleId} ref={clamp.ref} className={cn(MODAL_TITLE, "flex-1", !clamp.expanded && "line-clamp-3 semi-marks", clamp.expanded && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-control")}
               tabIndex={clamp.expanded ? 0 : undefined}>
               {title}
             </h2>

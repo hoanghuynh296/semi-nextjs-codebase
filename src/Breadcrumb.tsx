@@ -59,17 +59,17 @@ export function Breadcrumb({
                   }
                 />
               ) : last ? (
-                <span aria-current="page" className="inline-flex items-center gap-1 font-medium text-strong truncate">
+                <span aria-current="page" className="inline-flex items-center gap-1 font-medium text-strong truncate semi-marks">
                   {it.icon && <Icon name={it.icon} className="w-3.5 h-3.5 shrink-0" />}
                   {it.label}
                 </span>
               ) : it.href ? (
-                <Link href={it.href} className={cn("inline-flex items-center gap-1 text-muted hover:text-strong rounded-chip truncate", LINK_HIT, FOCUS_RING)}>
+                <Link href={it.href} className={cn("inline-flex items-center gap-1 text-muted hover:text-strong rounded-chip truncate semi-marks", LINK_HIT, FOCUS_RING)}>
                   {it.icon && <Icon name={it.icon} className="w-3.5 h-3.5 shrink-0" />}
                   {it.label}
                 </Link>
               ) : (
-                <span className="inline-flex items-center gap-1 text-muted truncate">{it.label}</span>
+                <span className="inline-flex items-center gap-1 text-muted truncate semi-marks">{it.label}</span>
               )}
               {!last && <Icon name="chevron" className="w-3.5 h-3.5 text-muted shrink-0" />}
             </li>

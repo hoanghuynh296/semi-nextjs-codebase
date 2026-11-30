@@ -119,7 +119,7 @@ opens it (Space too for the button form); slot buttons follow it in the tab orde
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `media` * | `React.ReactNode` |  | The media: an `<img>`, a `<video>` or any node; it fills the frame (`object-cover`). Decorative images: `alt=""`. |
-| `title` * | `React.ReactNode` |  | Caption under the media (14 / 500, strong, one line with …). It names the card's link or button. |
+| `title` * | `React.ReactNode` |  | Caption under the media (14 / 500, strong, one line with …; up to two on touch under a text size). It names the card's link or button. |
 | `meta` | `React.ReactNode` |  | Optional meta line under the caption, in the overline style (a category, a count, a date). |
 | `topLeft` | `React.ReactNode` |  | Optional slot at the media's top left, any node: usually `<Badge tone="overlay">`. Nothing renders without it. |
 | `bottomRight` | `React.ReactNode` |  | Optional slot at the media's bottom right, any node: an Avatar + name, a `<Button size="pill">`. Nothing renders without it. |

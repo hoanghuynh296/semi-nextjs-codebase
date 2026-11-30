@@ -131,7 +131,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
         className={cn(CHIP, on ? CHIP_ON : CHIP_OFF, disabled && "opacity-40 cursor-not-allowed")}
       >
         {icon}
-        <span className="max-w-56 truncate">{currentLabel ? `${def.label}: ${currentLabel}` : def.label}</span>
+        <span className="max-w-56 truncate semi-marks">{currentLabel ? `${def.label}: ${currentLabel}` : def.label}</span>
         <Icon name="chevronDown" className="w-3.5 h-3.5 shrink-0 opacity-70" />
       </button>
     );
@@ -163,7 +163,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
       trigger={
         <button type="button" aria-label={single ? `${def.label}: ${text}` : undefined} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}>
           {icon}
-          <span className="max-w-48 truncate">{text}</span>
+          <span className="max-w-48 truncate semi-marks">{text}</span>
           <Icon name="chevronDown" className="w-3.5 h-3.5 shrink-0 opacity-70" />
         </button>
       }
@@ -252,22 +252,32 @@ export function FilterChipRow({
   const enterRef = useRef<HTMLButtonElement>(null);
   const exitRef = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<"enter" | "exit" | null>(null);
+  const rightRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
+  const [wrapped, setWrapped] = useState(false);
   const selecting = Boolean(selection && (selection.active || selection.selected.length > 0));
+
+  const hasRight = Boolean(sort || selection || trailing);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = () => setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+    const update = () => {
+      setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+      // the right group on a row of its own (touch under a text size): no divider there; its width stays, so it cannot flip back
+      const right = rightRef.current;
+      setWrapped(Boolean(right) && right!.getBoundingClientRect().top >= el.getBoundingClientRect().bottom);
+    };
     update();
     el.addEventListener("scroll", update, { passive: true });
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     ro?.observe(el);
+    if (rightRef.current) ro?.observe(rightRef.current);
     return () => {
       el.removeEventListener("scroll", update);
       ro?.disconnect();
     };
-  }, [filters.length, selecting]);
+  }, [filters.length, selecting, hasRight]);
 
   useEffect(() => {
     if (pendingFocus.current === "exit" && selecting) {
@@ -287,13 +297,12 @@ export function FilterChipRow({
       ? selection.moreActions(selection.selected)
       : selection.moreActions
     : undefined;
-  const hasRight = Boolean(sort || selection || trailing);
   const arrow =
     "absolute top-1/2 -translate-y-1/2 z-10 w-8 h-8 semi-touch:size-(--semi-touch-target) rounded-full bg-panel shadow-overlay flex items-center justify-center text-strong hover:bg-raised transition-hover motion-safe:active:scale-[0.98] cursor-pointer";
   return (
-    <div data-semi="FilterChipRow" data-filter-row="" className={cn("min-h-9 flex items-center gap-2 min-w-0", className)}>
+    <div data-semi="FilterChipRow" data-filter-row="" className={cn("min-h-9 flex semi-touch:flex-wrap items-center gap-2 min-w-0", className)}>
       {leading && <div className="shrink-0 flex items-center gap-1 pr-2 border-r border-divider">{leading}</div>}
-      <div className="relative flex-1 min-w-0">
+      <div className="relative flex-1 min-w-0 semi-touch:min-w-40">
         {edges.left && (
           <button type="button" tabIndex={-1} aria-hidden onClick={() => scroll(-1)} title={t.scrollLeft} className={cn(arrow, "left-0")}>
             <Icon name="back" className="w-4 h-4" />
@@ -321,10 +330,12 @@ export function FilterChipRow({
       </div>
       {hasRight && (
         <div
+          ref={rightRef}
+          data-wrapped={wrapped ? "" : undefined}
           data-selection-bar={selecting ? "" : undefined}
           role={selecting ? "region" : undefined}
           aria-label={selecting ? t.bulkActions : undefined}
-          className="shrink-0 flex items-center gap-1.5 pl-2 border-l border-divider"
+          className="shrink-0 flex items-center gap-1.5 pl-2 border-l border-divider semi-touch:data-wrapped:border-transparent semi-touch:data-wrapped:-ml-2 semi-touch:data-wrapped:mr-2"
         >
           {selecting && selection ? (
             <>
@@ -376,7 +387,7 @@ export function FilterChipRow({
                   }))}
                   trigger={
                     <Button variant="ghost" size="sm" icon="sliders" aria-label={`${t.sort}: ${currentSort.label}`}>
-                      <span className="max-w-36 truncate">{currentSort.label}</span>
+                      <span className="max-w-36 truncate semi-marks">{currentSort.label}</span>
                       <Icon name="chevronDown" className="w-3.5 h-3.5 text-muted shrink-0" />
                     </Button>
                   }

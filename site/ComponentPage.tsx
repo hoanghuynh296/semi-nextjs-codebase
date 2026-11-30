@@ -73,7 +73,7 @@ export function ComponentPage({
           {doc.when.length > 0 && (
             <div className={`${CARD} p-card space-y-2`}>
               <Heading>Khi nào dùng</Heading>
-              <ul className="space-y-1.5 text-ui text-body list-disc pl-5">
+              <ul className="space-y-1.5 text-ui text-body list-disc pl-5 break-words">
                 {doc.when.map((w) => (
                   <li key={w}>{w}</li>
                 ))}
@@ -157,7 +157,7 @@ export function ComponentPage({
       {doc.a11y.length > 0 && (
         <section className="space-y-2">
           <Heading>Accessibility</Heading>
-          <ul className="space-y-1.5 text-ui text-body list-disc pl-5">
+          <ul className="space-y-1.5 text-ui text-body list-disc pl-5 break-words">
             {doc.a11y.map((a) => (
               <li key={a}>{a}</li>
             ))}
@@ -167,7 +167,7 @@ export function ComponentPage({
       {doc.notes.length > 0 && (
         <section className="space-y-2">
           <Heading>Ghi chú</Heading>
-          <ul className="space-y-1.5 text-ui text-body list-disc pl-5">
+          <ul className="space-y-1.5 text-ui text-body list-disc pl-5 break-words">
             {doc.notes.map((n) => (
               <li key={n}>{n}</li>
             ))}

@@ -14,6 +14,7 @@ import { STATUS_ICON } from "./Toast";
 import { useSemiLocale } from "./locale";
 import type { SemanticTone } from "../styles/surfaces";
 import { FOCUS_RING, cn } from "../styles/utils";
+import { WRAP_TOUCH } from "./wrapTouch";
 
 const DISCLOSURE_ROW = cn("w-full semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 text-left rounded-control transition-hover", FOCUS_RING);
 const chevron = (open: boolean) => <Icon name="chevronDown" className={cn("w-3.5 h-3.5 text-muted shrink-0 semi-disclosure-chevron", !open && "-rotate-90")} />;
@@ -129,7 +130,7 @@ export function ToolCall({
     <div data-semi="ToolCall" className={cn("w-full rounded-card border border-line bg-panel", className)}>
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className={cn(DISCLOSURE_ROW, "px-3 py-2 hover:bg-raised rounded-card")}>
         <Icon name={icon} className="w-4 h-4 text-muted shrink-0" />
-        <span className="flex-1 min-w-0 truncate text-ui font-medium text-strong">{title ?? name}</span>
+        <span className={cn("flex-1 min-w-0 truncate semi-marks text-ui font-medium text-strong", WRAP_TOUCH)}>{title ?? name}</span>
         <StatusBadge status={status} />
         {chevron(open)}
       </button>
@@ -185,8 +186,8 @@ export function Sources({ sources, defaultOpen = false, className }: { sources: 
             <ExternalLink href={s.href} className={cn("flex gap-2.5 rounded-control px-2 py-1.5 hover:bg-raised transition", FOCUS_RING)}>
               <span className="w-5 h-5 shrink-0 rounded-chip bg-field border border-line text-chrome text-muted tabular-nums flex items-center justify-center">{i + 1}</span>
               <span className="min-w-0">
-                <span className="block text-ui font-medium text-strong truncate">{s.title}</span>
-                <span className="block text-chrome text-muted truncate">{s.description ?? host(s.href)}</span>
+                <span className={cn("block text-ui font-medium text-strong truncate semi-marks", WRAP_TOUCH)}>{s.title}</span>
+                <span className="block text-chrome text-muted truncate semi-marks">{s.description ?? host(s.href)}</span>
               </span>
             </ExternalLink>
           </li>
@@ -263,7 +264,7 @@ export function TaskList({ title, steps, className }: { title?: React.ReactNode;
     <section data-semi="TaskList" aria-labelledby={title ? id : undefined} className={cn("w-full rounded-card border border-line bg-panel p-3", className)}>
       <div className="flex items-center gap-2 mb-2">
         {title && (
-          <h3 id={id} className="flex-1 min-w-0 truncate text-ui font-medium text-strong">
+          <h3 id={id} className={cn("flex-1 min-w-0 truncate semi-marks text-ui font-medium text-strong", WRAP_TOUCH)}>
             {title}
           </h3>
         )}
@@ -488,11 +489,11 @@ export function FileTree({
               activate(v);
             }}
             style={{ paddingLeft: `${(v.level - 1) * 16 + 8}px` }}
-            className={cn("flex items-center gap-1.5 h-7 semi-touch:min-h-(--semi-touch-target) pr-2 rounded-control cursor-pointer select-none", isSel ? "bg-item-selected text-strong font-medium" : "text-body hover:bg-item-hover", FOCUS_RING)}
+            className={cn("flex items-center gap-1.5 h-7 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:py-1 pr-2 rounded-control cursor-pointer select-none", isSel ? "bg-item-selected text-strong font-medium" : "text-body hover:bg-item-hover", FOCUS_RING)}
           >
             {isFolder ? chevron(open) : <span className="w-3.5 shrink-0" />}
             <Icon name={isFolder ? (open ? "folderOpen" : "folder") : "file"} className="w-4 h-4 text-muted shrink-0" />
-            <span className={cn("flex-1 min-w-0 truncate", v.node.change === "deleted" && "line-through text-muted")}>{v.node.name}</span>
+            <span className={cn("flex-1 min-w-0 truncate semi-marks", WRAP_TOUCH, v.node.change === "deleted" && "line-through text-muted")}>{v.node.name}</span>
             {mark && (
               <span className="inline-flex items-center gap-1 text-chrome font-semibold text-muted tabular-nums">
                 <span aria-hidden className={cn("w-1.5 h-1.5 rounded-full bg-current", mark[1])} />

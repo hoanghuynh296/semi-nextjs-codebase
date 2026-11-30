@@ -193,7 +193,7 @@ export function RouteHeaderBanner({
         className={cn("md:hidden flex items-center gap-2 w-full mb-4 pl-3 pr-1 py-1 min-h-10 rounded-card bg-card-field", className)}
       >
         {tagEl}
-        <p className="flex-1 min-w-0 line-clamp-2 text-chrome text-strong">
+        <p className="flex-1 min-w-0 line-clamp-2 semi-marks semi-touch:line-clamp-3 text-chrome text-strong">
           {text}
           {sub && <span className="text-muted"> · {sub}</span>}
         </p>
@@ -210,7 +210,7 @@ export function RouteHeaderBanner({
       className={cn("flex items-center gap-2 min-w-0 max-w-full h-9 pl-1.5 pr-0.5 rounded-full bg-field", className)}
     >
       {tagEl}
-      <span className="min-w-0 truncate text-chrome text-strong">
+      <span className="min-w-0 truncate semi-marks text-chrome text-strong">
         {text}
         {sub && <span className="text-muted"> · {sub}</span>}
       </span>

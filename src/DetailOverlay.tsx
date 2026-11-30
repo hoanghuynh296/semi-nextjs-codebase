@@ -234,7 +234,7 @@ export function DetailOverlay({
           <button type="button" onClick={onClose} aria-label={t.close} title={`${t.close} (Esc)`} className={NAV}>
             <Icon name="close" className="w-4 h-4" />
           </button>
-          <div data-detail-title="" className="flex-1 min-w-[calc(60%+2.25rem)] px-1">
+          <div data-detail-title="" className="flex-1 min-w-[calc(60%+2.25rem)] semi-touch:@min-[40rem]/detail-header:min-w-[50%] px-1">
             <div className="flex items-end gap-1 min-w-0">
               <h2
                 ref={clamp.ref}
@@ -244,14 +244,14 @@ export function DetailOverlay({
                   "flex-1 min-w-0 text-ui font-medium text-strong",
                   clamp.expanded
                     ? "whitespace-normal break-words"
-                    : "truncate @max-[36rem]/detail-header:whitespace-normal @max-[36rem]/detail-header:break-words @max-[36rem]/detail-header:line-clamp-3",
+                    : "truncate semi-marks @max-[36rem]/detail-header:whitespace-normal @max-[36rem]/detail-header:break-words @max-[36rem]/detail-header:line-clamp-3",
                 )}
               >
                 {title}
               </h2>
               {clamp.cut && <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={titleId} />}
             </div>
-            {subtitle && <div className="text-ui text-muted truncate">{subtitle}</div>}
+            {subtitle && <div className="text-ui text-muted truncate semi-marks">{subtitle}</div>}
           </div>
           <div data-detail-nav="" className="ml-auto shrink-0 flex items-center gap-2">
             {onCopyLink && (

@@ -34,6 +34,19 @@
   }
 }
 
+/* Semi's own truncating labels, under a text size. The lines are tighter there (17/22, 20/25): a stacked Vietnamese capital
+   (Ẫ, Ổ) reaches up to 0.11em above its line, and a truncating box cut it. The box gets that room at its top; the negative
+   margin keeps the text in place. The two are a pair, and a margin or padding utility replaces one half and moves the text:
+   so this is a class of its own, not every `truncate` of an app, and an element that has it has no mt / my / m, pt / py / p
+   or space-y parent. One that needs a top margin subtracts `var(--semi-marks, 0px)` from it. */
+@layer components {
+  :where([data-text-size="dense"], [data-text-size="standard"]) :where(.semi-marks) {
+    --semi-marks: 0.12em;
+    padding-top: 0.12em;
+    margin-top: -0.12em;
+  }
+}
+
 @layer base {
   html, body {
     background-color: var(--color-app);

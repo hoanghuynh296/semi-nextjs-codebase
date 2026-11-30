@@ -29,6 +29,7 @@ export { navShortcutKeys };
 import { BTN_PRIMARY } from "../styles/buttons";
 import { SHELL_CARD, SHELL_COLUMN, SHELL_CONTAINER, SHELL_NAV, SHELL_OUTER } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
+import { WRAP_TOUCH } from "./wrapTouch";
 
 /** A sub-item under a nav item (a mailbox folder, a saved view). Neutral like the menu: no colour, no count (§4). */
 export interface ShellNavChild {
@@ -271,6 +272,8 @@ export const NAV_WIDTH = 224;
 const MD = 768;
 const LG = 1024;
 /** A nav row (and the brand, the main action) on a touch width under a text size: 44px tall, and 44px wide in the rail (6px past each side of its 32px box). Its ::before lies over the row's in-flow content, so a control in the row is lifted above it (`semi-touch:relative`). */
+// a label the rail hides: on touch WRAP_TOUCH wraps it (and draws it as a -webkit-box), so the rail takes both back
+const RAIL_SR_ONLY = "@max-[120px]/nav:sr-only semi-touch:@max-[120px]/nav:whitespace-nowrap semi-touch:@max-[120px]/nav:block";
 const NAV_HIT = "semi-touch:relative semi-touch:h-(--semi-touch-target) semi-touch:before:absolute semi-touch:before:inset-y-0 semi-touch:before:-inset-x-[6px]";
 
 const isAction = (a: unknown): a is ShellAction => !!a && typeof a === "object" && !React.isValidElement(a) && typeof (a as ShellAction).label === "string";
@@ -514,7 +517,7 @@ export function AppShell({
   const titleOf = (label: string, id: string) => (rail ? undefined : shortcutMap[id] ? `${label} (${shortcutText(shortcutMap[id])})` : label);
 
   const navItemClass = cn("relative w-full h-8 flex items-center gap-2 px-2 rounded-control text-control font-medium whitespace-nowrap cursor-pointer transition-nav", NAV_HIT, FOCUS_RING);
-  const navLabelClass = cn("flex-1 min-w-0 truncate text-left", `@max-[120px]/nav:sr-only`);
+  const navLabelClass = cn("flex-1 min-w-0 truncate semi-marks text-left", WRAP_TOUCH, RAIL_SR_ONLY);
   const badge = (id: string) => {
     const n = numberOf(id);
     if (!keysShown || !n) return null;
@@ -547,7 +550,7 @@ export function AppShell({
         {item.icon ? (
           <Icon name={item.icon} className={cn("w-4 h-4 shrink-0", item.iconHidden && "opacity-0")} />
         ) : (
-          <span className={cn("hidden w-full text-center text-control font-semibold leading-none truncate", `@max-[120px]/nav:block`)} aria-hidden>
+          <span className={cn("hidden w-full text-center text-control font-semibold leading-none truncate semi-marks", `@max-[120px]/nav:block`)} aria-hidden>
             {item.shortLabel ?? abbreviate(item.label)}
           </span>
         )}
@@ -665,12 +668,12 @@ export function AppShell({
               {child.href ? (
                 <Link href={child.href} onClick={() => onSelect?.(child.id)} aria-current={active ? "page" : undefined} title={child.label} className={cls}>
                   {child.icon && <Icon name={child.icon} className="w-3.5 h-3.5 shrink-0" />}
-                  <span className="truncate">{child.label}</span>
+                  <span className={cn("truncate semi-marks", WRAP_TOUCH)}>{child.label}</span>
                 </Link>
               ) : (
                 <button type="button" onClick={() => onSelect?.(child.id)} aria-current={active ? "page" : undefined} title={child.label} className={cls}>
                   {child.icon && <Icon name={child.icon} className="w-3.5 h-3.5 shrink-0" />}
-                  <span className="truncate">{child.label}</span>
+                  <span className={cn("truncate semi-marks", WRAP_TOUCH)}>{child.label}</span>
                 </button>
               )}
             </li>
@@ -710,17 +713,17 @@ export function AppShell({
         >
           <span className="flex items-center gap-1.5 min-w-0">
             {icon && <Icon name={icon} className="w-3.5 h-3.5 shrink-0" />}
-            <span className="truncate">{label}</span>
+            <span className={cn("truncate semi-marks text-left", WRAP_TOUCH)}>{label}</span>
           </span>
           <Icon name={collapse.open ? "chevronDown" : "chevron"} className="w-3.5 h-3.5 shrink-0" />
         </button>
         {right && <span className="flex items-center gap-1 shrink-0 pr-1 text-muted">{right}</span>}
       </div>
     ) : (
-      <div className={cn("shrink-0 h-8 flex items-center justify-between gap-2 px-2 py-1.5 select-none", `@max-[120px]/nav:hidden`)}>
+      <div className={cn("shrink-0 h-8 semi-touch:h-auto semi-touch:min-h-8 flex items-center justify-between gap-2 px-2 py-1.5 semi-touch:py-0 select-none", `@max-[120px]/nav:hidden`)}>
         <span className="flex items-center gap-1.5 min-w-0 text-nav-label">
           {icon && <Icon name={icon} className="w-3.5 h-3.5 shrink-0" />}
-          <span className="truncate">{label}</span>
+          <span className={cn("truncate semi-marks", WRAP_TOUCH)}>{label}</span>
         </span>
         {right && <span className="flex items-center gap-1 shrink-0 text-muted">{right}</span>}
       </div>
@@ -732,15 +735,15 @@ export function AppShell({
     </span>
   );
   const brandClass = cn("min-w-0 flex items-center gap-2 text-left rounded-control", NAV_HIT, FOCUS_RING);
-  const brandName = <span className={cn("truncate text-control font-semibold text-strong tracking-tight", `@max-[120px]/nav:hidden`)}>{productName}</span>;
+  const brandName = <span className={cn("truncate semi-marks text-control font-semibold text-strong tracking-tight", `@max-[120px]/nav:hidden`)}>{productName}</span>;
 
   // the main action: data drawn as a primary button, or the app's own slot (one instance)
   const action = isAction(mainAction) ? mainAction : null;
-  const actionClass = cn(BTN_PRIMARY, "w-full semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
+  const actionClass = cn(BTN_PRIMARY, "w-full semi-touch:px-2 semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 semi-touch:@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
   const actionInner = action && (
     <>
       <Icon name={action.icon ?? "plus"} className="w-4 h-4 shrink-0" />
-      <span className={cn("truncate", `@max-[120px]/nav:sr-only`)}>{action.label}</span>
+      <span className={cn("truncate semi-marks", WRAP_TOUCH, RAIL_SR_ONLY)}>{action.label}</span>
     </>
   );
   const actionNode = action ? (
@@ -1037,7 +1040,7 @@ export function AppShell({
                   <Icon name="menu" className="w-5 h-5" />
                 </button>
                 {logoTile}
-                <span className="flex-1 min-w-0 truncate text-ui font-semibold text-strong tracking-tight">{productName}</span>
+                <span className="flex-1 min-w-0 truncate semi-marks text-ui font-semibold text-strong tracking-tight">{productName}</span>
               </div>
             )}
 
@@ -1155,12 +1158,12 @@ export function AppShell({
                       return item.href ? (
                         <Link key={item.id} href={item.href} onClick={pick} className={cls}>
                           {item.icon && <Icon name={item.icon} className="w-4 h-4 text-muted shrink-0" />}
-                          <span className="truncate">{item.label}</span>
+                          <span className="truncate semi-marks">{item.label}</span>
                         </Link>
                       ) : (
                         <button key={item.id} type="button" onClick={pick} className={cls}>
                           {item.icon && <Icon name={item.icon} className="w-4 h-4 text-muted shrink-0" />}
-                          <span className="truncate">{item.label}</span>
+                          <span className="truncate semi-marks">{item.label}</span>
                         </button>
                       );
                     })}
@@ -1290,7 +1293,7 @@ function PhoneDrawer({
         {drill ? (
           <button type="button" data-drawer-row={it.id} className={cn(row, on && "bg-item-selected")} onClick={() => open(drill)} aria-current={on ? "page" : undefined}>
             {icon}
-            <span className="flex-1 min-w-0 truncate text-left">{it.label}</span>
+            <span className="flex-1 min-w-0 truncate semi-marks text-left">{it.label}</span>
             <Icon name="chevron" className="w-4 h-4 text-muted shrink-0" />
           </button>
         ) : it.href ? (
@@ -1303,7 +1306,7 @@ function PhoneDrawer({
             aria-current={on ? "page" : undefined}
           >
             {icon}
-            <span className="flex-1 min-w-0 truncate">{it.label}</span>
+            <span className="flex-1 min-w-0 truncate semi-marks">{it.label}</span>
           </Link>
         ) : (
           <button
@@ -1313,7 +1316,7 @@ function PhoneDrawer({
             aria-current={on && !it.onClick ? "page" : undefined}
           >
             {icon}
-            <span className="flex-1 min-w-0 truncate text-left">{it.label}</span>
+            <span className="flex-1 min-w-0 truncate semi-marks text-left">{it.label}</span>
           </button>
         )}
       </li>
@@ -1326,7 +1329,7 @@ function PhoneDrawer({
         {level ? (
           <button type="button" data-drawer-back="" onClick={back} className={cn("flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) px-2 rounded-control text-ui font-semibold text-strong hover:bg-tint transition-hover cursor-pointer min-w-0", FOCUS_RING)}>
             <Icon name="back" className="w-5 h-5 shrink-0" />
-            <span id={titleId} className="truncate">
+            <span id={titleId} className="truncate semi-marks">
               {level.label}
             </span>
             <span className="sr-only">, {t.back}</span>
@@ -1334,7 +1337,7 @@ function PhoneDrawer({
         ) : (
           <span className="flex items-center gap-2 px-2 min-w-0">
             {logoTile}
-            <span id={titleId} className="truncate text-ui font-semibold text-strong tracking-tight">
+            <span id={titleId} className="truncate semi-marks text-ui font-semibold text-strong tracking-tight">
               {productName}
             </span>
           </span>
@@ -1357,7 +1360,7 @@ function PhoneDrawer({
               const body = (
                 <>
                   {c.icon && <Icon name={c.icon} className="w-5 h-5 text-muted shrink-0" />}
-                  <span className="flex-1 min-w-0 truncate text-left">{c.label}</span>
+                  <span className="flex-1 min-w-0 truncate semi-marks text-left">{c.label}</span>
                   {c.checked && <Icon name="check" className="w-4 h-4 text-strong shrink-0" />}
                 </>
               );
@@ -1456,7 +1459,7 @@ function PhoneDrawer({
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         {s.icon && <Icon name={s.icon} className="w-4 h-4 shrink-0" />}
-                        <span className="truncate">{s.label}</span>
+                        <span className="truncate semi-marks">{s.label}</span>
                       </span>
                       <Icon name={open ? "chevronDown" : "chevron"} className="w-3.5 h-3.5 shrink-0" />
                     </button>
@@ -1501,7 +1504,7 @@ function PhoneDrawer({
                 const body = (
                   <>
                     <Icon name={u.icon ?? "box"} className={cn("w-5 h-5", u.iconHidden && "opacity-0")} />
-                    <span className="truncate max-w-full">{u.label}</span>{" "}
+                    <span className="truncate semi-marks max-w-full">{u.label}</span>{" "}
                     {!!u.count && (
                       <span className="absolute top-1 left-1/2 ml-1.5 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-badge leading-4 tabular-nums text-center">
                         {u.count > 99 ? "99+" : u.count}

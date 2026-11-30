@@ -180,11 +180,16 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
 - **Components** under a text size, on touch: chrome you press (nav items, SubNav, compact buttons, tabs, segments,
   breadcrumb) is `text-control`; `MobileTabBar` labels are 11; a field you type in is `text-input` (17) on every touch
   width, a bare `input` / `textarea` / `select` too; `h-control`, `h-field`, buttons, rows and options are at least
-  44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too; a few small
-  controls are not yet (`ICON_BTN`, the `VIEWPORT_*` tools, Chat's jump button, NumPadPopup's keys, SearchPill's clear). The `semi-touch:`
+  44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too. The `semi-touch:`
   variant (base.css) is this condition: touch, inside a text size. Nothing set: every size, height and area as before.
-- **Still a preview:** crowded layouts (nav labels, KPI deltas, file names, toolbars) are not fitted to the sizes yet and
-  the agent rules do not name it. Do not set it in a product, and do not use `text-control` in app code, until the last
+- **Fit** under a text size, on touch: a label that truncates on one line takes a second one (nav labels, section heads and
+  the nav's main action, `Item`, `KpiCard` label and delta, `PageTitle`, `WorkspaceHeader`, `MediaCard`, `FileDrop`, `FileTree`,
+  `PhoneFilterBar`, `ToolCall`, `TaskList`, `Sources`); `FilterChipRow` and `VIEWPORT_TOOLBAR` wrap; `DetailOverlay`'s header stays one row on a tablet.
+  Still one line: the route header's trail and its banner from `md`, the product name, filter chips. On every width
+  Semi's own truncating labels get 0.12em at their top (class `semi-marks`, internal), so a stacked Vietnamese capital is not cut. An app's own
+  `truncate` / `line-clamp-*` box is left alone (a padding and a negative margin as a pair would fight its own `mt-*`, `py-*` or `space-y-*`):
+  its first line can cut the top mark (1px at 17/22, 2 at 20/25, 4 at 34/41); `pt-[0.12em] -mt-[0.12em]` on it, with no other top margin or padding, gives the same room.
+- **Still a preview:** the agent rules do not name it yet. Do not set it in a product, and do not use `text-control` in app code, until the last
   PR of #249.
 
 Values: `tokens/tokens.json` "product.textSize"; every size side by side: the docs site's Foundations › Text size page.

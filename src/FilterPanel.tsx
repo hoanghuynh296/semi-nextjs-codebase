@@ -17,7 +17,7 @@ import type { SortDef } from "./SearchPill";
 import { cn } from "../styles/utils";
 
 const SEG =
-  "h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
+  "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:py-1 flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
 
 /**
  * The filter controls of a phone list page in one row: an optional type menu (the page's views), "Bộ lọc" with the
@@ -79,7 +79,7 @@ export function PhoneFilterBar({
         aria-label={t.bulkActions}
         className={cn("h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1.5 px-2.5 rounded-full bg-tint min-w-0", className)}
       >
-        <span role="status" aria-live="polite" aria-atomic="true" className="text-ui font-semibold text-strong tabular-nums truncate pl-1 mr-auto">
+        <span role="status" aria-live="polite" aria-atomic="true" className="text-ui font-semibold text-strong tabular-nums truncate semi-marks pl-1 mr-auto">
           {t.nSelected(selection.selected.length)}
         </span>
         {moreItems && moreItems.length > 0 && (
@@ -119,7 +119,7 @@ export function PhoneFilterBar({
 
   const currentSort = sort?.options.find((o) => o.value === sort.value);
   return (
-    <div data-semi="PhoneFilterBar" data-filter-row="" className={cn("h-11 semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider", className)}>
+    <div data-semi="PhoneFilterBar" data-filter-row="" className={cn("h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider", className)}>
       {typeItems && typeLabel && (
         <div className="flex-1 min-w-0 flex">
           <Menu
@@ -127,8 +127,8 @@ export function PhoneFilterBar({
             label={typeLabel}
             items={typeItems}
             trigger={
-              <button type="button" className={cn(SEG, "flex-1 min-w-0 px-3")}>
-                <span className="truncate">{typeLabel}</span>
+              <button type="button" className={cn(SEG, "flex-1 min-w-0 px-3 semi-touch:pl-3 semi-touch:pr-2")}>
+                <span className="truncate semi-marks semi-touch:whitespace-normal semi-touch:line-clamp-2 semi-touch:text-left">{typeLabel}</span>
                 <Icon name="chevronDown" className="w-3.5 h-3.5 shrink-0 text-muted" />
               </button>
             }
@@ -140,10 +140,10 @@ export function PhoneFilterBar({
         onClick={onOpenFilters}
         aria-haspopup="dialog"
         aria-expanded={filtersOpen}
-        className={cn(SEG, "flex-1 min-w-0 px-3")}
+        className={cn(SEG, "flex-1 min-w-0 px-3 semi-touch:px-2")}
       >
         <Icon name="filter" className="w-4 h-4 shrink-0" />
-        <span className="truncate">{t.filters}</span>
+        <span className="truncate semi-marks semi-touch:whitespace-normal semi-touch:line-clamp-2 semi-touch:text-left">{t.filters}</span>
         {activeCount > 0 && (
           <span className="h-5 min-w-5 px-1 rounded-full bg-inverted text-on-inverted text-chrome tabular-nums leading-5 text-center shrink-0">
             {activeCount}
@@ -163,7 +163,7 @@ export function PhoneFilterBar({
             trigger={
               <button type="button" aria-label={`${t.sort}: ${currentSort.label}`} title={currentSort.label} className={cn(SEG, "px-3")}>
                 <Icon name="sliders" className="w-4 h-4 shrink-0" />
-                {!(typeItems && typeLabel) && <span className="max-w-24 truncate">{currentSort.label}</span>}
+                {!(typeItems && typeLabel) && <span className="max-w-24 semi-touch:max-w-[7rem] truncate semi-marks">{currentSort.label}</span>}
               </button>
             }
           />
@@ -177,7 +177,7 @@ export function PhoneFilterBar({
             pendingFocus.current = "exit";
             selection.onEnter();
           }}
-          className={cn(SEG, "px-3.5 shrink-0")}
+          className={cn(SEG, "px-3.5 semi-touch:px-2 shrink-0")}
         >
           {t.selectMode}
         </button>
@@ -254,7 +254,7 @@ export function FilterPanel({
           >
             <Icon name="close" className="w-5 h-5" />
           </button>
-          <h2 id={titleId} className="flex-1 text-center text-lead font-medium text-strong truncate">
+          <h2 id={titleId} className="flex-1 text-center text-lead font-medium text-strong truncate semi-marks">
             {label}
           </h2>
           <button
@@ -315,8 +315,8 @@ export function FilterPanel({
                       className="w-full flex items-center gap-3 min-h-14 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer hover:bg-tint"
                     >
                       {f.icon && <Icon name={f.icon} className="w-5 h-5 text-muted shrink-0" />}
-                      <span className="flex-1 min-w-0 truncate text-ui font-medium text-strong">{f.label}</span>
-                      {summary !== undefined && <span className="max-w-40 truncate text-ui text-muted tabular-nums">{summary}</span>}
+                      <span className="flex-1 min-w-0 truncate semi-marks text-ui font-medium text-strong">{f.label}</span>
+                      {summary !== undefined && <span className="max-w-40 truncate semi-marks text-ui text-muted tabular-nums">{summary}</span>}
                       <Icon name={isOpen ? "chevronUp" : "chevronDown"} className="w-4 h-4 text-muted shrink-0" />
                     </button>
                   </h3>

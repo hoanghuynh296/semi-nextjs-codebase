@@ -77,6 +77,24 @@ test("text size: semi-touch and the bare-field rule are the tokens' touch widths
   assert.ok(classes > 60);
 });
 
+test("text size: every truncating label of the components carries semi-marks, and none of them a margin or padding that would replace half of it", () => {
+  // boxes that need no room above: their own padding, a fixed height around centred digits, a slot for any content
+  const without = ["pt-2 pb-1 text-chrome font-medium text-muted truncate", "flex-1 min-w-0 truncate\">{left}", "text-section tabular-nums truncate flex-1", "h-9 rounded-control flex items-center justify-center text-ui", "max-w-[150px] truncate"];
+  let labels = 0;
+  for (const f of readdirSync(join(root, "src")).filter((f) => /\.tsx?$/.test(f)))
+    for (const line of readFileSync(join(root, "src", f), "utf8").split("\n")) {
+      if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue;
+      for (const [, cls] of line.matchAll(/["`]([^"`]*)/g)) {
+        if (!/(^|\s)(truncate|line-clamp-\d)(?=\s|$)/.test(cls) || without.some((w) => line.includes(w))) continue;
+        if (/[.,;:]\s/.test(cls)) continue; // prose in a template
+        labels++;
+        assert.match(cls, /(^|\s)semi-marks(?=\s|$)/, `${f}: ${cls}`);
+        assert.doesNotMatch(cls.replace("-mt-[calc(var(--spacing)+var(--semi-marks,0px))]", ""), /(^|\s)-?(m|mt|my|p|pt|py)-[\w\[.]/, `${f}: ${cls}`);
+      }
+    }
+  assert.ok(labels > 80, String(labels));
+});
+
 test("text size: a wrong entry in tokens.json fails the build", () => {
   const bad = structuredClone(tokens);
   bad.product.textSize.dense.touch["text-ui"] = "15/20";

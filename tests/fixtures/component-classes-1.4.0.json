@@ -1,0 +1,161 @@
+{
+ "src/Agent.tsx": [
+  "flex-1 min-w-0 truncate text-ui font-medium text-strong",
+  "block text-ui font-medium text-strong truncate",
+  "block text-chrome text-muted truncate",
+  "flex items-center gap-1.5 h-7 pr-2 rounded-control cursor-pointer select-none",
+  "flex-1 min-w-0 truncate"
+ ],
+ "src/AppHeader.tsx": [
+  "min-w-0 truncate text-ui font-semibold text-strong tracking-tight"
+ ],
+ "src/AppShell.tsx": [
+  "@max-[120px]/nav:sr-only",
+  "flex-1 min-w-0 truncate text-left",
+  "truncate",
+  "shrink-0 h-8 flex items-center justify-between gap-2 px-2 py-1.5 select-none",
+  "w-full",
+  "@max-[120px]/nav:px-0 @max-[120px]/nav:h-8",
+  "flex-1 min-w-0 truncate text-ui font-semibold text-strong tracking-tight",
+  "flex-1 min-w-0 truncate",
+  "truncate text-ui font-semibold text-strong tracking-tight",
+  "truncate max-w-full"
+ ],
+ "src/Breadcrumb.tsx": [
+  "inline-flex items-center gap-1 font-medium text-strong truncate",
+  "inline-flex items-center gap-1 text-muted hover:text-strong rounded-chip truncate",
+  "inline-flex items-center gap-1 text-muted truncate"
+ ],
+ "src/Chart.tsx": [
+  "text-chrome text-muted max-w-[60%] truncate",
+  "text-body truncate"
+ ],
+ "src/Chat.tsx": [
+  "absolute bottom-3 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-raised border border-line text-body hover:text-strong shadow-float flex items-center justify-center transition",
+  "min-w-0 flex-1 text-lead font-medium text-strong tracking-tight truncate"
+ ],
+ "src/CodeBlock.tsx": [
+  "text-chrome font-medium text-muted truncate"
+ ],
+ "src/Command.tsx": [
+  "block truncate",
+  "block text-chrome text-muted truncate",
+  "flex-1 min-w-0 truncate"
+ ],
+ "src/CustomCombobox.tsx": [
+  "truncate"
+ ],
+ "src/CustomSelect.tsx": [
+  "truncate"
+ ],
+ "src/DetailOverlay.tsx": [
+  "flex-1 min-w-[calc(60%+2.25rem)] px-1",
+  "truncate @max-[36rem]/detail-header:whitespace-normal @max-[36rem]/detail-header:break-words @max-[36rem]/detail-header:line-clamp-3",
+  "text-ui text-muted truncate"
+ ],
+ "src/Drawer.tsx": [
+  "line-clamp-3"
+ ],
+ "src/Feedback.tsx": [
+  "text-muted font-medium truncate"
+ ],
+ "src/FileDrop.tsx": [
+  "flex items-baseline gap-2 min-w-0",
+  "text-ui text-strong truncate"
+ ],
+ "src/FilterChipRow.tsx": [
+  "max-w-56 truncate",
+  "max-w-48 truncate",
+  "min-h-9 flex items-center gap-2 min-w-0",
+  "relative flex-1 min-w-0",
+  "shrink-0 flex items-center gap-1.5 pl-2 border-l border-divider",
+  "max-w-36 truncate"
+ ],
+ "src/FilterPanel.tsx": [
+  "h-11 flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer",
+  "text-ui font-semibold text-strong tabular-nums truncate pl-1 mr-auto",
+  "h-11 flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider",
+  "flex-1 min-w-0 px-3",
+  "truncate",
+  "max-w-24 truncate",
+  "px-3.5 shrink-0",
+  "flex-1 text-center text-lead font-medium text-strong truncate",
+  "flex-1 min-w-0 truncate text-ui font-medium text-strong",
+  "max-w-40 truncate text-ui text-muted tabular-nums"
+ ],
+ "src/HintTextarea.tsx": [
+  "block text-ui font-medium text-strong truncate",
+  "block text-chrome text-muted truncate",
+  "max-w-28 truncate text-chrome text-muted shrink-0"
+ ],
+ "src/Item.tsx": [
+  "block text-ui text-muted truncate"
+ ],
+ "src/KpiCard.tsx": [
+  "truncate"
+ ],
+ "src/ListReader.tsx": [
+  "line-clamp-3"
+ ],
+ "src/MediaCard.tsx": [
+  "text-ui font-medium text-strong truncate",
+  "text-overline text-muted truncate"
+ ],
+ "src/MegaMenu.tsx": [
+  "truncate",
+  "block text-chrome text-muted truncate"
+ ],
+ "src/MobileTabBar.tsx": [
+  "text-chrome font-medium truncate max-w-full px-1"
+ ],
+ "src/Modal.tsx": [
+  "line-clamp-3"
+ ],
+ "src/MultiCombobox.tsx": [
+  "block truncate",
+  "block text-chrome text-muted truncate",
+  "truncate"
+ ],
+ "src/NumPadPopup.tsx": [
+  "h-12 sm:h-14 rounded-control bg-raised text-body text-figure font-medium active:bg-line transition-colors select-none touch-manipulation cursor-pointer flex items-center justify-center",
+  "text-ui font-medium text-muted truncate",
+  "w-8 h-8 rounded-control text-muted hover:text-strong flex items-center justify-center cursor-pointer"
+ ],
+ "src/OptionCards.tsx": [
+  "text-ui font-medium truncate"
+ ],
+ "src/Overlay.tsx": [
+  "block truncate",
+  "block text-chrome text-muted truncate"
+ ],
+ "src/Page.tsx": [
+  "text-nav-label truncate",
+  "flex-1 min-w-0 truncate text-left",
+  "truncate"
+ ],
+ "src/PageTitle.tsx": [
+  "min-w-0 flex-1"
+ ],
+ "src/RouteHeader.tsx": [
+  "block truncate text-ui font-medium text-strong",
+  "block truncate text-chrome text-muted",
+  "truncate"
+ ],
+ "src/RouteHeaderBanner.tsx": [
+  "flex-1 min-w-0 line-clamp-2 text-chrome text-strong",
+  "min-w-0 truncate text-chrome text-strong"
+ ],
+ "src/SearchPill.tsx": [
+  "w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-muted hover:text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-focus"
+ ],
+ "src/Terminal.tsx": [
+  "flex-1 min-w-0 truncate text-chrome font-medium text-muted"
+ ],
+ "src/WorkspaceLayout.tsx": [
+  "text-lead font-medium text-strong truncate",
+  "text-ui text-muted truncate"
+ ],
+ "src/pageTitleText.ts": [
+  "font-sans text-figure font-normal text-strong truncate"
+ ]
+}

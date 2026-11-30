@@ -24,7 +24,7 @@ export function CodeBlock({ code, title, className }: { code: string; /** File n
     <div data-semi="CodeBlock" className={cn("relative rounded-control border border-line bg-field", className)}>
       {title && (
         <div className="flex items-center justify-between gap-2 border-b border-divider px-3 h-9 pointer-coarse:max-sm:h-12 semi-touch:h-12">
-          <span className="text-chrome font-medium text-muted truncate">{title}</span>
+          <span className="text-chrome font-medium text-muted truncate semi-marks">{title}</span>
           {button}
         </div>
       )}

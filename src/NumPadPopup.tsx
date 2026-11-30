@@ -172,11 +172,11 @@ export function NumPadPopup({ label, unit, initial, integer, allowPercent, onCom
   };
 
   const keyCls =
-    "h-12 sm:h-14 rounded-control bg-raised text-body text-figure font-medium active:bg-line transition-colors select-none touch-manipulation cursor-pointer flex items-center justify-center";
+    "h-12 sm:h-14 semi-touch:min-h-(--semi-touch-target) rounded-control bg-raised text-body text-figure font-medium active:bg-line transition-colors select-none touch-manipulation cursor-pointer flex items-center justify-center";
   const mute = "text-muted";
 
-  const renderKey = (k: string, cls = "", children?: React.ReactNode) => (
-    <button key={k} type="button" className={`${keyCls} ${cls}`} onClick={() => press(k)}>
+  const renderKey = (k: string, cls = "", children?: React.ReactNode, name?: string) => (
+    <button key={k} type="button" aria-label={name} className={`${keyCls} ${cls}`} onClick={() => press(k)}>
       {children ?? k}
     </button>
   );
@@ -196,11 +196,11 @@ export function NumPadPopup({ label, unit, initial, integer, allowPercent, onCom
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-1 pb-2">
-          <span id={titleId} className="text-ui font-medium text-muted truncate">{label}</span>
+          <span id={titleId} className="text-ui font-medium text-muted truncate semi-marks">{label}</span>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-control text-muted hover:text-strong flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control text-muted hover:text-strong flex items-center justify-center cursor-pointer"
             aria-label={strings.close}
           >
             <Icon name="close" className="w-4 h-4" />
@@ -227,7 +227,8 @@ export function NumPadPopup({ label, unit, initial, integer, allowPercent, onCom
           {renderKey(")", mute)}
           {allowPercent ? renderKey("%", mute) : renderKey("C", mute)}
           {renderKey("⌫", mute,
-            <Icon name="backspace" className="w-6 h-6" />
+            <Icon name="backspace" className="w-6 h-6" />,
+            strings.delete,
           )}
         </div>
 

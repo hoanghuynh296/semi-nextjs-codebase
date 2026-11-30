@@ -2,6 +2,7 @@
 // as real size (BTN_HIT), so a tap lands on the button it is on, never on a neighbour, and a scroll row does not
 // grow a vertical overflow. Buttons are built with buttonClass() into the docs page, so the real CSS applies.
 import { expect, test } from "@playwright/test";
+import { PRERENDER_PORT } from "../playwright.config";
 import { buttonClass } from "../styles/buttons";
 import type { Page } from "@playwright/test";
 
@@ -56,7 +57,21 @@ test("Button badge: the drawn count is aria-hidden; with an aria-label the label
   await page.goto("/components/badge/");
   const ex = page.locator('[data-example="badge/attention"]');
   await expect(ex.getByRole("button", { name: "Thông báo, 3 chưa đọc", exact: true })).toBeVisible();
-  await expect(ex.getByRole("button", { name: "Duyệt (2)", exact: true })).toBeVisible();
+  const text = ex.getByRole("button", { name: "Duyệt (2)", exact: true });
+  await expect(text).toBeVisible();
+  // in a button with text the count follows the text, inside the button; on an icon button it hangs over the corner
+  const box = await text.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    const c = el.querySelector("span[aria-hidden]")!.getBoundingClientRect();
+    const r = document.createRange();
+    r.selectNodeContents([...el.childNodes].find((n) => n.nodeType === 3)!);
+    const t = r.getBoundingClientRect();
+    return { inside: c.left >= b.left && c.right <= b.right && c.top >= b.top && c.bottom <= b.bottom, gap: c.left - t.right };
+  });
+  expect(box.inside).toBe(true);
+  expect(box.gap).toBeGreaterThanOrEqual(4);
+  const icon = ex.getByRole("button", { name: "Thông báo, 3 chưa đọc" });
+  expect(await icon.evaluate((el) => el.querySelector("span[aria-hidden]")!.getBoundingClientRect().right > el.getBoundingClientRect().right)).toBe(true);
 });
 
 // #162: CodeBlock's copy button at 44px on a touch phone stays inside its title row (above the border) and, with no
@@ -195,4 +210,35 @@ test("Button lg and pill on a touch phone: at least 44 × 44px (#189)", async ({
     expect(Math.min(r.width, r.height), name).toBeGreaterThanOrEqual(44);
   }
   await page.close();
+});
+
+// The badge of a button with text follows the text at its full width, in every variant; over an icon child, a label that is
+// hidden at some width or drawn by a component, and an icon-only button it stays on the corner (tests/prerender-app/app/text-fit).
+test("Button badge: in the row and unsqueezed after text, on the corner over anything else, with nothing set and under a text size (#249)", async ({ browser }) => {
+  for (const [width, size] of [[1440, ""], [390, ""], [390, "standard"]] as const) {
+    const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: "light" });
+    await page.goto(`http://127.0.0.1:${PRERENDER_PORT}/text-fit`);
+    await page.evaluate((s) => s && document.documentElement.setAttribute("data-text-size", s), size);
+    const got = await page.locator("[data-badge]").evaluateAll((els) =>
+      Object.fromEntries(
+        els.map((el) => {
+          const c = el.querySelector("[data-semi=CountBadge]");
+          const [b, r] = [el.getBoundingClientRect(), c?.getBoundingClientRect()];
+          return [el.getAttribute("data-badge")!, r && { text: c!.textContent, w: r.width, fits: c!.scrollWidth <= c!.clientWidth, corner: getComputedStyle(c!).position === "absolute", past: r.right > b.right, above: r.top < b.top, neutral: c!.classList.contains("bg-raised") }];
+        }),
+      ),
+    );
+    const where = `${width} ${size}`;
+    const inline = ["subtle", "surface", "inverse", "outline", "ghost", "primary", "secondary", "danger", "danger-subtle", "fullWidth"];
+    const full = got.subtle!.w;
+    expect(full, where).toBeGreaterThan(20);
+    for (const n of inline) {
+      expect.soft(got[n], `${where} ${n}`).toMatchObject({ text: "99+", fits: true, corner: false, above: false, neutral: ["primary", "secondary", "danger"].includes(n) });
+      expect.soft(Math.abs(got[n]!.w - full), `${where} ${n}`).toBeLessThan(0.1);
+    }
+    expect.soft(got.nested, `${where} nested`).toMatchObject({ corner: false, past: false });
+    for (const n of ["icon child", "hidden label", "sr-only label", "component label", "icon only"]) expect.soft(got[n], `${where} ${n}`).toMatchObject({ corner: true, past: true, above: true, neutral: false });
+    expect(got.none, where).toBeUndefined();
+    await page.close();
+  }
 });

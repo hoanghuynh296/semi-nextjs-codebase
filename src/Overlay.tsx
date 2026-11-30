@@ -321,11 +321,11 @@ function MenuPanel({
               <>
                 {lead}
                 <span className="flex-1 min-w-0">
-                  <span data-label className="block truncate">
+                  <span data-label className="block truncate semi-marks">
                     {it.label}
                   </span>
                   {(it.description || reason) && (
-                    <span id={descId} className="block text-chrome text-muted truncate">
+                    <span id={descId} className="block text-chrome text-muted truncate semi-marks">
                       {reason ?? it.description}
                     </span>
                   )}

@@ -51,7 +51,7 @@ export function AppHeader({
         </span>
       )}
       <span
-        className={`min-w-0 truncate text-ui font-semibold text-strong tracking-tight ${hideTitleOnPhone ? "max-sm:hidden" : ""}`}
+        className={`min-w-0 truncate semi-marks text-ui font-semibold text-strong tracking-tight ${hideTitleOnPhone ? "max-sm:hidden" : ""}`}
       >
         {app ? title : productName}
       </span>

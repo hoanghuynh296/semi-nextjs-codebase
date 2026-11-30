@@ -213,6 +213,212 @@ test("text size dense: an open toast and detail overlay, and the carousel dots, 
     }
 });
 
+test("text size dense: the number pad's keys and close, SearchPill's clear and the chat's jump button are 44px on touch, also in compact; nothing set, as on v1.4.0 (#249)", async ({ browser }) => {
+  for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]])
+    for (const [size, density] of [["dense", ""], ["dense", "compact"], ["", ""]]) {
+      const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
+      const where = `${width} ${size || "unset"} ${density}`;
+      const open = async (doc: string) => {
+        await page.goto(`/components/${doc}/`);
+        await hydrated(page);
+        await page.waitForLoadState("networkidle");
+        await page.evaluate(([s, d]) => {
+          if (s) document.documentElement.setAttribute("data-text-size", s);
+          if (d) document.documentElement.setAttribute("data-density", d);
+        }, [size, density]);
+      };
+      await open("number-input");
+      const pad = page.getByRole("dialog");
+      await expect(async () => {
+        await page.locator('[data-example="number-input/basic"] input').first().tap();
+        await expect(pad).toBeVisible({ timeout: 500 });
+      }).toPass({ timeout: 10_000 });
+      const sizes = await pad.locator("button").evaluateAll((els) => els.map((el) => [(el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight]));
+      expect(sizes).toHaveLength(22); // close, 4 + 16 keys, confirm
+      await expect(pad.getByRole("button", { name: "Xoá", exact: true })).toBeVisible(); // the ⌫ key has a name
+      if (size) for (const [i, [w, h]] of sizes.entries()) expect.soft(Math.min(w, h), `${where} pad ${i}`).toBeGreaterThanOrEqual(44);
+      else expect.soft([sizes[0], sizes[1][1]], where).toEqual([[32, 32], width < 640 ? 48 : 56]);
+
+      await open("search-pill");
+      const pill = page.locator('[data-semi="SearchPill"]').first();
+      await pill.locator("input").fill("abc");
+      const clear = pill.locator("button").first();
+      const box = await hitBox(clear);
+      expect.soft(box.drawn, where).toEqual(density ? [29, 29] : [32, 32]);
+      expect.soft(Math.min(box.w, box.h), `${where} clear`).toBeGreaterThanOrEqual(size ? 43.9 : 32);
+      expect.soft(box.lands, `${where} clear`).toBe(true);
+
+      await open("chat-messages");
+      const log = page.getByRole("log").first();
+      await log.evaluate((el) => {
+        el.style.maxHeight = "60px"; // whatever the example shows, it scrolls
+        el.scrollTop = el.scrollHeight;
+      });
+      await page.waitForTimeout(100);
+      await log.evaluate((el) => (el.scrollTop = 0));
+      const jump = page.getByRole("button", { name: "Xuống tin nhắn mới nhất" }).first();
+      await expect(jump).toBeVisible();
+      const j = await jump.evaluate((el) => [(el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight]);
+      if (size) expect.soft(Math.min(...j), `${where} jump`).toBeGreaterThanOrEqual(44);
+      else expect.soft(j, where).toEqual([32, 32]);
+      await page.close();
+    }
+});
+
+test("text size: labels that truncate take a second line on touch, the filter row wraps, the detail header with a long counter stays one row at 820 (#249)", async ({ browser }) => {
+  const open = async (width: number, height: number, path: string, size: string) => {
+    const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
+    await page.goto(path);
+    await hydrated(page);
+    await page.waitForLoadState("networkidle");
+    await page.evaluate((s) => s && document.documentElement.setAttribute("data-text-size", s), size);
+    await page.waitForTimeout(200);
+    return page;
+  };
+  const cut = async (l: Locator) => {
+    expect(await l.count()).toBeGreaterThan(0);
+    return l.evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 3).map((el) => el.textContent));
+  };
+  for (const size of ["dense", "standard"]) {
+    let page = await open(390, 844, "/components/kpi-card/", size);
+    expect(await cut(page.locator('main [data-semi="KpiCard"] .truncate'))).toEqual([]);
+    await page.close();
+    page = await open(390, 844, "/components/workspace-layout/", size);
+    expect(await cut(page.locator('main [data-semi="WorkspaceHeader"] .truncate'))).toEqual([]);
+    await page.close();
+    page = await open(1180, 820, "/components/button/", size);
+    expect(await cut(page.locator("[data-semi-nav-panel] .truncate"))).toEqual([]);
+    await page.close();
+    // the filter row of a list page: nothing leaves the page on the right (element rects)
+    page = await open(820, 1180, "/components/list-page/", size);
+    const spill = await page.locator('main [data-semi="FilterChipRow"]').first().evaluate((row) => Math.max(...[...row.children].map((c) => c.getBoundingClientRect().right)) - row.getBoundingClientRect().right);
+    expect(spill).toBeLessThanOrEqual(0.5);
+    await page.close();
+  }
+  for (const size of ["", "dense", "standard"]) {
+    const page = await open(820, 1180, "/components/detail-overlay/", size);
+    await page.locator("[data-example] [data-density-view] button").first().tap();
+    const header = page.getByRole("dialog").locator("[data-detail-header]");
+    await expect(header).toBeVisible();
+    // copy link, ‹ ›, and the counter of a long result set
+    expect(await header.locator("[data-detail-nav] button").count()).toBe(3);
+    await header.locator("[data-detail-nav] span[aria-hidden]").first().evaluate((el) => (el.textContent = "100 / 1280"));
+    expect(await header.evaluate((el) => (el as HTMLElement).offsetHeight), size || "unset").toBe(56);
+    await page.close();
+  }
+});
+
+/** tests/prerender-app/app/text-fit under a text size (or none) and a density. */
+async function textFitPage(page: Page, size: string, density = "") {
+  await page.goto(`http://127.0.0.1:${PRERENDER_PORT}/text-fit`);
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(([s, d]) => {
+    if (s) document.documentElement.setAttribute("data-text-size", s);
+    if (d) document.documentElement.setAttribute("data-density", d);
+  }, [size, density]);
+}
+
+// component: its two-line labels and the row that holds each
+const SECOND_LINES: [string, string, string, number][] = [
+  ["FileTree", '[role="treeitem"]:nth-child(2) .semi-marks', '[role="treeitem"]', 1],
+  ["PhoneFilterBar", "button .semi-marks", "[data-semi=PhoneFilterBar]", 1],
+  ["Item", ".semi-marks", "[data-semi=Item]", 2],
+  ["MediaCard", ".semi-marks", "[data-semi=MediaCard]", 2],
+  ["FileDrop", "li .semi-marks", "li", 1],
+  ["ToolCall", "button .semi-marks", "button", 1],
+  ["TaskList", "h3", "section", 1],
+  ["KpiCard", "span.semi-marks, .-mt-\\[calc\\(var\\(--spacing\\)\\+var\\(--semi-marks\\,0px\\)\\)\\]", "[data-semi=KpiCard]", 2],
+  ["WorkspaceHeader", ".semi-marks", "[data-semi=WorkspaceHeader]", 2],
+];
+test("text size: the second line of a label is not cut and fits its row, which covers no neighbour (#249)", async ({ browser }) => {
+  for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]])
+    for (const size of ["dense", "standard"])
+      for (const density of ["", "compact"]) {
+        const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
+        await textFitPage(page, size, density);
+        for (const [name, label, row, n] of SECOND_LINES) {
+          const got = await page.locator(`[data-fit="${name}"]`).evaluate(
+            (root, [label, row]) =>
+              [...root.querySelectorAll<HTMLElement>(label)].map((el) => {
+                const s = getComputedStyle(el);
+                const box = el.getBoundingClientRect();
+                const r = el.closest(row)!.getBoundingClientRect();
+                const before = el.closest(row)!.previousElementSibling?.getBoundingClientRect();
+                return { text: el.textContent, lines: Math.round((box.height - parseFloat(s.paddingTop)) / parseFloat(s.lineHeight)), over: el.scrollHeight - el.clientHeight, top: box.top - r.top, bottom: r.bottom - box.bottom, gap: before ? r.top - before.bottom : 0 };
+              }),
+            [label, row],
+          );
+          const where = `${width} ${size} ${density} ${name}`;
+          expect.soft(got.filter((g) => g.lines === 2).length, `${where} two lines: ${JSON.stringify(got)}`).toBeGreaterThanOrEqual(n);
+          for (const g of got) {
+            expect.soft(g.over, `${where} cut: ${JSON.stringify(g)}`).toBeLessThanOrEqual(1);
+            // the box with the room for its marks; WorkspaceHeader's title is the row's own first line, its marks hang 0.12em above
+            expect.soft(Math.min(name === "WorkspaceHeader" ? 0 : g.top, g.bottom, g.gap), `${where} in its row: ${JSON.stringify(g)}`).toBeGreaterThanOrEqual(-0.5);
+          }
+        }
+        await page.close();
+      }
+});
+
+test("text size: the phone filter bar holds two lines with a stacked capital; nothing set it is 44px, and a file row 28px (#249)", async ({ browser }) => {
+  for (const size of ["", "dense", "standard"]) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await textFitPage(page, size);
+    const bar = page.locator("[data-semi=PhoneFilterBar]");
+    const h = await bar.evaluate((el) => el.getBoundingClientRect().height);
+    const rows = await page.locator("[data-semi=FileTree] li").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    if (!size) {
+      expect(h).toBe(44);
+      expect(rows).toEqual([28, 28, 28]);
+    } else {
+      expect(h).toBeGreaterThanOrEqual(44);
+      // the first line's marks, 0.12em above the text, are inside the clipping bar
+      const room = await bar.locator("button .semi-marks").first().evaluate((el) => el.getBoundingClientRect().top - el.closest("[data-semi]")!.getBoundingClientRect().top);
+      expect(room).toBeGreaterThanOrEqual(0);
+      expect(rows[0]).toBe(44);
+      expect(rows[1]).toBeGreaterThan(44);
+    }
+    await page.close();
+  }
+});
+
+test("text size: the filter row keeps its divider while the right group is beside the chips and drops it, without an indent, when the group wraps (#249)", async ({ browser }) => {
+  for (const size of ["", "dense", "standard"]) {
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true });
+    await textFitPage(page, size);
+    for (const [width, wraps] of [[300, Boolean(size)], [900, false]] as const) {
+      const row = page.locator(`[data-row="${width}"] [data-semi=FilterChipRow]`);
+      const group = row.locator("> :last-child");
+      await expect(group).toHaveCount(1);
+      if (wraps) await expect(group).toHaveAttribute("data-wrapped", "");
+      else await expect(group).not.toHaveAttribute("data-wrapped");
+      const got = await group.evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { line: s.borderLeftColor !== "rgba(0, 0, 0, 0)" && parseFloat(s.borderLeftWidth) === 1, pad: s.paddingLeft, start: el.firstElementChild!.getBoundingClientRect().left - el.parentElement!.getBoundingClientRect().left };
+      });
+      expect(got.line, `${size} ${width}`).toBe(!wraps);
+      if (wraps) expect(Math.abs(got.start), `${size} ${width}`).toBeLessThanOrEqual(1);
+      else expect(got.pad).toBe("8px");
+    }
+    await page.close();
+  }
+});
+
+test("text size: in the rail the labels stay hidden and the main action has no padding (#249)", async ({ browser }) => {
+  for (const size of ["", "dense", "standard"]) {
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 }, isMobile: true, hasTouch: true });
+    await textSizePage(page, size);
+    const nav = page.locator("[data-semi-nav-panel]");
+    expect(await nav.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(120);
+    const labels = await nav.locator("span.truncate:visible").evaluateAll((els) => els.filter((el) => getComputedStyle(el).position === "absolute").map((el) => [el.textContent, getComputedStyle(el).whiteSpace, getComputedStyle(el).display, (el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight]));
+    expect(labels.length).toBeGreaterThanOrEqual(4);
+    for (const l of labels) expect.soft(l.slice(1), `${size} ${l[0]}`).toEqual(["nowrap", "block", 1, 1]);
+    const main = nav.getByRole("button", { name: "Create" });
+    expect(await main.evaluate((el) => [getComputedStyle(el).paddingLeft, getComputedStyle(el).paddingRight]), size).toEqual(["0px", "0px"]);
+    await page.close();
+  }
+});
+
 test("text size dense: the dots of a 12-slide carousel stay inside it and keep 44px at 390 and 320 touch (#249)", async ({ browser }) => {
   for (const width of [390, 320])
     for (const density of ["", "compact"]) {

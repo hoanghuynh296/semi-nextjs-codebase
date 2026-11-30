@@ -161,7 +161,7 @@ export function CustomCombobox({
                 : "text-body hover:bg-item-hover active:bg-item-hover hover:text-strong cursor-pointer",
         )}
       >
-        <span className="truncate">{opt.label || opt.value}</span>
+        <span className="truncate semi-marks">{opt.label || opt.value}</span>
         {isSelected && <Icon name="check" className="w-3.5 h-3.5 text-strong shrink-0" />}
       </div>
     );
