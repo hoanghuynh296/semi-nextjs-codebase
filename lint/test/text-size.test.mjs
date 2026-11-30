@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { iconRoles, iconUtilities, textSizeCompact, textSizeContrast, textSizeCss, textSizeIds, textSizeTable } from "../../scripts/token-css.mjs";
@@ -289,4 +290,29 @@ test("icon sizes: one utility per role, its size and stroke from tokens.json onl
   assert.doesNotMatch(utilities, /--semi-icon-(?!unset:)[\w-]+:/);
   assert.equal(utilities.match(/&:where\([^{]*data-text-size[^{]*\) \{\s*stroke-width: [^;]+;\s*\}/g).length, iconRoles(tokens).length);
   assert.doesNotMatch(css.replace(textSizeCss(tokens), ""), /--semi-icon-(?!unset:)[\w-]+: [\d.]/);
+});
+
+test("Icon: without a role its markup is v1.4.0's, whatever the app passes; with one the stroke an app sets is kept (#248)", async () => {
+  const require = createRequire(import.meta.url);
+  const ts = require("typescript");
+  const utils = await import("../../styles/utils.ts");
+  const { createElement } = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const code = ts.transpileModule(readFileSync(join(root, "src/Icon.tsx"), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+  const mod = {};
+  new Function("exports", "require", code)(mod, (id) => (id.endsWith("styles/utils") ? utils : require(id)));
+  const open = (props) => renderToStaticMarkup(createElement(mod.Icon, { name: "check", ...props })).match(/^<svg[^>]*>/)[0];
+  const svg = (cls, { stroke = 1.75, style = "", title } = {}) => `<svg data-semi="Icon" class="${cls}" fill="none" stroke="currentColor" stroke-width="${stroke}"${style ? ` style="${style}"` : ""} viewBox="0 0 24 24" aria-hidden="${!title}"${title ? ' role="img"' : ""}>`;
+  // what v1.4.0 wrote: `shrink-0 ${className}`, "w-4 h-4" by default, no style
+  assert.equal(open({}), svg("shrink-0 w-4 h-4"));
+  assert.equal(open({ className: "w-5 h-5 text-muted" }), svg("shrink-0 w-5 h-5 text-muted"));
+  assert.equal(open({ className: "text-muted" }), svg("shrink-0 text-muted"));
+  assert.equal(open({ strokeWidth: 1.5 }), svg("shrink-0 w-4 h-4", { stroke: 1.5 }));
+  assert.equal(open({ className: "w-5 h-5", strokeWidth: 2.5 }), svg("shrink-0 w-5 h-5", { stroke: 2.5 }));
+  assert.equal(open({ title: "Xong" }), svg("shrink-0 w-4 h-4", { title: true }));
+  // a role: its class alone, no size class of the default beside it
+  assert.equal(open({ size: "md" }), svg("shrink-0 icon-md"));
+  assert.equal(open({ size: "lg", className: "icon-unset-4 text-muted" }), svg("shrink-0 icon-lg icon-unset-4 text-muted"));
+  assert.equal(open({ size: "sm", strokeWidth: 2.5 }), svg("shrink-0 icon-sm", { stroke: 2.5, style: "--semi-icon-stroke:2.5" }));
+  assert.equal(open({ className: "icon-md", strokeWidth: 2.5 }), svg("shrink-0 icon-md", { stroke: 2.5, style: "--semi-icon-stroke:2.5" }));
 });
