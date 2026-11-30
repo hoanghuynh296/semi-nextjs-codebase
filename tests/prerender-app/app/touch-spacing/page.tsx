@@ -43,7 +43,7 @@ export default function TouchSpacing() {
       </Row>
       <Row id="chat"><div className="h-64 flex"><ChatPanel title="Chat" widthKey={null} onClose={nop} onNewChat={nop}>{null}</ChatPanel></div></Row>
       <Button onClick={() => setOpen(true)}>Open detail</Button>
-      <DetailOverlay open={open} onClose={() => setOpen(false)} title="Detail" onCopyLink={nop} index={1} total={3} onPrev={nop} onNext={nop}>x</DetailOverlay>
+      <DetailOverlay open={open} onClose={() => setOpen(false)} title={"Detail of a long order ".repeat(8)} onCopyLink={nop} index={1} total={3} onPrev={nop} onNext={nop}>x</DetailOverlay>
     </AppShell>
   );
 }

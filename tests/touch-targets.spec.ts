@@ -1024,7 +1024,7 @@ test("a text size, a touch phone and a mouse: the rows keep their gaps (#250)", 
   }
 });
 
-test("touch 820: ‹ › of DetailOverlay keep 8px and take 44px, also in compact (#250)", async ({ browser }) => {
+test("touch 820: ‹ › of DetailOverlay keep 8px and take 44px, the title's toggle is 44px from the copy button, also in compact (#250)", async ({ browser }) => {
   for (const density of ["", "compact"]) {
     const page = await spacingPage(browser, 820, 1180, density ? { "data-density": density } : {});
     await page.getByRole("button", { name: "Open detail" }).tap();
@@ -1035,6 +1035,9 @@ test("touch 820: ‹ › of DetailOverlay keep 8px and take 44px, also in compac
     for (const b of boxes) expect.soft([Math.min(b.w, b.h) >= 43.9, b.lands], density).toEqual([true, true]);
     expect(apart(boxes[0], boxes[1])).toBeGreaterThanOrEqual(43.9);
     if (!density) expect([boxes[0].drawn, apart(boxes[0], boxes[1])]).toEqual([[36, 36], 44]);
+    const [toggle, copy] = await controls(page, "[data-title-toggle], [data-detail-nav] > button:first-child");
+    expect(apart(toggle, copy), density).toBeGreaterThanOrEqual(43.9);
+    expect(toggle.lands, density).toBe(true);
     await page.close();
   }
 });
