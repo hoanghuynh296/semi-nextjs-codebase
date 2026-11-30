@@ -30,14 +30,16 @@ export function TitleLab({ id }: { id: string }) {
   const words = id.split("-");
   const is = (w: string) => words.includes(w);
   const [text, setText] = useState("Đơn hàng");
-  const [bar, setBar] = useState<string | undefined>(is("bar") ? "Đơn gọn" : undefined);
+  const [bar, setBar] = useState<string | undefined>(is("bar") ? (is("node") ? "Đơn hàng" : "Đơn gọn") : undefined);
   const [large, setLarge] = useState(!is("off"));
   const [none, setNone] = useState(false);
   const [second, setSecond] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [header, setHeader] = useState(!is("late"));
   const title = is("long") ? LONG : is("huge") ? HUGE : is("node") ? <><span className="whitespace-nowrap">Đơn hàng</span> <Badge tone="amber">12 chờ duyệt</Badge></> : text;
-  const crumbs: RouteCrumb[] = is("record")
+  const crumbs: RouteCrumb[] = is("crowd")
+    ? [{ label: "Bán hàng qua các kênh liên kết trong nước", href: "#a" }, { label: "Đơn hàng khách sỉ miền Trung và Tây Nguyên", href: "#b" }, { label: `DH-1042 ${LONG}` }]
+    : is("record")
     ? [{ label: "Bán hàng", href: "#a" }, { label: "Đơn hàng khách sỉ", href: "#b" }, { label: "DH-1042" }]
     : [{ label: "Bán hàng", href: "#a" }, { label: typeof title === "string" ? title : "Đơn hàng" }];
   const banner = is("banner") ? { id: "t246", text: "Đã có báo cáo doanh thu theo ca và theo nhân viên bán hàng", cta: { label: "Xem thử", href: "#x" } } : undefined;

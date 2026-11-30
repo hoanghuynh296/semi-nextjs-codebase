@@ -16,6 +16,7 @@ const settled = (p: Page) => p.evaluate(() => Promise.all(document.getAnimations
 async function ready(p: Page) {
   await p.waitForFunction(() => { const el = document.querySelector("main"); return !!el && Object.keys(el).some((k) => k.startsWith("__reactFiber$")); });
   await expect(p.locator("html")).toHaveClass(/light|dark/);
+  await expect(p.locator("[data-route-slot] .shimmer:visible")).toHaveCount(0); // a slot that still streams in
   await p.evaluate(() => document.fonts.ready);
   await settled(p);
 }
@@ -33,7 +34,10 @@ async function go(p: Page, path: string, { size, theme }: { size?: string | null
 }
 /** The scroller of the page: the app's own, the shell's card, else the document. */
 const scrollTo = (p: Page, y: number) =>
-  p.evaluate((top) => void ((document.querySelector("[data-inner]") ?? document.querySelector("main[data-shell-card]") ?? document.scrollingElement!).scrollTop = top), y);
+  p.evaluate(async (top) => {
+    (document.querySelector("[data-inner]") ?? document.querySelector("main[data-shell-card]") ?? document.scrollingElement!).scrollTop = top;
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); // the observer has answered
+  }, y);
 async function state(p: Page, want: "rest" | "bar" | null) {
   if (want === null) return expect(header(p)).not.toHaveAttribute("data-large-title");
   await expect(header(p)).toHaveAttribute("data-large-title", want);
@@ -133,6 +137,20 @@ test("a window that crosses 1024 with a mouse takes it and gives it back", async
   await state(p, null);
   await p.setViewportSize({ width: 900, height: 800 });
   await state(p, "bar");
+  await scrollTo(p, 0);
+  await state(p, "rest");
+  await p.context().close();
+});
+
+test("the pointer changes, the window does not", async ({ browser }) => {
+  const p = await (await browser.newContext(fine)).newPage();
+  await go(p, "shell-short");
+  await state(p, null);
+  const c = await p.context().newCDPSession(p);
+  await c.send("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: "coarse" }] });
+  if (!(await p.evaluate(() => matchMedia("(pointer: coarse)").matches))) await c.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  expect(await p.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+  await state(p, "rest");
   await p.context().close();
 });
 
@@ -166,6 +184,13 @@ test("the current crumb gives way where it repeats the title, another one stays;
   await state(p, "bar");
   await expect(copy(p)).toHaveText("Đơn gọn");
   await expect(h1(p)).toHaveText("Đơn hàng");
+  // a crumb that says what the bar will say, where the heading says more
+  await go(p, "shell-node");
+  await state(p, "rest");
+  await expect(crumb).toHaveCSS("opacity", "1");
+  await go(p, "shell-node-bar");
+  await state(p, "rest");
+  await expect(crumb).toHaveCSS("opacity", "0");
   await go(p, "doc-node");
   await scrollTo(p, 400);
   await expect(copy(p)).toHaveText("Đơn hàng 12 chờ duyệt");
@@ -185,6 +210,11 @@ for (const mode of ["shell-record-long", "shell-record-banner", "doc-record-long
     await expect(parent).toHaveCSS("opacity", narrow ? "0" : "1");
     await expect(parent).toHaveCSS("pointer-events", narrow ? "none" : "auto");
     await expect(link).toHaveAccessibleName("Bán hàng");
+    const where = await copy(p).evaluate((e) => ({ left: e.getBoundingClientRect().left, width: e.getBoundingClientRect().width }));
+    const row = (await parent.boundingBox())!;
+    if (narrow) expect(where.left).toBeLessThanOrEqual(row.x);
+    else expect(where.left).toBeGreaterThan(row.x + row.width);
+    expect(where.width).toBeGreaterThan(narrow ? 180 : 250);
     const before = await boxes(p);
     for (let i = 0; i < 30 && !(await link.evaluate((e) => e === document.activeElement)); i++) await p.keyboard.press("Tab");
     await expect(link).toBeFocused();
@@ -198,8 +228,13 @@ for (const mode of ["shell-record-long", "shell-record-banner", "doc-record-long
     await expect(copy(p)).toHaveCSS("opacity", "1");
     await expect(parent).toHaveCSS("opacity", narrow ? "0" : "1");
     // focus without a keyboard does not bring it back over the copy
-    await p.touchscreen.tap(5, 700);
+    const row2 = p.locator("main [data-semi=Item], main button").last();
+    await row2.tap();
+    await link.evaluate((e: HTMLElement) => e.focus());
+    expect(await link.evaluate((e) => [e === document.activeElement, e.matches(":focus-visible")])).toEqual([true, false]);
+    await settled(p);
     await expect(copy(p)).toHaveCSS("opacity", "1");
+    await expect(parent).toHaveCSS("opacity", narrow ? "0" : "1");
   });
 
 test("slots: the app's own left, the banner and the actions keep their boxes", async ({ page: p }) => {
@@ -217,6 +252,21 @@ test("slots: the app's own left, the banner and the actions keep their boxes", a
       await state(p, null);
     }
   }
+});
+
+test("a crowded trail keeps its boxes, an own left is not a container", async ({ page: p }) => {
+  for (const viewport of Object.values(SIZES)) {
+    await p.setViewportSize(viewport);
+    const at = async (mode: string) => {
+      await go(p, mode);
+      await state(p, mode.includes("off") ? null : "rest");
+      return p.locator("[data-semi=RouteHeader] nav li .truncate:not([data-bar-title] *)").evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(" "); }));
+    };
+    expect(await at("shell-crowd")).toEqual(await at("shell-off-crowd"));
+  }
+  await go(p, "shell-left");
+  await state(p, "rest");
+  await expect(p.locator("[data-route-slot=left]")).toHaveCSS("container-type", "normal");
 });
 
 test("a long title: three lines at rest and the toggle; it opens in full and keeps the keyboard", async ({ page: p }) => {
@@ -309,7 +359,16 @@ test("what changes while it is on screen: title, bar text, the prop, the heading
   await act("second");
   await expect(copy(p)).toHaveText("Tên ngắn");
   await state(p, "bar");
-  // a heading that is not drawn has no copy
+  // a heading that is not drawn has no copy (here nothing else changes its size either)
+  await go(p, "shell-wrapper");
+  await state(p, "rest");
+  await act("none");
+  await state(p, null);
+  await act("none");
+  await state(p, "rest");
+  await go(p, "doc-short");
+  await act("bar");
+  await scrollTo(p, 400);
   await act("none");
   await state(p, null);
   await act("none");

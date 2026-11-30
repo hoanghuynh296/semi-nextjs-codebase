@@ -27,7 +27,6 @@ export class LargeTitleStore {
   /** The large titles on screen, oldest first: the newest has the bar, and when it goes the one before has it again. */
   private titles = new Map<object, NonNullable<LargeTitleState>>();
   private subs = new Set<() => void>();
-  private watchers = new Set<() => void>();
   subscribe = (fn: () => void) => {
     this.subs.add(fn);
     return () => void this.subs.delete(fn);
@@ -43,17 +42,8 @@ export class LargeTitleStore {
     this.subs.forEach((fn) => fn());
   }
   setBar = (el: HTMLElement | null) => {
-    if (!el) return;
     this.bar = el;
-    this.watchers.forEach((fn) => fn());
-    return () => {
-      if (this.bar === el) this.bar = null;
-    };
   };
-  onBar(fn: () => void) {
-    this.watchers.add(fn);
-    return () => void this.watchers.delete(fn);
-  }
 }
 
 /** Internal: the scope (`LargeTitleScope`). */
@@ -111,7 +101,6 @@ export function useLargeTitle(enabled: boolean, text?: string) {
         if (!mq.matches) {
           io?.disconnect();
           io = null;
-          collapsed = false;
           return false;
         }
         // how much of the screen's top the bar covers now (a sticky bar may first scroll up to it)
@@ -125,7 +114,7 @@ export function useLargeTitle(enabled: boolean, text?: string) {
           (entries) => {
             if (!watch()) return;
             const { isIntersecting, boundingClientRect: box, rootBounds } = entries[entries.length - 1];
-            collapsed = !isIntersecting && box.height > 0 && !!rootBounds && box.top < rootBounds.top + window.innerHeight / 2; // above, not further down
+            collapsed = !isIntersecting && !!rootBounds && box.top < rootBounds.top + window.innerHeight / 2; // above, not further down
             put();
           },
           { root: document, rootMargin: `-${cover}px 0px 100000px 0px`, scrollMargin: "0px 0px 100000px 0px" } as IntersectionObserverInit,
@@ -137,16 +126,14 @@ export function useLargeTitle(enabled: boolean, text?: string) {
 
       report.current = put;
       onChange();
-      // a rotation, a split view, another text size or title: the bar's height, the heading's lines, its text
+      // a rotation, a split view, another text size or title: the bar's place, the heading's lines, its text
       const ro = new ResizeObserver(onChange);
       ro.observe(el);
       ro.observe(document.documentElement);
       const mo = new MutationObserver(put);
       mo.observe(el, { childList: true, characterData: true, subtree: true });
       mq.addEventListener("change", onChange);
-      const off = store.onBar(onChange);
       return () => {
-        off();
         mq.removeEventListener("change", onChange);
         ro.disconnect();
         mo.disconnect();
