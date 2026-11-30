@@ -199,6 +199,27 @@ Removed sizes and their 1.0 names (the `1.0.0-foundation` migration rewrites the
 `text-chrome` (a `text-label` is flagged: a form label, help text or row is content, `text-ui`); `text-ui` is unchanged; `text-ui-lg`, `text-title`, `text-title-lg` → `text-lead` (`max-sm:text-title-lg`, the phone size of a field, → `max-sm:text-input`); `text-heading-sm`, `text-heading` →
 `text-section`; `text-heading-lg`, `text-display` → `text-tab-xl`; `text-kpi` → `text-figure`.
 
+### Icon sizes (`icon-xs` … `icon-xl`, #248, 1.5.0+)
+
+An icon is sized by the text beside it (Apple's rule). `<Icon size="…">` takes a role; the same class on an `<svg>` of your
+own does the same. With no text size every role draws what it drew before (its own size, or the call site's) with stroke
+1.75. Under `data-text-size`, in px, stroke in the 24 box:
+
+| Role | For | No text size | Desktop | Touch, dense | Touch, standard | Stroke |
+|---|---|---|---|---|---|---|
+| `icon-xs` | in a tag, a badge, a check | 12 | 12 | 12 | 12 | 1.75 |
+| `icon-sm` | chevron, close, in-field, meta, a 24px button | 14 | 15 | 16 | 16 | 1.6 |
+| `icon-md` | nav, button and menu icon beside `text-ui` | 16 | 16 | 20 | 22 | 1.9 |
+| `icon-md-control` | the same beside `text-control` | 16 | 16 | 20 | 20 | 1.9 |
+| `icon-lg` | icon-only bar button, tab bar | 20 | 20 | 24 | 28 | 1.4 |
+| `icon-xl` | empty state, number pad | 24 | 24 | 28 | 28 | 1.75 |
+
+- Density never changes these sizes under a text size (without one a role follows the density unit, as `w-4` does).
+- A `w-*` / `h-*` / `size-*` / `stroke-*` class or a `strokeWidth` on the icon wins over the role. `<Icon>` without `size` and
+  class stays 16px. `IconTile`, avatars, logos and app icons passed as nodes keep their size.
+- `icon-unset-<n>` is the size (in spacing units) while no text size is set, for an icon whose size was not its role's.
+- Values: `tokens/tokens.json` "icon"; a text size publishes them as `--semi-icon-<role>` and `--semi-icon-<role>-stroke`.
+
 ## Fonts
 
 | Utility | Face |
