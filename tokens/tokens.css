@@ -704,6 +704,112 @@
   }
 }
 
+/* Increase contrast (tokens.json "contrast", #245): stronger lines and secondary text in both themes; no surface and no brand token changes */
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :root:root,
+  [data-theme="dark"][data-theme="dark"],
+  [data-theme="system"][data-theme="system"],
+  .dark.dark {
+    --semi-text-muted: #e3e3e3;
+    --semi-text-faint: #c4c4c4;
+    --semi-line: #9a9a9a;
+    --semi-line-hover: #c4c4c4;
+    --semi-divider: color-mix(in oklab, var(--semi-contrast) 30%, transparent);
+    --semi-field-line: #a8a8a8;
+    --semi-field-line-focus: var(--semi-text-strong);
+    --semi-outline-line: #a8a8a8;
+    --semi-control-line: #a8a8a8;
+    --semi-control-line-hover: var(--semi-text-strong);
+    --semi-danger-border: var(--color-rose-400);
+    --semi-success-border: var(--color-emerald-400);
+    --semi-warning-border: var(--color-amber-400);
+    --semi-info-border: var(--color-sky-400);
+    --semi-danger-fg: var(--color-rose-200);
+    --semi-success-fg: var(--color-emerald-200);
+    --semi-warning-fg: var(--color-amber-200);
+    --semi-info-fg: var(--color-sky-200);
+    --semi-tone-purple: var(--color-purple-200);
+    --semi-tone-violet: var(--color-violet-200);
+    --semi-tone-indigo: var(--color-indigo-200);
+    --semi-tone-blue: var(--color-blue-200);
+    --semi-tone-sky: var(--color-sky-200);
+    --semi-tone-cyan: var(--color-cyan-200);
+    --semi-tone-teal: var(--color-teal-200);
+    --semi-tone-emerald: var(--color-emerald-200);
+    --semi-tone-amber: var(--color-amber-200);
+    --semi-tone-orange: var(--color-orange-200);
+    --semi-tone-rose: var(--color-rose-200);
+    --semi-tone-pink: var(--color-pink-200);
+  }
+  [data-theme="light"][data-theme="light"],
+  .light.light {
+    --semi-text-muted: #2b2b2b;
+    --semi-text-faint: #454545;
+    --semi-line: #626262;
+    --semi-line-hover: #454545;
+    --semi-divider: color-mix(in oklab, var(--semi-contrast) 35%, transparent);
+    --semi-field-line: #585858;
+    --semi-field-line-focus: var(--semi-text-strong);
+    --semi-outline-line: #585858;
+    --semi-control-line: #585858;
+    --semi-control-line-hover: var(--semi-text-strong);
+    --semi-danger-border: var(--color-rose-800);
+    --semi-success-border: var(--color-emerald-800);
+    --semi-warning-border: var(--color-amber-800);
+    --semi-info-border: var(--color-sky-800);
+    --semi-danger-fg: color-mix(in oklab, var(--color-rose-900), var(--color-rose-950));
+    --semi-success-fg: color-mix(in oklab, var(--color-emerald-900), var(--color-emerald-950));
+    --semi-warning-fg: color-mix(in oklab, var(--color-amber-900), var(--color-amber-950));
+    --semi-info-fg: color-mix(in oklab, var(--color-sky-900), var(--color-sky-950));
+    --semi-tone-purple: color-mix(in oklab, var(--color-purple-900), var(--color-purple-950));
+    --semi-tone-violet: color-mix(in oklab, var(--color-violet-900), var(--color-violet-950));
+    --semi-tone-indigo: color-mix(in oklab, var(--color-indigo-900), var(--color-indigo-950));
+    --semi-tone-blue: color-mix(in oklab, var(--color-blue-900), var(--color-blue-950));
+    --semi-tone-sky: color-mix(in oklab, var(--color-sky-900), var(--color-sky-950));
+    --semi-tone-cyan: color-mix(in oklab, var(--color-cyan-900), var(--color-cyan-950));
+    --semi-tone-teal: color-mix(in oklab, var(--color-teal-900), var(--color-teal-950));
+    --semi-tone-emerald: color-mix(in oklab, var(--color-emerald-900), var(--color-emerald-950));
+    --semi-tone-amber: color-mix(in oklab, var(--color-amber-900), var(--color-amber-950));
+    --semi-tone-orange: color-mix(in oklab, var(--color-orange-900), var(--color-orange-950));
+    --semi-tone-rose: color-mix(in oklab, var(--color-rose-900), var(--color-rose-950));
+    --semi-tone-pink: color-mix(in oklab, var(--color-pink-900), var(--color-pink-950));
+  }
+}
+@media (prefers-contrast: more) and (forced-colors: none) and (prefers-color-scheme: light) {
+  [data-theme="system"][data-theme="system"] {
+    --semi-text-muted: #2b2b2b;
+    --semi-text-faint: #454545;
+    --semi-line: #626262;
+    --semi-line-hover: #454545;
+    --semi-divider: color-mix(in oklab, var(--semi-contrast) 35%, transparent);
+    --semi-field-line: #585858;
+    --semi-field-line-focus: var(--semi-text-strong);
+    --semi-outline-line: #585858;
+    --semi-control-line: #585858;
+    --semi-control-line-hover: var(--semi-text-strong);
+    --semi-danger-border: var(--color-rose-800);
+    --semi-success-border: var(--color-emerald-800);
+    --semi-warning-border: var(--color-amber-800);
+    --semi-info-border: var(--color-sky-800);
+    --semi-danger-fg: color-mix(in oklab, var(--color-rose-900), var(--color-rose-950));
+    --semi-success-fg: color-mix(in oklab, var(--color-emerald-900), var(--color-emerald-950));
+    --semi-warning-fg: color-mix(in oklab, var(--color-amber-900), var(--color-amber-950));
+    --semi-info-fg: color-mix(in oklab, var(--color-sky-900), var(--color-sky-950));
+    --semi-tone-purple: color-mix(in oklab, var(--color-purple-900), var(--color-purple-950));
+    --semi-tone-violet: color-mix(in oklab, var(--color-violet-900), var(--color-violet-950));
+    --semi-tone-indigo: color-mix(in oklab, var(--color-indigo-900), var(--color-indigo-950));
+    --semi-tone-blue: color-mix(in oklab, var(--color-blue-900), var(--color-blue-950));
+    --semi-tone-sky: color-mix(in oklab, var(--color-sky-900), var(--color-sky-950));
+    --semi-tone-cyan: color-mix(in oklab, var(--color-cyan-900), var(--color-cyan-950));
+    --semi-tone-teal: color-mix(in oklab, var(--color-teal-900), var(--color-teal-950));
+    --semi-tone-emerald: color-mix(in oklab, var(--color-emerald-900), var(--color-emerald-950));
+    --semi-tone-amber: color-mix(in oklab, var(--color-amber-900), var(--color-amber-950));
+    --semi-tone-orange: color-mix(in oklab, var(--color-orange-900), var(--color-orange-950));
+    --semi-tone-rose: color-mix(in oklab, var(--color-rose-900), var(--color-rose-950));
+    --semi-tone-pink: color-mix(in oklab, var(--color-pink-900), var(--color-pink-950));
+  }
+}
+
 /* --color-* runtime variables for app CSS (var(--color-panel)), re-resolved in every theme scope */
 :root,
 [data-theme],
@@ -839,6 +945,38 @@
 @utility text-nav-label {
   text-transform: uppercase;
   color: var(--color-faint);
+}
+
+@utility bg-line {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-tint-hover);
+    }
+  }
+}
+
+@utility bg-line-hover {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-tint-hover);
+    }
+  }
+}
+
+@utility bg-raised {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(.h-px, .w-px) {
+      background-color: var(--semi-divider);
+    }
+  }
+}
+
+@utility bg-danger-border {
+  @media (prefers-contrast: more) and (forced-colors: none) {
+    &:is(button, a, [role="button"]) {
+      background-color: var(--semi-danger-bg-hover);
+    }
+  }
 }
 
 /* Card / hero / sidebar border (border-card): transparent, cards separate by tone (bg-card); the 1px box keeps hover borders from shifting the layout */
