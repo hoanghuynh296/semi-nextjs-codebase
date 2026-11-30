@@ -79,9 +79,10 @@ export function textSizeCss(tokens) {
   const compactKeys = Object.keys(tokens.product.textSize.$compact.desktop);
   const contrastKeys = Object.keys(tokens.product.typeScale.contrast.sizes);
   const belowKeys = Object.keys(tokens.type).filter((k) => tokens.type[k].below?.sm);
+  const icons = (id, device) => iconRoles(tokens).flatMap((k) => [`--semi-${k}: ${rem(iconSize(tokens, k, id, device))};`, ...(device === "desktop" ? [`--semi-${k}-stroke: ${tokens.icon[k].stroke};`] : [])]);
   const pick = (table, keys) => Object.fromEntries(keys.map((k) => [k, table[k]]));
   let css = `/* Product: text size (data-text-size="${ids.join("|")}", opt-in): ${ids.map((id) => `${id} = ${tokens.product.textSize[id].note}`).join(" · ")} */\n`;
-  css += perId((id) => [...decls(textSizeTable(tokens, id, "desktop")), ...decls(textSizeCompact(tokens, id, "desktop"), { suffix: "compact", lines: true })], "");
+  css += perId((id) => [...decls(textSizeTable(tokens, id, "desktop")), ...decls(textSizeCompact(tokens, id, "desktop"), { suffix: "compact", lines: true }), ...icons(id, "desktop")], "");
   css += rule(both('[data-density="compact"]'), read(compactKeys, "compact"));
   css += `@media ${tokens.product.textSize.$touch} {\n`;
   // the touch target, and the public control sizes re-read where the text size is set (a kit's larger size stays)
@@ -93,6 +94,7 @@ export function textSizeCss(tokens) {
       ...decls(textSizeCompact(tokens, id, "touch"), { suffix: "compact", lines: true }),
       ...decls(pick(textSizeTable(tokens, id, "touch"), belowKeys), { suffix: "even" }).filter((l) => !/--line-height/.test(l)),
       ...decls(textSizeContrast(tokens, id, false), { suffix: "contrast", lines: true }),
+      ...icons(id, "touch"),
     ],
     "  ",
   );
@@ -102,6 +104,31 @@ export function textSizeCss(tokens) {
   // a type scale inside a text size: the step-down of [data-type-scale] below sm does not apply, the table's sizes do
   css += rule(`${any} [data-type-scale]:not([data-type-scale="contrast"])`, read(belowKeys, "even", false), "  ");
   return css + "}\n\n";
+}
+
+/** The icon roles (tokens.json icon): ["icon-xs", "icon-sm" …]. */
+export const iconRoles = (tokens) => Object.keys(tokens.icon).filter((k) => !k.startsWith("$"));
+/** A role's box in px under a text size, on "desktop" or "touch". */
+export const iconSize = (tokens, role, id, device) => {
+  const v = tokens.icon[role][device];
+  return parseFloat(typeof v === "object" ? v[id] : v);
+};
+/**
+ * The icon utilities (#248). Only a text size sets --semi-icon-<role>, so without one the role is the size the icon had
+ * before: the role's own, or the call site's (icon-unset-*). The stroke also needs the text size: without it the svg's
+ * stroke-width attribute counts. One class of specificity and Tailwind's order of size-*: a w-*, h-*, size-* or stroke-*
+ * next to it wins.
+ */
+export function iconUtilities(tokens) {
+  const inside = textSizeIds(tokens).flatMap((id) => [`[data-text-size="${id}"]`, `[data-text-size="${id}"] *`]).join(", ");
+  return (
+    iconRoles(tokens)
+      .map((k) => {
+        const box = `var(--semi-${k}, var(--semi-icon-unset, --spacing(${tokens.icon[k].unset})))`;
+        return `/* ${tokens.icon[k].note} */\n@utility ${k} {\n  --tw-sort: size;\n  width: ${box};\n  height: ${box};\n  &:where(${inside}) {\n    stroke-width: var(--semi-icon-stroke, var(--semi-${k}-stroke));\n  }\n}\n\n`;
+      })
+      .join("") + `/* The size of one icon while no text size is set, when it is not its role's (icon-unset-4 = 16px) */\n@utility icon-unset-* {\n  --semi-icon-unset: --spacing(--value(number));\n}\n\n`
+  );
 }
 
 /** Style tokens that are a utility of their own instead of a Tailwind theme variable: key → [utility, CSS property]. */
