@@ -239,6 +239,121 @@ export default function ListReaderInShell() {
 }
 ```
 
+### Hide the list and the sub-nav
+
+hideList and hideSubNav (1.5.0+): a toggle in the pane that stays, Alt / ⌥ + \ and Alt / ⌥ + [.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { AppShell, Button, Item, ListReaderLayout, Page, ReaderHeader, SubNav, Textarea, toast, type SubNavSection } from "@semi/ui";
+
+const THREADS = Array.from({ length: 24 }, (_, i) => ({
+  id: `m-${i + 1}`,
+  subject:
+    i === 0
+      ? "Báo giá hạt tiêu đen hữu cơ xuất khẩu quý 4 và lịch giao container tại cảng Cát Lái"
+      : `Trao đổi đơn hàng #${1040 + i}, xác nhận quy cách đóng gói`,
+  from: ["Gia vị Tây Nguyên", "HTX Chư Sê", "Hương Quế Yên Bái", "Nông sản Đắk Lắk"][i % 4],
+  paragraphs: Array.from(
+    { length: 9 },
+    (_, p) =>
+      `Đoạn ${p + 1}: Chúng tôi đã kiểm tra tồn kho và lịch tàu dự kiến trong tuần tới. Vui lòng xác nhận số lượng cuối cùng trước 15:00 để bộ phận kho giữ hàng.`,
+  ),
+}));
+
+const SECTIONS: SubNavSection[] = [
+  {
+    label: "Thư mục",
+    items: [
+      { id: "inbox", label: "Hộp thư đến", icon: "inbox", meta: THREADS.length },
+      { id: "sent", label: "Đã gửi", icon: "send" },
+      { id: "archive", label: "Lưu trữ", icon: "folder" },
+    ],
+  },
+];
+
+/** A long mail gets the room: hideList and hideSubNav add a toggle each (Alt / ⌥ + \ and Alt / ⌥ + [). */
+export default function ListReaderHidePanes() {
+  const [openId, setOpenId] = useState<string | null>(THREADS[0].id);
+  const [folder, setFolder] = useState("inbox");
+  const active = THREADS.find((t) => t.id === openId) ?? null;
+
+  return (
+    <AppShell
+      page="fixed"
+      productName="Sales Hub"
+      logoIcon="mail"
+      activeId="inbox"
+      sections={[
+        {
+          items: [
+            { id: "inbox", label: "Hộp thư", icon: "mail", href: "/demo/list-reader/" },
+            { id: "orders", label: "Đơn hàng", icon: "bag", href: "/demo/list-reader/" },
+          ],
+        },
+      ]}
+      header={{ account: { name: "Hoàng Huỳnh", detail: "Quản trị" } }}
+    >
+      <Page
+        layout="two-column"
+        fixed
+        hideSubNav
+        subNav={<SubNav sections={SECTIONS} activeId={folder} onSelect={setFolder} label="Thư mục hộp thư" />}
+        title="Hộp thư của bộ phận thu mua"
+        actions={
+          <Button variant="inverse" icon="plus" onClick={() => toast.info("Soạn thư mới")}>
+            Soạn thư
+          </Button>
+        }
+      >
+        <ListReaderLayout
+          open={active !== null}
+          openKey={active?.id}
+          onClose={() => setOpenId(null)}
+          hideList
+          listLabel="Danh sách thư"
+          readerLabel="Nội dung thư"
+          list={THREADS.map((item) => (
+            <Item
+              key={item.id}
+              title={item.subject}
+              description={item.from}
+              selected={active?.id === item.id}
+              onClick={() => setOpenId(item.id)}
+            />
+          ))}
+          reader={
+            active && (
+              <>
+                <ReaderHeader
+                  title={active.subject}
+                  meta={active.from}
+                  moreActions={[
+                    { label: "Lưu trữ", icon: "folder", onSelect: () => toast.info("Đã lưu trữ") },
+                    { label: "Đóng thư", icon: "close", onSelect: () => setOpenId(null) },
+                  ]}
+                  action={{ label: "Trả lời", icon: "send", onClick: () => toast.success("Mở khung trả lời") }}
+                />
+                <div className="p-4 sm:p-5 flex flex-col gap-3 max-w-3xl">
+                  {active.paragraphs.map((p, idx) => (
+                    <p key={idx} className="text-ui text-body">
+                      {p}
+                    </p>
+                  ))}
+                  <Textarea aria-label="Trả lời nhanh" rows={2} />
+                </div>
+              </>
+            )
+          }
+        />
+      </Page>
+    </AppShell>
+  );
+}
+```
+
 ## API
 
 ### ListReaderLayout
@@ -261,6 +376,7 @@ Back button), so the reader never drops below 360px (#188).
 | `recordTitle` | `null \| string` |  | Open record label pushed into `RouteHeader` breadcrumbs via `useRecordCrumb` while `open` is true. |
 | `empty` | `React.ReactNode` |  | Empty state shown in the reader card, while list and reader sit side by side, when no item is open. |
 | `listWidth` | `'sm' \| 'md' \| 'lg'` | `"md"` | Width of the list card side by side: `"sm"` 288px, `"md"` 352px (default), `"lg"` 400px. Side by side from 664 / 728 / 776px of layout width. |
+| `hideList` | `boolean \| PaneHideOptions` | `false` | Lets people hide the list while it sits beside an open record (1.5.0+): a toggle at the start of the reader (in `ReaderHeader`, or in a row of its own without one) and Alt / ⌥ + `\`. The toggle brings the list back; with nothing open the list always shows, and the next opening hides it again. While the reader replaces the list (narrow) there is no toggle. Pass options to start hidden, to remember the choice or to turn the shortcut off. |
 | `listLabel` | `string` |  | Accessible name of the list region (default locale `listLabel`). |
 | `readerLabel` | `string` |  | Accessible name of the reader region (default locale `readerLabel`). |
 | `className` | `string` |  | Classes of the outer element (`data-list-reader`, the container the split is measured on): size and placement. |
@@ -293,11 +409,14 @@ Sticky one-row header of a reader pane (general pattern for mail, tickets, chat;
 
 - List and reader are named <section> landmarks; the open item marks aria-current="true" on its row; while the reader replaces the list (narrow layout) the Back button returns to the list and closes ?open=.
 - ReaderHeader keeps [•••] and the main action top-aligned at identical height with every secondary action inside •••.
+- `hideList` (1.5.0+): one toggle in the reader hides and brings back the list, so focus stays on it; its name says what it does now (Ẩn / Hiện danh sách). A hidden list is out of the tab order. Hidden by the shortcut from inside the list, focus moves to the toggle; closing the record shows the list and focuses its row.
 
 ## Notes
 
 - General pattern for every list + reader (mail, tickets, chat): title on the left (wraps), [•••] plus one main action on the right of the same row; every other action goes into •••.
 - Pass `recordTitle` to `ListReaderLayout` so the open record is appended to `RouteHeader` breadcrumbs via `useRecordCrumb`.
 - A ReaderHeader title cut at 3 lines gets a chevron toggle (aria-expanded) that shows it whole: the native tooltip never shows on touch (#196). Inside Page two-column with a SubNav, the SubNav gives way first (a sheet trigger) before the reader replaces the list.
+- `hideList` (1.5.0+, off by default) for long records: a toggle at the start of the reader and Alt / ⌥ + \ (by key position; ignored in fields, while composing, in popovers and menus, while a dialog is open, and when the app took the key). Only while list and reader sit side by side. Not remembered unless `storageKey` is set: the choice is read after mount, so a hard load then shifts once. With nothing open the list always shows; the next opening hides it again.
+- Keep `ReaderHeader` rendered while a record loads: the toggle sits in it, and in a row of its own only without one.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/list-reader/ and the types in src/ -->

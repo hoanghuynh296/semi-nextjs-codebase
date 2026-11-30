@@ -16,7 +16,8 @@ import { Tooltip } from "./Overlay";
 import { PageEnter } from "./PageEnter";
 import { PageTitle } from "./PageTitle";
 import { useSemiLocale } from "./locale";
-import { PaneToggle, usePaneHide, type PaneHideOptions } from "./paneHide";
+import { PaneToggle, usePaneHide } from "./paneHide";
+import type { PaneHideOptions } from "./paneHideOptions";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
 
 /** One destination or filter item inside a `SubNavSection`. */
@@ -327,7 +328,7 @@ export function Page({
    */
   subNav?: React.ReactNode;
   /**
-   * Lets people hide the `SubNav` of a two-column page while it sits beside the main card (1.5.0+): a toggle before the
+   * Lets people hide the `subNav` of a two-column page while it sits beside the main card (1.5.0+): a toggle before the
    * title (in a row of its own without a title) and Alt / ⌥ + `[`. Where the sub-nav stacks or becomes a sheet trigger
    * nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off.
    * @default false
@@ -352,8 +353,8 @@ export function Page({
   className?: string;
 }) {
   const subNavRef = useRef<HTMLDivElement>(null);
-  const isSubNav = React.isValidElement<React.ComponentProps<typeof SubNav>>(subNav) && subNav.type === SubNav;
-  const pane = usePaneHide("subnav", layout === "two-column" && isSubNav ? hideSubNav : undefined, subNavRef);
+  // any subNav: one from a server page is a lazy reference here, not yet a <SubNav>
+  const pane = usePaneHide("subnav", layout === "two-column" && subNav ? hideSubNav : undefined, subNavRef);
   // only while the SubNav sits beside the main card: not stacked (below md), not the sheet trigger (#196)
   const paneToggle = pane.enabled ? <PaneToggle kind="subnav" pane={pane} className={cn("hidden md:flex shrink-0 -ml-1.5", SUBNAV_COLLAPSE.hide)} /> : null;
   const hasTitle = title !== undefined && title !== null && title !== false;
@@ -433,6 +434,7 @@ export function Page({
   }
 
   if (layout === "two-column") {
+    const isSubNav = React.isValidElement<React.ComponentProps<typeof SubNav>>(subNav) && subNav.type === SubNav;
     const subNavEnhanced =
       isSubNav
         ? React.cloneElement(subNav, {

@@ -1,28 +1,14 @@
 "use client";
 
-// #250: a pane people can hide (the list of ListReaderLayout, the sub-nav of a two-column Page). Internal except the
-// type PaneHideOptions. One toggle that never changes pane: it sits at the start of the pane that stays, hides the other
-// one and brings it back. It only shows while both panes fit (the caller's container query), so the automatic narrow
+// #250: a pane people can hide (the list of ListReaderLayout, the sub-nav of a two-column Page). Internal.
+// One toggle that never changes pane: it sits at the start of the pane that stays, hides the other one and brings it
+// back. It only shows while both panes fit (the caller's container query), so the automatic narrow
 // layout is untouched, and the shortcut follows it: no visible toggle, no shortcut.
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "./Button";
 import { useSemiLocale } from "./locale";
 import { isApple, isEditableTarget, shortcutText } from "./navShortcuts";
-
-/** Options of a pane people can hide (`ListReaderLayout hideList`, `Page hideSubNav`; 1.5.0+). */
-export interface PaneHideOptions {
-  /** Start hidden. @default false */
-  defaultHidden?: boolean;
-  /**
-   * Remember the choice on this device under this name (localStorage, read after mount: on a hard load the page shifts
-   * once when it differs from `defaultHidden`). Without it every visit starts with `defaultHidden`.
-   */
-  storageKey?: string;
-  /** Alt / ⌥ + `\` (list) or `[` (sub-nav), by key position. `false` turns the shortcut off. @default true */
-  shortcut?: boolean;
-  /** Told after every change by the person (the toggle or the shortcut), not when a remembered choice is read. */
-  onHiddenChange?: (hidden: boolean) => void;
-}
+import type { PaneHideOptions } from "./paneHideOptions";
 
 const KEYS = { list: { code: "Backslash", key: "\\" }, subnav: { code: "BracketLeft", key: "[" } } as const;
 export type PaneKind = keyof typeof KEYS;

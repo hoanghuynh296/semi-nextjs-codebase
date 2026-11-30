@@ -19,7 +19,8 @@ import { Menu, type MenuItem } from "./Overlay";
 import { useRecordCrumb } from "./RouteHeader";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useSemiLocale } from "./locale";
-import { PaneToggle, usePaneHide, type PaneHideOptions } from "./paneHide";
+import { PaneToggle, usePaneHide } from "./paneHide";
+import type { PaneHideOptions } from "./paneHideOptions";
 import { CARD } from "../styles/surfaces";
 import { cn } from "../styles/utils";
 
