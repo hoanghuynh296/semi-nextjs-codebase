@@ -127,7 +127,7 @@ export function PhoneFilterBar({
             label={typeLabel}
             items={typeItems}
             trigger={
-              <button type="button" className={cn(SEG, "flex-1 min-w-0 px-3 semi-touch:px-2")}>
+              <button type="button" className={cn(SEG, "flex-1 min-w-0 px-3 semi-touch:pl-3 semi-touch:pr-2")}>
                 <span className="truncate semi-touch:whitespace-normal semi-touch:line-clamp-2 semi-touch:text-left">{typeLabel}</span>
                 <Icon name="chevronDown" className="w-3.5 h-3.5 shrink-0 text-muted" />
               </button>
