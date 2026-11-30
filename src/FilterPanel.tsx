@@ -17,7 +17,7 @@ import type { SortDef } from "./SearchPill";
 import { cn } from "../styles/utils";
 
 const SEG =
-  "h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
+  "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:py-1 flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
 
 /**
  * The filter controls of a phone list page in one row: an optional type menu (the page's views), "Bộ lọc" with the
@@ -119,7 +119,7 @@ export function PhoneFilterBar({
 
   const currentSort = sort?.options.find((o) => o.value === sort.value);
   return (
-    <div data-semi="PhoneFilterBar" data-filter-row="" className={cn("h-11 semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider", className)}>
+    <div data-semi="PhoneFilterBar" data-filter-row="" className={cn("h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider", className)}>
       {typeItems && typeLabel && (
         <div className="flex-1 min-w-0 flex">
           <Menu
