@@ -2743,7 +2743,7 @@
       "kind": "component",
       "module": "src/Skeleton.tsx",
       "client": true,
-      "summary": "Whole-page placeholder (Suspense fallbacks, route `loading.tsx`): title row + the shape of the content. `cards` (default) = a grid of cards, `list` = a toolbar and table rows, `detail` = a header card and two panels, `workspace` = a 380px `bg-panel-3` control panel with a bottom action bar beside a result table (stacked below `lg`). Pick the shape the real page has, so nothing jumps when the data arrives (§13b). `inShell` drops the full-viewport height, background and padding: use it in a route `loading.tsx` (the shell and its content slot already give those). Without it the skeleton is a whole page, for a Suspense fallback outside the shell.",
+      "summary": "Whole-page placeholder (Suspense fallbacks, route `loading.tsx`): title row + the shape of the content. `cards` (default) = a grid of cards, `list` = a toolbar and table rows, `detail` = a header card and two panels, `workspace` = a 380px `bg-panel-3` control panel with a bottom action bar beside a result table (stacked below 832px of its own width, as `WorkspaceLayout`; 1.5.0+, before: below `lg`). Pick the shape the real page has, so nothing jumps when the data arrives (§13b). `inShell` drops the full-viewport height, background and padding: use it in a route `loading.tsx` (the shell and its content slot already give those). Without it the skeleton is a whole page, for a Suspense fallback outside the shell.",
       "props": [
         "shape",
         "inShell"

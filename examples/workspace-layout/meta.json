@@ -1,7 +1,7 @@
 {
   "title": "Workspace layout",
   "group": "Navigation & layout",
-  "description": "Page type “workspace” (L12): a control panel on the left (segmented tabs, back + tool name, sections with a text-overline label and a counter like “3/8”, drop zones, steppers, a message box) with the main action pinned at its bottom, and the result on the right. Phones stack the panel above the result with the action at the bottom of the screen.",
+  "description": "Page type “workspace” (L12): a control panel on the left (segmented tabs, back + tool name, sections with a text-overline label and a counter like “3/8”, drop zones, steppers, a message box) with the main action pinned at its bottom, and the result on the right. Narrower than 832px of its own width (a phone, or a narrow pane of a wide window) the panel stacks above the result with the action at the bottom of the screen.",
   "components": [
     "WorkspaceLayout",
     "WorkspaceHeader",
@@ -33,7 +33,7 @@
     {
       "file": "request",
       "title": "Quote request",
-      "description": "Tabs, back + name, sections with counters, steppers, a drop zone, a message with @ and / hints; the comparison on the right. Below lg the panel stacks on top and its action stays at the bottom of the screen (not inside this docs frame, which scrolls sideways: sticky needs a page that scrolls vertically)."
+      "description": "Tabs, back + name, sections with counters, steppers, a drop zone, a message with @ and / hints; the comparison on the right. Below 832px of layout width the panel stacks on top and its action stays at the bottom of the screen (not inside this docs frame, which scrolls sideways: sticky needs a page that scrolls vertically)."
     },
     {
       "file": "in-shell",
@@ -53,7 +53,8 @@
     }
   ],
   "notes": [
-    "The panel is 380px wide on lg+, sticky under the top of the scrolling area, and scrolls inside; the result scrolls with the page. On phones the action sticks at `bottom: var(--semi-bottom-bar, 0px)`: AppShell sets it to the tab bar's height in tabs mode, so the action sits above MobileTabBar.",
+    "Side by side from 832px of the layout's own width (380px panel + 16px gap + a result of at least 436px): a container query, so the shell's menu, a SubNav or a narrow pane count, not the window (1.5.0+; before: from a 1024px window). The threshold is 52rem, so with a root font size under 16px the result gets less than 436px. The width inside the outer box's padding counts: an 850px box with `p-4` (818px) is stacked. `className` is the outer box's: size, placement and gap, no display class (the two regions sit two boxes further in); `items-*` aligns the regions where they are stacked. In a parent that shrinks to fit the layout takes the room there is, also with short content: a neighbour in a flex row moves to the far end, and in a `flex-wrap` row to the next line; limit the layout with `max-w-*`. A neighbour that may shrink keeps its text's width and the layout gives way, so in a flex row give the neighbour `shrink-0` and a width, and stack the row (`flex-col`) where that leaves too little. Lay out the result by its own width too (`@container` + `@min-…:` classes) instead of `md:` / `lg:`.",
+    "The panel is 380px wide side by side, sticky under the top of the scrolling area, and scrolls inside; the result scrolls with the page. On phones the action sticks at `bottom: var(--semi-bottom-bar, 0px)`: AppShell sets it to the tab bar's height in tabs mode, so the action sits above MobileTabBar.",
     "One primary in the action bar (`fullWidth` on `Button` or `SplitButton`), a secondary beside it at most (Lưu nháp). Omit `action` for a read-only viewer. Section labels are the only uppercase text (text-overline, written in sentence case in code).",
     "Record as WorkspaceLayout vs DetailOverlay: use WorkspaceLayout when a stored record has its own route and a large live result (e.g. a quote comparison matrix); use DetailOverlay for a quick look from a list. Keep inputs and context in the panel and move history/activity below the main result so phone panels stay short.",
     "Do not put WorkspaceLayout inside an overflow-x-auto / overflow-hidden box: that box becomes the sticky container and the phone action no longer stays on screen."
