@@ -890,8 +890,10 @@ button (96×44, locale `expandSheet`, `aria-expanded`): click, Enter or Space to
 The grabber and the head drag (not the X or the title's toggle): the sheet follows the finger, settles on the nearest
 height, a flick goes one step, below the lowest it closes; the content only scrolls. `detent` / `defaultDetent` /
 `onDetentChange` control it; one detent alone is a fixed height. Escape closes from any detent; Back closes when `open` is
-in the URL (`useDetailParam`). A modal sheet makes the page behind `inert` (toasts, floating layers and dialogs on top
-excepted). `nonModalAtMedium` is the only way to leave the page usable, and only at medium: no backdrop, trap, lock or
+in the URL (`useDetailParam`). A modal sheet makes the page behind `inert` (excepted: `ToastHost`, `sr-only` live regions,
+floating layers and the dialogs on top with their backdrops; any other live region, a chat's log say, is content).
+Focus comes in when a sheet turns modal, unless another dialog on top has it. On a screen too short for 20rem, medium
+leaves 5rem of the large height, so the two always differ. A link or control in the title comes before the grabber. `nonModalAtMedium` is the only way to leave the page usable, and only at medium: no backdrop, trap, lock or
 `inert`; over another modal dialog it stays modal. `--semi-sheet-inset` on the root is then the covered height: the page's
 scroller takes it as end padding and `scroll-padding`. With the on-screen keyboard a sheet whose field has focus takes the
 space left and goes back afterwards (no `onDetentChange`). It opens and closes with `motion-disclosure` /

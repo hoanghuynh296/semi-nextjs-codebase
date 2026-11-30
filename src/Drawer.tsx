@@ -10,7 +10,7 @@ import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useScrollEdges } from "./scrollEdges";
 import { scrollEdgeFades } from "./scrollEdgeFades";
 import { useDialog } from "./a11y";
-import { overModalDialog, subscribeDialogs } from "./dialogStack";
+import { isTopDialog, overModalDialog, subscribeDialogs } from "./dialogStack";
 import { inertBehind } from "./inertBehind";
 import { useSemiLocale } from "./locale";
 import { useSheetDrag, useSheetKeyboard, useSheetWidth, type DrawerDetent } from "./sheetDetents";
@@ -21,6 +21,14 @@ export type { DrawerDetent };
 
 const NO_DETENTS: readonly DrawerDetent[] = [];
 const ORDER: readonly DrawerDetent[] = ["medium", "large"];
+
+// the open non-modal sheets and the height each covers
+const insets = new Map<HTMLElement, number>();
+function showInsets() {
+  const doc = document.documentElement.style;
+  if (insets.size) doc.setProperty("--semi-sheet-inset", `${Math.max(...insets.values())}px`);
+  else doc.removeProperty("--semi-sheet-inset");
+}
 
 const PANEL: Record<"right" | "left" | "bottom" | "top", string> = {
   right: "inset-y-0 right-0 w-full sm:max-w-md sm:border-l slide-panel-in",
@@ -78,9 +86,9 @@ export function Drawer({
   const [mounted, setMounted] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const t = useSemiLocale();
-  const phone = useSheetWidth();
-  const sheet = side === "bottom" && !!detents?.length && phone;
-  const list = sheet ? ORDER.filter((d) => detents.includes(d)) : NO_DETENTS;
+  const rests = side === "bottom" && !!detents?.length;
+  const sheet = useSheetWidth(rests);
+  const list = sheet ? ORDER.filter((d) => detents!.includes(d)) : NO_DETENTS;
   const [own, setOwn] = useState<DrawerDetent | null>(null);
   const [shown, setShown] = useState(open);
   const [wasOpen, setWasOpen] = useState(open);
@@ -105,7 +113,7 @@ export function Drawer({
     },
     [detent, controlled],
   );
-  const overModal = useSyncExternalStore(subscribeDialogs, () => overModalDialog(ref.current), () => false);
+  const overModal = useSyncExternalStore(subscribeDialogs, () => open && rests && nonModalAtMedium && overModalDialog(ref.current), () => false);
   const modal = !(sheet && nonModalAtMedium && detent === "medium" && !overModal);
   // what it showed last, while it slides out
   const content = useRef({ title: titleProp, footer: footerProp, children: childrenProp });
@@ -115,12 +123,29 @@ export function Drawer({
   const active = open && mounted;
   const { titleId } = useDialog(ref, active, onClose, { autoFocusFirstField, modal });
   const keyboard = useSheetKeyboard(ref, active && sheet);
-  const drag = useSheetDrag({ panel: ref, active: active && sheet, detents: list, setDetent, onClose });
+  const drag = useSheetDrag({ panel: ref, open, active: active && sheet, detents: list, setDetent, onClose });
+  // turned modal while open (grown, rotated), or its focused grabber went: focus comes in, unless a dialog on top has it;
+  // then once that one closes, if it could not give focus back
+  useEffect(() => {
+    const root = ref.current;
+    if (!active || !rests || !modal || !root) return;
+    const enter = () => {
+      const at = document.activeElement;
+      if (!isTopDialog(root) || (at !== root && root.contains(at)) || at?.closest("[data-semi-floating]")) return;
+      root.querySelector<HTMLElement>("[data-sheet-grabber],button")?.focus({ preventScroll: true });
+    };
+    enter();
+    let on = true;
+    const off = subscribeDialogs(() => queueMicrotask(() => on && enter()));
+    return () => {
+      on = false;
+      off();
+    };
+  }, [active, rests, sheet, modal]);
   const release = useRef<(() => void) | null>(null);
   useEffect(() => {
     const root = ref.current;
     if (!active || !sheet || !modal || !root) return;
-    if (!root.contains(document.activeElement)) root.querySelector<HTMLElement>("[data-sheet-grabber],button")?.focus({ preventScroll: true });
     const free = inertBehind(root);
     release.current = free;
     return free;
@@ -130,17 +155,20 @@ export function Drawer({
   useEffect(() => {
     const root = ref.current;
     if (!active || modal || !root) return;
-    const doc = document.documentElement.style;
     // the resting height, not the sheet's own: that changes on every frame of a drag
     const rest = root.parentElement?.querySelector<HTMLElement>('[data-sheet-probe="medium"]');
     if (!rest) return;
-    const set = () => doc.setProperty("--semi-sheet-inset", `${rest.offsetHeight}px`);
+    const set = () => {
+      insets.set(root, rest.offsetHeight);
+      showInsets();
+    };
     set();
     const ro = new ResizeObserver(set);
     ro.observe(rest);
     return () => {
       ro.disconnect();
-      doc.removeProperty("--semi-sheet-inset");
+      insets.delete(root);
+      showInsets();
     };
   }, [active, modal]);
   useEffect(() => {
@@ -190,13 +218,15 @@ export function Drawer({
         role="dialog"
         aria-modal={modal && !closing ? "true" : undefined}
         aria-labelledby={titleId}
+        // a press on its text puts focus in the sheet, so Escape closes it
+        tabIndex={sheet && !modal ? -1 : undefined}
         inert={closing || undefined}
         data-detent={sheet ? detent : undefined}
         data-keyboard={sheet && keyboard ? "" : undefined}
         data-closing={closing ? "" : undefined}
         onTransitionEnd={closing ? (e) => e.target === e.currentTarget && setShown(false) : undefined}
         style={sheet && keyboard ? ({ "--semi-sheet-kb": `${keyboard.inset}px`, "--semi-sheet-visible": `${keyboard.visible}px` } as React.CSSProperties) : undefined}
-        className={cn("absolute bg-panel border-line shadow-overlay flex flex-col", PANEL[side], sheet && "semi-sheet semi-sheet-h pointer-events-auto", className)}
+        className={cn("absolute bg-panel border-line shadow-overlay flex flex-col", PANEL[side], sheet && "semi-sheet semi-sheet-h pointer-events-auto outline-none", className)}
       >
         {sheet ? (
           <div data-sheet-head="" className="relative shrink-0 touch-none select-none border-b border-divider" onPointerDown={drag.onPointerDown}>

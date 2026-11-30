@@ -265,12 +265,12 @@ export default function DrawerNonModal() {
 - The fade is painted in the panel colour (bg-panel). A Drawer given another background through className (bg-* on the panel) needs the same background behind its fade, or the fade shows as a band: keep bg-panel.
 - An expanded title is capped at 40dvh and scrolls (focusable), so a very long title never pushes the footer off the screen.
 - detents (1.5.0+): the grabber is a button of 96x44px named by the locale (expandSheet) with aria-expanded; Enter, Space or a click toggles, ArrowUp and ArrowDown raise and lower. Dragging is never the only way: the X and Escape close. Escape closes from any detent.
-- detents: everything behind a modal sheet is inert, except toasts, floating layers and the dialogs opened on top. nonModalAtMedium: no trap, no inert and no scroll lock at medium, Escape closes only while focus is inside, and closing never pulls focus out of the page. Over another modal dialog it stays modal.
+- detents: everything behind a modal sheet is inert, except ToastHost, sr-only live regions, floating layers and the dialogs opened on top. Any other live region counts as content. nonModalAtMedium: no trap, no inert and no scroll lock at medium, Escape closes only while focus is inside (a press on the sheet puts it there), and closing never pulls focus out of the page. Over another modal dialog it stays modal.
 - detents: the scrolling body is focusable (a group named by the title), so the keyboard scrolls it. Reduced motion: it fades and settles at once.
 
 ## Notes
 
-- detents apply below sm (640px) and only to side="bottom"; from sm up the sheet is as without them. Medium is half the screen (at least 20rem), large all of it but the safe area and 12px.
+- detents apply below sm (640px) and only to side="bottom"; from sm up the sheet is as without them. Medium is half the screen (at least 20rem, on a very short screen 5rem less than large), large all of it but the safe area and 12px.
 - Drag the grabber or the head: it follows the finger and settles on the nearest height; below the lowest it closes; a flick goes one step. The content only scrolls. If onClose keeps the sheet open (a question first), it comes back up.
 - While a field of the sheet has the on-screen keyboard, the sheet takes the space left above it and goes back afterwards; onDetentChange is not called.
 - Back closes it only when open is in the URL (useDetailParam); a detent never adds a history entry.

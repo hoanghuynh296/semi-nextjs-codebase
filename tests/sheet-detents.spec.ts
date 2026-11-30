@@ -359,10 +359,242 @@ for (const width of [820, 1280])
     await expect(sheet(page)).toHaveAttribute("aria-modal", "true");
   });
 
+const focusIn = (l: import("@playwright/test").Locator) => l.evaluate((el) => el.contains(document.activeElement));
+const isInert = (l: import("@playwright/test").Locator) => l.evaluate((el) => !!el.closest("[inert]"));
+const rotate = async (p: Page) => {
+  for (const width of [844, 390]) {
+    await p.setViewportSize({ width, height: width === 844 ? 390 : H });
+    await p.waitForTimeout(150);
+  }
+};
+
+// #269 review 1: their backdrop is the panel's sibling
+for (const id of ["CommandDialog", "CommandPalette", "DetailOverlay", "Drawer"])
+  test(`a tap outside closes a ${id} over a sheet and gives focus back`, async ({ page }) => {
+    await openCase(page, "layers");
+    await page.setViewportSize({ width: 600, height: H });
+    await page.locator(`[data-layer="${id}"]`).click();
+    const top = page.locator(`[data-semi="${id}"]`).last();
+    const panel = top.locator('[role="dialog"]');
+    await expect(panel).toBeVisible();
+    expect(await focusIn(panel)).toBe(true);
+    expect(await isInert(top)).toBe(false);
+    expect(await isInert(page.getByLabel("Tìm đơn"))).toBe(true);
+    expect(await isInert(top.locator("> [aria-hidden]").first())).toBe(false);
+    // DetailOverlay covers a whole phone: no finger reaches its backdrop
+    if (id === "DetailOverlay") await page.keyboard.press("Escape");
+    else await page.touchscreen.tap(4, 4);
+    await expect(panel).toHaveCount(id === "Drawer" ? 1 : 0); // the sheet under it is a Drawer too
+    // (a Command takes focus before its trap sees the opener, so it cannot give it back: the sheet takes it)
+    if (id.startsWith("Command")) await expect.poll(() => focusIn(page.getByRole("dialog", { name: "Bảng nền" }))).toBe(true);
+    else await expect(page.locator(`[data-layer="${id}"]`)).toBeFocused();
+    await expect(page.getByRole("dialog", { name: "Bảng nền" })).toBeVisible();
+    await expect(page.locator("[role=dialog]")).toHaveCount(1);
+  });
+
+test("crossing 640 under a confirm, and growing to large under a Modal, leave the top dialog its focus", async ({ page }) => {
+  await openCase(page, "nested");
+  await page.locator("[data-open-confirm]").click();
+  const confirm = page.getByRole("alertdialog");
+  await expect(confirm).toBeVisible();
+  await rotate(page);
+  expect(await focusIn(confirm)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(confirm).toHaveCount(0);
+  await expect(page.locator("[data-open-confirm]")).toBeFocused();
+  // a field of a Modal keeps its focus and text
+  await page.locator("[data-open-modal]").click();
+  const field = page.getByLabel("Tên người giao");
+  await field.fill("Tr");
+  await rotate(page);
+  await page.keyboard.type("ang");
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue("Trang");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-open-modal]")).toBeFocused();
+  await page.keyboard.press("Escape");
+  // `detent="large"` from outside while a Modal is over a non-modal sheet
+  await openCase(page, "order");
+  await page.locator("[data-page-modal]").click();
+  await field.fill("Tr");
+  await page.evaluate(() => window.__sheetLarge!());
+  await expect(page.locator('[data-semi="Drawer"] [role="dialog"]')).toHaveAttribute("data-detent", "large");
+  await page.keyboard.type("ang");
+  await expect(field).toHaveValue("Trang");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-page-modal]")).toBeFocused();
+});
+
+test("a sheet that turned modal under a Modal takes focus when the Modal's opener in the page is inert", async ({ page }) => {
+  await openCase(page, "order");
+  await page.locator('[data-case="quick"]').waitFor();
+  await page.evaluate(() => {
+    const b = document.querySelector<HTMLElement>("[data-page-modal]")!;
+    document.querySelector<HTMLElement>('[aria-label="Tìm đơn"]')!.focus();
+    b.click();
+  });
+  await expect(page.getByLabel("Tên người giao")).toBeVisible();
+  await page.evaluate(() => window.__sheetLarge!());
+  await expect(sheet(page)).toHaveAttribute("aria-modal", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.locator('[data-semi="Modal"]')).toHaveCount(0);
+  await expect(grab(page)).toBeFocused();
+});
+
+test("two modal sheets, rotated: the lower one stays the inert one", async ({ page }) => {
+  // the upper one comes first in the tree, so its effects run first
+  await openCase(page, "stack");
+  await page.locator("[data-open-first]").click();
+  const up = page.getByRole("dialog", { name: "Bảng đứng trước" });
+  const low = page.locator('[role="dialog"]', { hasText: "Bảng dưới" });
+  await expect(up).toBeVisible();
+  await rotate(page);
+  expect([await isInert(low), await isInert(up)]).toEqual([true, false]);
+  expect(await focusIn(up)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(up).toHaveCount(0);
+  expect(await isInert(low)).toBe(false);
+});
+
+test("crossing 640 during a drag leaves no inline height or transform, above and back below", async ({ page }) => {
+  for (const to of [60, H - 120]) {
+    await openCase(page, "filters");
+    const top = H / 2 + 12;
+    const release = await touchDrag(page, 195, top, to, { release: false, hold: 50 });
+    expect(await sheet(page).getAttribute("style")).toMatch(/height|transform/);
+    await page.setViewportSize({ width: 844, height: 900 });
+    await expect(grab(page)).toHaveCount(0);
+    expect(await sheet(page).evaluate((el: HTMLElement) => [el.style.height, el.style.transform, el.hasAttribute("data-dragging")])).toEqual(["", "", false]);
+    const b = (await sheet(page).boundingBox())!;
+    expect(Math.round(b.y + b.height)).toBe(900);
+    await release();
+    await page.setViewportSize({ width: 390, height: H });
+    await settled(page, H / 2);
+    await page.keyboard.press("Escape");
+    await expect(sheet(page)).toHaveCount(0);
+  }
+});
+
+test("inert spares ToastHost and screen-reader live regions, not content that sits in a live region", async ({ page }) => {
+  await openCase(page, "filters");
+  expect(await isInert(page.locator("[data-in-log]"))).toBe(true);
+  expect(await isInert(page.locator("[data-visible-live]"))).toBe(true);
+  expect(await isInert(page.locator("[data-sr-live]"))).toBe(false);
+  expect(await isInert(page.locator('[data-semi="ToastHost"]'))).toBe(false);
+  expect(await isInert(page.getByLabel("Tìm đơn"))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  expect(await page.locator("[inert]").count()).toBe(0);
+});
+
+test("non-modal: a press on its text, then Escape, closes it; modal it is not focusable and Tab stays inside", async ({ page }) => {
+  await openCase(page, "order");
+  await page.getByLabel("Tìm đơn").focus();
+  await sheet(page).locator("h2").click();
+  await expect(sheet(page)).toBeFocused();
+  // growing to large from there: focus is on a control of the sheet, not on the body
+  await touchDrag(page, 195, H / 2 + 12, 60, { hold: 150 });
+  await settled(page, LARGE);
+  await expect(grab(page)).toBeFocused();
+  expect(await sheet(page).getAttribute("tabindex")).toBeNull();
+  await page.keyboard.press("Shift+Tab");
+  expect(await focusIn(sheet(page))).toBe(true);
+  await grab(page).click();
+  await settled(page, H / 2);
+  await page.getByLabel("Tìm đơn").focus();
+  await sheet(page).locator("h2").click();
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+});
+
+test("non-modal turned modal by crossing 640: focus comes in, typing does not land in the page", async ({ page }) => {
+  await openCase(page, "order");
+  await page.getByLabel("Tìm đơn").focus();
+  await page.setViewportSize({ width: 844, height: 900 });
+  await expect(sheet(page)).toHaveAttribute("aria-modal", "true");
+  await expect.poll(() => focusIn(sheet(page))).toBe(true);
+  await page.keyboard.type("abc");
+  await expect(page.locator('[aria-label="Tìm đơn"]')).toHaveValue("");
+});
+
+test("Escape during a drag: after reopening, Enter on the grabber works", async ({ page }) => {
+  await openCase(page, "filters");
+  const release = await touchDrag(page, 195, H / 2 + 12, H / 2 - 60, { release: false });
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  await release();
+  await page.locator('[data-case="filters"]').click();
+  await settled(page, H / 2);
+  await grab(page).focus();
+  await page.keyboard.press("Enter");
+  await settled(page, LARGE);
+});
+
+test("two non-modal sheets: closing the upper one leaves the lower one's --semi-sheet-inset", async ({ page }) => {
+  const inset = () => page.evaluate(() => document.documentElement.style.getPropertyValue("--semi-sheet-inset"));
+  await openCase(page, "pair");
+  expect(await inset()).toBe(`${H / 2}px`);
+  await page.locator("[data-open-pair]").click();
+  const up = page.getByRole("dialog", { name: "Cặp trên" });
+  await expect(up).toBeVisible();
+  expect(await up.getAttribute("aria-modal")).toBeNull();
+  await page.keyboard.press("Escape");
+  await expect(up).toHaveCount(0);
+  expect(await inset()).toBe(`${H / 2}px`);
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  expect(await inset()).toBe("");
+});
+
+test("nonModalAtMedium opened from a Modal: [data-autofocus] has the focus", async ({ page }) => {
+  await start(page, "modal");
+  await page.locator("[data-open-over]").click();
+  await expect(page.getByRole("button", { name: "Chọn người này" })).toBeFocused();
+});
+
+test("a short screen (568x320): medium and large are different heights", async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await openCase(page, "filters");
+  const medium = await height(page);
+  expect(medium).toBeGreaterThanOrEqual(200);
+  await grab(page).click();
+  await settled(page, 308, 320);
+  expect(308 - medium).toBeGreaterThanOrEqual(64);
+});
+
+test("without matchMedia (a test DOM) a closed or open Drawer does not throw", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await start(page, "unset"); // hydrated: Next and the theme need it
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  await page.evaluate(() => { (window as unknown as { matchMedia?: unknown }).matchMedia = undefined; });
+  await page.locator('[data-case="filters"]').click();
+  await expect(sheet(page)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a link in the title takes its own taps under the grabber, whose target stays 96x44", async ({ page }) => {
+  await openCase(page, "link");
+  const g = (await grab(page).boundingBox())!;
+  expect([g.width, g.height]).toEqual([96, 44]);
+  const a = (await sheet(page).getByRole("link").boundingBox())!;
+  const at = { x: g.x + g.width / 2, y: Math.max(a.y, g.y) + 6 };
+  expect(at.y).toBeLessThan(g.y + g.height);
+  await page.touchscreen.tap(at.x, at.y);
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe("#don");
+  await openCase(page, "link");
+  // above the link it is still the grabber
+  await page.touchscreen.tap(g.x + g.width / 2, g.y + 10);
+  await settled(page, LARGE);
+  await page.keyboard.press("Tab");
+  await expect(sheet(page).getByRole("link")).toBeFocused();
+});
+
 for (const theme of ["dark", "light"])
   test(`axe (${theme})`, async ({ page }) => {
     await page.addInitScript((t) => { try { localStorage.setItem("theme", t); localStorage.setItem("semi-theme", t); } catch {} }, theme);
-    for (const id of ["filters", "order", "long", "one"]) {
+    for (const id of ["filters", "order", "long", "one", "link"]) {
       await openCase(page, id);
       await page.evaluate((t) => { document.documentElement.classList.toggle("dark", t === "dark"); document.documentElement.dataset.theme = t; }, theme);
       await page.waitForTimeout(400);

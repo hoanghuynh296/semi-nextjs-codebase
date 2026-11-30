@@ -11,12 +11,14 @@ export type DrawerDetent = "medium" | "large";
 
 const PHONE = "(max-width: 639.98px)";
 const subscribePhone = (cb: () => void) => {
-  const m = window.matchMedia(PHONE);
-  m.addEventListener("change", cb);
-  return () => m.removeEventListener("change", cb);
+  const m = window.matchMedia?.(PHONE);
+  m?.addEventListener("change", cb);
+  return () => m?.removeEventListener("change", cb);
 };
-/** Below `sm`, where detents apply. */
-export const useSheetWidth = () => useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
+const subscribeNone = () => () => {};
+/** `on` (the drawer has detents) and below `sm`, where they apply. */
+export const useSheetWidth = (on: boolean) =>
+  useSyncExternalStore(on ? subscribePhone : subscribeNone, () => on && !!window.matchMedia?.(PHONE).matches, () => false);
 
 const TYPES = "input,textarea,[contenteditable]";
 const KEYBOARD = 80; // px: a smaller change is the browser's own bars
@@ -65,12 +67,15 @@ const CLOSE_WAIT = 250; // a close that goes through the URL or a question first
 
 export function useSheetDrag({
   panel,
+  open,
   active,
   detents,
   setDetent,
   onClose,
 }: {
   panel: RefObject<HTMLElement | null>;
+  open: boolean;
+  /** Open, and detents apply. */
   active: boolean;
   detents: readonly DrawerDetent[];
   setDetent: (d: DrawerDetent) => void;
@@ -82,20 +87,22 @@ export function useSheetDrag({
   // before the paint: closed mid-drag it slides out from under the finger; reopened while it slides out it rests again
   useLayoutEffect(() => {
     const el = panel.current;
+    // a drag that crossed `sm`: what it wrote goes
+    if (open && el?.hasAttribute("style")) el.style.height = el.style.transform = "";
     if (!active || !el) return;
-    el.style.height = el.style.transform = "";
+    dragged.current = false;
     return () => {
       stop.current?.();
       clearTimeout(timer.current);
       el.removeAttribute("data-dragging");
     };
-  }, [active, panel]);
+  }, [open, active, panel]);
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
       const el = panel.current;
       if (!active || !el || stop.current || e.button !== 0 || !e.isPrimary) return;
-      if ((e.target as Element).closest("a,input,button:not([data-sheet-grabber]),[data-sheet-nodrag]")) return;
+      if ((e.target as Element).closest("a,input,select,textarea,summary,label,[role='button'],button:not([data-sheet-grabber]),[data-sheet-nodrag]")) return;
       dragged.current = false;
       clearTimeout(timer.current);
       const id = e.pointerId;

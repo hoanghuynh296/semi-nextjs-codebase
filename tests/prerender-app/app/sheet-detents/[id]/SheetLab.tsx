@@ -2,27 +2,31 @@
 
 // #247: every case of `Drawer side="bottom" detents` in the server-rendered app, with ConfirmHost inside the app tree as
 // an app mounts it. The open case lives in the URL (?sheet=), so Back closes it; `initial` opens one from the server on.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./sheet.css";
 import { Badge } from "../../../../../src/Badge";
 import { Button } from "../../../../../src/Button";
 import { Checkbox } from "../../../../../src/Choice";
+import { CommandDialog, CommandPalette } from "../../../../../src/Command";
 import { ConfirmHost, confirmDialog } from "../../../../../src/confirmDialog";
-import { useDetailParam } from "../../../../../src/DetailOverlay";
+import { DetailOverlay, useDetailParam } from "../../../../../src/DetailOverlay";
 import { Drawer, type DrawerDetent } from "../../../../../src/Drawer";
 import { Field, Input, Textarea } from "../../../../../src/Field";
 import { Item, ItemGroup } from "../../../../../src/Item";
 import { Modal } from "../../../../../src/Modal";
 
 const ROWS = ["Trần Thị Nguyệt Hằng", "Nguyễn Đăng Quỳnh Như", "Lê Phước Vĩnh Tường", "Phạm Ngô Ánh Dương", "Đặng Huỳnh Bảo Trâm", "Võ Trọng Khiêm", "Hồ Ngọc Thuỵ Vy", "Bùi Lương Gia Bách"];
-const CASES = ["filters", "order", "form", "long", "nested", "large", "one", "keep", "fixed", "modal", "stack", "unset"];
+const CASES = ["filters", "order", "form", "long", "nested", "large", "one", "keep", "fixed", "modal", "stack", "unset", "layers", "pair", "link"];
 const BOTH: readonly DrawerDetent[] = ["medium", "large"];
 const TITLE =
   "Biên bản bàn giao đơn 2041: giao gấp trước Tết cho chuỗi mười hai cửa hàng tại Thủ Đức và Bình Thạnh, kèm hoá đơn, biên bản từng điểm và ảnh chụp kiện hàng khi nhận, xác nhận trước 15 giờ";
 
+const ITEMS = ROWS.map((label) => ({ id: label, label, onSelect: () => {} }));
+
 declare global {
   interface Window {
     __sheetAsked?: string[];
+    __sheetLarge?: () => void;
   }
 }
 
@@ -34,8 +38,15 @@ export function SheetLab({ initial }: { initial: string | null }) {
   const [modal, setModal] = useState(false);
   const [over, setOver] = useState(false);
   const [upper, setUpper] = useState(false);
+  const [firstSheet, setFirstSheet] = useState(false);
+  const [pair, setPair] = useState(false);
   const [quick, setQuick] = useState(false);
+  const [layer, setLayer] = useState<string | null>(null);
+  const layerProps = (id: string) => ({ open: layer === id, onOpenChange: (v: boolean) => setLayer(v ? id : null), items: ITEMS });
   const is = (id: string) => (openId ?? first) === id;
+  useEffect(() => {
+    window.__sheetLarge = () => setDetent("large");
+  }, []);
   const close = () => {
     setFirst(null);
     if (openId) closeUrl();
@@ -59,6 +70,7 @@ export function SheetLab({ initial }: { initial: string | null }) {
   );
   const sheet = { onClose: close, side: "bottom", detents: BOTH } as const;
   return (
+    <>
     <main className="mx-auto max-w-3xl p-4 space-y-4 pb-[calc(1rem+var(--semi-sheet-inset,0px))]">
       <h1 className="text-figure text-strong">Đơn hàng</h1>
       <Input aria-label="Tìm đơn" placeholder="Tìm đơn…" icon="search" />
@@ -77,12 +89,15 @@ export function SheetLab({ initial }: { initial: string | null }) {
       </section>
       <ConfirmHost />
 
+      {/* a sheet over "stack" that comes before it in the tree */}
+      <Drawer {...sheet} open={firstSheet} onClose={() => setFirstSheet(false)} title="Bảng đứng trước">{fields}</Drawer>
       <Drawer {...sheet} open={is("filters")} title="Bộ lọc" footer={foot}>{fields}</Drawer>
       <Drawer {...sheet} open={is("order")} nonModalAtMedium detent={detent} onDetentChange={setDetent} title={`Đơn ${2041 + row}: ${ROWS[row]}`}
         footer={<Button size="modal" variant="primary" onClick={close}>Xác nhận đơn</Button>}
       >
         <Field label="Ghi chú nội bộ"><Textarea rows={3} placeholder="Viết ghi chú…" /></Field>
         {Array.from({ length: 10 }, (_, i) => <p key={i} className="text-ui text-muted">Mốc {i + 1}: cập nhật lúc {8 + i}:30</p>)}
+        <Button data-page-confirm="" onClick={() => void confirmDialog({ title: "Huỷ đơn?", confirmLabel: "Huỷ đơn" })}>Huỷ đơn</Button>
         <Button data-page-modal="" onClick={() => setModal(true)}>Chọn người giao</Button>
       </Drawer>
       <Drawer {...sheet} open={is("form")} title="Sửa thông tin người nhận" footer={foot}>
@@ -108,13 +123,40 @@ export function SheetLab({ initial }: { initial: string | null }) {
       </Drawer>
       <Drawer {...sheet} open={is("stack")} title="Bảng dưới">
         <Button data-open-upper="" onClick={() => setUpper(true)}>Mở bảng trên</Button>
+        <Button data-open-first="" onClick={() => setFirstSheet(true)}>Mở bảng đứng trước</Button>
       </Drawer>
       <Drawer {...sheet} open={upper} onClose={() => setUpper(false)} nonModalAtMedium title="Bảng trên">{fields}</Drawer>
       <Modal open={is("modal") || modal} onClose={() => (modal ? setModal(false) : close())} title="Chọn người giao" maxWidth="max-w-sm">
         <Button data-open-over="" onClick={() => setOver(true)}>Mở bảng</Button>
+        <Input aria-label="Tên người giao" />
       </Modal>
-      <Drawer {...sheet} open={over} onClose={() => setOver(false)} nonModalAtMedium title="Danh sách người giao">{fields}</Drawer>
+      <Drawer {...sheet} open={over} onClose={() => setOver(false)} nonModalAtMedium title="Danh sách người giao">
+        {fields}
+        <Button data-autofocus="" onClick={() => setOver(false)}>Chọn người này</Button>
+      </Drawer>
       <Drawer open={is("unset")} onClose={close} side="bottom" title="Bộ lọc" footer={foot}>{fields}</Drawer>
+      {/* every dialog whose backdrop is the panel's sibling, over a modal sheet */}
+      <Drawer {...sheet} open={is("layers")} title="Bảng nền">
+        {["CommandDialog", "CommandPalette", "DetailOverlay", "Drawer"].map((id) => <Button key={id} data-layer={id} onClick={() => setLayer(id)}>{`Mở ${id}`}</Button>)}
+      </Drawer>
+      <CommandDialog {...layerProps("CommandDialog")} />
+      <CommandPalette {...layerProps("CommandPalette")} hotkey="" />
+      <DetailOverlay open={layer === "DetailOverlay"} onClose={() => setLayer(null)} title="Chi tiết đơn"><p>Đơn 2041</p></DetailOverlay>
+      <Drawer open={layer === "Drawer"} onClose={() => setLayer(null)} side="bottom" title="Bảng thường"><p>Đơn 2041</p></Drawer>
+      {/* two non-modal sheets */}
+      <Drawer {...sheet} open={is("pair")} nonModalAtMedium title="Cặp dưới">
+        <Button data-open-pair="" onClick={() => setPair(true)}>Mở cặp trên</Button>
+      </Drawer>
+      <Drawer {...sheet} open={pair} onClose={() => setPair(false)} nonModalAtMedium title="Cặp trên">{fields}</Drawer>
+      <Drawer {...sheet} open={is("link")} title={<><a href="#don">Đơn hàng 2041 của cửa hàng Bình Thạnh</a> giao trước 15 giờ</>}>{fields}</Drawer>
     </main>
+    {/* outside main, so the other cases see it inert as a whole */}
+    <section aria-label="Vùng thông báo">
+      {/* the app's own live regions: a log that announces nothing, and a screen-reader one */}
+      <div role="log" aria-live="off" aria-label="Nhật ký"><button data-in-log="" type="button">Trả lời</button></div>
+      <div aria-live="polite" data-visible-live=""><button type="button">Xem thêm</button></div>
+      <p className="sr-only" role="status" aria-live="polite" data-sr-live="">Đã lưu</p>
+    </section>
+    </>
   );
 }

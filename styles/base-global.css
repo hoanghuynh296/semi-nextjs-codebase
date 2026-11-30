@@ -123,7 +123,7 @@
 /* Drawer side="bottom" with detents, below sm only (#247): resting heights, the drag, the keyboard. Closing is a
    transition, not an animation, so reopening turns round from where the sheet is. */
 @keyframes slide-sheet-in { from { transform: translateY(100%); } }
-.semi-sheet-h { height: min(var(--semi-sheet-full), max(50dvh, 20rem)); --semi-sheet-full: calc(100dvh - env(safe-area-inset-top, 0px) - 0.75rem); }
+.semi-sheet-h { height: min(var(--semi-sheet-full), max(50dvh, min(20rem, var(--semi-sheet-full) - 5rem))); --semi-sheet-full: calc(100dvh - env(safe-area-inset-top, 0px) - 0.75rem); }
 .semi-sheet-h[data-detent="large"] { height: var(--semi-sheet-full); }
 .semi-sheet { max-height: none; transition: height var(--motion-slide), transform var(--motion-slide), bottom var(--motion-slide), opacity var(--motion-slide); animation: slide-sheet-in var(--motion-disclosure) backwards; }
 .semi-sheet[data-keyboard] { bottom: var(--semi-sheet-kb); height: calc(var(--semi-sheet-visible) - env(safe-area-inset-top, 0px) - 0.75rem); }

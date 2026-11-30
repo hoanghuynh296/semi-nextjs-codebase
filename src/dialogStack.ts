@@ -13,8 +13,8 @@ export const notifyDialogs = () => listeners.forEach((cb) => cb());
 
 export const isTopDialog = (root: HTMLElement) => dialogStack[dialogStack.length - 1]?.root === root;
 
-/** A modal dialog is open under this one: it may not leave the page usable. */
+/** A modal dialog is open under this one (or, while it is not on the stack yet, at all): it may not leave the page usable. */
 export function overModalDialog(root: HTMLElement | null) {
   const i = dialogStack.findIndex((d) => d.root === root);
-  return i > 0 && dialogStack.slice(0, i).some((d) => d.modal());
+  return (i < 0 ? dialogStack : dialogStack.slice(0, i)).some((d) => d.modal());
 }

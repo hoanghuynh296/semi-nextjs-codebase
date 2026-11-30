@@ -1298,8 +1298,10 @@ button (96×44, locale `expandSheet`, `aria-expanded`): click, Enter or Space to
 The grabber and the head drag (not the X or the title's toggle): the sheet follows the finger, settles on the nearest
 height, a flick goes one step, below the lowest it closes; the content only scrolls. `detent` / `defaultDetent` /
 `onDetentChange` control it; one detent alone is a fixed height. Escape closes from any detent; Back closes when `open` is
-in the URL (`useDetailParam`). A modal sheet makes the page behind `inert` (toasts, floating layers and dialogs on top
-excepted). `nonModalAtMedium` is the only way to leave the page usable, and only at medium: no backdrop, trap, lock or
+in the URL (`useDetailParam`). A modal sheet makes the page behind `inert` (excepted: `ToastHost`, `sr-only` live regions,
+floating layers and the dialogs on top with their backdrops; any other live region, a chat's log say, is content).
+Focus comes in when a sheet turns modal, unless another dialog on top has it. On a screen too short for 20rem, medium
+leaves 5rem of the large height, so the two always differ. A link or control in the title comes before the grabber. `nonModalAtMedium` is the only way to leave the page usable, and only at medium: no backdrop, trap, lock or
 `inert`; over another modal dialog it stays modal. `--semi-sheet-inset` on the root is then the covered height: the page's
 scroller takes it as end padding and `scroll-padding`. With the on-screen keyboard a sheet whose field has focus takes the
 space left and goes back afterwards (no `onDetentChange`). It opens and closes with `motion-disclosure` /
@@ -8125,12 +8127,12 @@ export default function DrawerNonModal() {
 - The fade is painted in the panel colour (bg-panel). A Drawer given another background through className (bg-* on the panel) needs the same background behind its fade, or the fade shows as a band: keep bg-panel.
 - An expanded title is capped at 40dvh and scrolls (focusable), so a very long title never pushes the footer off the screen.
 - detents (1.5.0+): the grabber is a button of 96x44px named by the locale (expandSheet) with aria-expanded; Enter, Space or a click toggles, ArrowUp and ArrowDown raise and lower. Dragging is never the only way: the X and Escape close. Escape closes from any detent.
-- detents: everything behind a modal sheet is inert, except toasts, floating layers and the dialogs opened on top. nonModalAtMedium: no trap, no inert and no scroll lock at medium, Escape closes only while focus is inside, and closing never pulls focus out of the page. Over another modal dialog it stays modal.
+- detents: everything behind a modal sheet is inert, except ToastHost, sr-only live regions, floating layers and the dialogs opened on top. Any other live region counts as content. nonModalAtMedium: no trap, no inert and no scroll lock at medium, Escape closes only while focus is inside (a press on the sheet puts it there), and closing never pulls focus out of the page. Over another modal dialog it stays modal.
 - detents: the scrolling body is focusable (a group named by the title), so the keyboard scrolls it. Reduced motion: it fades and settles at once.
 
 ## Notes
 
-- detents apply below sm (640px) and only to side="bottom"; from sm up the sheet is as without them. Medium is half the screen (at least 20rem), large all of it but the safe area and 12px.
+- detents apply below sm (640px) and only to side="bottom"; from sm up the sheet is as without them. Medium is half the screen (at least 20rem, on a very short screen 5rem less than large), large all of it but the safe area and 12px.
 - Drag the grabber or the head: it follows the finger and settles on the nearest height; below the lowest it closes; a flick goes one step. The content only scrolls. If onClose keeps the sheet open (a question first), it comes back up.
 - While a field of the sheet has the on-screen keyboard, the sheet takes the space left above it and goes back afterwards; onDetentChange is not called.
 - Back closes it only when open is in the URL (useDetailParam); a detent never adds a history entry.
