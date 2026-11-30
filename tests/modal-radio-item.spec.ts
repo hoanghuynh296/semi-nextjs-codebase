@@ -47,13 +47,13 @@ test("Modal with nothing set: role dialog, X, description only, no status, no ta
   await expect(page.getByRole("button", { name: "Mở plain" })).toBeFocused();
 });
 
-test("a Modal that a timer closes returns focus to its opener in the commit that removes it (#106)", async ({ page }) => {
+test("a useDialog surface that a timer closes returns focus to its opener in the commit that removes it (#106)", async ({ page }) => {
   await open(page, FIXTURE);
   await page.evaluate(() => {
     new MutationObserver((list) => {
-      if (list.some((m) => [...m.removedNodes].some((n) => n instanceof HTMLElement && n.dataset.semi === "Modal")))
+      if (list.some((m) => [...m.removedNodes].some((n) => n instanceof HTMLElement && "timed" in n.dataset)))
         document.body.dataset.focusAfterClose = document.activeElement?.textContent ?? "";
-    }).observe(document.body, { childList: true });
+    }).observe(document.body, { childList: true, subtree: true });
   });
   await openModal(page, "timed", "dialog");
   await expect(page.locator("body")).toHaveAttribute("data-focus-after-close", "Mở timed");

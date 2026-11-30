@@ -1,17 +1,19 @@
 "use client";
 
 // Modal, RadioGroup and Item states no doc example shows (#224, #233, #241), in server HTML too.
-import { useState } from "react";
-import { Button, Field, Input, Item, Modal, RadioGroup } from "@semi/ui";
+import { useRef, useState } from "react";
+import { Button, Field, Input, Item, Modal, RadioGroup, useDialog } from "@semi/ui";
 
 const YES_NO = [
   { value: "yes", label: "Có" },
   { value: "no", label: "Không" },
 ];
 
-/** A dialog that a timer closes. */
+/** A dialog on the bare hook (Modal has layout state of its own) that a timer closes. */
 function Timed() {
   const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const { titleId } = useDialog(ref, open);
   const start = () => {
     setOpen(true);
     setTimeout(() => setOpen(false), 300);
@@ -19,7 +21,12 @@ function Timed() {
   return (
     <>
       <Button onClick={start}>Mở timed</Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Hộp timed">{null}</Modal>
+      {open && (
+        <div ref={ref} data-timed="" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+          <h2 id={titleId}>Hộp timed</h2>
+          <button type="button">Trong hộp</button>
+        </div>
+      )}
     </>
   );
 }
