@@ -204,8 +204,8 @@ export default function DrawerNonModal() {
   const [detent, setDetent] = useState<DrawerDetent>("medium");
   const order = ORDERS.find((o) => o.id === id) ?? ORDERS[0];
   return (
-    // AppShell makes the room by itself; a page without it puts pb-(--semi-sheet-inset) on its scroller
-    <div className="pb-(--semi-sheet-inset)">
+    // AppShell makes room for the sheet by itself; a page without it puts pb-(--semi-sheet-inset) on its scroller
+    <>
       <ItemGroup label="Đơn hàng">
         {ORDERS.map((o) => (
           <Item
@@ -232,7 +232,7 @@ export default function DrawerNonModal() {
       >
         <p className="text-ui text-body">{order.note}</p>
       </Drawer>
-    </div>
+    </>
   );
 }
 ```
