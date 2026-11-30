@@ -294,6 +294,8 @@ export function Page({
   subNav,
   title,
   titleVariant = "work",
+  largeTitle = false,
+  barTitle,
   actions,
   tabs,
   intro,
@@ -328,6 +330,14 @@ export function Page({
   title?: React.ReactNode;
   /** On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. */
   titleVariant?: "work" | "reading";
+  /**
+   * The title is large on touch and collapses into the route header on scroll (`PageTitle largeTitle`). Ignored on a
+   * `fixed` page: its title never scrolls, so it would stay large.
+   * @default false
+   */
+  largeTitle?: boolean;
+  /** The text in the bar, when the title's own text is not it (`PageTitle barTitle`). */
+  barTitle?: string;
   /** Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). */
   actions?: React.ReactNode;
   /** Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). */
@@ -359,7 +369,7 @@ export function Page({
       )}
     >
       {(hasTitle || actions) && (
-        <PageTitle title={title ?? ""} actions={actions} variant={resolvedVariant} className="!mb-0" />
+        <PageTitle title={title ?? ""} actions={actions} variant={resolvedVariant} largeTitle={largeTitle && !fixed} barTitle={barTitle} className="!mb-0" />
       )}
       {hasTabs && <div className="min-w-0 *:!mb-0">{tabs}</div>}
       {hasIntro && <div data-page-intro="" className="text-lead text-muted max-w-3xl">{intro}</div>}

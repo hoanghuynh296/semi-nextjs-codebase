@@ -4,4 +4,6 @@
 import { WRAP_TOUCH } from "./wrapTouch";
 export const PAGE_TITLE_TEXT = "font-sans text-figure font-normal text-strong break-words";
 export const PAGE_TITLE_LINE = `font-sans text-figure font-normal text-strong truncate semi-marks ${WRAP_TOUCH}`;
+/** #246 draft: the large title at rest, on touch only. 32 / 36 with no text size (phone / tablet), 34/41 under one. */
+export const LARGE_TITLE_TEXT = "semi-large:text-hero semi-large:font-medium";
 export const PAGE_TITLE_READING_TEXT = "font-display text-title-xl font-medium text-strong break-words";

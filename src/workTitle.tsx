@@ -4,10 +4,11 @@
 // plain text takes a second line; past two the toggle of Modal and Drawer titles shows it in full. Any other title is cut on
 // one line as on 1.4 (two on touch under a text size, #262). Decided from the React children, so the server HTML is final. Not used by DetailOverlay,
 // ReaderHeader or AppHeader: their titles have rows and rules of their own.
-import React, { useId } from "react";
+import React, { useCallback, useId, useState } from "react";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
+import { useLargeTitle } from "./largeTitle";
 import { isPlainText } from "./buttonText";
-import { PAGE_TITLE_LINE, PAGE_TITLE_TEXT } from "./pageTitleText";
+import { LARGE_TITLE_TEXT, PAGE_TITLE_LINE, PAGE_TITLE_TEXT } from "./pageTitleText";
 import { cn } from "../styles/utils";
 
 /**
@@ -32,26 +33,52 @@ type WorkTitleProps = {
   sticky?: boolean;
   /** Layout of the heading in its parent (with the toggle, when it is plain text). */
   className?: string;
+  /** #246: large on touch (three lines at most at rest, not two), collapsing into the bar. */
+  large?: boolean;
+  /** The bar's copy when the heading's own text is not it. */
+  barTitle?: string;
 };
 
 export function WorkTitle(props: WorkTitleProps) {
-  return isPlainText(props.title) ? <TextTitle {...props} /> : <h1 className={cn(props.className, PAGE_TITLE_LINE)}>{props.title}</h1>;
+  return isPlainText(props.title) ? <TextTitle {...props} /> : <NodeTitle {...props} />;
 }
 
-function TextTitle({ title, sticky = false, className }: WorkTitleProps) {
+function NodeTitle({ title, className, large = false, barTitle }: WorkTitleProps) {
+  const [el, setEl] = useState<HTMLHeadingElement | null>(null);
+  useLargeTitle(el, large, barTitle);
+  return (
+    <h1 ref={setEl} className={cn(className, PAGE_TITLE_LINE, large && LARGE_TITLE_TEXT)}>
+      {title}
+    </h1>
+  );
+}
+
+function TextTitle({ title, sticky = false, className, large = false, barTitle }: WorkTitleProps) {
   const id = useId();
   const clamp = useClampToggle<HTMLHeadingElement>(typeof title === "string" ? title : null, measure);
+  const [el, setEl] = useState<HTMLHeadingElement | null>(null);
+  const clampRef = clamp.ref;
+  const ref = useCallback(
+    (node: HTMLHeadingElement | null) => {
+      clampRef(node);
+      setEl(node);
+    },
+    [clampRef],
+  );
+  useLargeTitle(el, large, barTitle);
   const scrolls = sticky && clamp.expanded;
   return (
     <div data-work-title="" className={cn("flex items-start gap-1 min-w-0", className)}>
       <h1
-        ref={clamp.ref}
+        ref={ref}
         id={id}
         tabIndex={scrolls ? 0 : undefined}
         className={cn(
           "min-w-0 flex-auto",
           PAGE_TITLE_TEXT,
+          large && LARGE_TITLE_TEXT,
           clamp.expanded ? "semi-marks" : "line-clamp-2 text-ellipsis semi-marks",
+          large && !clamp.expanded && "semi-large:line-clamp-3",
           scrolls && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus rounded-control",
         )}
       >

@@ -20,6 +20,7 @@ import { MegaMenu, type MegaMenuContent } from "./MegaMenu";
 import { MobileTabBar, TAB_BAR_PAD, type MobileTabItem } from "./MobileTabBar";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
 import { PageActionsProvider, PageActionsSlot } from "./PageActions";
+import { LargeTitleScope } from "./largeTitle";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
 import { useDialog } from "./a11y";
@@ -870,6 +871,7 @@ export function AppShell({
   return (
     <AppShellContext.Provider value={{ submenuVisible, rail, shortcuts: shortcutMap }}>
       <RecordCrumbContext.Provider value={recordValue}>
+        <LargeTitleScope>
         <PageActionsProvider>
           <script dangerouslySetInnerHTML={{ __html: navScript(storageKey) }} />
           <style dangerouslySetInnerHTML={{ __html: navWidthCss(railBelow, railWidth) }} />
@@ -1185,6 +1187,7 @@ export function AppShell({
             )}
           </div>
         </PageActionsProvider>
+        </LargeTitleScope>
       </RecordCrumbContext.Provider>
     </AppShellContext.Provider>
   );

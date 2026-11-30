@@ -4,7 +4,8 @@
 // Titles are text-only (no subtitles). On a work page the title is 18 / 400 in the UI sans on the same row as the
 // page's main action (`actions`: an inverse or primary Button, optionally a ••• Menu or RefreshButton before it).
 // One-column reading pages can opt into `variant="reading"` (display face 44 / 500, text-title-xl).
-import React from "react";
+import React, { useState } from "react";
+import { useLargeTitle } from "./largeTitle";
 import { PAGE_TITLE_READING_TEXT } from "./pageTitleText";
 import { WorkTitle } from "./workTitle";
 import { cn } from "../styles/utils";
@@ -19,6 +20,8 @@ export function PageTitle({
   title,
   actions,
   variant = "work",
+  largeTitle = false,
+  barTitle,
   className = "",
 }: {
   /**
@@ -39,10 +42,28 @@ export function PageTitle({
    * @default "work"
    */
   variant?: "work" | "reading";
+  /**
+   * On touch (under 1024px, or a coarse pointer) the title is large at rest and collapses into the route header while
+   * the page scrolls: the header shows the same title on one line, hidden from assistive technology. Opt-in; desktop
+   * stays as is. A long title takes three lines at rest, with the toggle past that. `variant="reading"` keeps its size
+   * and only collapses. Needs a `RouteHeader` in the same `AppShell` (or `LargeTitleScope`).
+   * @default false
+   */
+  largeTitle?: boolean;
+  /** The text in the bar, when the title's own text is not it: a node title (a name with a `Badge`), or a short form. */
+  barTitle?: string;
   className?: string;
 }) {
+  const [reading, setReading] = useState<HTMLHeadingElement | null>(null);
+  useLargeTitle(reading, largeTitle && variant === "reading", barTitle);
   const heading = (layout?: string) =>
-    variant === "reading" ? <h1 className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1> : <WorkTitle title={title} className={layout} />;
+    variant === "reading" ? (
+      <h1 ref={setReading} className={cn(layout, PAGE_TITLE_READING_TEXT)}>
+        {title}
+      </h1>
+    ) : (
+      <WorkTitle title={title} className={layout} large={largeTitle} barTitle={barTitle} />
+    );
   if (!actions) {
     return (
       <div data-semi="PageTitle" className={cn("mb-7 min-w-0", className)}>
@@ -52,7 +73,8 @@ export function PageTitle({
   }
   return (
     <div data-semi="PageTitle" className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
-      {heading("min-w-0 semi-touch:min-w-40 flex-1")}
+      {/* large: a title that does not fit beside the actions takes the row, they go under it */}
+      {heading(cn("min-w-0 semi-touch:min-w-40 flex-1", largeTitle && "semi-large:basis-auto"))}
       <div className="flex flex-wrap items-center gap-2 shrink-0 justify-end">{actions}</div>
     </div>
   );

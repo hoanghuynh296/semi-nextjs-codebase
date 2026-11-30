@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import { LetterAvatar } from "./Feedback";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
+import { BarTitle, useLargeTitleBar, type LargeTitleState } from "./largeTitle";
 import { useSemiLocale } from "./locale";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
 import { cn, FOCUS_RING } from "../styles/utils";
@@ -135,9 +136,17 @@ function SlotSkeleton() {
   return <span aria-hidden className="block w-24 h-6 rounded-control shimmer" />;
 }
 
-function Trail({ crumbs, className, label, hidden }: { crumbs: RouteCrumb[]; className?: string; label: string; hidden?: boolean }) {
+/**
+ * `large` (#246): the title's copy takes the current page crumb's place. Its row reaches the slot's end, so the copy has
+ * the room there; in a slot under 28rem the copy covers the whole trail (nothing moves: opacity only). The trail stays
+ * in the accessibility tree, and a keyboard focus in it brings it back over the copy.
+ */
+function Trail({ crumbs, className, label, hidden, large }: { crumbs: RouteCrumb[]; className?: string; label: string; hidden?: boolean; large?: LargeTitleState }) {
+  const on = !!large && large.text !== null;
+  const collapsed = on && large.collapsed;
+  const fade = on && "motion-safe:transition-opacity duration-150";
   const body = (
-    <ol className="flex flex-nowrap items-center gap-1 min-w-0 text-control font-normal text-muted">
+    <ol className={cn("flex flex-nowrap items-center gap-1 min-w-0 text-control font-normal text-muted", on && "group/trail w-full")}>
       {crumbs.map((c, i) => {
         const last = i === crumbs.length - 1;
         const inner = (
@@ -148,17 +157,31 @@ function Trail({ crumbs, className, label, hidden }: { crumbs: RouteCrumb[]; cla
         );
         // phones (below sm): only the current page; the trail above it is a tap on the menu (or the browser's Back) away (#188)
         return (
-          <li key={i} className={cn("flex items-center gap-1 min-w-0", last ? "shrink" : "shrink-[4] max-sm:hidden")}>
+          <li
+            key={i}
+            className={cn(
+              "flex items-center gap-1 min-w-0",
+              last ? "shrink" : "shrink-[4] max-sm:hidden",
+              on && last && "flex-1 min-h-full @min-[28rem]/route-left:relative",
+              !last && fade,
+              !last && collapsed && "@max-[28rem]/route-left:opacity-0 group-focus-within/trail:opacity-100! @max-[28rem]/route-left:pointer-events-none",
+            )}
+          >
             {c.href && !last ? (
               <Link href={c.href} tabIndex={hidden ? -1 : undefined} className={cn("inline-flex items-center gap-1 min-w-0 semi-touch:min-h-(--semi-touch-target) rounded-chip hover:text-strong transition-hover", FOCUS_RING)}>
                 {inner}
               </Link>
             ) : (
-              <span aria-current={last ? "page" : undefined} className="inline-flex items-center gap-1 min-w-0">
+              // the current page: at rest it gives way to the large title below when it says the same
+              <span
+                aria-current={last ? "page" : undefined}
+                className={cn("inline-flex items-center gap-1 min-w-0", last && fade, last && on && (collapsed || c.label === large.text) && "opacity-0")}
+              >
                 {inner}
               </span>
             )}
             {!last && <Icon name="chevron" size="sm" className="semi-touch:-mx-px shrink-0" />}
+            {on && last && <BarTitle text={large.text!} shown={collapsed} className="absolute inset-y-0 left-0 right-0 group-focus-within/trail:@max-[28rem]/route-left:opacity-0!" />}
           </li>
         );
       })}
@@ -188,6 +211,7 @@ function Trail({ crumbs, className, label, hidden }: { crumbs: RouteCrumb[]; cla
  */
 export function RouteHeader({ crumbs = [], left, middle, right, actions, account, onMenu, menuExpanded, className }: RouteHeaderProps) {
   const t = useSemiLocale();
+  const { ref: barRef, ...large } = useLargeTitleBar();
   const key = crumbs.map((c) => c.label).join("\u203a");
   // a new trail: the old one fades out on top while the new one slides in (not on the first render). State updated
   // during render (React's pattern for state derived from props), so the new trail paints in the same frame.
@@ -206,7 +230,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   }, [leaving]);
 
   return (
-    <header data-semi="RouteHeader" className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", className)}>
+    <header ref={barRef} data-semi="RouteHeader" data-large-title={large.text === null ? undefined : large.collapsed ? "bar" : "rest"} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", className)}>
       {onMenu && (
         <button
           type="button"
@@ -222,12 +246,17 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
       {/* Three slots, always in the DOM (#192). Left and right share the space beside a centre that has content, so the
           centre stays in the middle; with an empty centre the right group takes only its own width. The right group is
           justified to the end either way, so its right edge never moves. */}
-      <div data-route-slot="left" className="relative flex-[1_1_0%] min-w-0 flex items-center overflow-hidden">
+      <div data-route-slot="left" className={cn("relative flex-[1_1_0%] min-w-0 flex items-center overflow-hidden", large.text !== null && "@container/route-left self-stretch")}>
         {left !== undefined ? (
-          left
-        ) : (
           <>
-            <Trail key={key} crumbs={crumbs} label={t.breadcrumb} className={cn("min-w-0", animate && "animate-crumb-in")} />
+            {left}
+            {/* the app's own left slot stays; the title takes what is left of the row */}
+            {large.text !== null && <BarTitle text={large.text} shown={large.collapsed} className="flex-1 pl-2" />}
+          </>
+        ) : (
+
+          <>
+            <Trail key={key} crumbs={crumbs} label={t.breadcrumb} large={large} className={cn("min-w-0", large.text !== null && "flex-1 self-stretch flex items-center", animate && "animate-crumb-in")} />
             {leaving && <Trail key={`out-${leaving.key}`} crumbs={leaving.crumbs} label={t.breadcrumb} hidden className="semi-crumb-out absolute inset-y-0 left-0 flex items-center pointer-events-none" />}
           </>
         )}

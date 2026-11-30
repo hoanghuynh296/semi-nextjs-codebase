@@ -31,6 +31,7 @@ export * from "./Page";
 export * from "./PageEnter";
 export * from "./ListReader";
 export * from "./PageTitle";
+export { LargeTitleScope } from "./largeTitle";
 export * from "./SubpageToolbar";
 export * from "./SearchPill";
 export * from "./FilterChipRow";

@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { useDialog } from "./a11y";
 import { currentSearch, navigationApi, patchSearch, subscribeUrl } from "./urlState";
+import { BarTitle, LargeTitleScope, useLargeTitle, useLargeTitleBar } from "./largeTitle";
 import { useSemiLocale } from "./locale";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { cn } from "../styles/utils";
@@ -107,6 +108,30 @@ export function useDetailParam(key = "open"): DetailParamState {
 const NAV =
   "w-9 h-9 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
+/** The header's side of a large title: the copy in the row, shown once the heading has scrolled away. */
+function DetailBarTitle() {
+  const { ref, text, collapsed } = useLargeTitleBar();
+  return (
+    <div ref={ref} data-detail-bar-title="" className="hidden semi-large:flex flex-1 min-w-0 self-stretch px-1">
+      {text !== null && <BarTitle text={text} shown={collapsed} className="flex-1" />}
+    </div>
+  );
+}
+
+/** The heading at the top of the scrolled content, on touch. */
+function DetailLargeTitle({ id, title, subtitle, barTitle }: { id: string; title: React.ReactNode; subtitle?: React.ReactNode; barTitle?: string }) {
+  const [el, setEl] = useState<HTMLHeadingElement | null>(null);
+  useLargeTitle(el, true, barTitle);
+  return (
+    <div data-detail-large-title="" className="hidden semi-large:block min-w-0">
+      <h2 ref={setEl} id={id} className="text-tab-xl font-medium text-strong break-words semi-marks">
+        {title}
+      </h2>
+      {subtitle && <div className="mt-1 text-ui text-muted">{subtitle}</div>}
+    </div>
+  );
+}
+
 export function DetailOverlay({
   open,
   onClose,
@@ -118,6 +143,8 @@ export function DetailOverlay({
   onNext,
   onCopyLink,
   label,
+  largeTitle = false,
+  barTitle,
   children,
   side,
   related,
@@ -140,6 +167,14 @@ export function DetailOverlay({
   onCopyLink?: () => void;
   /** Accessible name of the dialog when `title` is not plain text. */
   label?: string;
+  /**
+   * On touch the title is large, at the top of the scrolled content, and collapses into the header row (which stays one
+   * row of 56px). Opt-in; desktop stays as is.
+   * @default false
+   */
+  largeTitle?: boolean;
+  /** The text in the header row, when the title's own text is not it. */
+  barTitle?: string;
   /** The item itself. */
   children: React.ReactNode;
   /** The action panel: a SplitButton, a row of icon buttons, a ⋯ Menu, then facts. Right column from `lg`, below the content before. */
@@ -151,6 +186,7 @@ export function DetailOverlay({
   const ref = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const largeId = useId();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const shown = open && mounted;
@@ -218,6 +254,7 @@ export function DetailOverlay({
   if (!shown) return null;
   const counted = index !== undefined && total !== undefined && total > 0;
   return createPortal(
+    <LargeTitleScope>
     <div data-semi="DetailOverlay" className="fixed inset-0 z-modal flex items-stretch justify-center sm:p-4 lg:p-6">
       <div className="absolute inset-0 bg-overlay backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
@@ -234,7 +271,8 @@ export function DetailOverlay({
           <button type="button" onClick={onClose} aria-label={t.close} title={`${t.close} (Esc)`} className={NAV}>
             <Icon name="close" size="sm" className="icon-unset-4" />
           </button>
-          <div data-detail-title="" className="flex-1 min-w-[calc(60%+2.25rem)] semi-touch:@min-[40rem]/detail-header:min-w-[50%] px-1">
+          {largeTitle && <DetailBarTitle />}
+          <div data-detail-title="" className={cn(largeTitle && "semi-large:hidden", "flex-1 min-w-[calc(60%+2.25rem)] semi-touch:@min-[40rem]/detail-header:min-w-[50%] px-1")}>
             <div className="flex items-end gap-1 min-w-0">
               <h2
                 ref={clamp.ref}
@@ -281,6 +319,7 @@ export function DetailOverlay({
         </div>
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_360px]">
           <div data-detail-scroll className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 flex flex-col gap-6 min-w-0">
+            {largeTitle && <DetailLargeTitle id={largeId} title={title} subtitle={subtitle} barTitle={barTitle} />}
             {children}
             {related}
           </div>
@@ -291,7 +330,8 @@ export function DetailOverlay({
           )}
         </div>
       </div>
-    </div>,
+    </div>
+    </LargeTitleScope>,
     document.body,
   );
 }

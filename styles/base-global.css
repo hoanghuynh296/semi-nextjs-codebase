@@ -15,6 +15,12 @@
     }
   }
 }
+/* `semi-large:` (#246, draft): the same touch width, with or without a text size (the large title). */
+@custom-variant semi-large {
+  @media (width < 64rem), (pointer: coarse) {
+    @slot;
+  }
+}
 /* Hover follows any-hover, not Tailwind's default (hover: hover) (#218): iPadOS reports its primary input as touch even
    with a trackpad or mouse attached, so (hover: hover) gave it no hover at all. any-hover is true when any attached
    pointer can hover; a phone or a tablet without one still gets none. Tradeoffs: on an iPad with a trackpad attached a
