@@ -6,6 +6,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./Button";
+import { BAR_ICON } from "./barIcon";
 import { Icon } from "./Icon";
 import { Menu, type MenuItem } from "./Overlay";
 import { RadioGroup, Switch } from "./Choice";
@@ -88,7 +89,7 @@ export function PhoneFilterBar({
             label={t.moreActions}
             items={moreItems}
             trigger={
-              <Button variant="subtle" size="sm" iconOnly icon="more" aria-label={t.moreActions} disabled={selection.selected.length === 0} />
+              <Button variant="subtle" size="sm" iconOnly icon="more" className={BAR_ICON} aria-label={t.moreActions} disabled={selection.selected.length === 0} />
             }
           />
         )}
@@ -119,6 +120,8 @@ export function PhoneFilterBar({
   }
 
   const currentSort = sort?.options.find((o) => o.value === sort.value);
+  // beside a type the sort is its icon alone, in a segment as wide as before
+  const iconSort = Boolean(typeItems && typeLabel);
   return (
     <div data-semi="PhoneFilterBar" data-filter-row="" className={cn("h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider", className)}>
       {typeItems && typeLabel && (
@@ -162,9 +165,9 @@ export function PhoneFilterBar({
               onSelect: () => sort.onChange(o.value),
             }))}
             trigger={
-              <button type="button" aria-label={`${t.sort}: ${currentSort.label}`} title={currentSort.label} className={cn(SEG, "px-3")}>
-                <Icon name="sliders" size="md" className="shrink-0" />
-                {!(typeItems && typeLabel) && <span className="max-w-24 semi-touch:max-w-[7rem] truncate semi-marks">{currentSort.label}</span>}
+              <button type="button" aria-label={`${t.sort}: ${currentSort.label}`} title={currentSort.label} className={cn(SEG, "px-3", iconSort && "semi-touch:px-[calc(--spacing(3)-(var(--semi-icon-lg)-var(--semi-icon-md))/2)]")}>
+                <Icon name="sliders" size={iconSort ? "lg" : "md"} className="icon-unset-4 shrink-0" />
+                {!iconSort && <span className="max-w-24 semi-touch:max-w-[7rem] truncate semi-marks">{currentSort.label}</span>}
               </button>
             }
           />

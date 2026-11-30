@@ -251,7 +251,7 @@ function ThemeSegments({ showLabels = false, fullWidth = false, labels: labelsPr
               on ? "bg-raised-2 text-strong" : "text-muted hover:text-strong hover:bg-item-hover"
             }`}
           >
-            <Icon name={icon} size="md-control" className="icon-unset-3.5 shrink-0" />
+            <Icon name={icon} size={showLabels ? "md-control" : "lg"} className="icon-unset-3.5 shrink-0" />
             {showLabels && <span>{labels[key]}</span>}
           </button>
         );

@@ -4,6 +4,7 @@
 // focus-pin in 250ms ease-out, gesture-aware unpin, pinned BarActions slot) and its wide pill search.
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "./Button";
+import { BAR_ICON } from "./barIcon";
 import { Icon, type IconName } from "./Icon";
 import { Menu, Tooltip } from "./Overlay";
 import { useSemiLocale } from "./locale";
@@ -81,7 +82,7 @@ export function BarActions({
           }))}
           trigger={
             <Tooltip content={overflowLabel}>
-              <Button size="sm" variant="ghost" iconOnly icon="more" aria-label={overflowLabel} />
+              <Button size="sm" variant="ghost" iconOnly icon="more" className={BAR_ICON} aria-label={overflowLabel} />
             </Tooltip>
           }
         />
@@ -93,6 +94,7 @@ export function BarActions({
             variant={a.variant ?? (a.primary ? "inverse" : "ghost")}
             iconOnly
             icon={a.icon}
+            className={BAR_ICON}
             aria-label={a.label}
             disabled={a.disabled}
             onClick={a.onSelect}

@@ -39,7 +39,7 @@ export function Toggle({
       className={cn(ITEM, "h-control", pressed ? "bg-item-selected text-strong" : "bg-subtle-button text-muted hover:text-strong hover:bg-item-hover", FOCUS_RING, className)}
       {...aria}
     >
-      {icon && <Icon name={icon} size="md" />}
+      {icon && <Icon name={icon} size={children ? "md" : "lg"} className="icon-unset-4" />}
       {children}
     </button>
   );
@@ -126,7 +126,7 @@ export function ToggleGroup<T extends string>({
             onKeyDown={(e) => onKey(e, i)}
             className={cn(ITEM, "h-full", SEG_STATE(on), FOCUS_RING)}
           >
-            {o.icon && <Icon name={o.icon} size="md" />}
+            {o.icon && <Icon name={o.icon} size={o.label ? "md" : "lg"} className="icon-unset-4" />}
             {o.label}
           </button>
         );

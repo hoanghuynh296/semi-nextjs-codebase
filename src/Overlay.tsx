@@ -467,7 +467,7 @@ export function Menu({
         cloneTrigger(trigger, triggerProps)
       ) : (
         <button data-semi="Menu" type="button" aria-label={label} title={label} className={cn(BTN_SUBTLE, BTN_ICON)} {...triggerProps}>
-          <Icon name="more" size="md" />
+          <Icon name="more" size="lg" className="icon-unset-4" />
         </button>
       )}
       {open !== false && pos && <MenuPanel id={id} items={items} label={label} pos={pos} initial={open} onClose={close} panelRef={menuRef} sheet={sheet} header={header} />}

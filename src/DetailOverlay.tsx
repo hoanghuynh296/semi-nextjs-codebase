@@ -256,7 +256,7 @@ export function DetailOverlay({
           <div data-detail-nav="" className="ml-auto shrink-0 flex items-center gap-2">
             {onCopyLink && (
               <button type="button" onClick={onCopyLink} aria-label={t.copyLink} title={t.copyLink} className={cn(NAV, "max-sm:hidden")}>
-                <Icon name="copy" size="md" />
+                <Icon name="copy" size="lg" className="icon-unset-4" />
               </button>
             )}
             {counted && (

@@ -23,7 +23,7 @@ export function SidePanelToggle({ onClick }: { onClick: () => void }) {
       // a 44px square on a touch phone as real size (its row grows): a pseudo-element would cover the content under it
       className="w-7 h-7 -my-1 pointer-coarse:max-sm:size-11 pointer-coarse:max-sm:my-0 semi-touch:size-(--semi-touch-target) semi-touch:my-0 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-raised transition shrink-0"
     >
-      <Icon name="sidebar" size="md" className="icon-unset-3.5" />
+      <Icon name="sidebar" size="lg" className="icon-unset-3.5" />
     </button>
   );
 }
@@ -61,7 +61,7 @@ export function SidePanel({
       {/* Collapsed: a thin rail with the expand button (same toggle as the home menu) */}
       <div
         inert={!collapsed}
-        className={`absolute inset-y-0 left-0 w-12 flex flex-col items-center pt-3 transition-hover ${
+        className={`absolute inset-y-0 left-0 w-12 semi-touch:w-[3rem] flex flex-col items-center pt-3 semi-touch:pt-1 transition-hover ${
           collapsed ? "opacity-100 delay-100" : "opacity-0 pointer-events-none"
         }`}
       >
@@ -70,9 +70,9 @@ export function SidePanel({
           onClick={onToggleCollapse}
           aria-label={t.expandPanel}
           title={t.expandPanel}
-          className={cn("relative w-7 h-7 rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-raised transition-hover", HIT_AREA)}
+          className={cn("relative w-7 h-7 semi-touch:size-(--semi-touch-target) rounded-control flex items-center justify-center text-muted hover:text-strong hover:bg-raised transition-hover", HIT_AREA)}
         >
-          <Icon name="sidebar" size="md" className="icon-unset-3.5" />
+          <Icon name="sidebar" size="lg" className="icon-unset-3.5" />
         </button>
       </div>
 

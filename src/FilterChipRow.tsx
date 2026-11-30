@@ -6,6 +6,7 @@
 // replace the right side at the exact same height so nothing pushes the list down.
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "./Button";
+import { BAR_ICON } from "./barIcon";
 import { Icon, type IconName } from "./Icon";
 import { Popover } from "./Popover";
 import { Menu, type MenuItem } from "./Overlay";
@@ -347,7 +348,7 @@ export function FilterChipRow({
                   label={t.moreActions}
                   items={moreItems}
                   trigger={
-                    <Button variant="subtle" size="sm" iconOnly icon="more" aria-label={t.moreActions} disabled={selection.selected.length === 0} />
+                    <Button variant="subtle" size="sm" iconOnly icon="more" className={BAR_ICON} aria-label={t.moreActions} disabled={selection.selected.length === 0} />
                   }
                 />
               )}
