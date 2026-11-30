@@ -65,6 +65,7 @@ const FIRST = ALL.map((c) => (c.key === "name" ? { ...c, priority: undefined, co
 const LONG = "Đang chờ máy in trả kết quả, chưa có số liệu nào cả";
 const LONG_FIRST = FIRST.map((c) => (c.key === "name" ? { ...c, cell: (r: Row) => (doing(r) ? LONG : r.name) } : c));
 const LONG_FOLD = LONG_FIRST.map((c) => (c.key === "time" || c.key === "note" ? { ...c, priority: 3 as const } : c));
+const FLAT = ALL.map((c) => ({ ...c, colSpan: undefined, cell: c.key === "actions" ? c.cell : undefined }));
 // an app's own markup that has the attribute a table might use
 const OWN = ALL.map((c) => ({ ...c, colSpan: undefined }));
 const mark = (span: string) => (r: Row) => (
@@ -85,6 +86,12 @@ export default function TableSpanFixture() {
       ))}
       <Table id="long" columns={LONG_FIRST} stickyFirstColumn width={700} />
       <Table id="longfold" columns={LONG_FOLD} stickyFirstColumn width={700} />
+      {/* without colSpan: what scrolls must not change (tests: a few px too narrow) */}
+      {[false, true].map((pin) =>
+        [false, true].map((fold) => (
+          <Table key={`${pin}${fold}`} id={`flat${pin ? "-pin" : ""}${fold ? "-fold" : ""}`} columns={FLAT.map((c) => ({ ...c, priority: fold && c.key === "note" ? 1 : undefined }))} stickyFirstColumn={pin} width={700} />
+        )),
+      )}
       <Table id="own" columns={OWN.map((c) => (c.key === "owner" ? { ...c, cell: mark("2") } : c))} width={420} />
       <Table id="ownspan" columns={ALL.map((c) => (c.key === "owner" ? { ...c, cell: mark("not json") } : c))} width={420} />
       <Table id="wrap" columns={ALL.map((c) => (c.key === "score" ? { ...c, wrap: true, numeric: false, cell: (r: Row) => (doing(r) ? `${STATUS}. ${STATUS}. ${STATUS}.` : r.score) } : c))} />

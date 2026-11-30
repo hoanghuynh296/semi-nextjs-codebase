@@ -129,6 +129,10 @@ export default function PageTitleFixture() {
           ["stack", <><div>Đơn SO-1042</div><div>Khách lẻ</div><div>Giao trong ngày</div></>],
           ["stack-span", <><span className="block">Đơn SO-1042</span><span className="block">Khách lẻ</span><span className="block">Giao trong ngày</span></>],
           ["stack-deep", <Stack key="s" />],
+          ["row", <span key="r" className="flex items-center gap-2"><span className="min-w-0 truncate">{LONG}</span><Badge size="sm">Mới</Badge></span>],
+          ["rowtext", <div key="t" style={{ display: "flex", gap: 8 }}>{LONG} <Badge size="sm">Mới</Badge></div>],
+          ["inlinestyle", <span key="y" style={{ display: "flex", gap: 8 }}>{LONG} <Badge size="sm">Mới</Badge></span>],
+          ["block", <div key="b">{LONG}</div>],
           ["logo", <span key="l" className="inline-flex items-center gap-2"><span className="w-14 h-14 rounded-card bg-primary" /> Semi</span>],
           ["img", <img key="i" alt="Semi" width={56} height={56} src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" />],
           ["breaks", <>Đơn SO-1042<br />Khách lẻ<br />Giao trong ngày</>],
@@ -150,6 +154,17 @@ export default function PageTitleFixture() {
       </section>
       <Changing />
       <Renamed />
+      {/* a flex row nothing in the markup tells of: one line after mount; last, so it moves nothing here */}
+      <style>{".own-row { display: flex; gap: 8px }"}</style>
+      <section data-late="node-styled">
+        <PageTitle
+          title={
+            <span className="own-row">
+              {LONG} <Badge size="sm">Mới</Badge>
+            </span>
+          }
+        />
+      </section>
       <div style={{ height: "150vh" }} />
     </main>
   );

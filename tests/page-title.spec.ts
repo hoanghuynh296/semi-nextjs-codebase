@@ -146,16 +146,33 @@ test("a node title is measured again when its content changes, a re-render keeps
   await page.close();
 });
 
-test("a node title of boxes has no lines to clamp: whole, without a toggle (#242)", async ({ browser }) => {
-  const page = await browser.newPage(PHONE);
-  await open(page);
-  const s = section(page, "node-long");
-  expect((await s.locator("h1").boundingBox())!.height).toBeGreaterThan(90);
-  expect(await s.locator("h1").evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
-  await expect(toggleOf(s)).toHaveCount(0);
-  await expect(toggleOf(section(page, "node-short"))).toHaveCount(0);
-  await page.close();
-});
+// "node-long" is a flex row of a long text and a Badge, "row" the same with its own truncate, "rowtext" and "inlinestyle" flex
+// by a style, "block" one long block; "styled" flex by the app's stylesheet: two lines of it at most
+for (const [w, h, touch] of [
+  [390, 844, true],
+  [820, 1180, true],
+  [1180, 820, true],
+  [1440, 900, false],
+] as const)
+  for (const size of ["", "dense", "standard"])
+    test(`a node title of boxes never grows past one line of boxes: no toggle, the badge whole · ${w} · ${size || "unset"} (#242)`, async ({ browser }) => {
+      const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch });
+      await open(page, size);
+      const one = (await section(page, "title-short").locator("h1").boundingBox())!.height;
+      for (const id of ["long", "row", "rowtext", "inlinestyle", "block", "styled"]) {
+        const s = page.locator(`[data-t="node-${id}"], [data-late="node-${id}"]`);
+        // the line of a row can be its badge's: 1px or 2 more than the text's
+        await expect.poll(async () => (await s.locator("h1").boundingBox())!.height, id).toBeLessThan(one * (id === "styled" ? 2.1 : 1.3));
+        expect((await s.locator("h1").boundingBox())!.height, id).toBeGreaterThan(one * 0.8);
+        await expect(toggleOf(s), id).toHaveCount(0);
+      }
+      const badge = (await section(page, "node-row").getByText("Mới").boundingBox())!;
+      const row = (await section(page, "node-row").locator("h1").boundingBox())!;
+      expect(badge.x + badge.width).toBeLessThanOrEqual(row.x + row.width + 1);
+      await expect(toggleOf(section(page, "node-short"))).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.close();
+    });
 
 test("SubpageToolbar: an expanded title never takes more than 40% of the screen, and scrolls by keyboard (#242)", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 320, height: 420 }, isMobile: true, hasTouch: true });
