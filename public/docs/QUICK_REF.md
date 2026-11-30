@@ -53,6 +53,7 @@ layers `z-sticky` < `z-drawer` < `z-modal` < `z-dialog` < `z-sheet` < `z-popover
 control drawn under 24px gets `HIT_AREA` · UI text in shared components comes from `useSemiLocale()`
 (`<SemiLocaleProvider locale={en}>`). Checked on the rendered page in both themes by `npx semi a11y <url>` (§18):
 `contrast`, `edge`, `name`, `focus-ring`, `target-size`, `img-alt`, `lang`, `zoom-lock`, + axe-core when installed.
+The tokens follow the system's increase-contrast setting by themselves (1.5.0+): no `contrast-more:` variant, no hex line.
 
 **Look & shape (`docs/TOKENS.md`):** one look for every app (no styles, no `data-style`). Control sizes `h-control` (34px: toolbar buttons, pills, chips, search) / `h-field` (36px: inputs, selects); card border `border-card` (in `CARD`); radii: marks / checkboxes / inline code `rounded-chip` · controls / tiles / rows `rounded-control` · cards / popovers / menus / toasts `rounded-card` · panels / hero / modal / sidebar `rounded-panel` · pills / avatars / dots `rounded-full` · resting card shadow `shadow-card` (none). Never `h-[34px]`, `rounded`, `rounded-lg/xl/2xl`, `rounded-[Npx]` or `[data-style]` selectors.
 
