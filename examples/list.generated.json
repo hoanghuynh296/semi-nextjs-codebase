@@ -624,7 +624,7 @@
     "id": "workspace-layout",
     "title": "Workspace layout",
     "group": "Navigation & layout",
-    "description": "Page type “workspace” (L12): a control panel on the left (segmented tabs, back + tool name, sections with a text-overline label and a counter like “3/8”, drop zones, steppers, a message box) with the main action pinned at its bottom, and the result on the right. Phones stack the panel above the result with the action at the bottom of the screen.",
+    "description": "Page type “workspace” (L12): a control panel on the left (segmented tabs, back + tool name, sections with a text-overline label and a counter like “3/8”, drop zones, steppers, a message box) with the main action pinned at its bottom, and the result on the right. Narrower than 832px of its own width (a phone, or a narrow pane of a wide window) the panel stacks above the result with the action at the bottom of the screen.",
     "components": [
       "WorkspaceLayout",
       "WorkspaceHeader",

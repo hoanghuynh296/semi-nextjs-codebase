@@ -519,14 +519,17 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 ## 4f. Workspace pages
 
 A tool where people set inputs and see what they produce (a quote request and its comparison, a generator, an import
-with a preview) is a `WorkspaceLayout`: a `bg-panel-3 rounded-panel` control panel on the left (`lg:w-[380px]`, sticky,
-scrolls inside) and the result on the right. Top of the panel: the tool's parts as a full-width `ToggleGroup`, then
+with a preview) is a `WorkspaceLayout`: a `bg-panel-3 rounded-panel` control panel on the left (380px, sticky,
+scrolls inside) and the result on the right, side by side from **832px of the layout's own width** (panel + 16px gap + a
+result of at least 436px; a container query, not the window: the shell's menu, a `SubNav` or a narrow pane count;
+1.5.0+, before: from a 1024px window). Top of the panel: the tool's parts as a full-width `ToggleGroup`, then
 `WorkspaceHeader` (round back link named by where it goes, the tool name as the page `h1`, one muted line). Then
 `WorkspaceSection`s (a `text-overline` label, a counter "3/8", a small text action); inside, cards of lines with a
 `Stepper`, a `DropZone`, a `HintTextarea`. The **main action** is pinned to the panel's bottom (one primary
-`fullWidth`, a secondary beside it at most). Below `lg` the panel stacks above the result and its action stays at the
+`fullWidth`, a secondary beside it at most). Narrower than that, the panel stacks above the result and its action stays at the
 bottom of the screen while the panel is in view (above MobileTabBar: AppShell sets `--semi-bottom-bar` in tabs mode;
-never put the layout in an `overflow-*` box). Headings in the result start at `h2`.
+never put the layout in an `overflow-*` box). `className` lands on the outer box that is measured: give it `flex-1
+min-w-0` in a flex row, and lay out the result by its own width (`@container`), not by window classes. Headings in the result start at `h2`.
 
 ## 4g. Motion (#151)
 

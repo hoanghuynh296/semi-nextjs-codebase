@@ -1,6 +1,6 @@
 # Workspace layout
 
-Page type “workspace” (L12): a control panel on the left (segmented tabs, back + tool name, sections with a text-overline label and a counter like “3/8”, drop zones, steppers, a message box) with the main action pinned at its bottom, and the result on the right. Phones stack the panel above the result with the action at the bottom of the screen.
+Page type “workspace” (L12): a control panel on the left (segmented tabs, back + tool name, sections with a text-overline label and a counter like “3/8”, drop zones, steppers, a message box) with the main action pinned at its bottom, and the result on the right. Narrower than 832px of its own width (a phone, or a narrow pane of a wide window) the panel stacks above the result with the action at the bottom of the screen.
 
 ## When to use
 
@@ -25,7 +25,7 @@ import { WorkspaceLayout, WorkspaceHeader, WorkspaceSection } from "@semi/ui";
 
 ### Quote request
 
-Tabs, back + name, sections with counters, steppers, a drop zone, a message with @ and / hints; the comparison on the right. Below lg the panel stacks on top and its action stays at the bottom of the screen (not inside this docs frame, which scrolls sideways: sticky needs a page that scrolls vertically).
+Tabs, back + name, sections with counters, steppers, a drop zone, a message with @ and / hints; the comparison on the right. Below 832px of layout width the panel stacks on top and its action stays at the bottom of the screen (not inside this docs frame, which scrolls sideways: sticky needs a page that scrolls vertically).
 
 ```tsx
 import { useState } from "react";
@@ -282,12 +282,12 @@ export default function WorkspaceReadOnly() {
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `header` | `React.ReactNode` |  | Top of the panel: a `WorkspaceHeader` (back + tool name), segmented tabs above it when the tool has parts. |
-| `panel` * | `React.ReactNode` |  | The controls: `WorkspaceSection`s. Scrolls inside the panel on `lg+`. |
+| `panel` * | `React.ReactNode` |  | The controls: `WorkspaceSection`s. Scrolls inside the panel side by side (from 832px of layout width, 1.5.0+; before: `lg`). |
 | `action` | `React.ReactNode` |  | Optional main action (one primary `Button` or `SplitButton` with `fullWidth`, a secondary beside it at most). Pinned to the panel's bottom; omit for a read-only viewer so no pinned bar is rendered. |
 | `result` * | `React.ReactNode` |  | What the controls produce: a preview, a comparison, a list. Its headings start at h2 (the tool name is the h1). |
 | `panelLabel` | `string` |  | Name of the panel region (default "Bảng điều khiển"). |
 | `resultLabel` | `string` |  | Name of the result region (default "Kết quả"). |
-| `className` | `string` |  |  |
+| `className` | `string` |  | Classes of the outer box, whose width decides side by side or stacked: size, placement, gap. In a flex row give it `flex-1 min-w-0`. |
 
 ### WorkspaceHeader
 
@@ -323,7 +323,8 @@ A section of the workspace panel: a `text-overline` label, a counter ("3/8") and
 
 ## Notes
 
-- The panel is 380px wide on lg+, sticky under the top of the scrolling area, and scrolls inside; the result scrolls with the page. On phones the action sticks at `bottom: var(--semi-bottom-bar, 0px)`: AppShell sets it to the tab bar's height in tabs mode, so the action sits above MobileTabBar.
+- Side by side from 832px of the layout's own width (380px panel + 16px gap + a result of at least 436px): a container query, so the shell's menu, a SubNav or a narrow pane count, not the window (1.5.0+; before: from a 1024px window). `className` lands on the outer box that is measured: size, placement and gap; in a flex row add `flex-1 min-w-0`. Lay out the result by its own width too (`@container` + `@min-…:` classes) instead of `md:` / `lg:`.
+- The panel is 380px wide side by side, sticky under the top of the scrolling area, and scrolls inside; the result scrolls with the page. On phones the action sticks at `bottom: var(--semi-bottom-bar, 0px)`: AppShell sets it to the tab bar's height in tabs mode, so the action sits above MobileTabBar.
 - One primary in the action bar (`fullWidth` on `Button` or `SplitButton`), a secondary beside it at most (Lưu nháp). Omit `action` for a read-only viewer. Section labels are the only uppercase text (text-overline, written in sentence case in code).
 - Record as WorkspaceLayout vs DetailOverlay: use WorkspaceLayout when a stored record has its own route and a large live result (e.g. a quote comparison matrix); use DetailOverlay for a quick look from a list. Keep inputs and context in the panel and move history/activity below the main result so phone panels stay short.
 - Do not put WorkspaceLayout inside an overflow-x-auto / overflow-hidden box: that box becomes the sticky container and the phone action no longer stays on screen.
