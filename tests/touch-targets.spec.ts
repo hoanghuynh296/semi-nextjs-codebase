@@ -364,7 +364,7 @@ test("text size: the phone filter bar holds two lines with a stacked capital; no
   for (const size of ["", "dense", "standard"]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await textFitPage(page, size);
-    const bar = page.locator("[data-semi=PhoneFilterBar]");
+    const bar = page.locator('[data-fit="PhoneFilterBar"] [data-semi=PhoneFilterBar]');
     const h = await bar.evaluate((el) => el.getBoundingClientRect().height);
     const rows = await page.locator("[data-semi=FileTree] li").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
     if (!size) {
@@ -380,6 +380,25 @@ test("text size: the phone filter bar holds two lines with a stacked capital; no
     }
     await page.close();
   }
+});
+
+test("text size: the count of a phone selection bar takes a second line instead of being cut, in the same 44px (#249)", async ({ browser }) => {
+  for (const size of ["", "dense", "standard"])
+    for (const density of ["", "compact"]) {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await textFitPage(page, size, density);
+      const bar = page.locator('[data-fit="Selection"] [data-semi=PhoneFilterBar]');
+      const got = await bar.locator("[role=status]").evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { text: el.textContent, cut: Math.max(el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight), lines: Math.round((el.getBoundingClientRect().height - parseFloat(s.paddingTop)) / parseFloat(s.lineHeight)), row: el.parentElement!.getBoundingClientRect().height };
+      });
+      const where = `${size || "unset"} ${density} ${JSON.stringify(got)}`;
+      expect(got.text, where).toContain("2");
+      expect(got.lines, where).toBe(size ? 2 : 1);
+      if (size) expect(got.cut, where).toBeLessThanOrEqual(1);
+      if (size || !density) expect(got.row, where).toBe(44);
+      await page.close();
+    }
 });
 
 test("text size: the filter row keeps its divider while the right group is beside the chips and drops it, without an indent, when the group wraps (#249)", async ({ browser }) => {
