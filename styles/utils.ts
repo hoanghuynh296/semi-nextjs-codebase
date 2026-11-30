@@ -25,7 +25,9 @@ export const HIT_AREA =
 /** A flex row (or column) of icon-only controls (#250): with a coarse pointer from 640px they are 44px from centre to centre
  * (gap 12, 16 for `sm`, 24 for `xs` / `pill`) and each takes the taps of 44px around its centre; the drawn size stays.
  * Its direct children count: `Button iconOnly`, `BTN_ICON`, `ICON_BTN`, `MODAL_CLOSE`, `HEADER_ICON_BTN`, `Menu`,
- * `SearchInput`, `RefreshButton`. Keep your own gap beside it (`cn("flex gap-2", TOUCH_ROW)`): it holds everywhere else.
+ * `SearchInput`, `RefreshButton`; one that is hidden (`hidden`, `sm:hidden`) does not. Keep your own gap class beside it
+ * (`cn("flex gap-2", TOUCH_ROW)`): a larger gap stays, a smaller one grows there and holds everywhere else. A gap from a
+ * stylesheet of yours or a style attribute is left alone.
  * Semi's own rows (page title, toolbar, route header, item actions, …) carry it already. */
 export const TOUCH_ROW = "semi-touch-row";
 

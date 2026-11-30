@@ -72,7 +72,6 @@
       gap: max(var(--semi-spacing) * 3, 44px - var(--semi-spacing) * 8);
       > .semi-touch-rail-hit, > * > .semi-touch-rail-hit { position: relative; }
       /* a button inside its row (an item with `right`): the area and the badge both sit on the row, which is positioned */
-      > * > .semi-touch-rail-in { overflow: visible; }
       > .semi-touch-rail-hit, > * > :is(.semi-touch-rail-hit, .semi-touch-rail-in) {
         &::before {
           content: "";

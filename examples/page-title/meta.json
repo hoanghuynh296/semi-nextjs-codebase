@@ -34,7 +34,7 @@
   "a11y": [
     "PageTitle is the page h1; its actions follow it in the reading and tab order.",
     "The toggle of a clamped title is a button after the heading (aria-expanded, aria-controls the h1, 44px on touch): the heading's name is always the whole text.",
-    "On touch from 640px two or more icon-only actions are 44px from centre to centre (TOUCH_ROW); a row of text buttons keeps 8px."
+    "On touch from 640px two or more icon-only actions are 44px from centre to centre (TOUCH_ROW); a row with one, or only text buttons, keeps 8px."
   ],
   "notes": [
     "No subtitle under the title. Title-row actions are one `inverse` button (or `primary` when it is the page's commit action) with icon and text, optionally a RefreshButton before it; more actions go in a ⋯ Menu. Filters never go on the title row: they belong in the StickyContextBar or SubpageToolbar under it.",

@@ -1,7 +1,7 @@
 "use client";
 
 // What an app sets itself on a row or on one of Semi's icon-only controls stays with touch spacing (#250), one case per data-row.
-import { BTN_GHOST, BTN_ICON, Button, HEADER_ICON_BTN, ICON_BTN, Icon, PageActions, PageActionsProvider, PageActionsSlot, PageTitle, TOUCH_ROW, cn } from "@semi/ui";
+import { BarActions, BTN_GHOST, BTN_ICON, Button, HEADER_ICON_BTN, ICON_BTN, Icon, PageActions, PageActionsProvider, PageActionsSlot, PageTitle, TOUCH_ROW, cn } from "@semi/ui";
 import "../touch-spacing.css";
 import "./app.css";
 
@@ -12,7 +12,7 @@ const Two = ({ className = "" }: { className?: string }) => (
     <button type="button" className={cn(BTN_GHOST, BTN_ICON, className)} aria-label="Copy"><Icon name="copy" /></button>
   </>
 );
-const gaps: Record<string, string> = { "gap-1": "gap-1", "gap-6": "gap-6", "md:gap-6": "gap-2 md:gap-6", "gap-[24px]": "gap-[24px]", "gap-x-6": "gap-2 gap-x-6", "both": "gap-2 gap-6", "css": "tsp-css", "layer": "tsp-layer", "none": "" };
+const gaps: Record<string, string> = { "gap-1": "gap-1", "gap-6": "gap-6", "md:gap-6": "gap-2 md:gap-6", "gap-[24px]": "gap-[24px]", "gap-x-6": "gap-2 gap-x-6", "gap-x-1": "gap-x-1", "both": "gap-2 gap-6", "css": "tsp-css", "layer": "tsp-layer", "none": "" };
 
 export default function TouchSpacingApp() {
   return (
@@ -35,6 +35,9 @@ export default function TouchSpacingApp() {
       <div data-row="scroll-sm" className="overflow-auto w-fit"><div className={cn("flex gap-1", TOUCH_ROW)}><button type="button" className={ICON_BTN} aria-label="One"><Icon name="edit" /></button><button type="button" className={ICON_BTN} aria-label="Two"><Icon name="trash" /></button></div></div>
       <Row id="hidden"><div className={cn("flex gap-2", TOUCH_ROW)}><Button iconOnly icon="edit" aria-label="Edit" /><Button>Share</Button><Button>Add</Button><Button iconOnly icon="filter" aria-label="Filter" className="sm:hidden" /><button type="button" className={cn(ICON_BTN, "hidden")} aria-label="Copy"><Icon name="copy" /></button><Button iconOnly icon="info" aria-label="Info" hidden /></div></Row>
       <Row id="shown"><div className={cn("flex gap-2", TOUCH_ROW)}><Button iconOnly icon="edit" aria-label="Edit" /><Button iconOnly icon="copy" aria-label="Copy" className="hidden sm:inline-flex" /></div></Row>
+      <Row id="nested"><div className={cn("flex gap-2", TOUCH_ROW)}><Two /><div className={cn("flex gap-2", TOUCH_ROW)} data-inner=""><Button>Share</Button><Button>Add</Button></div></div></Row>
+      <Row id="split"><div className={cn("flex gap-2", TOUCH_ROW)}><Button iconOnly icon="edit" aria-label="Outer" /><div className={cn("flex gap-2", TOUCH_ROW)}><Button iconOnly icon="copy" aria-label="Inner" /></div></div></Row>
+      <Row id="bar"><div data-sticky-bar="" data-stuck="" className="flex"><BarActions actions={[{ key: "a", label: "One", icon: "edit" }, { key: "b", label: "Two", icon: "plus", primary: true }]} /></div></Row>
       <Row id="baseline"><div className={cn("flex items-baseline gap-2", TOUCH_ROW)}><span className="text-title">Text</span><Two /></div></Row>
     </PageActionsProvider>
   );

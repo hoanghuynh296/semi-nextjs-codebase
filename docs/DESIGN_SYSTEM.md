@@ -1210,7 +1210,12 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   less (`xs`, `pill`); in compact density, where most are drawn smaller, what 44px needs. It is on for every coarse pointer, no
   prop. Semi's own rows carry it: the shell's bottom row and rail, the route header's right slot, `PageTitle` and
   `SubpageToolbar` actions, `PageActions`, `SectionHeader`, `GuidedEmptyState` steps, `Item` actions, `ReaderHeader`,
-  `AppHeader`, the `AIChat` header, `BarActions`, `DataTable` bulk actions. A row with fewer than two icon-only controls keeps its gap. The ‹ ›
+  `AppHeader`, the `AIChat` header, `BarActions`, `DataTable` bulk actions. A row with fewer than two icon-only controls keeps its gap; one hidden with `hidden` / `sm:hidden` or the `hidden` attribute,
+  or placed with `absolute` / `fixed`, does not count (one hidden by another condition, `md:hidden`, does). What an app set stays:
+  the row's own gap class (any breakpoint, any value) is the least it gets, so a larger gap never shrinks, and a gap from the app's
+  stylesheet or a style attribute is left alone; a control keeps its position, and gets no area when it has a pseudo-element
+  of its own (`before:`), is placed, holds an `absolute` child without being `relative`, or sits in an `items-baseline` row. The areas
+  make nothing scroll (`contain: layout` on the control). A hand-sized control counts by its class (`!w-7` as `sm`, `!w-6` as `xs`). The ‹ ›
   of `DetailOverlay` are 44px apart already and only take the area. An app's own row adds `TOUCH_ROW` (`@semi/ui/styles`)
   beside its gap: `cn("flex gap-2", TOUCH_ROW)`; the controls must be its direct children. `SubNav` group actions (20px, area 44px) are 24px apart at every width, wherever
   their area is 44px. Segments of one choice (`ViewSwitch`, `ToggleGroup`, `ThemeSwitcher`), joined groups
@@ -1250,7 +1255,7 @@ installed. Without Playwright, `--snippet` prints an expression to evaluate with
 | `name` | A button, link, field or ARIA control has no name (text, `aria-label`, `aria-labelledby`, a label, `title`), or only a placeholder |
 | `focus-ring` | Focusing a control from the keyboard changes nothing on it, its three wrappers or its siblings (outline, shadow, border, fill, colour), compared with the control unfocused (the focus a dialog's trap already put on it is taken off first; a control that takes focus back on blur is reported as "could not be moved off", a control focus cannot land on while another element keeps it as "could not be moved onto"; the page behind an `aria-modal` dialog is left out) |
 | `target-size` | A control is smaller than 24 × 24 px (its `::before` / `::after` hit area included) and a 24px circle on its centre touches another target or another small target's circle; links in a sentence are exempt |
-| `touch-spacing` | Warning only (exit code unchanged), with a coarse pointer: two icon-only controls next to each other have hit areas that overlap, or are under 44px from centre to centre. Segments of one choice (`radiogroup`, `tablist`, `ViewSwitch`) are left out. `semi a11y` checks it at 375px and on an 820px touch tablet. Fix: `TOUCH_ROW` on the row |
+| `touch-spacing` | Warning only (exit code unchanged), with a coarse pointer: two icon-only controls next to each other have hit areas that overlap, or are under 44px from centre to centre. Segments of one choice (`radiogroup`, `tablist`, `ViewSwitch`) are left out. `semi a11y` checks it at 375px and on an 820px touch tablet (in the first theme) and counts warnings apart from hits (`warnings` in `--json`; `hits` are the errors). Fix: `TOUCH_ROW` on the row |
 | `img-alt` | An `<img>` has no `alt`, or a `role="img"` has no name |
 | `lang` | `<html>` has no `lang` |
 | `field-size` | At a viewport under 640px, an input, textarea or select you type in has text under 16px (iOS Safari zooms the page on focus and never zooms back); read-only and disabled fields are exempt. Fix: `FIELD_INPUT`, or `max-sm:text-input` |

@@ -1080,16 +1080,23 @@ test("touch 820: a gap the app set stays or grows, never shrinks; only controls 
     })));
   const page = await spacingPage(browser, 820, 1180, {}, true, "/app");
   const got = await gaps(page);
+  const inner = await page.evaluate(() => [
+    getComputedStyle(document.querySelector("[data-inner]")!).columnGap,
+    ...[...document.querySelectorAll("[data-row=split] button")].map((el) => getComputedStyle(el, "::before").width),
+  ]);
   await page.close();
-  const want = { slot: 24, "row gap-1": 12, "row gap-6": 24, "row md:gap-6": 24, "row gap-[24px]": 24, "row gap-x-6": 24, "row both": 24, "row css": 24, "row layer": 24, "row none": 12, "xs gap-3": 24, "hand-sized": 16, shown: 12 };
+  const want = { slot: 24, "row gap-1": 12, "row gap-6": 24, "row md:gap-6": 24, "row gap-[24px]": 24, "row gap-x-6": 24, "row gap-x-1": 12, "row both": 24, "row css": 24, "row layer": 24, "row none": 12, "xs gap-3": 24, "hand-sized": 16, shown: 12, split: 12, bar: 16 };
   for (const [row, gap] of Object.entries(want)) expect.soft(got[row], row).toEqual([gap]);
   // one visible icon button: the row of text buttons keeps its 8px
   expect(got.hidden).toEqual([8, 8]);
+  // a row inside a spaced one has its own gap; a control in the inner row of two single ones has its area
+  expect(got.nested.slice(0, 2)).toEqual([12, 12]);
+  expect(inner).toEqual(["8px", "44px", "44px"]);
   // with a mouse every row has its own gap
   const mouse = await spacingPage(browser, 820, 1180, {}, false, "/app");
   const own = await gaps(mouse);
   await mouse.close();
-  for (const [row, gap] of Object.entries({ slot: 24, "row gap-1": 4, "row gap-6": 24, "row md:gap-6": 24, "row gap-[24px]": 24, "row gap-x-6": 24, "row both": 24, "row css": 24, "row layer": 24, "row none": 0, "xs gap-3": 12, "hand-sized": 4, shown: 8 })) expect.soft(own[row], `${row}, mouse`).toEqual([gap]);
+  for (const [row, gap] of Object.entries({ slot: 24, "row gap-1": 4, "row gap-6": 24, "row md:gap-6": 24, "row gap-[24px]": 24, "row gap-x-6": 24, "row gap-x-1": 4, "row both": 24, "row css": 24, "row layer": 24, "row none": 0, bar: 8, "xs gap-3": 12, "hand-sized": 4, shown: 8 })) expect.soft(own[row], `${row}, mouse`).toEqual([gap]);
 });
 
 test("touch 820: hand-sized 28px controls are 44px apart and share no tap (#250)", async ({ browser }) => {
@@ -1110,6 +1117,8 @@ test("touch 820: a position, a child and a pseudo-element the app put on an icon
         position: at("positioned", "button").map((el) => getComputedStyle(el).position),
         corners: at("positioned", "button:nth-child(4)").map((el) => [Math.round(el.getBoundingClientRect().right), Math.round(el.getBoundingClientRect().bottom)]),
         badges: at("badge", "[data-badge]").map((el) => [Math.round(el.getBoundingClientRect().x), Math.round(el.getBoundingClientRect().width)]),
+        baseline: at("baseline", "button").map((el) => Math.round((el.getBoundingClientRect().y - el.parentElement!.getBoundingClientRect().y) * 10)),
+        placed: at("positioned", "button").filter((el) => getComputedStyle(el).position === "absolute").map((el) => getComputedStyle(el, "::before").content),
         dots: [...at("dot", "button:nth-child(n + 2)"), ...at("css-dot", "button:nth-child(2)")].map(before),
       };
     });

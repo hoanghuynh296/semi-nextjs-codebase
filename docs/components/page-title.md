@@ -107,7 +107,7 @@ display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the 
 
 - PageTitle is the page h1; its actions follow it in the reading and tab order.
 - The toggle of a clamped title is a button after the heading (aria-expanded, aria-controls the h1, 44px on touch): the heading's name is always the whole text.
-- On touch from 640px two or more icon-only actions are 44px from centre to centre (TOUCH_ROW); a row of text buttons keeps 8px.
+- On touch from 640px two or more icon-only actions are 44px from centre to centre (TOUCH_ROW); a row with one, or only text buttons, keeps 8px.
 
 ## Notes
 

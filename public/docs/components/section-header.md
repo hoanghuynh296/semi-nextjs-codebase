@@ -121,7 +121,7 @@ pager on the right. Nothing renders for a slot you leave out.
 - The title is an h2 (headingLevel 3 inside another section); give the section aria-labelledby={id} with the same id.
 - The pager is a group named by the title; its buttons are named "Mục trước" / "Mục sau" (locale prevItem / nextItem, or prevLabel / nextLabel) and are disabled at the start / end, so Tab skips them there. Enter or Space presses them.
 - With target, a press scrolls the rail by one visible width (instantly under prefers-reduced-motion); cards scrolled off screen stay reachable with Tab.
-- On touch from 640px ‹ › are 16px apart (44px from centre to centre, each with a 44px hit area), drawn 28px.
+- On touch from 640px ‹ › are 16px apart (44px from centre to centre, each with a 44px hit area), drawn 28px, and clear of a text action before them.
 
 ## Notes
 
