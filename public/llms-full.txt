@@ -1095,7 +1095,7 @@ Sizes: `md` (h-control 34px, 14px; the default), `lg` (`BTN_LG`, 40px, 14px / 50
 action of a page header; lint `one-large-button` warns on a second one in the same header), `sm` (`BTN_SM`, 28px, 12px
 `text-control`: dense rows, toolbars), `pill` (`BTN_PILL`, 24px, 12px / 500, fully rounded: a small pill CTA), `xs`
 (`BTN_XS`, 24px, 12px), `modal` (`MODAL_BTN_*`: 44px / 15px on phones, h-control from sm: dialog footers, a full-width commit; commit
-`primary`, cancel `subtle`, destructive `danger`). `badge` pins an attention `CountBadge` to an icon button's corner.
+`primary`, cancel `subtle`, destructive `danger`). `badge` pins an attention `CountBadge` to an icon button's corner; in a button with text it sits after the text.
 Every variant's text reaches 4.5:1 on its fill and on its hover fill in both themes (the token build checks it). Icon-only: add `BTN_ICON` (it carries `BTN_HIT`, so a hand-built `${BTN_SUBTLE} ${BTN_ICON}` is 44px on a touch phone too), or `ICON_BTN` (`w-7 h-7 rounded-control`) inside cards. Big
 state toggles (power) are round: `w-20 h-20 sm:w-24 sm:h-24 rounded-full`, flat `bg-inverted text-on-inverted` when on (an "on" state is neutral, §0),
 `bg-field` when off. A running action shows a spinner inside its own button only.
@@ -1458,7 +1458,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 
 | Need | Use |
 |---|---|
-| Any action | `Button` (`variant` subtle (default) / surface / inverse / outline / ghost / primary / secondary (brand) / danger, `size` xs / sm / md / modal, `badge` (attention count on an icon button), `icon`, `iconOnly` + `aria-label`, `shape="round"` for a round icon button, `loading`); `Spinner` only inside a button or field running its own action, never for a page) |
+| Any action | `Button` (`variant` subtle (default) / surface / inverse / outline / ghost / primary / secondary (brand) / danger, `size` xs / sm / md / modal, `badge` (attention count: an icon button's corner, after the text of a button with text), `icon`, `iconOnly` + `aria-label`, `shape="round"` for a round icon button, `loading`); `Spinner` only inside a button or field running its own action, never for a page) |
 | Overflow actions of a row / card / page | `Menu` (icon-only "more" trigger or your own; `danger` items always last; `group`, `description`, `checked`, `loading`, `href`, `hidden`; a bottom sheet below `sm`) (§9 G2, G4, G5) |
 | Other ways to start the main action | `SplitButton` (Thêm khách hàng \| ▾ Nhập từ file, Tìm trong Data Hub) (§9 G1) |
 | Quick actions on a card or media tile | `CardActions` (inside a `group relative` card; `label` names the item) |
@@ -3624,7 +3624,7 @@ The action control (docs/DESIGN_SYSTEM.md §9): `subtle` by default, a brand fil
 | `ref` | `React.Ref<HTMLButtonElement>` |  |  |
 | `variant` | `ButtonVariant` | `"subtle"` | Look of the button. `subtle` ordinary action · `surface` toolbar action · `inverse` the main action of a card or a list title row · `outline` beside an inverse one · `ghost` icon buttons, the nav bottom row · `primary` / `secondary` the brand fill, only for the one main button of a page, a dialog (its commit) or the nav, or a case the app's owner asks for (`secondary` is the brand secondary; the primary when the brand has none) · `danger` a destructive action: solid red with white text · `danger-subtle` a destructive action that is not the main one: the danger tint and line with danger text. Disabled is neutral for every variant. |
 | `size` | `'pill' \| 'xs' \| 'sm' \| 'md' \| 'lg' \| 'modal'` | `"md"` | md = h-control (34px, 14px text) · lg = 40px, 14px text: the one call to action of a page header (lint `one-large-button`) · sm = 28px, text-control (12px) (dense rows, toolbars) · xs = 24px, text-control (12px) (the inverse pill of a list title row) · pill = 24px, text-control (12px), fully rounded (a small pill CTA) · modal = 44px and 15px text on phones, h-control from sm (dialog footers, a full-width commit). On a touch phone every size is at least 44 × 44px. |
-| `badge` | `number` |  | Attention count at the top-right corner (brand fill, "99+" cap), for an icon button: unread, waiting jobs. 0 hides it. The drawn badge is aria-hidden: with an `aria-label`, say the count in it ("Thông báo, 12 chưa đọc"); without one, Button adds the count as screen-reader text. |
+| `badge` | `number` |  | Attention count (brand fill, "99+" cap): at an icon button's top-right corner, after the text of a button with text (neutral on a brand fill): unread, waiting jobs. 0 hides it. The drawn badge is aria-hidden: with an `aria-label`, say the count in it ("Thông báo, 12 chưa đọc"); without one, Button adds the count as screen-reader text. |
 | `icon` | `IconName` |  | Leading icon from the Semi registry. |
 | `loading` | `boolean` | `false` | Shows a spinner in place of the icon and blocks clicks (aria-busy). |
 | `fullWidth` | `boolean` | `false` |  |
@@ -13050,7 +13050,7 @@ export default function BadgeOverlay() {
 
 ### Attention marks
 
-CountBadge in the brand fill (99+ cap; tone="neutral" for a plain count), Button badge at a button's corner (the count goes in an icon button's aria-label; a button with text and no aria-label gets it as screen-reader text), NewTag: the brand at 18% behind brand text, or the strong text where the brand is not AA on it.
+CountBadge in the brand fill (99+ cap; tone="neutral" for a plain count), Button badge at an icon button's corner or after a button's text (the count goes in an icon button's aria-label; a button with text and no aria-label gets it as screen-reader text), NewTag: the brand at 18% behind brand text, or the strong text where the brand is not AA on it.
 
 ```tsx
 import { Button, CountBadge, NewTag } from "@semi/ui";

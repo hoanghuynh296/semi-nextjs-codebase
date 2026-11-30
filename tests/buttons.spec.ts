@@ -56,7 +56,21 @@ test("Button badge: the drawn count is aria-hidden; with an aria-label the label
   await page.goto("/components/badge/");
   const ex = page.locator('[data-example="badge/attention"]');
   await expect(ex.getByRole("button", { name: "Thông báo, 3 chưa đọc", exact: true })).toBeVisible();
-  await expect(ex.getByRole("button", { name: "Duyệt (2)", exact: true })).toBeVisible();
+  const text = ex.getByRole("button", { name: "Duyệt (2)", exact: true });
+  await expect(text).toBeVisible();
+  // in a button with text the count follows the text, inside the button; on an icon button it hangs over the corner
+  const box = await text.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    const c = el.querySelector("span[aria-hidden]")!.getBoundingClientRect();
+    const r = document.createRange();
+    r.selectNodeContents([...el.childNodes].find((n) => n.nodeType === 3)!);
+    const t = r.getBoundingClientRect();
+    return { inside: c.left >= b.left && c.right <= b.right && c.top >= b.top && c.bottom <= b.bottom, gap: c.left - t.right };
+  });
+  expect(box.inside).toBe(true);
+  expect(box.gap).toBeGreaterThanOrEqual(4);
+  const icon = ex.getByRole("button", { name: "Thông báo, 3 chưa đọc" });
+  expect(await icon.evaluate((el) => el.querySelector("span[aria-hidden]")!.getBoundingClientRect().right > el.getBoundingClientRect().right)).toBe(true);
 });
 
 // #162: CodeBlock's copy button at 44px on a touch phone stays inside its title row (above the border) and, with no
