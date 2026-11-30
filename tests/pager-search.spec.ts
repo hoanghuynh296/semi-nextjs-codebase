@@ -427,6 +427,25 @@ test("DataTable: rows deleted on the last page show the last page that has some,
   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen.filter((x) => x === ""))).toEqual([]);
 });
 
+// Rows deleted while the pager has focus. Focus goes to the body only where the button itself is gone or disabled, as
+// before 1.5.0: the button of a page that is no more, Next on what became the last page, or the whole pager.
+for (const [button, name, focused] of [
+  ["Trang trước", "Còn 51 dòng", "Trang trước"],
+  ["Trang trước", "Còn 42 dòng", "Trang trước"],
+  ["Trang 5", "Còn 42 dòng", "Trang 5"],
+  ["Trang 6", "Còn 42 dòng", null],
+  ["Trang trước", "Còn 7 dòng", null],
+  ["Trang 1", "Còn 7 dòng", null],
+] as const)
+  test(`DataTable: focus on "${button}", then ${name.toLowerCase()}: ${focused ? "kept" : "gone with the button"} (#227)`, async ({ page }) => {
+    const { s, nav, rows } = await lastPage(page);
+    await nav.getByRole("button", { name: button, exact: true }).focus();
+    await s.getByRole("button", { name, exact: true }).evaluate((el: HTMLElement) => el.click()); // a click that moves no focus
+    await expect(rows.first()).toContainText(name === "Còn 7 dòng" ? "R-1" : name === "Còn 51 dòng" ? "R-51" : "R-41");
+    if (focused) await expect(nav.getByRole("button", { name: focused, exact: true })).toBeFocused();
+    else expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  });
+
 test("SubpageToolbar: search on Enter, clear and lock reach its search (#228)", async ({ page }) => {
   await open(page, FIXTURE);
   const s = page.getByTestId("toolbar-search");
