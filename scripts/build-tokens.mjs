@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // px → rem for font sizes, the style selectors, the touch floor of the control sizes and the utility-only keys are shared with the Design Lab (scripts/lab.mjs).
-import { aaErrors, iconUtilities, SHAPE_SELECTORS, shapeValue, textSizeCss, toRem, UTILITY_KEYS } from "./token-css.mjs";
+import { aaErrors, contrastCss, contrastErrors, contrastUtilities, iconUtilities, SHAPE_SELECTORS, shapeValue, textSizeCss, toRem, UTILITY_KEYS } from "./token-css.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = join(root, "tokens", "tokens.json");
@@ -22,9 +22,10 @@ const shape = Object.fromEntries(Object.entries(tokens.shape).filter(([k]) => !k
 const styleKeys = Object.keys(shape);
 
 // Text tiers must reach AA (4.5:1) on the page surfaces in their theme: a failing value fails the build and `npm run check`.
-const errors = aaErrors(tokens);
+// The same, and 3:1 for control borders, with the increase-contrast values (tokens.json "contrast").
+const errors = aaErrors(tokens).concat(contrastErrors(tokens));
 if (errors.length) {
-  console.error(`tokens/tokens.json: text tiers below 4.5:1\n  ${errors.join("\n  ")}`);
+  console.error(`tokens/tokens.json: contrast checks failed\n  ${errors.join("\n  ")}`);
   process.exit(1);
 }
 
@@ -91,6 +92,7 @@ for (const [group, entries] of Object.entries(tokens)) {
   }
   if (group === "product") continue; // emitted after the styles: [data-density], [data-type-scale]
   if (group === "space") continue; // emitted as @theme inline after the styles: it reads the scoped --semi-spacing
+  if (group === "contrast") continue; // emitted as a media block after the theme scopes
   if (group === "icon") continue; // emitted as utilities after the text size, which sets their sizes
   if (group === "shape") continue; // emitted after the semantic tokens
   if (group === "z") zKeys.push(...Object.keys(entries));
@@ -128,6 +130,7 @@ if (darkVars.length > 0) {
   out += `/* Semantic Tokens: Dark Mode (Default) */\n:root,\n[data-theme="dark"],\n[data-theme="system"],\n.dark {\n${darkVars.join("\n")}\n}\n\n`;
   out += `/* Semantic Tokens: Light Mode */\n[data-theme="light"],\n.light {\n${lightVars.join("\n")}\n}\n\n`;
   out += `/* data-theme="system": follows the OS without JS (ThemeScript resolves it to dark|light before paint) */\n@media (prefers-color-scheme: light) {\n  [data-theme="system"] {\n${lightVars.map((l) => "  " + l).join("\n")}\n  }\n}\n\n`;
+  out += contrastCss(tokens);
   out += `/* --color-* runtime variables for app CSS (var(--color-panel)), re-resolved in every theme scope */\n:root,\n[data-theme],\n.dark,\n.light {\n${compatVars.join("\n")}\n}\n\n`;
   // Shape: utilities read --semi-<key> (rounded-card → var(--semi-radius-card)); :root and every [data-theme] scope set it,
   // plus the public --<key> for app CSS, so a value that uses a themed variable or the density unit follows a nested scope.
@@ -138,6 +141,7 @@ if (darkVars.length > 0) {
   out += `@theme inline {\n${themeKeys.map((k) => `  --${k}: ${shapeValue(tokens, k)};${note(shape[k])}`).join("\n")}\n}\n\n`;
   out += bgUtilities.join("");
   out += caseUtilities.join("");
+  out += contrastUtilities(tokens);
   out += Object.entries(UTILITY_KEYS).map(([k, [name, prop]]) => `/* ${shape[k].note ?? k} */\n@utility ${name} {\n  ${prop}: var(--semi-${k});\n}\n\n`).join("");
   out += `${SHAPE_SELECTORS.join(",\n")} {\n`;
   out += styleKeys.map((k) => `  --semi-${k}: ${shape[k].value};`).join("\n") + "\n";
@@ -172,7 +176,7 @@ if (process.argv.includes("--check")) {
     console.error("tokens/tokens.css is stale: run npm run build:tokens");
     process.exit(1);
   }
-  console.log("tokens.css up to date · text tiers reach 4.5:1 on canvas, app, panel, card, card-field, raised and the item fills over panel and card (faint: canvas, app, panel, card) in both themes");
+  console.log("tokens.css up to date · text tiers reach 4.5:1 on canvas, app, panel, card, card-field, raised and the item fills over panel and card (faint: canvas, app, panel, card) in both themes; under increased contrast text 4.5:1 and control borders 3:1 on every surface and item fill");
 } else {
   writeFileSync(dst, out);
   console.log(`wrote tokens/tokens.css (${out.split("\n").filter((l) => l.trim().startsWith("--")).length} tokens)`);

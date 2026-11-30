@@ -194,14 +194,20 @@ export function resolveColor(tokens, key, theme, seen = []) {
 function resolveValue(tokens, v, theme, seen) {
   if (/^#[0-9a-f]{6}$/i.test(v)) return [v.toLowerCase(), 1];
   if (v === "transparent") return ["#000000", 0];
+  const rgba = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(v);
+  if (rgba) return [hexOf(rgba.slice(1, 4).map((c) => c / 255)), +rgba[4]];
   const ref = /^var\(--semi-([a-z0-9-]+)\)$/.exec(v);
   if (ref) return resolveColor(tokens, `color-${ref[1]}`, theme, seen);
-  // a palette colour (var(--color-rose-500)): tokens.json palette / gray, plain hex
+  // a palette colour (var(--color-rose-500)): tokens.json palette / gray / status, hex or oklch
   const pal = /^var\(--color-([a-z]+-\d{2,3})\)$/.exec(v);
   if (pal) {
-    const hex = tokens.palette?.[`color-${pal[1]}`] ?? tokens.gray?.[`color-${pal[1]}`];
+    const hex = tokens.palette?.[`color-${pal[1]}`] ?? tokens.gray?.[`color-${pal[1]}`] ?? tokens.status?.[`color-${pal[1]}`];
     const h = typeof hex === "object" ? hex?.value : hex;
-    return /^#[0-9a-f]{6}$/i.test(h ?? "") ? [h.toLowerCase(), 1] : null;
+    if (/^#[0-9a-f]{6}$/i.test(h ?? "")) return [h.toLowerCase(), 1];
+    const ok = /^oklch\(([\d.]+)% ([\d.]+) ([\d.]+)\)$/.exec(h ?? "");
+    if (!ok) return null;
+    const [L, c, a] = [ok[1] / 100, +ok[2], (ok[3] * Math.PI) / 180];
+    return [fromOklab([L, c * Math.cos(a), c * Math.sin(a)]), 1];
   }
   const mix = /^color-mix\(in oklab,\s*(.+?)(?:\s+([\d.]+)%)?\s*,\s*(.+?)(?:\s+([\d.]+)%)?\s*\)$/.exec(v);
   if (!mix) return null;
@@ -311,4 +317,111 @@ export function aaErrors(tokens) {
         if (r < 4.5) errors.push(`${theme} ${t} ${fg} on ${where} ${bg}: ${r.toFixed(2)}:1`);
       }
   return errors.concat(buttonAaErrors(tokens));
+}
+
+// ── prefers-contrast: more (tokens.json "contrast", #245) ────────────────────────────────────────────────────────
+
+/** Not under forced colours: there the system's own colours apply, as before. */
+export const CONTRAST_MEDIA = "@media (prefers-contrast: more) and (forced-colors: none)";
+/** Tokens a brand owns: the contrast group may not name them. */
+export const BRAND_TOKENS = /^color-((on-)?(primary|secondary)(-hover)?|(on-)?new-tag(-text-(dark|light))?)$/;
+const contrastEntries = (tokens) => Object.entries(tokens.contrast).filter(([k]) => !k.startsWith("$"));
+
+/** tokens with the contrast values in place: what resolveColor and the AA checks read under the setting. */
+export function contrastTokens(tokens) {
+  const semantic = { ...tokens.semantic };
+  for (const [k, { dark, light }] of contrastEntries(tokens)) semantic[k] = { ...semantic[k], ...(dark ? { dark, light } : {}) };
+  return { ...tokens, semantic };
+}
+
+/** Lines: bg-<line> on a button or link is a fill with text on it (bg-line while pressed), so there it keeps its value. */
+const isLine = (key) => /-(line|divider|border)(-|$)/.test(key) && !/control-line/.test(key);
+const FILLED = 'button, a, [role="button"]';
+const name = (key) => key.replace(/^color-/, "");
+
+/**
+ * The contrast block of tokens.css: the overridden source variables in every theme scope (and --semi-<line>-fill, a
+ * line's value without the setting). Each selector is doubled, so it wins over a brand.css (or an app's :root rule) that
+ * sets one of these neutrals, and it names no brand token.
+ */
+export function contrastCss(tokens) {
+  const vars = (theme) =>
+    contrastEntries(tokens)
+      .filter(([, e]) => e[theme])
+      .flatMap(([k, e]) => [`    --semi-${name(k)}: ${e[theme]};`, ...(isLine(k) ? [`    --semi-${name(k)}-fill: ${tokens.semantic[k][theme]};`] : [])])
+      .join("\n");
+  const rule = (selectors, theme) => `  ${selectors.map((s) => s + s).join(",\n  ")} {\n${vars(theme)}\n  }\n`;
+  return (
+    `/* Increase contrast (tokens.json "contrast", #245): stronger lines and secondary text in both themes; no surface and no brand token changes */\n${CONTRAST_MEDIA} {\n` +
+    rule([":root", '[data-theme="dark"]', '[data-theme="system"]', ".dark"], "dark") +
+    rule(['[data-theme="light"]', ".light"], "light") +
+    `}\n${CONTRAST_MEDIA} and (prefers-color-scheme: light) {\n${rule(['[data-theme="system"]'], "light")}}\n\n`
+  );
+}
+
+/**
+ * bg-<token> keeps its theme colour and, under the setting, takes another one on the elements named. No added specificity:
+ * --tw-sort puts the rule right after the background colours of its variant, so an app's `max-sm:bg-…` still wins.
+ */
+export function contrastUtilities(tokens) {
+  const on = ([k, e]) => ({ ...(isLine(k) ? { [FILLED]: `var(--semi-${name(k)}-fill)` } : {}), ...e.on });
+  return contrastEntries(tokens)
+    .map((entry) => [entry[0], Object.entries(on(entry))])
+    .filter(([, rules]) => rules.length)
+    .map(([k, rules]) => `@utility bg-${name(k)} {\n  --tw-sort: background-image;\n  ${CONTRAST_MEDIA} {\n${rules.map(([sel, v]) => `    &:where(${sel}) {\n      background-color: ${v};\n    }\n`).join("")}  }\n}\n\n`)
+    .join("");
+}
+
+/** Every surface of the contrast checks, and the fills painted over them (raised-2, the active pill, has none). */
+export const CONTRAST_SURFACES = ["canvas", "panel-1", "app", "panel-3", "panel", "card", "card-field", "field", "field-focus", "raised", "raised-2"].map((s) => `color-${s}`);
+export const CONTRAST_FILLS = [null, ...ITEM_FILLS, "color-tint", "color-tint-hover", "color-subtle-button"];
+/** Borders of controls (3:1 under the setting). color-line is one: switches, icon buttons and drop zones draw it. */
+export const CONTROL_LINES = ["line", "line-hover", "field-line", "field-line-focus", "outline-line", "control-line", "control-line-hover", "danger-border", "success-border", "warning-border", "info-border", "focus"].map((s) => `color-${s}`);
+const statusTokens = (tokens) => Object.keys(tokens.semantic).filter((k) => /^color-(tone-[a-z]+|(danger|success|warning|info)-fg)$/.test(k));
+
+/** Every pair checked under the setting, in one theme: { kind, fg, on, ratio, min }. */
+export function contrastPairs(tokens, theme) {
+  const t = contrastTokens(tokens);
+  const solid = (key) => {
+    const c = resolveColor(t, key, theme);
+    if (!c || c[1] !== 1) throw new Error(`${theme} ${key} does not resolve to an opaque colour`);
+    return c[0];
+  };
+  const grounds = CONTRAST_SURFACES.flatMap((s) =>
+    CONTRAST_FILLS.filter((f) => !f || s !== "color-raised-2").map((f) => [f ? `${f} over ${s}` : s, f ? composite(resolveColor(t, f, theme), solid(s)) : solid(s)]),
+  );
+  const pairs = [];
+  for (const k of TEXT_TIERS) for (const [on, bg] of grounds) pairs.push({ kind: "text", fg: k, on, min: 4.5, ratio: contrastRatio(solid(k), bg) });
+  for (const k of statusTokens(t)) {
+    // on the surface, and on its own tint (a badge, a status pill, a toast, a danger button and its hover) over it
+    const palette = /var\(--color-([a-z]+)-/.exec(tokens.semantic[k][theme])[1];
+    const tint = resolveValue(t, `var(--color-${palette}-500)`, theme, [])[0];
+    for (const [on, bg] of grounds)
+      for (const a of [0, 0.1, 0.12, 0.15, 0.18]) pairs.push({ kind: "text", fg: k, on: a ? `its ${a * 100}% tint over ${on}` : on, min: 4.5, ratio: contrastRatio(solid(k), a ? composite([tint, a], bg) : bg) });
+  }
+  for (const k of CONTROL_LINES) for (const [on, bg] of grounds) pairs.push({ kind: "border", fg: k, on, min: 3, ratio: contrastRatio(solid(k), bg) });
+  for (const [on, bg] of grounds) pairs.push({ kind: "divider", fg: "color-divider", on, min: 2, ratio: contrastRatio(composite(resolveColor(t, "color-divider", theme), bg), bg) });
+  // a button filled with a line keeps today's fill: the text on it
+  for (const [fg, fill] of [...["color-text-strong", "color-text-body", "color-text-muted"].flatMap((k) => [[k, "color-line"], [k, "color-line-hover"]]), ["color-danger-fg", "color-danger-border"]])
+    for (const s of CONTRAST_SURFACES.slice(0, -1)) pairs.push({ kind: "text", fg, on: `a ${fill} fill over ${s}`, min: 4.5, ratio: contrastRatio(solid(fg), composite(resolveColor(tokens, fill, theme), solid(s))) });
+  return pairs;
+}
+
+/** The contrast group's problems: a brand or unknown token, a focus ring weaker than before, a pair below its ratio. */
+export function contrastErrors(tokens) {
+  const errors = [];
+  for (const [k, e] of contrastEntries(tokens)) {
+    if (BRAND_TOKENS.test(k)) errors.push(`contrast ${k}: a brand token keeps its value`);
+    else if (!tokens.semantic[k] || (!e.on && !(e.dark && e.light))) errors.push(`contrast ${k}: not a semantic token, or without dark and light`);
+  }
+  if (errors.length) return errors;
+  const t = contrastTokens(tokens);
+  for (const theme of ["dark", "light"]) {
+    for (const p of contrastPairs(tokens, theme)) if (p.ratio < p.min) errors.push(`contrast ${theme} ${p.fg} on ${p.on}: ${p.ratio.toFixed(2)}:1, needs ${p.min}:1`);
+    for (const s of CONTRAST_SURFACES) {
+      const [before, after] = [tokens, t].map((x) => contrastRatio(resolveColor(x, "color-focus", theme)[0], resolveColor(x, s, theme)[0]));
+      if (after < before) errors.push(`contrast ${theme} color-focus on ${s}: weaker than without the setting`);
+    }
+  }
+  return errors.concat(aaErrors(t).map((e) => `contrast ${e}`));
 }
