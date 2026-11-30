@@ -56,7 +56,7 @@ const subscribe = (l: () => void) => {
 export function startTask(opts: TaskOptions): TaskHandle {
   const id = nextId++;
   // a non-modal sheet, or the phone nav over one, is on body at this overlay's z-index: it goes after them
-  const over = current?.over ?? (sheetCovers() || !!document.querySelector("[data-over-sheet]"));
+  const over = current?.over ?? (sheetCovers() || (typeof document !== "undefined" && !!document.querySelector("[data-over-sheet]")));
   current = { ...opts, id, startedAt: Date.now(), over };
   emit();
   const mine = () => current?.id === id;
