@@ -8,7 +8,7 @@
 //
 // `semi a11y <url>` runs it in both themes at desktop and phone width, plus axe-core when the app has it installed.
 
-import { chromium } from "./density.mjs";
+import { chromium, launchChromium } from "./density.mjs";
 
 /** [id, rule]: the texts printed next to a hit. Keep them in step with DESIGN_SYSTEM.md §18. */
 export const A11Y_RULES = [
@@ -510,7 +510,8 @@ Checks accessibility (DESIGN_SYSTEM.md §18) on rendered pages: a dev server's U
 820px tablet) it warns about icon-only controls too close to each other (a warning does not change the exit code). When the app has
 axe-core installed (npm i -D axe-core), its serious and critical WCAG 2.2 AA findings are added. Exit 1 on a hit.
 Uses Playwright from the app (or @playwright/test) and the installed Chrome. Without Playwright, --snippet prints one
-JavaScript expression: evaluate it on the page with a browser tool, in each theme (it returns the hits as JSON).`;
+JavaScript expression: evaluate it on the page with a browser tool, in each theme (it returns the hits as JSON).
+PW_CHROMIUM=<path> starts that chromium binary instead of Chrome.`;
 
 /** axe-core's source, from the app first, then next to this file; null when neither has it. */
 async function axeSource() {
@@ -566,7 +567,7 @@ export async function runA11y(argv = process.argv.slice(2)) {
   const axe = argv.includes("--no-axe") ? null : await axeSource();
   const widths = (opt("width") || "1280,375").split(",").map(Number);
   const themes = (opt("theme") || "dark,light").split(",");
-  const browser = await pw.launch({ channel: "chrome" }).catch(() => pw.launch());
+  const browser = await launchChromium(pw);
   const results = [];
   try {
     for (const url of urls)
