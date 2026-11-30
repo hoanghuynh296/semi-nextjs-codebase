@@ -445,6 +445,7 @@ export function Page({
             ),
           })
         : subNav;
+    const sheet = isSubNav && <SubNavSheet subNav={subNav} />;
     return wrap(
       <div
         data-semi="Page"
@@ -480,8 +481,14 @@ export function Page({
             fixed && "min-h-0 overflow-hidden",
           )}
         >
-          {isSubNav && <SubNavSheet subNav={subNav} />}
-          {paneToggle && !hasTitle && !actions && <div className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div>}
+          {paneToggle && !hasTitle && !actions ? (
+            <>
+              {sheet}
+              <div className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div>
+            </>
+          ) : (
+            sheet
+          )}
           {flow}
         </div>
       </div>,

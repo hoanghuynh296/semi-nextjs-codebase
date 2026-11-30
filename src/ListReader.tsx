@@ -93,6 +93,17 @@ export function ReaderHeader({
   const isMainAction = (a: unknown): a is ReaderMainAction =>
     Boolean(a) && typeof a === "object" && !React.isValidElement(a) && typeof (a as ReaderMainAction).label === "string";
 
+  const back = handleBack && (
+    <Button
+      variant="ghost"
+      size="md"
+      iconOnly
+      icon="back"
+      aria-label={backLabel ?? t.backToList}
+      onClick={handleBack}
+      className={cn(backHidden, "-ml-1.5")}
+    />
+  );
   return (
     <header data-semi="ReaderHeader"
       data-reader-header=""
@@ -101,18 +112,15 @@ export function ReaderHeader({
         className,
       )}
     >
-      {handleBack && (
-        <Button
-          variant="ghost"
-          size="md"
-          iconOnly
-          icon="back"
-          aria-label={backLabel ?? t.backToList}
-          onClick={handleBack}
-          className={cn(backHidden, "-ml-1.5")}
-        />
+      {/* one slot for both: a slot of its own would change the ids (useId) of every header without a toggle */}
+      {ctx.paneToggle ? (
+        <>
+          {back}
+          {ctx.paneToggle}
+        </>
+      ) : (
+        back
       )}
-      {ctx.paneToggle}
       {/* flex-wrap + a minimum of 70% of the row for the heading itself plus 28px for its expand toggle (#196): the
           title keeps most of the row and the actions wrap under it when they do not fit */}
       <div data-reader-title="" className="min-w-[calc(70%+1.75rem)] flex-1 pt-1">
@@ -330,12 +338,16 @@ export function ListReaderLayout({
               listHidden && "col-span-full", // also with an app's own columns (gridClassName)
             )}
           >
-            {/* a reader without ReaderHeader: the toggle gets a row of its own */}
-            {paneToggle && (
-              <div className={cn(split.toggle, "sticky top-0 z-sticky shrink-0 bg-app px-4 py-2 group-has-[[data-reader-header]]/reader-pane:!hidden")}>{paneToggle}</div>
-            )}
             {open ? (
-              reader
+              paneToggle ? (
+                <>
+                  {/* a reader without ReaderHeader: the toggle gets a row of its own */}
+                  <div className={cn(split.toggle, "sticky top-0 z-sticky shrink-0 bg-app px-4 py-2 group-has-[[data-reader-header]]/reader-pane:!hidden")}>{paneToggle}</div>
+                  {reader}
+                </>
+              ) : (
+                reader
+              )
             ) : (
               <div data-reader-empty="" className="flex-1 flex items-center justify-center p-6">
                 {empty ?? <EmptyState icon="mail" title={t.readerEmpty} className="!border-0" />}
