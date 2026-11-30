@@ -3,9 +3,10 @@
 // Every row of icon-only controls Semi draws or takes from the app (#250), one per data-row, in the shell with four tools.
 import {
   AppHeader, AppShell, BTN_GHOST, BTN_ICON, Button, ChatPanel, DetailOverlay, GuidedEmptyState, HEADER_ICON_BTN, ICON_BTN, Icon, Item,
-  Menu, PageActions, PageTitle, ReaderHeader, RefreshButton, SectionHeader, SubNav, SubpageToolbar, TOUCH_ROW,
+  Menu, PageTitle, ReaderHeader, RefreshButton, SectionHeader, SubNav, SubpageToolbar, TOUCH_ROW,
 } from "@semi/ui";
 import { useState } from "react";
+import "./touch-spacing.css";
 
 const nop = () => {};
 const Row = ({ id, children }: { id: string; children: React.ReactNode }) => <div data-row={id} className="relative p-4">{children}</div>;
@@ -22,12 +23,8 @@ export default function TouchSpacing() {
       pinned={{ label: "Pinned", items: [{ id: "p", label: "Late", icon: "clock", href: "/touch-spacing?to=p" }, { id: "q", label: "VIP", icon: "star", href: "/touch-spacing?to=q" }] }}
       activeId="a"
       tools={(["bell", "info", "search", "settings"] as const).map((icon) => ({ id: icon, label: icon, icon, onClick: nop }))}
-      header={{ account: { name: "Linh", theme: false, items: [{ label: "Account", onSelect: nop }] } }}
+      header={{ actions: <><Button variant="ghost" iconOnly icon="star" aria-label="Pin" /><Button variant="ghost" iconOnly icon="bell" aria-label="Bell" /></>, account: { name: "Linh", theme: false, items: [{ label: "Account", onSelect: nop }] } }}
     >
-      <PageActions>
-        <Button variant="ghost" iconOnly icon="star" aria-label="Pin" />
-        <Button variant="ghost" iconOnly icon="bell" aria-label="Bell" />
-      </PageActions>
       <Row id="page-title"><PageTitle title="Orders" actions={<><RefreshButton onRefresh={nop} /><Menu label="More" items={[{ label: "A", onSelect: nop }]} /><Button icon="plus">Add</Button></>} /></Row>
       <Row id="page-title-text"><PageTitle title="Orders" actions={<><RefreshButton onRefresh={nop} /><Button>Share</Button><Button icon="plus">Add</Button></>} /></Row>
       <Row id="section-header"><SectionHeader title="Rail" actions={<Button size="sm">All</Button>} pager={{ onPrev: nop, onNext: nop, prevDisabled: true }} /></Row>
@@ -44,7 +41,7 @@ export default function TouchSpacing() {
           <SubNav activeId="x" sections={[{ label: "Group", actions: [{ icon: "plus", label: "New", onClick: nop }, { icon: "search", label: "Find", onClick: nop }, { icon: "more", label: "Menu", onClick: nop }], items: [{ id: "x", label: "X" }] }]} />
         </div>
       </Row>
-      <Row id="chat"><ChatPanel title="Chat" widthKey={null} onClose={nop} onNewChat={nop}>{null}</ChatPanel></Row>
+      <Row id="chat"><div className="h-64 flex"><ChatPanel title="Chat" widthKey={null} onClose={nop} onNewChat={nop}>{null}</ChatPanel></div></Row>
       <Button onClick={() => setOpen(true)}>Open detail</Button>
       <DetailOverlay open={open} onClose={() => setOpen(false)} title="Detail" onCopyLink={nop} index={1} total={3} onPrev={nop} onNext={nop}>x</DetailOverlay>
     </AppShell>

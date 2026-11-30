@@ -884,3 +884,171 @@ for (const theme of ["dark", "light"] as const) {
     expect(o).toEqual({ border: "0px", blur: "blur(12px)", fs: "12px" });
   });
 }
+
+// #250: icon-only controls next to each other are 44px from centre to centre on every coarse pointer from 640px, each
+// with the taps of its own 44px, the drawn size unchanged. Page: tests/prerender-app/app/touch-spacing.
+type SpacingRow = { name: string; sel: string; drawn: number; gap: number; phone?: number; axis?: "y" };
+const SPACING: SpacingRow[] = [
+  { name: "shell tools", sel: "[data-semi-nav-panel] .semi-touch-row > button", drawn: 32, gap: 12 },
+  { name: "route header", sel: "[data-route-slot=right] > button", drawn: 34, gap: 12 },
+  { name: "page title", sel: "[data-row=page-title] .semi-icon-btn", drawn: 34, gap: 12 },
+  { name: "section pager", sel: "[data-row=section-header] .semi-icon-btn", drawn: 28, gap: 16 },
+  { name: "toolbar", sel: "[data-row=toolbar] .semi-icon-btn", drawn: 34, gap: 12 },
+  { name: "guide steps", sel: "[data-row=guide] .semi-icon-btn", drawn: 32, gap: 12 },
+  { name: "item actions", sel: "[data-row=item] .semi-icon-btn", drawn: 28, gap: 16 },
+  { name: "reader actions", sel: "[data-row=reader] [data-reader-actions] .semi-icon-btn", drawn: 34, gap: 12 },
+  { name: "app header", sel: "[data-row=app-header] .semi-icon-btn", drawn: 34, gap: 12 },
+  { name: "app row", sel: "[data-row=app-md] .semi-icon-btn", drawn: 34, gap: 12 },
+  { name: "app row, ICON_BTN", sel: "[data-row=app-sm] .semi-icon-btn", drawn: 28, gap: 16 },
+  { name: "app row, xs", sel: "[data-row=app-xs] .semi-icon-btn", drawn: 24, gap: 24 },
+  { name: "chat panel", sel: "[data-row=chat] .semi-icon-btn", drawn: 34, gap: 12 },
+  { name: "subnav actions", sel: "[data-row=subnav] .semi-touch-actions > button", drawn: 20, gap: 24 },
+];
+
+async function spacingPage(browser: Browser, width: number, height: number, attrs: Record<string, string> = {}, touch = true) {
+  const page = await browser.newPage({ viewport: { width, height }, ...(touch ? { isMobile: true, hasTouch: true } : {}) });
+  await page.goto(`http://127.0.0.1:${PRERENDER_PORT}/touch-spacing`);
+  await page.waitForLoadState("networkidle");
+  await page.evaluate((a) => Object.entries(a).forEach(([k, v]) => document.documentElement.setAttribute(k, v)), attrs);
+  await page.waitForTimeout(300);
+  return page;
+}
+/** The visible controls of a row: drawn box and hit box (hitBox), in order. */
+async function controls(page: Page, sel: string) {
+  const all = page.locator(sel);
+  const out: { drawn: number[]; x: number; y: number; w: number; h: number; lands: boolean; cx: number; cy: number }[] = [];
+  for (let i = 0; i < (await all.count()); i++) {
+    const el = all.nth(i);
+    if (!(await el.isVisible())) continue;
+    const b = await hitBox(el);
+    const c = await el.evaluate((n) => {
+      const r = n.getBoundingClientRect();
+      // in page coordinates: hitBox scrolls each into view
+      let [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+      for (let p: Element | null = n.parentElement; p; p = p.parentElement) [x, y] = [x + p.scrollLeft, y + p.scrollTop];
+      return [x, y];
+    });
+    out.push({ ...b, cx: c[0], cy: c[1] });
+  }
+  return out;
+}
+const apart = (a: { cx: number; cy: number }, b: { cx: number; cy: number }) => Math.max(Math.abs(a.cx - b.cx), Math.abs(a.cy - b.cy));
+
+for (const [width, height] of [[640, 900], [820, 1180], [1180, 820]])
+  for (const density of ["", "compact", "airy"])
+    test(`touch ${width} ${density || "regular"}: icon-only neighbours are 44px from centre to centre, their taps are their own, the drawn size stays (#250)`, async ({ browser }) => {
+      const page = await spacingPage(browser, width, height, density ? { "data-density": density } : {});
+      for (const row of SPACING) {
+        const boxes = await controls(page, row.sel);
+        if (row.name === "shell tools" && width < 768) continue; // no nav panel there
+        expect(boxes.length, row.name).toBeGreaterThanOrEqual(2);
+        for (const [i, b] of boxes.entries()) {
+          expect.soft(b.lands, `${row.name} ${i}: a tap near each edge of its box lands on it`).toBe(true);
+          expect.soft(Math.min(b.w, b.h), `${row.name} ${i} hit`).toBeGreaterThanOrEqual(43.9);
+          if (!i) continue;
+          expect.soft(apart(boxes[i - 1], b), `${row.name} ${i} centre to centre`).toBeGreaterThanOrEqual(43.9);
+          if (!density && row.name !== "route header" && row.name !== "chat panel") {
+            expect.soft(b.drawn, `${row.name} ${i} drawn`).toEqual([row.drawn, row.drawn]);
+            expect.soft(apart(boxes[i - 1], b) - row.drawn, `${row.name} ${i} gap`).toBeCloseTo(row.gap, 0);
+          }
+        }
+      }
+      // one icon button among text buttons keeps the 8px of the row
+      const gaps = await page.locator("[data-row=page-title-text] .semi-touch-row > *").evaluateAll((els) => els.slice(1).map((el, i) => Math.round(el.getBoundingClientRect().left - els[i].getBoundingClientRect().right)));
+      if (!density) expect(gaps).toEqual([8, 8]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      await page.close();
+    });
+
+for (const [width, height] of [[820, 1180], [1180, 820]])
+  test(`touch ${width}: the shell's bottom row holds four tools in the menu, a fifth wraps; the rail stacks them and its items 44px apart (#250)`, async ({ browser }) => {
+    const page = await spacingPage(browser, width, height);
+    const nav = page.locator("[data-semi-nav-panel]");
+    const items = nav.locator("nav a, nav button");
+    const tools = nav.locator(".semi-touch-row > button");
+    expect(await nav.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThanOrEqual(120);
+    for (const list of [await controls(page, "[data-semi-nav-panel] nav:first-of-type a, [data-semi-nav-panel] nav:first-of-type button"), await controls(page, "[data-semi-nav-panel] .semi-touch-row > button")])
+      for (const [i, b] of list.entries()) {
+        expect.soft(Math.min(b.w, b.h), `${i}`).toBeGreaterThanOrEqual(43.9);
+        expect.soft(b.lands, `rail ${i}`).toBe(true);
+        if (i) expect.soft(b.y - list[i - 1].y, `rail ${i}`).toBeGreaterThanOrEqual(43.9);
+      }
+    expect(await items.evaluateAll((els) => els.map((el) => (el as HTMLElement).offsetHeight))).toEqual(Array(5).fill(32));
+    if (width < 1024) return page.close(); // no menu to open there
+    // the menu opened: rows with a label keep 4px, the tools are one row of 164px
+    await page.getByRole("button", { name: "Mở rộng menu" }).tap();
+    await page.waitForTimeout(400);
+    const rows = await items.evaluateAll((els) => els.slice(0, 2).map((el) => (el.closest("a") ?? el.closest("div"))!.getBoundingClientRect().top));
+    expect(rows[1] - rows[0]).toBe(36);
+    const at = await tools.evaluateAll((els) => els.map((el) => [el.getBoundingClientRect().left, el.getBoundingClientRect().top]));
+    expect(new Set(at.map(([, y]) => y)).size).toBe(1);
+    expect(at[3][0] - at[0][0] + 32).toBe(164);
+    await tools.first().evaluate((el) => el.parentElement!.append(el.cloneNode(true)));
+    const five = await tools.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+    expect(new Set(five).size).toBe(2);
+    expect(five[4] - five[0]).toBe(44);
+    await page.close();
+  });
+
+for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]])
+  for (const size of ["", "dense", "standard"])
+    test(`touch ${width}, text size ${size || "unset"}: SubNav group actions never share a tap (#250)`, async ({ browser }) => {
+      const page = await spacingPage(browser, width, height, size ? { "data-text-size": size } : {});
+      const boxes = await controls(page, "[data-row=subnav] .semi-touch-actions > button");
+      expect(boxes).toHaveLength(3);
+      for (const [i, b] of boxes.entries()) {
+        expect(b.drawn).toEqual([20, 20]);
+        expect.soft(b.lands, `action ${i}`).toBe(true);
+        if (i) expect.soft(b.x - boxes[i - 1].x, `action ${i}`).toBeGreaterThanOrEqual(43.9);
+      }
+      await page.close();
+    });
+
+test("a text size, a touch phone and a mouse: the rows keep their gaps (#250)", async ({ browser }) => {
+  const gaps = async (page: Page) => {
+    const out: Record<string, number[]> = {};
+    for (const row of SPACING.slice(2, -1))
+      out[row.name] = await page.locator(row.sel).evaluateAll((els) =>
+        els.filter((el) => el.checkVisibility()).slice(1).map((el, i) => Math.round(el.getBoundingClientRect().left - els.filter((e) => e.checkVisibility())[i].getBoundingClientRect().right)),
+      );
+    return out;
+  };
+  const drawn = (row: SpacingRow) => ({ "page title": 8, "section pager": 4, toolbar: 8, "guide steps": 8, "item actions": 4, "reader actions": 8, "app header": 8, "app row": 8, "app row, ICON_BTN": 4, "app row, xs": 4, "chat panel": 10 })[row.name]!;
+  const want = Object.fromEntries(SPACING.slice(2, -1).map((r) => [r.name, Array(r.name === "toolbar" ? 2 : 1).fill(drawn(r))]));
+  for (const [width, height, touch, size] of [[390, 844, true, ""], [639, 900, true, ""], [820, 1180, true, "dense"], [1180, 820, true, "standard"], [820, 1180, false, ""], [1440, 900, false, ""]] as const) {
+    const page = await spacingPage(browser, width, height, size ? { "data-text-size": size } : {}, touch);
+    expect.soft(await gaps(page), `${width} ${touch ? "touch" : "mouse"} ${size}`).toEqual(want);
+    expect(await page.locator("[data-row=toolbar] .semi-icon-btn").first().evaluate((el) => getComputedStyle(el, "::before").content)).toBe("none");
+    if (!touch) expect(await page.locator("[data-row=subnav] .semi-touch-actions").evaluate((el) => getComputedStyle(el).columnGap)).toBe("4px");
+    await page.close();
+  }
+});
+
+test("touch 820: ‹ › of DetailOverlay keep 8px and take 44px, also in compact (#250)", async ({ browser }) => {
+  for (const density of ["", "compact"]) {
+    const page = await spacingPage(browser, 820, 1180, density ? { "data-density": density } : {});
+    await page.getByRole("button", { name: "Open detail" }).tap();
+    await expect(page.locator("[data-detail-nav]")).toBeVisible();
+    await page.waitForTimeout(350);
+    const boxes = await controls(page, "[data-detail-nav] .semi-touch-hit");
+    expect(boxes).toHaveLength(2);
+    for (const b of boxes) expect.soft([Math.min(b.w, b.h) >= 43.9, b.lands], density).toEqual([true, true]);
+    expect(apart(boxes[0], boxes[1])).toBeGreaterThanOrEqual(43.9);
+    if (!density) expect([boxes[0].drawn, apart(boxes[0], boxes[1])]).toEqual([[36, 36], 44]);
+    await page.close();
+  }
+});
+
+test("touch 820: the same keyboard order, focus and activation as with a mouse (#250)", async ({ browser }) => {
+  const walk = async (touch: boolean) => {
+    const page = await spacingPage(browser, 820, 1180, {}, touch);
+    const names: string[] = [];
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press("Tab");
+      names.push(await page.evaluate(() => document.activeElement!.getAttribute("aria-label") ?? document.activeElement!.textContent!.trim()));
+    }
+    await page.close();
+    return names;
+  };
+  expect(await walk(true)).toEqual(await walk(false));
+});
