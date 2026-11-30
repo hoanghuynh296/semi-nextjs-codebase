@@ -645,7 +645,7 @@ rounded-card` with their area's `TILE_TONES`.
 <div className={SECTION_HEAD}>
   <h2 className={SECTION_TITLE}>Thiết bị</h2>
   <span className={COUNT_PILL}>3</span>
-  <button className={SECTION_LINK}>Quản lý <Icon name="chevron" className="w-3.5 h-3.5" /></button>
+  <button className={SECTION_LINK}>Quản lý <Icon name="chevron" size="sm" /></button>
 </div>
 ```
 
@@ -766,7 +766,7 @@ it form by form; the four lint rules below are warnings until 1.0.
 - Single choice (2–5 filter values shown in full, with counts): `SegmentedControl` (`bg-raised` track, sliding
   `bg-raised-2` pill, `radiogroup` / `radio`, §4h).
 - Sub-page filter tabs / chips: `Chip` (see §3 Chips). Static labels: `TAG`.
-- Filter chips may carry an icon and a count: icon `w-3.5 h-3.5` + label + `COUNT_PILL`.
+- Filter chips may carry an icon and a count: `<Icon size="sm">` + label + `COUNT_PILL`.
 - Status pill: `STATUS_PILL` + `bg-*-bg text-*-fg` (danger, success, warning, info) with a status dot (§11), or `<Badge tone>`.
 - Tag / meta chip: `TAG` (`h-6 px-2 rounded-full bg-field text-chrome text-muted`, no border) with an icon.
 - Text on an image or video (duration, "Video", a count on a thumbnail): `<Badge tone="overlay">`, only on media.
@@ -985,8 +985,10 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
 **Semantic Icon Guide** in `docs/ICONS.md`: every icon has an explicit purpose, do's & don'ts, and canonical action mapping
 (e.g. `trash` for delete, `close` for dialog dismiss, `refresh` for sync, `sliders` for process parameters, `user` for profile, `filter` for search filters).
 
-Stroke 1.75, round caps and joins, no fills (play / stop too). Sizes: `w-4 h-4` default, `w-3.5 h-3.5` in chips and captions,
-`w-5 h-5` in `md` tiles, `w-6 h-6` in empty states and `lg` tiles. No emoji or unicode pictograms (✕ ✓ ✗ ⚠) in UI
+Stroke 1.75, round caps and joins, no fills (play / stop too). Size by role (1.5.0+): `<Icon size="xs|sm|md|md-control|lg|xl">`
+(a tag or check · chevron, close, in-field, meta · beside `text-ui` · beside `text-control` · icon-only bar button, tab bar ·
+empty state). Without a text size that is 12 / 14 / 16 / 16 / 20 / 24px; under `data-text-size` box and stroke follow the text
+(TOKENS.md, "Icon sizes"). A `w-*` / `h-*` / `size-*` class or `strokeWidth` wins; `w-4 h-4` without either. No emoji or unicode pictograms (✕ ✓ ✗ ⚠) in UI
 text, toasts or buttons: use `<Icon name="close" />`, `check`, etc. An app-only icon (a product logo) lives in the app
 and is listed in `semi-lint.json` → `skip.inline-svg-path`.
 

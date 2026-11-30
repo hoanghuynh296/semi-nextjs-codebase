@@ -87,7 +87,7 @@ function NavigationPanel({
               onClick={() => onClose(false)}
               className={cn("flex gap-3 rounded-control p-2.5 hover:bg-item-hover active:bg-item-hover transition-hover", FOCUS_RING)}
             >
-              {l.icon && <Icon name={l.icon} className="w-4 h-4 mt-0.5 text-strong shrink-0" />}
+              {l.icon && <Icon name={l.icon} size="md" className="mt-0.5 semi-touch:mt-0 text-strong shrink-0" />}
               <span className="min-w-0">
                 <span className="block text-ui font-medium text-strong">{l.label}</span>
                 {l.description && <span className="block text-ui text-muted">{l.description}</span>}
@@ -204,7 +204,7 @@ export function NavigationMenu({
                 className={cn(linkCls(""), "gap-1", open === i && "text-strong bg-item-selected")}
               >
                 {it.label}
-                <Icon name="chevronDown" className={cn("w-3.5 h-3.5 transition-transform", open === i && "rotate-180")} />
+                <Icon name="chevronDown" size="sm" className={cn("transition-transform", open === i && "rotate-180")} />
               </button>
             ) : (
               <Link
@@ -235,7 +235,7 @@ export function NavigationMenu({
         />
       )}
       <button type="button" aria-label={label} aria-haspopup="dialog" aria-expanded={sheet} onClick={() => setSheet(true)} className={cn("md:hidden inline-flex items-center justify-center w-control h-control rounded-control border border-line text-body", FOCUS_RING)}>
-        <Icon name="menu" className="w-4 h-4" />
+        <Icon name="menu" size="lg" className="icon-unset-4" />
       </button>
       <Drawer open={sheet} onClose={() => setSheet(false)} title={label} side="top">
         <ul className="space-y-4">
@@ -248,7 +248,7 @@ export function NavigationMenu({
                     {it.links.map((l) => (
                       <li key={l.href}>
                         <Link href={l.href} onClick={() => setSheet(false)} aria-current={l.href === current ? "page" : undefined} className={cn("flex items-center gap-2 semi-touch:min-h-(--semi-touch-target) rounded-control px-2 py-2 text-ui", l.href === current ? "bg-item-selected text-strong font-medium" : "text-body hover:bg-item-hover active:bg-item-hover", "transition-hover", FOCUS_RING)}>
-                          {l.icon && <Icon name={l.icon} className="w-4 h-4 text-muted" />}
+                          {l.icon && <Icon name={l.icon} size="md" className="text-muted" />}
                           {l.label}
                         </Link>
                       </li>

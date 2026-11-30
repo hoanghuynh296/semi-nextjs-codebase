@@ -365,10 +365,10 @@ export function DataTable<T>({
                         <button
                           type="button"
                           onClick={() => toggleSort(c.key)}
-                          className={cn("relative inline-flex items-center gap-1 rounded-chip hover:text-strong", active && "text-strong", c.numeric && "flex-row-reverse", HIT_AREA, BTN_HIT, FOCUS_RING)}
+                          className={cn("relative inline-flex items-center gap-1 semi-touch:gap-[calc(--spacing(4.5)-var(--semi-icon-sm))] rounded-chip hover:text-strong", active && "text-strong", c.numeric && "flex-row-reverse", HIT_AREA, BTN_HIT, FOCUS_RING)}
                         >
                           {c.header}
-                          <Icon name={active && sort!.dir === "desc" ? "chevronDown" : "chevronUp"} className={cn("w-3.5 h-3.5", active ? "opacity-100" : "opacity-40")} />
+                          <Icon name={active && sort!.dir === "desc" ? "chevronDown" : "chevronUp"} size="sm" className={active ? "opacity-100" : "opacity-40"} />
                         </button>
                       ) : (
                         c.header

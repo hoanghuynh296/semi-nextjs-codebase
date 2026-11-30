@@ -73,7 +73,7 @@ export function Drawer({
             {clamp.cut && <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={titleId} className="self-start" />}
           </div>
           <button type="button" onClick={onClose} aria-label={t.close} className={cn(MODAL_CLOSE, "self-start")}>
-            <Icon name="close" className="w-4 h-4" />
+            <Icon name="close" size="sm" className="icon-unset-4" />
           </button>
         </div>
         <div className="relative flex-1 min-h-0 flex flex-col">

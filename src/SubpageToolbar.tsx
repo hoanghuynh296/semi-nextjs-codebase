@@ -116,7 +116,7 @@ export function SubpageToolbar({
       aria-expanded={sheet}
       className={cn(BTN_SUBTLE, "shrink-0 gap-1.5", count > 0 && "!bg-inverted !text-on-inverted", extra)}
     >
-      <Icon name="filter" className="w-4 h-4" />
+      <Icon name="filter" size="md" />
       {t.filterCount(count)}
     </button>
   );
@@ -151,7 +151,7 @@ export function SubpageToolbar({
         {right}
         {secondaryActions?.filter((a) => !a.hidden).map((a, i) => (
           <button key={i} type="button" onClick={a.onSelect} disabled={Boolean(a.disabled)} title={typeof a.disabled === "string" ? a.disabled : undefined} className={cn(BTN_SUBTLE, "max-sm:hidden gap-1.5", a.danger && "text-danger-fg")}>
-            {a.icon && <Icon name={a.icon} className="w-4 h-4" />}
+            {a.icon && <Icon name={a.icon} size="md" />}
             {a.label}
           </button>
         ))}
@@ -168,7 +168,7 @@ export function SubpageToolbar({
             title={primaryActionLabel}
             aria-label={primaryActionLabel}
           >
-            <Icon name={primaryActionIcon} className="w-4 h-4" />
+            <Icon name={primaryActionIcon} size="lg" className="icon-unset-4" />
           </button>
         )}
         {onSearchChange !== undefined && (

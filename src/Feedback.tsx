@@ -36,7 +36,7 @@ export function Alert({
   const s = STATUS_ICON[tone];
   return (
     <div data-semi={semi} role={tone === "danger" ? "alert" : "status"} className={cn("rounded-card border p-3 flex items-start gap-2.5", s.surface, className)}>
-      <Icon name={icon ?? s.icon} className={cn("w-4 h-4 mt-px shrink-0", s.fg)} />
+      <Icon name={icon ?? s.icon} size="md" className={cn("mt-px shrink-0", s.fg)} />
       <div className="flex-1 min-w-0 space-y-1">
         {title && <div className={cn("text-ui font-medium", s.fg)}>{title}</div>}
         {children && <div className="text-ui text-body leading-relaxed">{children}</div>}
@@ -49,7 +49,7 @@ export function Alert({
           onClick={onDismiss}
           className={cn("relative w-6 h-6 rounded-control text-muted hover:text-strong flex items-center justify-center transition shrink-0 cursor-pointer", HIT_AREA, FOCUS_RING)}
         >
-          <Icon name="close" className="w-3.5 h-3.5" />
+          <Icon name="close" size="sm" />
         </button>
       )}
     </div>
@@ -233,7 +233,7 @@ export function EmptyState({
   return (
     <div data-semi="EmptyState" ref={ref} data-empty={variant ?? "default"} tabIndex={over ? 0 : undefined} aria-label={over && typeof heading === "string" ? heading : undefined} className={cn(EMPTY_STATIC, EMPTY_PHONE_CAP, "max-sm:justify-start", className)}>
       <span className="w-9 h-9 rounded-card bg-field border border-line flex items-center justify-center text-muted shrink-0">
-        <Icon name={icon ?? (noResults ? "search" : "box")} className="w-4 h-4" />
+        <Icon name={icon ?? (noResults ? "search" : "box")} size="xl" className="icon-unset-4" />
       </span>
       <div className="text-ui font-medium text-strong">{heading}</div>
       {(description ?? (noResults ? t.noResultsHint : undefined)) && <div className="text-ui text-muted max-w-sm">{description ?? t.noResultsHint}</div>}

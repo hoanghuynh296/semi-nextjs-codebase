@@ -105,13 +105,13 @@ export function Input({ ref, icon, className, ...rest }: InputProps) {
       required={field?.required}
       {...kindAttrs(field?.kind)}
       {...rest}
-      className={cn(FIELD_INPUT, INVALID, icon && "pl-8", className)}
+      className={cn(FIELD_INPUT, INVALID, icon && "pl-[calc(--spacing(4.5)+var(--semi-icon-sm,--spacing(3.5)))]", className)}
     />
   );
   if (!icon) return input;
   return (
     <div data-semi="Input" className="relative">
-      <Icon name={icon} className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <Icon name={icon} size="sm" className="text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
       {input}
     </div>
   );

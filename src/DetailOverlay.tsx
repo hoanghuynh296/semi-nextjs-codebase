@@ -232,7 +232,7 @@ export function DetailOverlay({
             the title, which then may take up to 3 lines (#188) */}
         <div data-detail-header="" className="@container/detail-header flex flex-wrap items-center gap-2 min-h-14 py-1 px-3 sm:px-4 border-b border-divider shrink-0">
           <button type="button" onClick={onClose} aria-label={t.close} title={`${t.close} (Esc)`} className={NAV}>
-            <Icon name="close" className="w-4 h-4" />
+            <Icon name="close" size="sm" className="icon-unset-4" />
           </button>
           <div data-detail-title="" className="flex-1 min-w-[calc(60%+2.25rem)] semi-touch:@min-[40rem]/detail-header:min-w-[50%] px-1">
             <div className="flex items-end gap-1 min-w-0">
@@ -256,7 +256,7 @@ export function DetailOverlay({
           <div data-detail-nav="" className="ml-auto shrink-0 flex items-center gap-2">
             {onCopyLink && (
               <button type="button" onClick={onCopyLink} aria-label={t.copyLink} title={t.copyLink} className={cn(NAV, "max-sm:hidden")}>
-                <Icon name="copy" className="w-4 h-4" />
+                <Icon name="copy" size="lg" className="icon-unset-4" />
               </button>
             )}
             {counted && (
@@ -270,10 +270,10 @@ export function DetailOverlay({
             {(onPrev || onNext || counted) && (
               <>
                 <button ref={prevBtn} type="button" onClick={onPrev} disabled={!onPrev} aria-label={t.prevItem} title={`${t.prevItem} (←)`} aria-keyshortcuts="ArrowLeft" className={NAV}>
-                  <Icon name="back" className="w-4 h-4" />
+                  <Icon name="back" size="sm" className="icon-unset-4" />
                 </button>
                 <button ref={nextBtn} type="button" onClick={onNext} disabled={!onNext} aria-label={t.nextItem} title={`${t.nextItem} (→)`} aria-keyshortcuts="ArrowRight" className={NAV}>
-                  <Icon name="chevron" className="w-4 h-4" />
+                  <Icon name="chevron" size="sm" className="icon-unset-4" />
                 </button>
               </>
             )}

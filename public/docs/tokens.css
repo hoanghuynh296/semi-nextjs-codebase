@@ -936,6 +936,18 @@
   --semi-text-lead-compact--line-height: calc(24 / 15);
   --semi-text-input-compact: 0.875rem;
   --semi-text-input-compact--line-height: calc(22 / 14);
+  --semi-icon-xs: 0.75rem;
+  --semi-icon-xs-stroke: 1.75;
+  --semi-icon-sm: 0.9375rem;
+  --semi-icon-sm-stroke: 1.6;
+  --semi-icon-md: 1rem;
+  --semi-icon-md-stroke: 1.9;
+  --semi-icon-md-control: 1rem;
+  --semi-icon-md-control-stroke: 1.9;
+  --semi-icon-lg: 1.25rem;
+  --semi-icon-lg-stroke: 1.4;
+  --semi-icon-xl: 1.5rem;
+  --semi-icon-xl-stroke: 1.75;
 }
 :is([data-text-size="dense"], [data-text-size="standard"])[data-density="compact"],
 :is([data-text-size="dense"], [data-text-size="standard"]) [data-density="compact"],
@@ -993,6 +1005,10 @@
     --semi-text-title-xl-contrast--line-height: 1.2;
     --semi-text-hero-contrast: 2.75rem;
     --semi-text-hero-contrast--line-height: 1.1;
+    --semi-icon-xs: 0.75rem;
+    --semi-icon-sm: 1rem;
+    --semi-icon-md-control: 1.25rem;
+    --semi-icon-xl: 1.75rem;
   }
   [data-text-size="dense"] {
     --text-ui: 0.9375rem;
@@ -1001,6 +1017,8 @@
     --text-section--line-height: calc(25 / 20);
     --semi-text-ui-compact: 0.9375rem;
     --semi-text-ui-compact--line-height: calc(20 / 15);
+    --semi-icon-md: 1.25rem;
+    --semi-icon-lg: 1.5rem;
   }
   [data-text-size="standard"] {
     --text-ui: 1.0625rem;
@@ -1009,6 +1027,8 @@
     --text-section--line-height: calc(28 / 22);
     --semi-text-ui-compact: 1.0625rem;
     --semi-text-ui-compact--line-height: calc(22 / 17);
+    --semi-icon-md: 1.375rem;
+    --semi-icon-lg: 1.75rem;
   }
   :is([data-text-size="dense"], [data-text-size="standard"])[data-type-scale="contrast"],
   :is([data-text-size="dense"], [data-text-size="standard"]) [data-type-scale="contrast"],
@@ -1036,6 +1056,71 @@
     --text-hero: var(--semi-text-hero-even);
     --text-tab-xl: var(--semi-text-tab-xl-even);
   }
+}
+
+/* In a tag, a badge, a check */
+@utility icon-xs {
+  --tw-sort: size;
+  width: var(--semi-icon-xs, var(--semi-icon-unset, --spacing(3)));
+  height: var(--semi-icon-xs, var(--semi-icon-unset, --spacing(3)));
+  &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+    stroke-width: var(--semi-icon-stroke, var(--semi-icon-xs-stroke));
+  }
+}
+
+/* Chevron, close, in-field, meta, a 24px button */
+@utility icon-sm {
+  --tw-sort: size;
+  width: var(--semi-icon-sm, var(--semi-icon-unset, --spacing(3.5)));
+  height: var(--semi-icon-sm, var(--semi-icon-unset, --spacing(3.5)));
+  &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+    stroke-width: var(--semi-icon-stroke, var(--semi-icon-sm-stroke));
+  }
+}
+
+/* Nav, button and menu icons beside text-ui */
+@utility icon-md {
+  --tw-sort: size;
+  width: var(--semi-icon-md, var(--semi-icon-unset, --spacing(4)));
+  height: var(--semi-icon-md, var(--semi-icon-unset, --spacing(4)));
+  &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+    stroke-width: var(--semi-icon-stroke, var(--semi-icon-md-stroke));
+  }
+}
+
+/* icon-md beside text-control (nav items, small buttons, tabs) */
+@utility icon-md-control {
+  --tw-sort: size;
+  width: var(--semi-icon-md-control, var(--semi-icon-unset, --spacing(4)));
+  height: var(--semi-icon-md-control, var(--semi-icon-unset, --spacing(4)));
+  &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+    stroke-width: var(--semi-icon-stroke, var(--semi-icon-md-control-stroke));
+  }
+}
+
+/* Icon-only bar buttons, the tab bar */
+@utility icon-lg {
+  --tw-sort: size;
+  width: var(--semi-icon-lg, var(--semi-icon-unset, --spacing(5)));
+  height: var(--semi-icon-lg, var(--semi-icon-unset, --spacing(5)));
+  &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+    stroke-width: var(--semi-icon-stroke, var(--semi-icon-lg-stroke));
+  }
+}
+
+/* Empty state, number pad */
+@utility icon-xl {
+  --tw-sort: size;
+  width: var(--semi-icon-xl, var(--semi-icon-unset, --spacing(6)));
+  height: var(--semi-icon-xl, var(--semi-icon-unset, --spacing(6)));
+  &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+    stroke-width: var(--semi-icon-stroke, var(--semi-icon-xl-stroke));
+  }
+}
+
+/* The size of one icon while no text size is set, when it is not its role's (icon-unset-4 = 16px) */
+@utility icon-unset-* {
+  --semi-icon-unset: --spacing(--value(number));
 }
 
 @utility z-sticky {

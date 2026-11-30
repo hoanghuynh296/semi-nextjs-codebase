@@ -141,7 +141,7 @@ export function PillTabs<T extends string = string>({
               };
               const inner = (
                 <>
-                  {it.icon && <Icon name={it.icon} className="w-4 h-4 shrink-0" />}
+                  {it.icon && <Icon name={it.icon} size="md-control" className="shrink-0" />}
                   {it.label}
                 </>
               );

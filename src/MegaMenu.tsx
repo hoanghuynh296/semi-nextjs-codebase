@@ -173,7 +173,7 @@ export function MegaMenu({
                     }}
                     className={cn("flex items-start gap-2.5 semi-touch:min-h-(--semi-touch-target) rounded-control px-2 py-2 hover:bg-tint transition-hover", !it.hint && "semi-touch:items-center", FOCUS_RING)}
                   >
-                    {it.icon && <Icon name={it.icon} className="w-4 h-4 mt-0.5 text-muted shrink-0" />}
+                    {it.icon && <Icon name={it.icon} size="md" className="mt-0.5 semi-touch:mt-0 text-muted shrink-0" />}
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-ui font-medium text-strong">
                         <span className="truncate semi-marks">{it.label}</span>
@@ -198,7 +198,7 @@ export function MegaMenu({
             className={cn("inline-flex items-center gap-1 semi-touch:min-h-(--semi-touch-target) rounded-control px-2 py-1 text-ui font-medium text-strong hover:underline", FOCUS_RING)}
           >
             {seeAll.label ?? t.seeAll}
-            <Icon name="arrowRight" className="w-3.5 h-3.5" />
+            <Icon name="arrowRight" size="md" className="icon-unset-3.5" />
           </Link>
         </div>
       )}

@@ -45,8 +45,9 @@ export default function IconBasic() {
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `name` * | `IconName` |  |  |
-| `className` | `string` | `"w-4 h-4"` |  |
-| `strokeWidth` | `number` | `1.75` |  |
+| `size` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl' \| 'md-control'` |  | Its role: `xs` in a tag or a check · `sm` chevron, close, in-field, meta · `md` beside `text-ui` (nav, button, menu) · `md-control` beside `text-control` · `lg` icon-only bar button, tab bar · `xl` empty state. The size follows the text size of the app (12 / 14 / 16 / 16 / 20 / 24px without one). A `w-* h-*` or `size-*` class wins. Without `size` and `className` the icon is 16px. |
+| `className` | `string` |  |  |
+| `strokeWidth` | `number` |  | In the 24 box. Default: 1.75, or the role's own under a text size. |
 | `title` | `string` |  |  |
 
 ### IconTile

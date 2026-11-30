@@ -82,7 +82,7 @@ export function ClampToggle({
         className,
       )}
     >
-      <Icon name="chevronDown" className={cn("w-4 h-4 transition-transform", expanded && "rotate-180")} />
+      <Icon name="chevronDown" size="sm" className={cn("icon-unset-4 transition-transform", expanded && "rotate-180")} />
     </button>
   );
 }

@@ -96,7 +96,9 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
-  const iconCls = size === "modal" || size === "lg" ? "w-4 h-4" : size === "xs" || size === "pill" ? "w-3 h-3" : "w-3.5 h-3.5";
+  // its role: icon-sm in a 24px button, beside text-control in a 28px one (also icon-only), else icon-lg alone, icon-md with text
+  const iconCls =
+    size === "xs" || size === "pill" ? "icon-sm icon-unset-3" : size === "sm" ? "icon-md-control icon-unset-3.5" : cn(iconOnly ? "icon-lg" : "icon-md", size === "modal" || size === "lg" ? "icon-unset-4" : "icon-unset-3.5");
   // the count follows text the button draws; over an icon, and where a label may be hidden, it stays on the corner
   const inline = !iconOnly && showsText(children);
   return (

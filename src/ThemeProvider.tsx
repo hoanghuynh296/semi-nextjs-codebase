@@ -144,7 +144,7 @@ export function ThemeToggle({ className = "", size = "md" }: ThemeToggleProps) {
       aria-label={isDark ? t.toLight : t.toDark}
       className={cn(sizeClasses, "rounded-control bg-raised hover:bg-raised-2 text-muted hover:text-strong flex items-center justify-center transition-hover motion-safe:active:scale-[0.98] cursor-pointer shrink-0", FOCUS_RING, className)}
     >
-      <Icon name={isDark ? "sun" : "moon"} className={`${size === "sm" ? "w-3.5 h-3.5" : "w-4 h-4"} transition-opacity ${mounted ? "" : "opacity-0"}`} />
+      <Icon name={isDark ? "sun" : "moon"} size={size === "sm" ? "md-control" : "lg"} className={`${size === "sm" ? "icon-unset-3.5" : "icon-unset-4"} transition-opacity ${mounted ? "" : "opacity-0"}`} />
     </button>
   );
 }
@@ -216,7 +216,7 @@ function ThemeMenuButton({ labels, className = "" }: { labels?: Record<Theme, st
       trigger={
         <Tooltip content={label}>
           <button data-semi="ThemeSwitcher" type="button" aria-label={label} className={cn(BTN_SUBTLE, BTN_ICON, className)}>
-            <Icon name={icon} className={cn("w-4 h-4 transition-opacity", !mounted && "opacity-0")} />
+            <Icon name={icon} size="lg" className={cn("icon-unset-4 transition-opacity", !mounted && "opacity-0")} />
           </button>
         </Tooltip>
       }
@@ -251,7 +251,7 @@ function ThemeSegments({ showLabels = false, fullWidth = false, labels: labelsPr
               on ? "bg-raised-2 text-strong" : "text-muted hover:text-strong hover:bg-item-hover"
             }`}
           >
-            <Icon name={icon} className="w-3.5 h-3.5 shrink-0" />
+            <Icon name={icon} size={showLabels ? "md-control" : "lg"} className="icon-unset-3.5 shrink-0" />
             {showLabels && <span>{labels[key]}</span>}
           </button>
         );

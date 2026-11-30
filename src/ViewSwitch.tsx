@@ -37,10 +37,10 @@ export function ViewSwitch({
   return (
     <div data-semi="ViewSwitch" className={cn("flex items-center gap-0.5", className)} role="group" aria-label={t.viewMode}>
       <button type="button" aria-pressed={view === "list"} aria-label={t.viewList} title={t.viewList} className={seg(view === "list")} onClick={() => onViewChange("list")}>
-        <Icon name="menu" className="w-4 h-4" />
+        <Icon name="menu" size="lg" className="icon-unset-4" />
       </button>
       <button type="button" aria-pressed={view === "grid"} aria-label={t.viewGrid} title={t.viewGrid} className={seg(view === "grid")} onClick={() => onViewChange("grid")}>
-        <Icon name="grid" className="w-4 h-4" />
+        <Icon name="grid" size="lg" className="icon-unset-4" />
       </button>
       {density && onDensityChange && (
         <button
@@ -51,7 +51,7 @@ export function ViewSwitch({
           className={seg(compact)}
           onClick={() => onDensityChange(compact ? "comfortable" : "compact")}
         >
-          <Icon name={compact ? "expand" : "shrink"} className="w-4 h-4" />
+          <Icon name={compact ? "expand" : "shrink"} size="lg" className="icon-unset-4" />
         </button>
       )}
     </div>

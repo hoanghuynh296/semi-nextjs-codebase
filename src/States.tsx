@@ -57,7 +57,7 @@ function StateBlock({
           tone === "danger" ? "bg-danger-bg border-danger-border text-danger-fg" : "bg-field border-line text-muted",
         )}
       >
-        <Icon name={icon} className="w-5 h-5" />
+        <Icon name={icon} size="xl" className="icon-unset-5" />
       </span>
       <Heading className="text-section font-title text-strong">{title}</Heading>
       {message && <p className="text-ui text-muted max-w-md">{message}</p>}
@@ -114,7 +114,7 @@ export function ErrorState({
 function HomeLink({ href, label }: { href: string; label: string }) {
   return (
     <Link href={href} className={BTN_INVERSE}>
-      <Icon name="back" className="w-3.5 h-3.5" />
+      <Icon name="back" size="sm" />
       {label}
     </Link>
   );

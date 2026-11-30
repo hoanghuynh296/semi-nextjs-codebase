@@ -142,7 +142,7 @@ function Trail({ crumbs, className, label, hidden }: { crumbs: RouteCrumb[]; cla
         const last = i === crumbs.length - 1;
         const inner = (
           <>
-            {c.icon && <Icon name={c.icon} className="w-3.5 h-3.5 shrink-0" />}
+            {c.icon && <Icon name={c.icon} size="md-control" className="icon-unset-3.5 shrink-0" />}
             <span className="truncate semi-marks">{c.label}</span>
           </>
         );
@@ -158,7 +158,7 @@ function Trail({ crumbs, className, label, hidden }: { crumbs: RouteCrumb[]; cla
                 {inner}
               </span>
             )}
-            {!last && <Icon name="chevron" className="w-3.5 h-3.5 shrink-0" />}
+            {!last && <Icon name="chevron" size="sm" className="semi-touch:-mx-px shrink-0" />}
           </li>
         );
       })}
@@ -216,7 +216,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
           aria-expanded={menuExpanded}
           className={cn("md:hidden -ml-3 w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
         >
-          <Icon name="menu" className="w-5 h-5" />
+          <Icon name="menu" size="lg" />
         </button>
       )}
       {/* Three slots, always in the DOM (#192). Left and right share the space beside a centre that has content, so the

@@ -29,7 +29,7 @@ export function RefreshButton({ onRefresh, className = "", label: labelProp }: {
       aria-busy={busy}
       className={`${BTN_SUBTLE} ${BTN_ICON} ${className}`}
     >
-      <Icon name="refresh" className={`w-4 h-4 ${busy ? "animate-spin" : ""}`} />
+      <Icon name="refresh" size="lg" className={`icon-unset-4 ${busy ? "animate-spin" : ""}`} />
     </button>
   );
 }

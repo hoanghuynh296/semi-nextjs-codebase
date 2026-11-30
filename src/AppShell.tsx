@@ -36,7 +36,7 @@ export interface ShellNavChild {
   id: string;
   label: string;
   href?: string;
-  /** Optional grey icon before the label (`w-3.5 h-3.5`); give all sub-items of a parent one, or none. */
+  /** Optional grey icon before the label; give all sub-items of a parent one, or none. */
   icon?: IconName;
 }
 
@@ -274,6 +274,8 @@ const LG = 1024;
 /** A nav row (and the brand, the main action) on a touch width under a text size: 44px tall, and 44px wide in the rail (6px past each side of its 32px box). Its ::before lies over the row's in-flow content, so a control in the row is lifted above it (`semi-touch:relative`). */
 // a label the rail hides: on touch WRAP_TOUCH wraps it (and draws it as a -webkit-box), so the rail takes both back
 const RAIL_SR_ONLY = "@max-[120px]/nav:sr-only semi-touch:@max-[120px]/nav:whitespace-nowrap semi-touch:@max-[120px]/nav:block";
+// Under a text size the rail centres its icons: they no longer fill the 16px between the paddings (nothing set: as before)
+const RAIL_CENTER = "in-[[data-text-size=dense],[data-text-size=standard]]:@max-[120px]/nav:justify-center";
 const NAV_HIT = "semi-touch:relative semi-touch:h-(--semi-touch-target) semi-touch:before:absolute semi-touch:before:inset-y-0 semi-touch:before:-inset-x-[6px]";
 
 const isAction = (a: unknown): a is ShellAction => !!a && typeof a === "object" && !React.isValidElement(a) && typeof (a as ShellAction).label === "string";
@@ -516,7 +518,7 @@ export function AppShell({
   };
   const titleOf = (label: string, id: string) => (rail ? undefined : shortcutMap[id] ? `${label} (${shortcutText(shortcutMap[id])})` : label);
 
-  const navItemClass = cn("relative w-full h-8 flex items-center gap-2 px-2 rounded-control text-control font-medium whitespace-nowrap cursor-pointer transition-nav", NAV_HIT, FOCUS_RING);
+  const navItemClass = cn("relative w-full h-8 flex items-center gap-2 px-2 rounded-control text-control font-medium whitespace-nowrap cursor-pointer transition-nav", RAIL_CENTER, NAV_HIT, FOCUS_RING);
   const navLabelClass = cn("flex-1 min-w-0 truncate semi-marks text-left", WRAP_TOUCH, RAIL_SR_ONLY);
   const badge = (id: string) => {
     const n = numberOf(id);
@@ -548,7 +550,7 @@ export function AppShell({
     const inner = (
       <>
         {item.icon ? (
-          <Icon name={item.icon} className={cn("w-4 h-4 shrink-0", item.iconHidden && "opacity-0")} />
+          <Icon name={item.icon} size="md-control" className={cn("shrink-0", item.iconHidden && "opacity-0")} />
         ) : (
           <span className={cn("hidden w-full text-center text-control font-semibold leading-none truncate semi-marks", `@max-[120px]/nav:block`)} aria-hidden>
             {item.shortLabel ?? abbreviate(item.label)}
@@ -556,7 +558,7 @@ export function AppShell({
         )}
         <span className={navLabelClass}>{item.label}</span>
         {(hasChildren || item.mega) && !item.right && (
-          <Icon name={open ? "chevronDown" : "chevron"} className={cn("w-3.5 h-3.5 shrink-0 text-muted", `@max-[120px]/nav:hidden`)} />
+          <Icon name={open ? "chevronDown" : "chevron"} size="sm" className={cn("shrink-0 text-muted", `@max-[120px]/nav:hidden`)} />
         )}
         {badge(item.id)}
       </>
@@ -631,7 +633,7 @@ export function AppShell({
         aria-current={item.onClick ? undefined : active ? "page" : undefined}
         {...expanded}
         title={title}
-        className={item.right ? "flex-1 min-w-0 h-full flex items-center gap-2 text-left cursor-pointer overflow-hidden focus:outline-none semi-touch:@max-[120px]/nav:-mx-4 semi-touch:@max-[120px]/nav:px-4" : cn(navItemClass, stateClass)}
+        className={item.right ? cn("flex-1 min-w-0 h-full flex items-center gap-2 text-left cursor-pointer overflow-hidden focus:outline-none semi-touch:@max-[120px]/nav:-mx-4 semi-touch:@max-[120px]/nav:px-4", RAIL_CENTER) : cn(navItemClass, stateClass)}
       >
         {inner}
       </button>
@@ -667,12 +669,12 @@ export function AppShell({
             <li key={child.id}>
               {child.href ? (
                 <Link href={child.href} onClick={() => onSelect?.(child.id)} aria-current={active ? "page" : undefined} title={child.label} className={cls}>
-                  {child.icon && <Icon name={child.icon} className="w-3.5 h-3.5 shrink-0" />}
+                  {child.icon && <Icon name={child.icon} size="md-control" className="icon-unset-3.5 shrink-0" />}
                   <span className={cn("truncate semi-marks", WRAP_TOUCH)}>{child.label}</span>
                 </Link>
               ) : (
                 <button type="button" onClick={() => onSelect?.(child.id)} aria-current={active ? "page" : undefined} title={child.label} className={cls}>
-                  {child.icon && <Icon name={child.icon} className="w-3.5 h-3.5 shrink-0" />}
+                  {child.icon && <Icon name={child.icon} size="md-control" className="icon-unset-3.5 shrink-0" />}
                   <span className={cn("truncate semi-marks", WRAP_TOUCH)}>{child.label}</span>
                 </button>
               )}
@@ -712,17 +714,17 @@ export function AppShell({
           )}
         >
           <span className="flex items-center gap-1.5 min-w-0">
-            {icon && <Icon name={icon} className="w-3.5 h-3.5 shrink-0" />}
+            {icon && <Icon name={icon} size="sm" className="shrink-0" />}
             <span className={cn("truncate semi-marks text-left", WRAP_TOUCH)}>{label}</span>
           </span>
-          <Icon name={collapse.open ? "chevronDown" : "chevron"} className="w-3.5 h-3.5 shrink-0" />
+          <Icon name={collapse.open ? "chevronDown" : "chevron"} size="sm" className="shrink-0" />
         </button>
         {right && <span className="flex items-center gap-1 shrink-0 pr-1 text-muted">{right}</span>}
       </div>
     ) : (
       <div className={cn("shrink-0 h-8 semi-touch:h-auto semi-touch:min-h-8 flex items-center justify-between gap-2 px-2 py-1.5 semi-touch:py-0 select-none", `@max-[120px]/nav:hidden`)}>
         <span className="flex items-center gap-1.5 min-w-0 text-nav-label">
-          {icon && <Icon name={icon} className="w-3.5 h-3.5 shrink-0" />}
+          {icon && <Icon name={icon} size="sm" className="shrink-0" />}
           <span className={cn("truncate semi-marks", WRAP_TOUCH)}>{label}</span>
         </span>
         {right && <span className="flex items-center gap-1 shrink-0 text-muted">{right}</span>}
@@ -731,7 +733,7 @@ export function AppShell({
 
   const logoTile = logo ?? (
     <span className="w-8 h-8 rounded-control bg-inverted text-on-inverted flex items-center justify-center shrink-0">
-      <Icon name={logoIcon} className="w-4 h-4" />
+      <Icon name={logoIcon} size="md" />
     </span>
   );
   const brandClass = cn("min-w-0 flex items-center gap-2 text-left rounded-control", NAV_HIT, FOCUS_RING);
@@ -742,7 +744,7 @@ export function AppShell({
   const actionClass = cn(BTN_PRIMARY, "w-full semi-touch:px-2 semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 semi-touch:@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
   const actionInner = action && (
     <>
-      <Icon name={action.icon ?? "plus"} className="w-4 h-4 shrink-0" />
+      <Icon name={action.icon ?? "plus"} size="md" className="shrink-0" />
       <span className={cn("truncate semi-marks", WRAP_TOUCH, RAIL_SR_ONLY)}>{action.label}</span>
     </>
   );
@@ -790,7 +792,7 @@ export function AppShell({
   );
   const ctaInner = primaryCta && (
     <>
-      <Icon name={primaryCta.icon} className="w-4 h-4 shrink-0" />
+      <Icon name={primaryCta.icon} size="md-control" className="shrink-0" />
       <span className={navLabelClass}>{primaryCta.label}</span>
     </>
   );
@@ -808,7 +810,7 @@ export function AppShell({
     // the name is the label, then the visible count (axe label-content-name-mismatch): "Thông báo 12"
     const inner = (
       <>
-        <Icon name={tool.icon ?? "box"} className={cn("w-4 h-4", tool.iconHidden && "opacity-0")} />
+        <Icon name={tool.icon ?? "box"} size="lg" className={cn("icon-unset-4", tool.iconHidden && "opacity-0")} />
         <span className="sr-only">{tool.label} </span>
         {countBadge(tool.count)}
       </>
@@ -883,7 +885,7 @@ export function AppShell({
             >
               <div className="shrink-0 px-(--semi-nav-pad) pt-4 flex flex-col gap-4">
                 {/* Logo + collapse toggle (in the rail at lg+ the logo expands it) */}
-                <div className="h-8 semi-touch:min-h-(--semi-touch-target) flex items-center justify-between gap-2 shrink-0">
+                <div className={cn("h-8 semi-touch:min-h-(--semi-touch-target) flex items-center justify-between gap-2 shrink-0", RAIL_CENTER)}>
                   {rail && canToggle ? (
                     <Tooltip content={t.expandMenu} side="right">
                       <button type="button" onClick={toggleCollapsed} aria-label={t.expandMenu} aria-expanded={false} aria-controls={asideId} className={cn(brandClass, "cursor-pointer")}>
@@ -914,7 +916,7 @@ export function AppShell({
                       `@max-[120px]/nav:hidden`,
                     )}
                   >
-                    <Icon name="sidebar" className="w-4 h-4" />
+                    <Icon name="sidebar" size="lg" className="icon-unset-4" />
                   </button>
                 </div>
 
@@ -970,7 +972,7 @@ export function AppShell({
                       >
                         {section.loading
                           ? Array.from({ length: section.loadingCount ?? 5 }, (_, i) => (
-                              <div key={i} className="w-full h-8 semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 px-2 rounded-control" aria-hidden>
+                              <div key={i} className={cn("w-full h-8 semi-touch:min-h-(--semi-touch-target) flex items-center gap-2 px-2 rounded-control", RAIL_CENTER)} aria-hidden>
                                 <div className="w-4 h-4 rounded-chip shimmer shrink-0" />
                                 <div className={cn("h-3 rounded-chip shimmer", `@max-[120px]/nav:hidden`)} style={{ width: `${55 + ((i * 19) % 35)}%` }} />
                               </div>
@@ -1006,7 +1008,7 @@ export function AppShell({
 
               {/* Bottom row: the tools and the ••• menu, stacked in the rail */}
               {(tools.length > 0 || toolsMenu.length > 0) && (
-                <div className={cn("shrink-0 px-(--semi-nav-pad) pb-4 flex flex-row flex-wrap items-center gap-1", `@max-[120px]/nav:flex-col`)}>
+                <div className={cn("shrink-0 px-(--semi-nav-pad) pb-4 flex flex-row flex-wrap items-center gap-1", `@max-[120px]/nav:flex-col semi-touch:@max-[120px]/nav:flex-nowrap`)}>
                   {tools.map(renderTool)}
                   {toolsMenu.length > 0 && (
                     <Menu
@@ -1016,7 +1018,7 @@ export function AppShell({
                       trigger={
                         <Tooltip content={t.moreTools} side={toolSide}>
                           <button type="button" aria-label={t.moreTools} className={toolClass}>
-                            <Icon name="more" className="w-4 h-4" />
+                            <Icon name="more" size="lg" className="icon-unset-4" />
                           </button>
                         </Tooltip>
                       }
@@ -1037,7 +1039,7 @@ export function AppShell({
                   aria-expanded={drawerOpen}
                   className={cn("w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-control flex items-center justify-center text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
                 >
-                  <Icon name="menu" className="w-5 h-5" />
+                  <Icon name="menu" size="lg" />
                 </button>
                 {logoTile}
                 <span className="flex-1 min-w-0 truncate semi-marks text-ui font-semibold text-strong tracking-tight">{productName}</span>
@@ -1142,7 +1144,7 @@ export function AppShell({
                       aria-label={t.close}
                       className="w-8 h-8 semi-touch:size-(--semi-touch-target) rounded-full bg-tint hover:bg-tint-hover flex items-center justify-center text-muted hover:text-strong transition-hover motion-safe:active:scale-[0.98]"
                     >
-                      <Icon name="close" className="w-4 h-4" />
+                      <Icon name="close" size="sm" className="icon-unset-4" />
                     </button>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -1157,12 +1159,12 @@ export function AppShell({
                       };
                       return item.href ? (
                         <Link key={item.id} href={item.href} onClick={pick} className={cls}>
-                          {item.icon && <Icon name={item.icon} className="w-4 h-4 text-muted shrink-0" />}
+                          {item.icon && <Icon name={item.icon} size="md" className="text-muted shrink-0" />}
                           <span className="truncate semi-marks">{item.label}</span>
                         </Link>
                       ) : (
                         <button key={item.id} type="button" onClick={pick} className={cls}>
-                          {item.icon && <Icon name={item.icon} className="w-4 h-4 text-muted shrink-0" />}
+                          {item.icon && <Icon name={item.icon} size="md" className="text-muted shrink-0" />}
                           <span className="truncate semi-marks">{item.label}</span>
                         </button>
                       );
@@ -1287,14 +1289,14 @@ function PhoneDrawer({
   const renderRow = (it: ShellNavItem) => {
     const on = activeTopId === it.id;
     const drill = levelOf(it);
-    const icon = it.icon && <Icon name={it.icon} className={cn("w-5 h-5 text-muted shrink-0", it.iconHidden && "opacity-0")} />;
+    const icon = it.icon && <Icon name={it.icon} size="md" className={cn("icon-unset-5 text-muted shrink-0", it.iconHidden && "opacity-0")} />;
     return (
       <li key={it.id}>
         {drill ? (
           <button type="button" data-drawer-row={it.id} className={cn(row, on && "bg-item-selected")} onClick={() => open(drill)} aria-current={on ? "page" : undefined}>
             {icon}
             <span className="flex-1 min-w-0 truncate semi-marks text-left">{it.label}</span>
-            <Icon name="chevron" className="w-4 h-4 text-muted shrink-0" />
+            <Icon name="chevron" size="sm" className="icon-unset-4 text-muted shrink-0" />
           </button>
         ) : it.href ? (
           <Link
@@ -1328,7 +1330,7 @@ function PhoneDrawer({
       <div className="flex items-center gap-2 h-14 px-2 shrink-0">
         {level ? (
           <button type="button" data-drawer-back="" onClick={back} className={cn("flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) px-2 rounded-control text-ui font-semibold text-strong hover:bg-tint transition-hover cursor-pointer min-w-0", FOCUS_RING)}>
-            <Icon name="back" className="w-5 h-5 shrink-0" />
+            <Icon name="back" size="sm" className="icon-unset-5 shrink-0" />
             <span id={titleId} className="truncate semi-marks">
               {level.label}
             </span>
@@ -1343,7 +1345,7 @@ function PhoneDrawer({
           </span>
         )}
         <button type="button" onClick={onClose} aria-label={t.closeMenu} className={cn("ml-auto w-11 h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) shrink-0 rounded-control flex items-center justify-center text-strong hover:bg-tint transition-hover motion-safe:active:scale-[0.98] cursor-pointer", FOCUS_RING)}>
-          <Icon name="close" className="w-5 h-5" />
+          <Icon name="close" size="sm" className="icon-unset-5" />
         </button>
       </div>
 
@@ -1359,9 +1361,9 @@ function PhoneDrawer({
               };
               const body = (
                 <>
-                  {c.icon && <Icon name={c.icon} className="w-5 h-5 text-muted shrink-0" />}
+                  {c.icon && <Icon name={c.icon} size="md" className="icon-unset-5 text-muted shrink-0" />}
                   <span className="flex-1 min-w-0 truncate semi-marks text-left">{c.label}</span>
-                  {c.checked && <Icon name="check" className="w-4 h-4 text-strong shrink-0" />}
+                  {c.checked && <Icon name="check" size="xs" className="icon-unset-4 text-strong shrink-0" />}
                 </>
               );
               return (
@@ -1392,7 +1394,7 @@ function PhoneDrawer({
               <li>
                 <Link href={level.seeAll.href} onClick={onClose} className={cn(row, "text-strong")}>
                   <span className="flex-1">{level.seeAll.label ?? t.seeAll}</span>
-                  <Icon name="arrowRight" className="w-4 h-4 shrink-0" />
+                  <Icon name="arrowRight" size="md" className="shrink-0" />
                 </Link>
               </li>
             )}
@@ -1414,9 +1416,9 @@ function PhoneDrawer({
                   }
                   className={cn("mx-1 flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) px-3 rounded-control bg-primary text-on-primary hover:bg-primary-hover text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", FOCUS_RING)}
                 >
-                  <Icon name={create.icon ?? "plus"} className="w-4 h-4 shrink-0" />
+                  <Icon name={create.icon ?? "plus"} size="md" className="shrink-0" />
                   <span className="flex-1 text-left">{create.label}</span>
-                  <Icon name="chevron" className="w-4 h-4 shrink-0" />
+                  <Icon name="chevron" size="sm" className="icon-unset-4 shrink-0" />
                 </button>
               ) : create.href ? (
                 <Link
@@ -1426,7 +1428,7 @@ function PhoneDrawer({
                   onClick={onClose}
                   className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control bg-primary text-on-primary hover:bg-primary-hover text-ui font-semibold transition-hover motion-safe:active:scale-[0.98]", FOCUS_RING)}
                 >
-                  <Icon name={create.icon ?? "plus"} className="w-4 h-4" />
+                  <Icon name={create.icon ?? "plus"} size="md" />
                   {create.label}
                 </Link>
               ) : (
@@ -1438,7 +1440,7 @@ function PhoneDrawer({
                   }}
                   className={cn("mx-1 flex items-center justify-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) rounded-control bg-primary text-on-primary hover:bg-primary-hover text-ui font-semibold transition-hover motion-safe:active:scale-[0.98] cursor-pointer", FOCUS_RING)}
                 >
-                  <Icon name={create.icon ?? "plus"} className="w-4 h-4" />
+                  <Icon name={create.icon ?? "plus"} size="md" />
                   {create.label}
                 </button>
               ))}
@@ -1458,10 +1460,10 @@ function PhoneDrawer({
                       className={cn("w-full flex items-center justify-between gap-2 semi-touch:min-h-(--semi-touch-target) px-3 py-2 rounded-control text-control font-medium text-muted hover:text-strong hover:bg-item-hover transition-hover cursor-pointer", FOCUS_RING)}
                     >
                       <span className="flex items-center gap-2 min-w-0">
-                        {s.icon && <Icon name={s.icon} className="w-4 h-4 shrink-0" />}
+                        {s.icon && <Icon name={s.icon} size="md-control" className="shrink-0" />}
                         <span className="truncate semi-marks">{s.label}</span>
                       </span>
-                      <Icon name={open ? "chevronDown" : "chevron"} className="w-3.5 h-3.5 shrink-0" />
+                      <Icon name={open ? "chevronDown" : "chevron"} size="sm" className="shrink-0" />
                     </button>
                   ) : idx > 0 ? (
                     <div className="px-3 pb-1 text-chrome font-medium text-muted">{s.label}</div>
@@ -1503,7 +1505,7 @@ function PhoneDrawer({
                 // the name is the label, then the visible count ("Thông báo 12"), in reading order
                 const body = (
                   <>
-                    <Icon name={u.icon ?? "box"} className={cn("w-5 h-5", u.iconHidden && "opacity-0")} />
+                    <Icon name={u.icon ?? "box"} size="md" className={cn("icon-unset-5", u.iconHidden && "opacity-0")} />
                     <span className="truncate semi-marks max-w-full">{u.label}</span>{" "}
                     {!!u.count && (
                       <span className="absolute top-1 left-1/2 ml-1.5 min-w-4 h-4 px-1 rounded-full bg-primary text-on-primary text-badge leading-4 tabular-nums text-center">

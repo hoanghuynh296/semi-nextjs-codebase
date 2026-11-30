@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // px → rem for font sizes, the style selectors, the touch floor of the control sizes and the utility-only keys are shared with the Design Lab (scripts/lab.mjs).
-import { aaErrors, SHAPE_SELECTORS, shapeValue, textSizeCss, toRem, UTILITY_KEYS } from "./token-css.mjs";
+import { aaErrors, iconUtilities, SHAPE_SELECTORS, shapeValue, textSizeCss, toRem, UTILITY_KEYS } from "./token-css.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = join(root, "tokens", "tokens.json");
@@ -91,6 +91,7 @@ for (const [group, entries] of Object.entries(tokens)) {
   }
   if (group === "product") continue; // emitted after the styles: [data-density], [data-type-scale]
   if (group === "space") continue; // emitted as @theme inline after the styles: it reads the scoped --semi-spacing
+  if (group === "icon") continue; // emitted as utilities after the text size, which sets their sizes
   if (group === "shape") continue; // emitted after the semantic tokens
   if (group === "z") zKeys.push(...Object.keys(entries));
   out += `\n  /* ${TITLES[group] ?? group} */\n`;
@@ -161,6 +162,7 @@ if (darkVars.length > 0) {
   if (below.length) out += `/* Type: below sm (40rem) */\n@media (width < 40rem) {\n  :root,\n  [data-type-scale] {\n${below.map(([k, raw]) => `    --${k}: ${toRem(k, raw.below.sm)};`).join("\n")}\n  }\n}\n\n`;
   // after density, the type scale and the step-down below sm: on one element the text size wins by order
   out += textSizeCss(tokens);
+  out += iconUtilities(tokens);
   out += zKeys.map((k) => `@utility ${k} {\n  z-index: var(--${k});\n}\n`).join("") + "\n";
 }
 

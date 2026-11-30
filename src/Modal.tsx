@@ -191,7 +191,7 @@ export function Modal({
               aria-label={t.close}
               className={cn(MODAL_CLOSE, "self-start", held && "disabled:opacity-40 disabled:pointer-events-none")}
             >
-              <Icon name="close" className="w-4 h-4" />
+              <Icon name="close" size="sm" className="icon-unset-4" />
             </button>
           )}
         </div>

@@ -114,7 +114,7 @@ export function Pagination({
         onClick={() => go(Math.min(page - 1, last))}
         className={`${BTN} text-muted hover:text-strong hover:bg-raised`}
       >
-        <Icon name="back" className="w-4 h-4" />
+        <Icon name="back" size="sm" className="icon-unset-4" />
       </button>
       {numbers(phone ? phonePageWindow(page, pages) : pageWindow(page, pages))}
       <button
@@ -124,7 +124,7 @@ export function Pagination({
         onClick={() => go(page + 1)}
         className={`${BTN} text-muted hover:text-strong hover:bg-raised`}
       >
-        <Icon name="chevron" className="w-4 h-4" />
+        <Icon name="chevron" size="sm" className="icon-unset-4" />
       </button>
     </nav>
   );

@@ -223,7 +223,7 @@ export function HintTextarea({
           className="block w-full resize-none bg-transparent outline-none px-4 pt-3 text-ui max-sm:text-input semi-touch:text-input text-strong placeholder:text-muted disabled:cursor-not-allowed"
         />
         <p ref={hintRef} id={`${auto}-hint`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2.5 pt-1 text-ui text-body">
-          <Icon name="sparkles" className="w-3.5 h-3.5 shrink-0" />
+          <Icon name="sparkles" size="md" className="icon-unset-3.5 shrink-0" />
           {triggers.map((tr) => (
             <span key={tr.char}>
               {t.hintType} <kbd className="px-1 rounded-chip bg-tint-hover text-strong font-sans">{tr.char}</kbd> {tr.hint}
@@ -266,7 +266,7 @@ export function HintTextarea({
                   onMouseMove={() => setActive(n)}
                   className={cn("flex items-center gap-2.5 px-2 py-1.5 semi-touch:min-h-(--semi-touch-target) rounded-control cursor-pointer", n === current && "bg-item-selected")}
                 >
-                  {m.icon && <Icon name={m.icon} className="w-4 h-4 text-muted shrink-0" />}
+                  {m.icon && <Icon name={m.icon} size="md" className="text-muted shrink-0" />}
                   <span className="flex-1 min-w-0">
                     <span className="block text-ui font-medium text-strong truncate semi-marks">{m.label}</span>
                     {m.hint && <span className="block text-chrome text-muted truncate semi-marks">{m.hint}</span>}

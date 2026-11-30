@@ -6,6 +6,7 @@
 // replace the right side at the exact same height so nothing pushes the list down.
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "./Button";
+import { BAR_ICON } from "./barIcon";
 import { Icon, type IconName } from "./Icon";
 import { Popover } from "./Popover";
 import { Menu, type MenuItem } from "./Overlay";
@@ -110,7 +111,7 @@ const CHIP_OFF = "bg-subtle-button text-body hover:text-strong hover:bg-tint-hov
 export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selected: string[]) => void }) {
   const t = useSemiLocale();
   const on = def.selected.length > 0;
-  const icon = def.icon && <Icon name={def.icon} className="w-3.5 h-3.5 shrink-0" />;
+  const icon = def.icon && <Icon name={def.icon} size="md" className="icon-unset-3.5 shrink-0" />;
   if (def.kind === "switch") {
     return (
       <button data-semi="FilterChip" type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)} onClick={() => onChange(on ? [] : ["1"])}>
@@ -132,7 +133,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
       >
         {icon}
         <span className="max-w-56 truncate semi-marks">{currentLabel ? `${def.label}: ${currentLabel}` : def.label}</span>
-        <Icon name="chevronDown" className="w-3.5 h-3.5 shrink-0 opacity-70" />
+        <Icon name="chevronDown" size="sm" className="shrink-0 opacity-70" />
       </button>
     );
     if (disabled) return trigger;
@@ -164,7 +165,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
         <button type="button" aria-label={single ? `${def.label}: ${text}` : undefined} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}>
           {icon}
           <span className="max-w-48 truncate semi-marks">{text}</span>
-          <Icon name="chevronDown" className="w-3.5 h-3.5 shrink-0 opacity-70" />
+          <Icon name="chevronDown" size="sm" className="shrink-0 opacity-70" />
         </button>
       }
     >
@@ -197,7 +198,7 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
             onChange={(c) => toggle(o.value, c)}
             label={
               <span className="inline-flex items-center gap-2">
-                {o.icon && <Icon name={o.icon} className="w-4 h-4 text-muted shrink-0" />}
+                {o.icon && <Icon name={o.icon} size="md" className="text-muted shrink-0" />}
                 {o.label}
               </span>
             }
@@ -305,7 +306,7 @@ export function FilterChipRow({
       <div className="relative flex-1 min-w-0 semi-touch:min-w-40">
         {edges.left && (
           <button type="button" tabIndex={-1} aria-hidden onClick={() => scroll(-1)} title={t.scrollLeft} className={cn(arrow, "left-0")}>
-            <Icon name="back" className="w-4 h-4" />
+            <Icon name="back" size="sm" className="icon-unset-4" />
           </button>
         )}
         <div ref={ref} role="group" aria-label={label ?? t.filters} className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth py-0.5 px-0.5 -mx-0.5">
@@ -324,7 +325,7 @@ export function FilterChipRow({
         </div>
         {edges.right && (
           <button type="button" tabIndex={-1} aria-hidden onClick={() => scroll(1)} title={t.scrollRight} className={cn(arrow, "right-0")}>
-            <Icon name="chevron" className="w-4 h-4" />
+            <Icon name="chevron" size="sm" className="icon-unset-4" />
           </button>
         )}
       </div>
@@ -347,7 +348,7 @@ export function FilterChipRow({
                   label={t.moreActions}
                   items={moreItems}
                   trigger={
-                    <Button variant="subtle" size="sm" iconOnly icon="more" aria-label={t.moreActions} disabled={selection.selected.length === 0} />
+                    <Button variant="subtle" size="sm" iconOnly icon="more" className={BAR_ICON} aria-label={t.moreActions} disabled={selection.selected.length === 0} />
                   }
                 />
               )}
@@ -388,7 +389,7 @@ export function FilterChipRow({
                   trigger={
                     <Button variant="ghost" size="sm" icon="sliders" aria-label={`${t.sort}: ${currentSort.label}`}>
                       <span className="max-w-36 truncate semi-marks">{currentSort.label}</span>
-                      <Icon name="chevronDown" className="w-3.5 h-3.5 text-muted shrink-0" />
+                      <Icon name="chevronDown" size="sm" className="text-muted shrink-0" />
                     </Button>
                   }
                 />

@@ -3,9 +3,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { textSizeCompact, textSizeContrast, textSizeCss, textSizeIds, textSizeTable } from "../../scripts/token-css.mjs";
+import { iconRoles, iconUtilities, textSizeCompact, textSizeContrast, textSizeCss, textSizeIds, textSizeTable } from "../../scripts/token-css.mjs";
 import { scan, TEXT_SIZES, WARN } from "../semi-lint.mjs";
 
 const root = join(import.meta.dirname, "../..");
@@ -45,7 +46,7 @@ test("text size: compact is 14 / 15 on desktop and the plain table on touch; con
 test("text size: opt-in. Every selector it adds needs the attribute, and nothing else in tokens.css mentions it", () => {
   const block = textSizeCss(tokens);
   assert.ok(css.includes(block));
-  assert.doesNotMatch(css.replace(block, "").replace(/\/\*.*?\*\//gs, ""), /data-text-size|--semi-text-[\w-]+-(?:compact|contrast|even)/);
+  assert.doesNotMatch(css.replace(block, "").replace(iconUtilities(tokens), "").replace(/\/\*.*?\*\//gs, ""), /data-text-size|--semi-text-[\w-]+-(?:compact|contrast|even)/);
   const selectors = [...block.replace(/\/\*.*?\*\//gs, "").matchAll(/([^{}]+)\{(?=[^{}]*\})/g)].flatMap((m) => m[1].trim().split(/,\n\s*/));
   assert.ok(selectors.length > 8);
   for (const s of selectors) assert.match(s, /\[data-text-size="(?:dense|standard)"\]/, s);
@@ -266,4 +267,52 @@ test("migrations: a rerun of 1.0.0-foundation, and of every migration of a 1.x r
       assert.deepEqual(flags.filter((f) => /text-control/.test(JSON.stringify(f))), [], name);
     }
   }
+});
+
+test("every <Icon> of the components takes a role, never a hand-written size (#248)", () => {
+  const bad = [];
+  for (const file of readdirSync(join(root, "src")).filter((f) => f.endsWith(".tsx") && f !== "Icon.tsx")) {
+    const src = readFileSync(join(root, "src", file), "utf8").replace(/^\s*(\*|\/\/).*$/gm, "");
+    for (const [tag] of src.matchAll(/<Icon\s+name=[^>]*?\/>/g)) if (/(?<![\w-])(?:w|h|size)-(?:\d|\[|\()/.test(tag) || !/\bsize=|className=\{(?:iconCls|CHIP_CHECK)\}/.test(tag)) bad.push(`${file}: ${tag}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("icon sizes: one utility per role, its size and stroke from tokens.json only under a text size (#248)", () => {
+  for (const role of iconRoles(tokens)) {
+    assert.match(css, new RegExp(`@utility ${role} \\{\\n  --tw-sort: size;\\n  width: var\\(--semi-${role}, var\\(--semi-icon-unset, --spacing\\(${tokens.icon[role].unset}\\)\\)\\)`));
+    assert.ok(css.includes(`--semi-${role}-stroke: ${tokens.icon[role].stroke};`), role);
+    assert.ok(tokens.icon[role].stroke < 2, `${role}: thick-stroke blocks 2`);
+  }
+  // the utilities read the sizes and never set them; inside them the attribute only guards the stroke
+  const utilities = iconUtilities(tokens);
+  assert.ok(css.includes(utilities));
+  assert.doesNotMatch(utilities, /--semi-icon-(?!unset:)[\w-]+:/);
+  assert.equal(utilities.match(/&:where\([^{]*data-text-size[^{]*\) \{\s*stroke-width: [^;]+;\s*\}/g).length, iconRoles(tokens).length);
+  assert.doesNotMatch(css.replace(textSizeCss(tokens), ""), /--semi-icon-(?!unset:)[\w-]+: [\d.]/);
+});
+
+test("Icon: without a role its markup is v1.4.0's, whatever the app passes; with one the stroke an app sets is kept (#248)", async () => {
+  const require = createRequire(import.meta.url);
+  const ts = require("typescript");
+  const utils = await import("../../styles/utils.ts");
+  const { createElement } = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const code = ts.transpileModule(readFileSync(join(root, "src/Icon.tsx"), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+  const mod = {};
+  new Function("exports", "require", code)(mod, (id) => (id.endsWith("styles/utils") ? utils : require(id)));
+  const open = (props) => renderToStaticMarkup(createElement(mod.Icon, { name: "check", ...props })).match(/^<svg[^>]*>/)[0];
+  const svg = (cls, { stroke = 1.75, style = "", title } = {}) => `<svg data-semi="Icon" class="${cls}" fill="none" stroke="currentColor" stroke-width="${stroke}"${style ? ` style="${style}"` : ""} viewBox="0 0 24 24" aria-hidden="${!title}"${title ? ' role="img"' : ""}>`;
+  // what v1.4.0 wrote: `shrink-0 ${className}`, "w-4 h-4" by default, no style
+  assert.equal(open({}), svg("shrink-0 w-4 h-4"));
+  assert.equal(open({ className: "w-5 h-5 text-muted" }), svg("shrink-0 w-5 h-5 text-muted"));
+  assert.equal(open({ className: "text-muted" }), svg("shrink-0 text-muted"));
+  assert.equal(open({ strokeWidth: 1.5 }), svg("shrink-0 w-4 h-4", { stroke: 1.5 }));
+  assert.equal(open({ className: "w-5 h-5", strokeWidth: 2.5 }), svg("shrink-0 w-5 h-5", { stroke: 2.5 }));
+  assert.equal(open({ title: "Xong" }), svg("shrink-0 w-4 h-4", { title: true }));
+  // a role: its class alone, no size class of the default beside it
+  assert.equal(open({ size: "md" }), svg("shrink-0 icon-md"));
+  assert.equal(open({ size: "lg", className: "icon-unset-4 text-muted" }), svg("shrink-0 icon-lg icon-unset-4 text-muted"));
+  assert.equal(open({ size: "sm", strokeWidth: 2.5 }), svg("shrink-0 icon-sm", { stroke: 2.5, style: "--semi-icon-stroke:2.5" }));
+  assert.equal(open({ className: "icon-md", strokeWidth: 2.5 }), svg("shrink-0 icon-md", { stroke: 2.5, style: "--semi-icon-stroke:2.5" }));
 });

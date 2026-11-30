@@ -79,7 +79,8 @@ export function Checkbox({
         />
         <Icon
           name={indeterminate ? "minus" : "check"}
-          className={cn("absolute inset-0 m-auto w-3 h-3 text-on-inverted pointer-events-none transition-opacity", on ? "opacity-100" : "opacity-0")}
+          size="xs"
+          className={cn("absolute inset-0 m-auto text-on-inverted pointer-events-none transition-opacity", on ? "opacity-100" : "opacity-0")}
         />
       </span>
       {(label || description) && (

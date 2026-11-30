@@ -90,7 +90,7 @@ export function Tabs<T extends string>({
                 on ? "border-strong text-strong" : "border-transparent text-muted hover:text-strong",
               )}
             >
-              {it.icon && <Icon name={it.icon} className="w-3.5 h-3.5" />}
+              {it.icon && <Icon name={it.icon} size="md" className="icon-unset-3.5" />}
               {it.label}
               {it.count !== undefined && <span className="text-chrome tabular-nums text-muted">{it.count}</span>}
             </button>

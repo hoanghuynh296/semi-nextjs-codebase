@@ -47,7 +47,7 @@ const SMALL_ACTION = cn("w-7 h-7 semi-touch:size-(--semi-touch-target) rounded-c
 export function ChatAvatar({ busy = false, icon = "sparkles" }: { busy?: boolean; icon?: IconName }) {
   return (
     <span data-semi="ChatAvatar" className={cn("w-6 h-6 rounded-control bg-item-selected text-strong flex items-center justify-center shrink-0", busy && "motion-safe:animate-pulse")}>
-      <Icon name={icon} className="w-3.5 h-3.5" />
+      <Icon name={icon} size="sm" />
     </span>
   );
 }
@@ -119,7 +119,7 @@ export function ChatError({
   return (
     <div data-semi={semi} role={tone === "danger" ? "alert" : "status"} className="self-start flex gap-2 max-w-[96%]">
       <span className={cn("w-6 h-6 rounded-control border flex items-center justify-center shrink-0", s.surface, s.fg)}>
-        <Icon name="alert" className="w-3.5 h-3.5" />
+        <Icon name="alert" size="sm" />
       </span>
       <div className="min-w-0 flex flex-col items-start gap-1.5">
         {/* body colour like Alert: tone text on its tint misses AA on canvas in light mode */}
@@ -157,7 +157,7 @@ export function ChatCopyButton({ text }: { text: string }) {
         );
       }}
     >
-      <Icon name={done ? "check" : "copy"} className="w-3.5 h-3.5" />
+      <Icon name={done ? "check" : "copy"} size="md" className="icon-unset-3.5" />
     </button>
   );
 }
@@ -190,10 +190,10 @@ export function ChatSuggestion({
   const body = (
     <>
       <span className="w-7 h-7 rounded-control bg-item-selected text-strong flex items-center justify-center shrink-0">
-        <Icon name={icon} className="w-4 h-4" />
+        <Icon name={icon} size="md" />
       </span>
       <span className="flex-1 min-w-0 leading-relaxed">{children}</span>
-      <Icon name={href ? "external" : "chevron"} className="w-4 h-4 text-muted group-hover:text-strong transition shrink-0" />
+      <Icon name={href ? "external" : "chevron"} size="sm" className="icon-unset-4 text-muted group-hover:text-strong transition shrink-0" />
     </>
   );
   if (href) {
@@ -327,7 +327,7 @@ export function ChatList({
             FOCUS_RING,
           )}
         >
-          <Icon name="chevronDown" className="w-4 h-4" />
+          <Icon name="chevronDown" size="sm" className="icon-unset-4" />
         </button>
       )}
       <div className="sr-only" role="status" aria-live="polite">
@@ -789,7 +789,7 @@ export function ChatPanel({
         {actions}
         {onNewChat && <Button iconOnly icon="plus" aria-label={t.chatNewChat} onClick={onNewChat} disabled={newChatDisabled} />}
         <button type="button" onClick={onClose} className={MODAL_CLOSE} title={t.close} aria-label={t.close}>
-          <Icon name="close" className="w-4 h-4" />
+          <Icon name="close" size="sm" className="icon-unset-4" />
         </button>
       </div>
       {children}

@@ -128,7 +128,7 @@ export function OptionCards<T extends string = string>({
           >
             {o.icon !== undefined && (
               <span className={cn("mt-0.5 shrink-0 flex items-center justify-center", selected ? "text-strong" : "text-muted")}>
-                {isIconName(o.icon) ? <Icon name={o.icon} className="w-4 h-4" /> : o.icon}
+                {isIconName(o.icon) ? <Icon name={o.icon} size="md" className="semi-touch:-mt-0.5" /> : o.icon}
               </span>
             )}
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
