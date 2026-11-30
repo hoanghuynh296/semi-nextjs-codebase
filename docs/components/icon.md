@@ -71,10 +71,10 @@ export default function IconRoles() {
           </li>
         ))}
       </ul>
-      {/* A bar: the icon-only button is lg (Button does it). In the content: an action is md. */}
+      {/* Semi's components carry the role already: Badge icon is xs, Button icon md, Button iconOnly lg. */}
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone="emerald">
-          <Icon name="check" size="xs" /> Đã duyệt
+        <Badge tone="emerald" icon="check">
+          Đã duyệt
         </Badge>
         <Button icon="plus">Thêm máy in</Button>
         <Button variant="ghost">
