@@ -234,7 +234,7 @@ export function DetailOverlay({
           <button type="button" onClick={onClose} aria-label={t.close} title={`${t.close} (Esc)`} className={NAV}>
             <Icon name="close" className="w-4 h-4" />
           </button>
-          <div data-detail-title="" className="flex-1 min-w-[calc(60%+2.25rem)] px-1">
+          <div data-detail-title="" className="flex-1 min-w-[calc(60%+2.25rem)] semi-touch:@min-[40rem]/detail-header:min-w-[50%] px-1">
             <div className="flex items-end gap-1 min-w-0">
               <h2
                 ref={clamp.ref}

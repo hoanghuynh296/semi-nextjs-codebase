@@ -35,10 +35,10 @@ export default function ContextMenuFile() {
         { label: "Xoá", icon: "trash", danger: true, separator: true, onSelect: () => toast({ title: "Đã xoá", tone: "danger" }) },
       ]}
     >
-      <div className="flex w-64 items-center gap-3 rounded-card border border-line bg-field p-3">
+      <div className="flex w-72 max-w-full items-center gap-3 rounded-card border border-line bg-field p-3">
         <IconTile name="fileCode" tone="sky" />
         <div className="min-w-0">
-          <div className="text-ui font-medium text-strong truncate">vo-hop-dieu-khien.gcode</div>
+          <div className="text-ui font-medium text-strong break-words">vo-hop-dieu-khien.gcode</div>
           <div className="text-ui text-muted">Chuột phải (hoặc giữ) để mở menu</div>
         </div>
       </div>

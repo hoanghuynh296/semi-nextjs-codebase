@@ -10,6 +10,7 @@ import Link from "next/link";
 import { Icon } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING } from "../styles/utils";
+import { WRAP_TOUCH } from "./wrapTouch";
 
 export function WorkspaceLayout({
   header,
@@ -102,8 +103,8 @@ export function WorkspaceHeader({
           </button>
         ) : null}
         <div className="min-w-0">
-          <H className="text-lead font-medium text-strong truncate">{title}</H>
-          {description && <p className="text-ui text-muted truncate">{description}</p>}
+          <H className={cn("text-lead font-medium text-strong truncate", WRAP_TOUCH)}>{title}</H>
+          {description && <p className={cn("text-ui text-muted truncate", WRAP_TOUCH)}>{description}</p>}
         </div>
       </div>
     </div>

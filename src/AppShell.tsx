@@ -29,6 +29,7 @@ export { navShortcutKeys };
 import { BTN_PRIMARY } from "../styles/buttons";
 import { SHELL_CARD, SHELL_COLUMN, SHELL_CONTAINER, SHELL_NAV, SHELL_OUTER } from "../styles/surfaces";
 import { cn, FOCUS_RING } from "../styles/utils";
+import { WRAP_TOUCH } from "./wrapTouch";
 
 /** A sub-item under a nav item (a mailbox folder, a saved view). Neutral like the menu: no colour, no count (§4). */
 export interface ShellNavChild {
@@ -514,7 +515,7 @@ export function AppShell({
   const titleOf = (label: string, id: string) => (rail ? undefined : shortcutMap[id] ? `${label} (${shortcutText(shortcutMap[id])})` : label);
 
   const navItemClass = cn("relative w-full h-8 flex items-center gap-2 px-2 rounded-control text-control font-medium whitespace-nowrap cursor-pointer transition-nav", NAV_HIT, FOCUS_RING);
-  const navLabelClass = cn("flex-1 min-w-0 truncate text-left", `@max-[120px]/nav:sr-only`);
+  const navLabelClass = cn("flex-1 min-w-0 truncate text-left", WRAP_TOUCH, `@max-[120px]/nav:sr-only`);
   const badge = (id: string) => {
     const n = numberOf(id);
     if (!keysShown || !n) return null;
@@ -665,12 +666,12 @@ export function AppShell({
               {child.href ? (
                 <Link href={child.href} onClick={() => onSelect?.(child.id)} aria-current={active ? "page" : undefined} title={child.label} className={cls}>
                   {child.icon && <Icon name={child.icon} className="w-3.5 h-3.5 shrink-0" />}
-                  <span className="truncate">{child.label}</span>
+                  <span className={cn("truncate", WRAP_TOUCH)}>{child.label}</span>
                 </Link>
               ) : (
                 <button type="button" onClick={() => onSelect?.(child.id)} aria-current={active ? "page" : undefined} title={child.label} className={cls}>
                   {child.icon && <Icon name={child.icon} className="w-3.5 h-3.5 shrink-0" />}
-                  <span className="truncate">{child.label}</span>
+                  <span className={cn("truncate", WRAP_TOUCH)}>{child.label}</span>
                 </button>
               )}
             </li>
@@ -710,17 +711,17 @@ export function AppShell({
         >
           <span className="flex items-center gap-1.5 min-w-0">
             {icon && <Icon name={icon} className="w-3.5 h-3.5 shrink-0" />}
-            <span className="truncate">{label}</span>
+            <span className={cn("truncate text-left", WRAP_TOUCH)}>{label}</span>
           </span>
           <Icon name={collapse.open ? "chevronDown" : "chevron"} className="w-3.5 h-3.5 shrink-0" />
         </button>
         {right && <span className="flex items-center gap-1 shrink-0 pr-1 text-muted">{right}</span>}
       </div>
     ) : (
-      <div className={cn("shrink-0 h-8 flex items-center justify-between gap-2 px-2 py-1.5 select-none", `@max-[120px]/nav:hidden`)}>
+      <div className={cn("shrink-0 h-8 semi-touch:h-auto semi-touch:min-h-8 flex items-center justify-between gap-2 px-2 py-1.5 semi-touch:py-0 select-none", `@max-[120px]/nav:hidden`)}>
         <span className="flex items-center gap-1.5 min-w-0 text-nav-label">
           {icon && <Icon name={icon} className="w-3.5 h-3.5 shrink-0" />}
-          <span className="truncate">{label}</span>
+          <span className={cn("truncate", WRAP_TOUCH)}>{label}</span>
         </span>
         {right && <span className="flex items-center gap-1 shrink-0 text-muted">{right}</span>}
       </div>

@@ -291,9 +291,9 @@ export function FilterChipRow({
   const arrow =
     "absolute top-1/2 -translate-y-1/2 z-10 w-8 h-8 semi-touch:size-(--semi-touch-target) rounded-full bg-panel shadow-overlay flex items-center justify-center text-strong hover:bg-raised transition-hover motion-safe:active:scale-[0.98] cursor-pointer";
   return (
-    <div data-semi="FilterChipRow" data-filter-row="" className={cn("min-h-9 flex items-center gap-2 min-w-0", className)}>
+    <div data-semi="FilterChipRow" data-filter-row="" className={cn("min-h-9 flex semi-touch:flex-wrap items-center gap-2 min-w-0", className)}>
       {leading && <div className="shrink-0 flex items-center gap-1 pr-2 border-r border-divider">{leading}</div>}
-      <div className="relative flex-1 min-w-0">
+      <div className="relative flex-1 min-w-0 semi-touch:min-w-40">
         {edges.left && (
           <button type="button" tabIndex={-1} aria-hidden onClick={() => scroll(-1)} title={t.scrollLeft} className={cn(arrow, "left-0")}>
             <Icon name="back" className="w-4 h-4" />

@@ -8,6 +8,7 @@ import React, { useId } from "react";
 import Link from "next/link";
 import { AspectRatio } from "./AspectRatio";
 import { FOCUS_RING, cn } from "../styles/utils";
+import { WRAP_TOUCH } from "./wrapTouch";
 
 interface MediaCardBase {
   /** The media: an `<img>`, a `<video>` or any node; it fills the frame (`object-cover`). Decorative images: `alt=""`. */
@@ -62,10 +63,10 @@ export function MediaCard({ media, title, meta, topLeft, bottomRight, ratio = 16
         {bottomRight && <div data-slot="bottom-right" className={cn(slot, "bottom-2 right-2")}>{bottomRight}</div>}
       </AspectRatio>
       <div className="min-w-0 flex flex-col">
-        <p id={titleId} className="text-ui font-medium text-strong truncate">
+        <p id={titleId} className={cn("text-ui font-medium text-strong truncate", WRAP_TOUCH)}>
           {title}
         </p>
-        {meta && <p className="text-overline text-muted truncate">{meta}</p>}
+        {meta && <p className={cn("text-overline text-muted truncate", WRAP_TOUCH)}>{meta}</p>}
       </div>
     </div>
   );

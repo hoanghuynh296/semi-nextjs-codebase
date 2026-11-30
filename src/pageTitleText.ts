@@ -1,4 +1,5 @@
 // Type of a page title, shared by PageTitle and the SubpageToolbar title row (internal, not exported from @semi/ui).
 // 1.0 (#149): a work page's title is 18 / 400 in the UI sans; a one-column reading page can opt into the 44 / 500 display title.
-export const PAGE_TITLE_TEXT = "font-sans text-figure font-normal text-strong truncate";
+import { WRAP_TOUCH } from "./wrapTouch";
+export const PAGE_TITLE_TEXT = `font-sans text-figure font-normal text-strong truncate ${WRAP_TOUCH}`;
 export const PAGE_TITLE_READING_TEXT = "font-display text-title-xl font-medium text-strong break-words";

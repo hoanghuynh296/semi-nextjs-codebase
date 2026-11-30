@@ -163,7 +163,7 @@ export function PhoneFilterBar({
             trigger={
               <button type="button" aria-label={`${t.sort}: ${currentSort.label}`} title={currentSort.label} className={cn(SEG, "px-3")}>
                 <Icon name="sliders" className="w-4 h-4 shrink-0" />
-                {!(typeItems && typeLabel) && <span className="max-w-24 truncate">{currentSort.label}</span>}
+                {!(typeItems && typeLabel) && <span className="max-w-24 semi-touch:max-w-[7rem] truncate">{currentSort.label}</span>}
               </button>
             }
           />
