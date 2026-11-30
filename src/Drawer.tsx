@@ -14,6 +14,7 @@ import { isTopDialog, overModalDialog, subscribeDialogs } from "./dialogStack";
 import { inertBehind } from "./inertBehind";
 import { useSemiLocale } from "./locale";
 import { useSheetDrag, useSheetKeyboard, useSheetWidth, type DrawerDetent } from "./sheetDetents";
+import { setSheetInset } from "./sheetInset";
 import { MODAL_CLOSE, MODAL_FOOT, MODAL_TITLE } from "../styles/surfaces";
 import { cn } from "../styles/utils";
 
@@ -21,14 +22,6 @@ export type { DrawerDetent };
 
 const NO_DETENTS: readonly DrawerDetent[] = [];
 const ORDER: readonly DrawerDetent[] = ["medium", "large"];
-
-// the open non-modal sheets and the height each covers
-const insets = new Map<HTMLElement, number>();
-function showInsets() {
-  const doc = document.documentElement.style;
-  if (insets.size) doc.setProperty("--semi-sheet-inset", `${Math.max(...insets.values())}px`);
-  else doc.removeProperty("--semi-sheet-inset");
-}
 
 const PANEL: Record<"right" | "left" | "bottom" | "top", string> = {
   right: "inset-y-0 right-0 w-full sm:max-w-md sm:border-l slide-panel-in",
@@ -173,17 +166,13 @@ export function Drawer({
     // the resting height, not the sheet's own: that changes on every frame of a drag
     const rest = root.parentElement?.querySelector<HTMLElement>('[data-sheet-probe="medium"]');
     if (!rest) return;
-    const set = () => {
-      insets.set(root, rest.offsetHeight);
-      showInsets();
-    };
+    const set = () => setSheetInset(root, rest.offsetHeight);
     set();
     const ro = new ResizeObserver(set);
     ro.observe(rest);
     return () => {
       ro.disconnect();
-      insets.delete(root);
-      showInsets();
+      setSheetInset(root, null);
     };
   }, [active, modal]);
   useEffect(() => {

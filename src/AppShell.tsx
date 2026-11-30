@@ -13,6 +13,7 @@
 //   width crosses a breakpoint or the nav collapses: every slot is rendered once, in one place.
 // - ⌥ / Alt + 1…9 opens the nth nav item (navShortcuts.ts); holding the modifier shows the numbers.
 import React, { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useSemiLocale } from "./locale";
 import { Icon, type IconName } from "./Icon";
@@ -23,6 +24,7 @@ import { PageActionsProvider, PageActionsSlot } from "./PageActions";
 import { RecordCrumbContext, RouteHeader, type RouteCrumb, type ShellAccount } from "./RouteHeader";
 import { RouteHeaderBanner, type RouteHeaderBannerProps } from "./RouteHeaderBanner";
 import { useDialog } from "./a11y";
+import { sheetCovers } from "./sheetInset";
 import { navShortcutKeys, shortcutText, useNavShortcuts } from "./navShortcuts";
 
 export { navShortcutKeys };
@@ -1079,7 +1081,9 @@ export function AppShell({
               )}
               {/* tabs mode: --semi-bottom-bar is the tab bar's height below md, so sticky bottom bars inside (WorkspaceLayout's
                   main action) sit above it, and --semi-bottom-pad drops their own safe-area padding (the tab bar already covers it);
-                  TAB_BAR_PAD only pads the end of the scroll */}
+                  TAB_BAR_PAD only pads the end of the scroll.
+                  A non-modal sheet (#247): its height is end and scroll padding, and --semi-shell-inset tells the bottom bars
+                  inside that the safe area is under it. Unset, all of it computes to what it is without a sheet. */}
               <main
                 id="main"
                 data-shell-card=""
@@ -1087,8 +1091,9 @@ export function AppShell({
                 className={cn(
                   SHELL_CARD,
                   page === "fixed" ? "overflow-hidden" : "overflow-y-auto",
-                  tabs && TAB_BAR_PAD,
-                  tabs && "max-md:[--semi-bottom-bar:calc(4rem+env(safe-area-inset-bottom))] max-md:[--semi-bottom-pad:1rem]",
+                  tabs ? TAB_BAR_PAD : "pb-(--semi-sheet-inset)",
+                  "scroll-pb-(--semi-sheet-inset) [--semi-shell-inset:var(--semi-sheet-inset)]",
+                  tabs && "max-md:[--semi-bottom-bar:max(0px,calc(4rem+env(safe-area-inset-bottom)-var(--semi-sheet-inset,0px)))] max-md:[--semi-bottom-pad:1rem]",
                 )}
               >
                 <div data-shell-container="" className={cn(flush ? "flex-1 min-w-0 min-h-0 w-full flex flex-col" : SHELL_CONTAINER, page === "fixed" && "min-h-0", containerClassName)}>
@@ -1243,6 +1248,8 @@ function PhoneDrawer({
   const [returnTo, setReturnTo] = useState<string | null>(null);
   const back = () => setLevel(null);
   const { titleId } = useDialog(ref, true, () => (level ? back() : onClose()));
+  // a non-modal sheet is open: the menu goes after it on body, above it and under any dialog opened from here
+  const [over] = useState(sheetCovers);
   // Close the drawer when a link inside navSearch is clicked (even if activeId does not change, e.g. /icons/?q=…).
   useEffect(() => {
     const el = navSearchRef.current;
@@ -1326,8 +1333,8 @@ function PhoneDrawer({
     );
   };
 
-  return (
-    <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className="md:hidden fixed inset-0 z-drawer bg-panel flex flex-col pt-[env(safe-area-inset-top)]">
+  const menu = (
+    <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} className={cn("md:hidden fixed inset-0 bg-panel flex flex-col pt-[env(safe-area-inset-top)]", over ? "z-modal text-body" : "z-drawer")}>
       <div className="flex items-center gap-2 h-14 px-2 shrink-0">
         {level ? (
           <button type="button" data-drawer-back="" onClick={back} className={cn("flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) px-2 rounded-control text-ui font-semibold text-strong hover:bg-tint transition-hover cursor-pointer min-w-0", FOCUS_RING)}>
@@ -1539,4 +1546,5 @@ function PhoneDrawer({
       )}
     </div>
   );
+  return over ? createPortal(menu, document.body) : menu;
 }

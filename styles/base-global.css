@@ -269,6 +269,17 @@
   overflow: hidden;
 }
 
+/* A non-modal sheet open (#247): the card's end padding ends at its container, so a page that runs past the container
+   (min-height 0: flush, Page) gets its end here. No size of its own: it only adds to the scroll, and not while the page
+   fits. */
+:root[style*="--semi-sheet-inset"] [data-shell-card][data-page="scroll"] > [data-shell-container]::after {
+  content: "";
+  display: block;
+  flex: none;
+  height: var(--semi-sheet-inset);
+  margin-bottom: calc(-1 * var(--semi-sheet-inset));
+}
+
 /* StickyContextBar (#150, SPEC §6): pin-by-layout from md+, shadow fade, and in-field pinned BarActions slot.
    From md (768px), the scroller's exact scroll range equals `--sticky-pin` and the list / reader panels scroll
    independently with `overscroll-behavior: contain` so trackpad momentum and flings never unpin the bar.
