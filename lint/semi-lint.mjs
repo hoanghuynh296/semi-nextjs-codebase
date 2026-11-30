@@ -44,7 +44,7 @@ export const HARD = [
   [
     "tw-text-size",
     /\btext-(xs|sm|base|lg|xl)\b/,
-    "use the type scale (docs/TOKENS.md): text-tag 10 · text-chrome 12 (shell chrome: nav, breadcrumb, meta) · text-ui 14 (content; compact 13) · text-lead 15 · max-sm:text-input 16 (a field you type in, below sm) · text-figure 18 · text-section 20 · text-tab-xl 28 · text-title-xl 44 · text-hero 36",
+    "use the type scale (docs/TOKENS.md): text-tag 10 · text-control 12 (chrome you press: a nav item, a toolbar button, a tab, a segment, a chip; never a form label) · text-chrome 12 (meta that is not pressed: a time, a count, a hint) · text-ui 14 (content; compact 13) · text-lead 15 · max-sm:text-input 16 (a field you type in, below sm) · text-figure 18 · text-section 20 · text-tab-xl 28 · text-title-xl 44 · text-hero 36",
   ],
   ["grey-surface", /bg-gray-(800|900)|border-gray-700/, "use the surface tokens (bg-panel, border-line…)"],
   [
@@ -153,7 +153,7 @@ export const RATCHET = [
   ["hex-colour-class", null, "No arbitrary colour values (bg-[#fff], text-[rgb(…)], border-[hsl(…)]): use colour tokens."],
   ["literal-colour-value", null, "No literal CSS colours in code (\"#fff\", \"rgb(…)\" in style props or configs): use var(--color-…) tokens."],
   ["radius-token", null, "Radii are shape tokens: rounded-chip (marks, checkboxes, inline code) · rounded-control (buttons, inputs, tiles, rows) · rounded-card · rounded-panel (hero, modal, drawer, sidebar), plus rounded-full / rounded-none. Not rounded / rounded-lg / rounded-xl / rounded-[Npx]: those do not follow the Semi radii."],
-  ["arbitrary-text-size", null, "Use the type scale instead of text-[Npx]: text-tag 10 · chrome 12 (shell) · ui 14 (content) · lead 15 · input 16 (fields below sm) · figure 18 · section 20 · tab-xl 28 · hero 36 · title-xl 44 (docs/TOKENS.md)."],
+  ["arbitrary-text-size", null, "Use the type scale instead of text-[Npx]: text-tag 10 · control 12 (chrome you press) · chrome 12 (meta) · ui 14 (content) · lead 15 · input 16 (fields below sm) · figure 18 · section 20 · tab-xl 28 · hero 36 · title-xl 44 (docs/TOKENS.md)."],
   [
     "card-padding",
     /(?:<Card\b[^>]*?\bclassName=[^>]*?|\$\{CARD(?:_HOVER)?\}[^`]*?|\bcn\(\s*CARD(?:_HOVER)?\b[^)]*?|\brounded-card\b[^"'`\n]*?)(?<![\w-])p-(?:0\.5|1|1\.5|2|2\.5)(?![\w.])|(?<![\w-])p-(?:0\.5|1|1\.5|2|2\.5)(?![\w.])(?=[^"'`\n]*\brounded-card\b)/g,
@@ -365,6 +365,7 @@ export const WARN = [
   // Text size (#249): warnings first.
   ["text-size", "The product's text size is data-text-size=\"dense\" or \"standard\" on <html>, mirrored as \"textSize\" in semi-lint.json (docs/TOKENS.md, Text size); nothing set keeps today's sizes."],
   ["text-control-place", "text-control is for chrome you press (a nav item, a toolbar button, a tab, a segment, a chip): content (a form label, help text, a row, a paragraph) is text-ui, meta that is not pressed (a time, a count, a hint) is text-chrome."],
+  ["text-chrome-pressed", "This app has a text size (\"textSize\" in semi-lint.json), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."],
 ];
 /** Hard rules that read a whole JSX tag: [id, message]. */
 export const TAG_HARD = [["card-hover-actions-touch", "<CardActions> needs a label (\"Thao tác với <tên>\"): on a touch screen the ⋯ is the only control, and the label is its name."]];
@@ -749,8 +750,26 @@ export function textSizeHits(src, cfg, name = "") {
     const host = enclosingTag(code, m.index);
     if (host && NEVER_PRESSED.test(host.name) && !/\s(?:onClick|href|tabIndex)=|\srole=/.test(host.text)) out.push(["text-control-place", lineOf(code, m.index)]);
   }
+  // text-chrome on an element people press. Only in an app with a text size: without one the two are the same 12 / 18.
+  if (TEXT_SIZES.includes(cfg.textSize)) {
+    for (const m of code.matchAll(/(?<![\w-])text-chrome(?![\w-])/g)) {
+      const host = enclosingTag(code, m.index);
+      if (!host || !isPressed(host)) continue;
+      // its own className, not another prop (labelClassName, icon={…}); not a variant for another box (placeholder:, before:, [&_svg]:)
+      const cls = attrValue(host.text, "className");
+      const rel = m.index - host.start - (/\sclassName=/.exec(host.text)?.index ?? 0);
+      if (cls === null || rel < 0 || rel > cls.length + " className={".length) continue;
+      const variants = /[^\s"'`]*$/.exec(code.slice(host.start, m.index))[0];
+      if (/(?:^|:)(?:placeholder|before|after|file|marker|selection|first-letter|first-line|\*{1,2}|\[[^\]]*&[^\]]*\]):/.test(variants)) continue;
+      if (/(?<![\w-])tabular-nums(?![\w-])/.test(cls)) continue; // a count, a time or a citation that opens something is meta
+      out.push(["text-chrome-pressed", lineOf(code, m.index)]);
+    }
+  }
   return out;
 }
+/** An element people press: a control or link, or one with its own click, target or role. */
+const isPressed = (host) =>
+  /^(?:button|a|summary|Link|Button|IconButton)$/.test(host.name) || /\s(?:onClick|href)=/.test(host.text) || /\srole=\{?\s*["'](?:button|link|tab|menuitem\w*|option|checkbox|radio|switch)["']/.test(host.text);
 const NEVER_PRESSED = /^(?:label|p|h[1-6]|td|th|li|dt|dd|time|small|kbd|legend|figcaption|caption)$/;
 
 /** Warnings [rule, line, message] for tokens, classes, CSS variables and style props removed in 1.0 (T1). */
