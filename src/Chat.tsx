@@ -751,7 +751,7 @@ export function ChatPanel({
         e.stopPropagation();
         onClose();
       }}
-      style={{ "--semi-chat-w": `${width}px`, ...(keyboardInset ? { bottom: keyboardInset } : {}) } as React.CSSProperties}
+      style={{ "--semi-chat-w": `${width}px`, ...(keyboardInset ? { bottom: `max(0px, ${keyboardInset}px - var(--semi-shell-inset, 0px))` } : {}) } as React.CSSProperties}
       className={cn(
         screen ? "fixed z-dialog max-sm:pt-[env(safe-area-inset-top)]" : "absolute z-drawer sm:z-sticky",
         "top-0 right-0 bottom-0 w-full sm:w-(--semi-chat-w) bg-panel sm:border-l border-line flex flex-col min-h-0 shadow-overlay overflow-hidden",

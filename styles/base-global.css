@@ -270,14 +270,23 @@
   overflow: hidden;
 }
 
-/* A non-modal sheet open (#247): the card's end padding ends at its container, so a page that runs past the container
-   (min-height 0: flush, Page) gets its end here. No size of its own: it only adds to the scroll, and not while the page
-   fits. */
-:root[style*="--semi-sheet-inset"] [data-shell-card] > [data-shell-container]::after {
-  content: "";
-  flex: none;
-  height: var(--semi-sheet-inset);
-  margin-bottom: calc(-1 * var(--semi-sheet-inset));
+/* A non-modal sheet open (#247, phones): the card's end and scroll padding are its height, so the page still shows behind
+   the sheet's corners and while it is dragged. The bottom bars inside sit on it: no safe area, no tab bar under them. */
+:root[style*="--semi-sheet-inset"] [data-shell-card] {
+  --semi-shell-inset: var(--semi-sheet-inset);
+  --semi-bottom-bar: 0px;
+  padding-bottom: var(--semi-sheet-inset);
+  scroll-padding-bottom: var(--semi-sheet-inset);
+}
+/* That padding follows the container, so a scrolling Page's container is as tall as its page. */
+:root[style*="--semi-sheet-inset"] [data-shell-card][data-page="scroll"] > :is(:has(> [data-page-layout]:not([data-page-fixed])), :has(> [data-motion-enter] > [data-page-layout]:not([data-page-fixed]))) {
+  min-height: auto;
+}
+/* Any other `flush` page may run past its own wrappers, or scroll in them: the card itself is that much shorter. */
+:root[style*="--semi-sheet-inset"] [data-shell-card]:has(> .min-h-0):not(:has(> * > [data-page-layout], > * > [data-motion-enter] > [data-page-layout])) {
+  padding-bottom: 0;
+  scroll-padding-bottom: 0;
+  border-bottom: var(--semi-sheet-inset) solid transparent;
 }
 
 /* StickyContextBar (#150, SPEC §6): pin-by-layout from md+, shadow fade, and in-field pinned BarActions slot.

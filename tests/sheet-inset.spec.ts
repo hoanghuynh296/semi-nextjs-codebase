@@ -10,14 +10,16 @@ const sheet = (p: Page) => p.locator('[data-semi="Drawer"] [role="dialog"]').fir
 const grab = (p: Page) => p.locator("[data-sheet-grabber]").first();
 const nav = (p: Page) => p.locator('[role="dialog"]:has([data-drawer-row], [data-drawer-back])');
 const navButton = (p: Page) => p.getByRole("button", { name: "Mở menu" });
+const tab = (p: Page) => p.locator('[data-semi="MobileTabBar"]').getByRole("button", { name: "Mở bảng đơn" });
 const inset = (p: Page) => p.evaluate(() => document.documentElement.style.getPropertyValue("--semi-sheet-inset"));
 const still = (p: Page) => p.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => {}))));
 
 async function go(p: Page, mode: string, theme?: string) {
   await p.goto(`http://127.0.0.1:${PRERENDER_PORT}/sheet-inset/${mode}`);
   await p.waitForFunction(() => { const el = document.querySelector("main"); return !!el && Object.keys(el).some((k) => k.startsWith("__reactFiber$")); });
-  if (theme) await p.evaluate((t) => { document.documentElement.classList.toggle("dark", t === "dark"); document.documentElement.dataset.theme = t; }, theme);
-  await p.waitForTimeout(250); // the default theme lands after hydration and fades in
+  await expect(p.locator("html")).toHaveClass("light");
+  if (theme) await p.evaluate((t) => { document.documentElement.classList.toggle("light", t === "light"); document.documentElement.classList.toggle("dark", t === "dark"); document.documentElement.dataset.theme = t; }, theme);
+  await expect(p.locator("html")).toHaveClass(theme ?? "light"); // the default theme lands after hydration and fades in
   await still(p);
 }
 async function open(p: Page) {
@@ -37,6 +39,8 @@ const ends = (p: Page) =>
     main.scrollTop = 1e6;
     const list = document.querySelector("[data-reader-list]");
     if (list) list.scrollTop = 1e6;
+    const own = main.querySelector("[data-shell-container] > .overflow-y-auto");
+    if (own) own.scrollTop = 1e6;
     const last = Math.max(...[...main.querySelectorAll("button,input,textarea,p")].map((e) => e.getBoundingClientRect().bottom));
     return { last: Math.round(last), sheet: Math.round(document.querySelector('[data-semi="Drawer"] [role="dialog"]')!.getBoundingClientRect().top) };
   });
@@ -51,7 +55,7 @@ const boxes = (p: Page) =>
     }),
   );
 
-const MODES = ["scroll", "flush", "fixed", "form", "work", "chat", "tabs", "tabs-flush", "tabs-fixed", "tabs-form", "tabs-work"];
+const MODES = ["scroll", "flush", "fixed", "form", "work", "chat", "tabs", "tabs-flush", "tabs-fixed", "tabs-form", "tabs-work", "page", "wrap-flex", "wrap-full", "wrap-min", "wrap-inner", "gap", "between", "grid"];
 for (const size of SIZES)
   for (const mode of MODES)
     test(`${mode} at ${size.width}: the last rows and every focused control clear the sheet, nothing above it moves`, async ({ page }) => {
@@ -68,10 +72,12 @@ for (const size of SIZES)
       expect(end.sheet).toBe(size.height - Math.round(parseFloat(await inset(page))));
       expect(end.last).toBeLessThanOrEqual(end.sheet);
       // not more room than the sheet takes
-      if (["scroll", "flush", "tabs", "tabs-flush", "work"].includes(mode))
+      if (["scroll", "flush", "tabs", "tabs-flush", "work", "page", "gap", "between", "grid"].includes(mode))
         expect(await scrolls(page)).toBeLessThanOrEqual(range + parseFloat(await inset(page)));
+      // nor more than what is under it
+      if (!["fixed", "chat", "form", "work", "wrap-inner"].includes(mode.replace("tabs-", ""))) expect(end.last).toBeGreaterThan(end.sheet - 110);
       // Tab through the page from its top
-      await page.evaluate(() => { document.querySelectorAll("main, [data-reader-list]").forEach((e) => (e.scrollTop = 0)); document.querySelector<HTMLElement>("[data-open]")!.focus(); });
+      await page.evaluate(() => { document.querySelectorAll("main, [data-reader-list], [data-shell-container] > .overflow-y-auto").forEach((e) => (e.scrollTop = 0)); document.querySelector<HTMLElement>("[data-open]")!.focus(); });
       let seen = 0;
       for (let i = 0; i < 60; i++) {
         await page.keyboard.press("Tab");
@@ -91,9 +97,18 @@ for (const size of SIZES)
       await grab(page).focus();
       await page.keyboard.press("Escape");
       await expect(sheet(page)).toHaveCount(0);
-      await page.evaluate(() => document.querySelectorAll("main, [data-reader-list]").forEach((e) => (e.scrollTop = 0)));
+      await page.evaluate(() => document.querySelectorAll("main, [data-reader-list], [data-shell-container] > .overflow-y-auto").forEach((e) => (e.scrollTop = 0)));
       expect(await boxes(page)).toEqual(shut);
     });
+
+test("the page still shows behind the sheet's corners, but for a flush page without Page: its card is shorter", async ({ page }) => {
+  for (const [mode, clip] of [["scroll", 844], ["page", 844], ["flush", 844], ["gap", 844], ["tabs-flush", 844], ["wrap-flex", 422], ["wrap-inner", 422]] as const) {
+    await go(page, mode);
+    await open(page);
+    // where the scrolling box cuts its rows
+    expect(await page.evaluate(() => { const m = document.querySelector("main")!; return m.getBoundingClientRect().top + m.clientTop + m.clientHeight; }), mode).toBe(clip);
+  }
+});
 
 for (const text of ["dense", "standard"])
   test(`text size ${text}: the last row clears the sheet`, async ({ page }) => {
@@ -109,9 +124,9 @@ for (const text of ["dense", "standard"])
 
 test("large, 640 and closing take the inset away, medium brings it back", async ({ page }) => {
   await go(page, "flush");
-  const pad = () => page.evaluate(() => { const s = getComputedStyle(document.querySelector("main")!); return [s.paddingBottom, s.scrollPaddingBottom, getComputedStyle(document.querySelector("[data-shell-container]")!, "::after").content]; });
-  const OFF = ["0px", "auto", "none"];
-  const ON = ["422px", "422px", '""'];
+  const pad = () => page.evaluate(() => { const s = getComputedStyle(document.querySelector("main")!); return [s.paddingBottom, s.scrollPaddingBottom, s.borderBottomWidth]; });
+  const OFF = ["0px", "auto", "0px"];
+  const ON = ["422px", "422px", "0px"];
   expect(await pad()).toEqual(OFF);
   await open(page);
   expect(await pad()).toEqual(ON);
@@ -135,6 +150,23 @@ test("large, 640 and closing take the inset away, medium brings it back", async 
   await expect.poll(pad).toEqual(OFF);
 });
 
+for (const layer of ["base", "components"])
+  test(`an app's own @layer ${layer} paddings of the card stay while no sheet is open`, async ({ page }) => {
+    for (const [mode, pad] of [["scroll", "40px"], ["flush", "40px"], ["wrap-flex", "40px"], ["tabs", "64px"]]) {
+      await go(page, mode);
+      await page.addStyleTag({ content: `@layer ${layer} { [data-shell-card] { padding-bottom: 40px; scroll-padding-bottom: 50px; border-bottom: 2px solid red; --semi-shell-inset: 7px; --semi-bottom-bar: 9px } }` });
+      const card = () => page.evaluate(() => { const s = getComputedStyle(document.querySelector("main")!); return [s.paddingBottom, s.scrollPaddingBottom, s.borderBottomWidth, s.getPropertyValue("--semi-shell-inset")]; });
+      // TAB_BAR_PAD is a utility: it has always won over these layers
+      const own = [pad, "50px", "2px", "7px"];
+      expect(await card()).toEqual(own);
+      await open(page);
+      expect(await card()).not.toEqual(own);
+      expect((await ends(page)).last).toBeLessThanOrEqual(422);
+      await grab(page).press("Escape");
+      await expect.poll(card).toEqual(own);
+    }
+  });
+
 for (const [mode, bar, shut, under] of [["form", "[data-form-actions]", "34px", "12px"], ["work", "[data-workspace-action]", "34px", "16px"], ["chat", '[data-semi="ChatComposer"]', "34px", "12px"]] as const)
   test(`${mode}: the bottom bar sits on the sheet and does not add the safe area again`, async ({ page }) => {
     await safeArea(page, 34);
@@ -155,6 +187,21 @@ for (const [mode, bar] of [["tabs-form", "[data-form-actions]"], ["tabs-work", "
     await open(page);
     expect(await page.locator(bar).evaluate((e) => Math.round(e.getBoundingClientRect().bottom))).toBe(422);
   });
+
+test("a keyboard opened by a page field does not lift a ChatPanel in the page by the sheet's height again", async ({ page }) => {
+  await go(page, "dock");
+  const panel = page.locator('[data-semi="ChatPanel"]');
+  const bottom = () => panel.evaluate((e) => getComputedStyle(e).bottom);
+  const keyboard = (h: number) => page.evaluate((k) => { Object.defineProperty(window.visualViewport!, "height", { value: window.innerHeight - k, configurable: true }); window.visualViewport!.dispatchEvent(new Event("resize")); }, h);
+  expect(await bottom()).toBe("0px");
+  await keyboard(336);
+  await expect.poll(bottom).toBe("336px");
+  await page.locator("[data-open]").evaluate((e: HTMLElement) => e.click()); // under the panel
+  await expect.poll(() => inset(page)).not.toBe("");
+  await expect.poll(bottom).toBe("0px");
+  await keyboard(500);
+  await expect.poll(bottom).toBe("78px");
+});
 
 test("a keyboard opened by a page field does not lift the form bar by the sheet's height again", async ({ page }) => {
   await go(page, "form");
@@ -197,6 +244,31 @@ test("tabs: focus does not go under the sheet into the tab bar; it is back when 
   await page.keyboard.press("Enter");
   await expect(bar.getByRole("button", { name: "Kho" })).toHaveAttribute("aria-current", "page");
 });
+
+/** Press the sheet's head and pull it down past its lowest height. */
+async function dragClosed(p: Page) {
+  await p.mouse.move(120, 440);
+  await p.mouse.down();
+  for (let y = 460; y <= 800; y += 20) await p.mouse.move(120, y);
+  await p.mouse.up();
+}
+for (const [how, start, end] of [
+  ["Enter and Escape", (p: Page) => p.keyboard.press("Enter"), (p: Page) => p.keyboard.press("Escape")],
+  ["a tap and Escape", (p: Page) => tab(p).tap(), (p: Page) => p.keyboard.press("Escape")],
+  ["a tap and the X", (p: Page) => tab(p).tap(), (p: Page) => p.locator('[data-semi="Drawer"]').getByRole("button", { name: "Đóng" }).click()],
+  ["a tap and a drag", (p: Page) => tab(p).tap(), dragClosed],
+] as const)
+  test(`tabs: a sheet opened from a tab with ${how} gives focus back to the tab`, async ({ page }) => {
+    await go(page, "tabs");
+    await tab(page).focus();
+    await start(page);
+    await expect.poll(() => inset(page)).toBe("422px");
+    await still(page);
+    expect(await sheet(page).evaluate((e) => e.contains(document.activeElement))).toBe(true);
+    await end(page);
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(tab(page)).toBeFocused();
+  });
 
 test("toasts stay at the top on a phone, the sheet does not move them", async ({ page }) => {
   await go(page, "scroll");
@@ -316,3 +388,72 @@ for (const theme of ["light", "dark"])
     expect(over.place).toEqual(["50", true]);
     expect(over.out).toEqual(plain.out);
   });
+
+/* ── TaskHost over a non-modal sheet: it sits in the app's own tree, under what is on body at its z-index ── */
+
+const taskBox = (p: Page) => p.locator('[data-semi="TaskHost"]');
+/** Every corner and the middle of the screen is the task, and it has focus. */
+const taskOnTop = (p: Page) =>
+  p.evaluate(() => {
+    const t = document.querySelector('[data-semi="TaskHost"]')!;
+    return [[5, 5], [385, 5], [195, 300], [195, 422], [195, 600], [5, 840], [385, 840]].every(([x, y]) => t.contains(document.elementFromPoint(x, y))) && t.contains(document.activeElement);
+  });
+
+for (const from of ["the page", "the nav", "the nav, its sheet closed meanwhile"])
+  test(`a task started from ${from} over a sheet is fully there, and gives everything back`, async ({ page }) => {
+    await go(page, "scroll");
+    await open(page);
+    const viaNav = from !== "the page";
+    if (viaNav) {
+      await navButton(page).click();
+      if (from.includes("closed")) {
+        await nav(page).getByRole("button", { name: "Đóng bảng đơn" }).click();
+        await expect(sheet(page)).toHaveCount(0);
+      }
+      await nav(page).getByRole("button", { name: "Chạy việc" }).click();
+    } else await page.locator("[data-task]").click();
+    await expect(taskBox(page)).toBeVisible();
+    expect(await taskOnTop(page)).toBe(true);
+    expect(await taskBox(page).evaluate((e) => e.parentElement === document.body && !e.closest("[inert]"))).toBe(true);
+    await page.keyboard.press("Tab");
+    expect(await taskOnTop(page)).toBe(true);
+    await taskBox(page).getByRole("button", { name: "Huỷ" }).tap();
+    await expect(taskBox(page)).toHaveCount(0);
+    if (viaNav) {
+      expect(await nav(page).evaluate((e) => e.contains(document.activeElement) && e.contains(document.elementFromPoint(195, 600)))).toBe(true);
+      await page.keyboard.press("Escape");
+      await expect(nav(page)).toHaveCount(0);
+      // without a sheet again: the next task is in its own place
+      if (from.includes("closed")) {
+        await page.locator("[data-task]").click();
+        expect(await taskBox(page).evaluate((e) => e.parentElement === document.body)).toBe(false);
+      }
+    } else await expect(page.locator("[data-task]")).toBeFocused();
+    if (!from.includes("closed")) await expect(sheet(page)).toBeVisible();
+  });
+
+test("a task looks the same over a sheet as without one, and stays in the app's tree without one", async ({ page }) => {
+  await go(page, "scroll");
+  await page.addStyleTag({ content: "body { color: rgb(255, 0, 0) }" });
+  const look = async () => {
+    await page.locator("[data-task]").click();
+    await still(page);
+    const out = await taskBox(page).evaluate((root) =>
+      [root, ...root.querySelectorAll("*")].map((e) => {
+        const r = e.getBoundingClientRect();
+        const s = getComputedStyle(e);
+        return [e.tagName, r.x, r.y, r.width, r.height, s.zIndex, s.color, s.backgroundColor, s.fontSize, s.fontFamily, s.lineHeight].join(" ");
+      }),
+    );
+    const onBody = await taskBox(page).evaluate((e) => e.parentElement === document.body);
+    await page.keyboard.press("Escape");
+    await expect(taskBox(page)).toHaveCount(0);
+    return { out, onBody };
+  };
+  const plain = await look();
+  expect(plain.onBody).toBe(false);
+  await open(page);
+  const over = await look();
+  expect(over.onBody).toBe(true);
+  expect(over.out).toEqual(plain.out);
+});

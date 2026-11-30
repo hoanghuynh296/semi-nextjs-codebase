@@ -1,7 +1,7 @@
 "use client";
 
 // Phones (< md): native-style bottom tab bar with up to 6 primary navigation items.
-import React, { useSyncExternalStore } from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import { useSemiLocale } from "./locale";
 import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
@@ -15,8 +15,8 @@ export interface MobileTabItem {
   href?: string;
 }
 
-/** Height of the bar above the safe area, or of a non-modal sheet over it; AppShell pads its main scroll area by this much. */
-export const TAB_BAR_PAD = "max-md:pb-[max(calc(4rem+env(safe-area-inset-bottom)),var(--semi-sheet-inset,0px))]";
+/** Height of the bar above the safe area; AppShell pads its main scroll area by this much. */
+export const TAB_BAR_PAD = "max-md:pb-[calc(4rem+env(safe-area-inset-bottom))]";
 
 export function MobileTabBar({
   tabs,
@@ -35,8 +35,15 @@ export function MobileTabBar({
   moreLabel?: string;
 }) {
   const t = useSemiLocale();
-  // a non-modal sheet (Drawer nonModalAtMedium) lies over the bar: focus must not go under it
-  const covered = useSyncExternalStore(subscribeSheetInset, sheetCovers, () => false);
+  // a non-modal sheet (Drawer nonModalAtMedium) lies over the bar: focus must not go under it. Not state: when the sheet
+  // closes the bar must be usable before its focus trap gives focus back to a tab
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const set = () => void (el.inert = sheetCovers());
+    if (sheetCovers()) set();
+    return subscribeSheetInset(set);
+  }, []);
   const itemClass = (on: boolean) =>
     `flex-1 min-w-0 h-16 flex flex-col items-center justify-center gap-1 transition-hover motion-safe:active:scale-[0.98] cursor-pointer ${
       on ? "text-strong" : "text-muted"
@@ -56,8 +63,8 @@ export function MobileTabBar({
 
   return (
     <nav data-semi="MobileTabBar"
+      ref={ref}
       aria-label={t.navigation}
-      inert={covered}
       className="md:hidden fixed bottom-0 inset-x-0 z-drawer bg-app/95 backdrop-blur-xl border-t border-divider pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] select-none"
     >
       <div className="flex items-stretch">

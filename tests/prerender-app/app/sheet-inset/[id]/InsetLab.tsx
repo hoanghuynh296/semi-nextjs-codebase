@@ -5,7 +5,7 @@ import { useState } from "react";
 import "./inset.css";
 import { AppShell } from "../../../../../src/AppShell";
 import { Button } from "../../../../../src/Button";
-import { ChatView, ChatComposer } from "../../../../../src/Chat";
+import { ChatComposer, ChatPanel, ChatView } from "../../../../../src/Chat";
 import { Drawer, type DrawerDetent } from "../../../../../src/Drawer";
 import { Field, Input } from "../../../../../src/Field";
 import { FormActions } from "../../../../../src/FormActions";
@@ -13,6 +13,7 @@ import { Item, ItemGroup } from "../../../../../src/Item";
 import { ListReaderLayout } from "../../../../../src/ListReader";
 import { Modal } from "../../../../../src/Modal";
 import { Page } from "../../../../../src/Page";
+import { startTask, TaskHost } from "../../../../../src/TaskHost";
 import { WorkspaceLayout } from "../../../../../src/WorkspaceLayout";
 
 const BOTH: readonly DrawerDetent[] = ["medium", "large"];
@@ -24,6 +25,10 @@ function Rows({ n = 30 }: { n?: number }) {
     </ItemGroup>
   );
 }
+
+/** flush: the page in a wrapper of the app's that its rows run past (wrap-inner: that scrolls them itself). */
+const WRAP: Record<string, string> = { "wrap-flex": "flex-1 min-h-0", "wrap-full": "h-full", "wrap-min": "min-h-full", "wrap-inner": "flex-1 min-h-0 overflow-y-auto" };
+const CONTAINER: Record<string, string> = { gap: "gap-6", between: "justify-between", grid: "grid" };
 
 function ChatPage() {
   const [text, setText] = useState("");
@@ -41,11 +46,13 @@ export function InsetLab({ mode }: { mode: string }) {
   const [two, setTwo] = useState(false);
   const [modal, setModal] = useState(false);
   const [nav, setNav] = useState("orders");
+  const task = () => void startTask({ label: "Đang tải lên", value: 40, onCancel: () => {} });
   const is = (m: string) => mode === m || mode === `tabs-${m}`;
   const openers = (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       <Button data-open="" onClick={() => setOpen(true)}>Mở bảng</Button>
       <Button data-open-modal="" onClick={() => setModal(true)}>Mở hộp thoại</Button>
+      <Button data-task="" onClick={task}>Tải lên</Button>
     </div>
   );
   const page = is("fixed") ? (
@@ -71,6 +78,22 @@ export function InsetLab({ mode }: { mode: string }) {
       {openers}
       <ChatPage />
     </>
+  ) : mode in WRAP ? (
+    <div className={WRAP[mode]}>
+      {openers}
+      <Rows />
+    </div>
+  ) : is("page") ? (
+    <Page title="Đơn hàng" actions={openers}>
+      <Rows />
+    </Page>
+  ) : is("dock") ? (
+    <div className="relative flex-1 min-h-0">
+      {openers}
+      <ChatPanel title="Trợ lý" onClose={() => {}} resizable={false}>
+        <Input aria-label="Tin nhắn" />
+      </ChatPanel>
+    </div>
   ) : is("short") ? (
     <>
       {openers}
@@ -83,10 +106,12 @@ export function InsetLab({ mode }: { mode: string }) {
     </>
   );
   return (
-    <>
+    <div>
+      <TaskHost />
         <AppShell
-          flush={is("flush") || is("fixed") || is("chat") || is("form")}
-          page={is("fixed") || is("chat") ? "fixed" : "scroll"}
+          flush={mode in WRAP || is("dock") || is("flush") || is("fixed") || is("chat") || is("form")}
+          containerClassName={CONTAINER[mode]}
+          page={is("fixed") || is("chat") || is("dock") ? "fixed" : "scroll"}
           mobileNav={mode.startsWith("tabs") ? "tabs" : "drawer"}
           productName="Semi"
           sections={[
@@ -94,13 +119,19 @@ export function InsetLab({ mode }: { mode: string }) {
               items: [
                 { id: "orders", label: "Đơn hàng", icon: "bag", onClick: () => setNav("orders") },
                 { id: "stock", label: "Kho", icon: "box", onClick: () => setNav("stock"), children: [{ id: "in", label: "Nhập kho", href: "#in" }, { id: "out", label: "Xuất kho", href: "#out" }] },
+                { id: "sheet", label: "Mở bảng đơn", icon: "file", onClick: () => setOpen(true) },
+                { id: "task", label: "Chạy việc", icon: "upload", onClick: task },
+                { id: "shut", label: "Đóng bảng đơn", icon: "close", onClick: () => setOpen(false) },
                 { id: "dialog", label: "Mở từ menu", icon: "info", onClick: () => setModal(true) },
                 ...Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, label: `Mục ${i + 1}`, icon: "folder" as const })),
               ],
             },
           ]}
           activeId={nav}
-          onSelect={setNav}
+          onSelect={(id) => {
+            setNav(id);
+            if (mode.startsWith("tabs") && id === "sheet") setOpen(true); // a tab calls onSelect only
+          }}
           header={{}}
         >
           {page}
@@ -115,6 +146,6 @@ export function InsetLab({ mode }: { mode: string }) {
       <Modal open={modal} onClose={() => setModal(false)} title="Hộp thoại">
         <Button>Xong</Button>
       </Modal>
-    </>
+    </div>
   );
 }

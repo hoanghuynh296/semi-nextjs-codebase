@@ -170,10 +170,12 @@ export function Drawer({
     set();
     const ro = new ResizeObserver(set);
     ro.observe(rest);
-    return () => {
+    const free = () => {
       ro.disconnect();
       setSheetInset(root, null);
     };
+    release.current = free;
+    return free;
   }, [active, modal]);
   useEffect(() => {
     if (!closing) return;
