@@ -11,7 +11,8 @@ import { useDialog } from "./a11y";
 import { currentSearch, navigationApi, patchSearch, subscribeUrl } from "./urlState";
 import { useSemiLocale } from "./locale";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
-import { cn, TOUCH_SPACE_HIT } from "../styles/utils";
+import { cn } from "../styles/utils";
+import { TOUCH_SPACE_HIT } from "../styles/buttons";
 
 /** What useDetailParam returns: the open id and the ways to change it (all write the URL). */
 export interface DetailParamState {

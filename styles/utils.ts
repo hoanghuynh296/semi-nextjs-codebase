@@ -22,10 +22,6 @@ export const PRESS = "motion-safe:active:scale-[0.98]";
 export const HIT_AREA =
   "before:absolute before:top-1/2 before:left-1/2 before:size-6 before:min-w-full before:min-h-full before:-translate-1/2 any-pointer-coarse:before:size-[44px] semi-touch:before:size-(--semi-touch-target)";
 
-/** #250 draft: the same 44px area for a control that sits in a row spaced for it (`touch-space:`), opt-in. */
-export const TOUCH_SPACE_HIT =
-  "touch-space:before:absolute touch-space:before:top-1/2 touch-space:before:left-1/2 touch-space:before:size-[44px] touch-space:before:min-w-full touch-space:before:min-h-full touch-space:before:-translate-1/2";
-
 /** The chosen segment of a segmented control (Toggle, theme / style switcher). The tonal fill alone
  * is too faint to tell which one is on, so an inset control-line ring marks it at ≥ 3:1 (WCAG 1.4.11). */
 export const SEGMENT_ON = "bg-raised text-strong ring-1 ring-inset ring-control-line";

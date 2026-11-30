@@ -2,8 +2,6 @@
 // 1.0 (#146): ordinary actions are neutral; the brand fill (PRIMARY / SECONDARY) is only for the one main button of a
 // page, a dialog or the nav, or a case the app's owner asks for.
 
-import { TOUCH_SPACE_HIT } from "./utils";
-
 /**
  * What every variant shares: content text (text-ui, 14px), hover in 150ms (transition-hover = --motion-hover), a 2px
  * focus outline (outline-focus, the strong text colour, as on fields), a neutral disabled look for every variant
@@ -107,6 +105,10 @@ const MODAL: Record<ButtonVariantName, string> = {
 };
 /** The size classes added to a variant's md constant. */
 const SIZE: Record<Exclude<ButtonSizeName, "md" | "modal">, string> = { pill: BTN_PILL, xs: BTN_XS, sm: BTN_SM, lg: BTN_LG };
+/** #250 draft: the same 44px area for a control that sits in a row spaced for it (`touch-space:`), opt-in. */
+export const TOUCH_SPACE_HIT =
+  "touch-space:before:absolute touch-space:before:top-1/2 touch-space:before:left-1/2 touch-space:before:size-[44px] touch-space:before:min-w-full touch-space:before:min-h-full touch-space:before:-translate-1/2";
+
 /** Icon-only width per size (square; pill is a circle). */
 const ICON_W: Partial<Record<ButtonSizeName, string>> = { pill: "!w-6", xs: "!w-6", sm: "!w-7", lg: "!w-10" };
 /** A className that positions the button itself (then it is already a containing block: no `relative`). */

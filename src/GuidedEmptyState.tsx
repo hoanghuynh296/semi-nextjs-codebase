@@ -9,7 +9,8 @@ import { Icon, IconTile, type IconName, type TileTone } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { useOverflowing } from "./useOverflowing";
 import { EMPTY_PHONE_CAP } from "../styles/surfaces";
-import { cn, FOCUS_RING, TOUCH_SPACE_HIT } from "../styles/utils";
+import { cn, FOCUS_RING } from "../styles/utils";
+import { TOUCH_SPACE_HIT } from "../styles/buttons";
 
 export interface GuideStep {
   title: string;

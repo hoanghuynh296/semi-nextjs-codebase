@@ -28,7 +28,8 @@ import { navShortcutKeys, shortcutText, useNavShortcuts } from "./navShortcuts";
 export { navShortcutKeys };
 import { BTN_PRIMARY } from "../styles/buttons";
 import { SHELL_CARD, SHELL_COLUMN, SHELL_CONTAINER, SHELL_NAV, SHELL_OUTER } from "../styles/surfaces";
-import { cn, FOCUS_RING, TOUCH_SPACE_HIT } from "../styles/utils";
+import { cn, FOCUS_RING } from "../styles/utils";
+import { TOUCH_SPACE_HIT } from "../styles/buttons";
 import { WRAP_TOUCH } from "./wrapTouch";
 
 /** A sub-item under a nav item (a mailbox folder, a saved view). Neutral like the menu: no colour, no count (§4). */
