@@ -100,14 +100,14 @@ and `text-tone-*` are one fixed palette for every brand. Their text (light: the 
 | `text-lead` | 15 · lh 24 | lead text, card titles |
 | `text-input` | 16 · lh 24 | text you type in, below `sm` only (`max-sm:text-input`): iOS zooms into a field under 16px |
 | `text-ui` | **14 · lh 22, the content size** (13 compact) | list and table rows, form labels and help text, field values and placeholders, buttons, menu items, dialog text, body and reading copy |
-| `text-control` | 12 · lh 18 (the same as `text-chrome` until the app sets a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a filter chip, a breadcrumb link. Semi's own pressed chrome uses it (list below) |
-| `text-chrome` | **12 · lh 18, the shell chrome size** | group-label rows, meta (timestamps, counts, hints, captions), kbd and the "/" hint, tooltips, status pills and badges |
+| `text-control` | 12 · lh 18 (1.5.0+; the same as `text-chrome` until the app sets a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a small chip, a breadcrumb link; never a form label. Semi's own pressed chrome uses it (list below); its filter chips and `Chip` are content (`text-ui`) |
+| `text-chrome` | **12 · lh 18, the meta size** | group-label rows, meta (timestamps, counts, hints, captions), kbd and the "/" hint, tooltips, status pills and badges |
 | `text-tag` | 10 · 500 · +0.02em | tags, chips |
 | `text-badge` | 10 · 700 · lh 1 | count badges only |
 | `text-overline` | 11 · 600 · +0.1em · uppercase | section labels |
 | `text-nav-label` | 10 · 500 · normal tracking · uppercase · `text-faint` | AppShell nav and `SubNav` group labels |
 
-Two sizes for UI text with nothing set (C-011, #155): **content is 14px, only the shell chrome is 12px**
+Two sizes for UI text with nothing set (C-011, #155): **content is 14px, only the chrome around it is 12px**
 (`text-control` where it is pressed, `text-chrome` for the rest). 12px suits the frame around the
 work (nav, breadcrumb, toolbars, meta), but dense content at 12px reads poorly, Vietnamese diacritics most of all.
 `text-ui` keeps its pre-1.0 name and size (14px), so apps' content text does not change; `text-chrome` is new. When
@@ -115,11 +115,11 @@ unsure, it is content: `text-ui`. (The 14px size is not called `text-body`: that
 Tailwind `text-*` name cannot be both a size and a colour.)
 
 Which Semi piece uses which: **`text-control`** (12/18 until a text size is set): the AppShell nav items, sub-items,
-product name, CTA under the main action, and the phone drawer's section rows and bottom row; SubNav items, both breadcrumbs, the
+rail labels, product name, CTA under the main action, and the phone drawer's section rows and bottom row; SubNav items, both breadcrumbs, the
 MinimalHeader link, `BTN_SM` / `BTN_XS` / `BTN_PILL`, `headerPrimary`, PillTabs, SegmentedControl, ThemeSwitcher, the
 Menubar, the model picker chips. **`text-chrome`**: the drawer's plain section labels, Kbd and SearchPill's "/" hint,
 the command palette's group labels, hints and footer, Badge, `STATUS_PILL` / `BADGE_BASE` / `COUNT_PILL` / `TAG`,
-Tooltip, table header cells, chart axes and tooltip labels, calendar weekday row, counts and timers (Tabs, Item meta,
+`Citation`, the context meter, `RouteHeaderBanner`, the title of CodeBlock and Terminal, avatar initials, Tooltip, table header cells, chart axes and tooltip labels, calendar weekday row, counts and timers (Tabs, Item meta,
 FileDrop sizes, DetailOverlay position, TaskHost timer, FilterChipRow / FilterPanel counts), menu-item descriptions and
 shortcuts, Separator labels, field-row hints of HintTextarea, MobileTabBar labels (11 under a text size). **`text-ui`**: everything else that
 is UI text: buttons (`BTN_*`, `MODAL_BTN_*`), Field labels, help and errors, inputs and placeholders, select / combobox /
@@ -142,8 +142,9 @@ down below sm).
 
 ### Text size (`data-text-size`, opt-in, #249)
 
-A product picks its text size the way it picks its density: `data-text-size="dense"` or `"standard"` on `<html>`,
-mirrored as `"textSize"` in `semi-lint.json`. **Nothing set = the sizes above, unchanged.** There is no third value: an
+Apps may use it from v1.5.0. A product picks its text size the way it picks its density: `data-text-size="dense"` or `"standard"` on `<html>`,
+mirrored as `"textSize"` in `semi-lint.json`. `/semi-new-app` sets `dense` for a tool or an app and `standard` for a store or a landing page; an existing app
+asks for it ("chữ to hơn": `look.mjs --text-size dense|standard|none`), `dense` unless its content should be larger. **Nothing set = the sizes above, unchanged.** There is no third value: an
 unknown or empty one does nothing. Values are size / line height in px, shipped in `rem`; a missing line height keeps
 the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a tablet both ways, a narrow window.
 
@@ -173,8 +174,8 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
 - **Portaled overlays follow `<html>`, not the wrapper.** Dialogs, drawers, menus, popovers, selects, tooltips and toasts
   mount in `<body>`, so a wrapper around their trigger does not reach them (the same as density and type scale). Set a
   product's size on `<html>`; a wrapper is for a preview or an embedded region.
-- **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ) and `text-control-place`
-  (`text-control` on an element nobody presses), both warnings. Density's `type-mix` counts `text-control` and `text-chrome`
+- **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ), `text-control-place`
+  (`text-control` on an element nobody presses) and, in an app with a `"textSize"`, `text-chrome-pressed` (`text-chrome` on an element people press), all warnings. Density's `type-mix` counts `text-control` and `text-chrome`
   as one size under a text size.
 
 - **Components** under a text size, on touch: chrome you press (nav items, SubNav, compact buttons, tabs, segments,
@@ -189,8 +190,8 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
   Semi's own truncating labels get 0.12em at their top (class `semi-marks`, internal), so a stacked Vietnamese capital is not cut. An app's own
   `truncate` / `line-clamp-*` box is left alone (a padding and a negative margin as a pair would fight its own `mt-*`, `py-*` or `space-y-*`):
   its first line can cut the top mark (1px at 17/22, 2 at 20/25, 4 at 34/41); `pt-[0.12em] -mt-[0.12em]` on it, with no other top margin or padding, gives the same room.
-- **Still a preview:** the agent rules do not name it yet. Do not set it in a product, and do not use `text-control` in app code, until the last
-  PR of #249.
+- **An app that turns it on:** set both `<html>` and `semi-lint.json`, move its own pressed chrome to `text-control` (the warnings name the places), rename its
+  own `text-control` / `--color-control` if it has one, and look at its pages at 390, 820 (touch), 1180 (touch) and 1440.
 
 Values: `tokens/tokens.json` "product.textSize"; every size side by side: the docs site's Foundations › Text size page.
 

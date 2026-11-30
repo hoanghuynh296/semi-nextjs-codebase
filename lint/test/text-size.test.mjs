@@ -1,4 +1,4 @@
-// node --test lint/test — the product's text size (data-text-size, #249): the tokens, the generated CSS, semi-lint's two
+// node --test lint/test — the product's text size (data-text-size, #249): the tokens, the generated CSS, semi-lint's
 // warnings. The computed sizes (nothing set = v1.4.0; the table per device) are in tests/text-size.spec.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -18,7 +18,7 @@ const warn = (code, { file = "app/layout.tsx", cfg = {} } = {}) => {
   writeFileSync(join(dir, file), code);
   const r = scan([join(dir, file)], cfg, dir);
   rmSync(dir, { recursive: true });
-  return r.warnings.filter((w) => /^text-(?:size|control-place)$/.test(w.rule));
+  return r.warnings.filter((w) => /^text-(?:size|control-place|chrome-pressed)$/.test(w.rule));
 };
 const px = (table) => Object.fromEntries(Object.entries(table).map(([k, { size, line }]) => [k.slice(5), line ? `${size}/${line}` : `${size}`]));
 
@@ -104,9 +104,9 @@ test("text size: a wrong entry in tokens.json fails the build", () => {
   assert.throws(() => textSizeCss(unknown), /text-nope is not a type token/);
 });
 
-test("semi-lint: knows the values of tokens.json; both rules are warnings", () => {
+test("semi-lint: knows the values of tokens.json; its rules are warnings", () => {
   assert.deepEqual(TEXT_SIZES, textSizeIds(tokens));
-  for (const id of ["text-size", "text-control-place"]) assert.ok(WARN.some(([w]) => w === id), id);
+  for (const id of ["text-size", "text-control-place", "text-chrome-pressed"]) assert.ok(WARN.some(([w]) => w === id), id);
 });
 
 test("text-size: <html> and semi-lint.json say the same; unknown values; wrappers and dynamic values pass", () => {
@@ -165,6 +165,80 @@ test("text-control: passes where it is pressed; on an element nobody presses it 
   for (const code of [`<label className="text-control">Tên</label>`, `<p className="text-control text-muted">Gợi ý</p>`, `<td className="px-2 text-control">1</td>`, `<h2 className={cn("text-control")}>A</h2>`])
     assert.deepEqual(all(code).map((h) => h.rule), ["text-control-place"], code);
   assert.deepEqual(all(`.a { @apply text-control; font-size: var(--text-control); }\n`, "globals.css"), []);
+});
+
+test("text-chrome-pressed: only in an app with a text size, on the className of an element people press", () => {
+  const hits = (code, cfg = { textSize: "dense" }, file = "app/page.tsx") => warn(code, { cfg, file });
+  const FAIL = [
+    `<button className="h-8 text-chrome">Lọc</button>`,
+    `<Link href="/a" className={cn("text-chrome", on && "text-strong")}>A</Link>`,
+    `<a href={url} className="max-sm:text-chrome">A</a>`,
+    `<Button size="sm" className="!text-chrome">A</Button>`,
+    `<div role="tab" className="text-chrome">A</div>`,
+    `<div role={"menuitemcheckbox"} className="text-chrome">A</div>`,
+    `<li role="option" onClick={() => go(a > b)} className={\`px-2 text-chrome \${x}\`}>A</li>`,
+    `<Tab className="text-chrome">A</Tab>`,
+    `<Tabs.Tab id="a" className="text-chrome">A</Tabs.Tab>`,
+    `<NavLink href="/a" className="text-chrome">A</NavLink>`,
+    `<motion.button whileTap={{ scale: 0.98 }} className="text-chrome">A</motion.button>`,
+    `<button icon={<Icon name="x" className="w-4" />} className="text-chrome">A</button>`,
+    `<Button icon={on ? <Icon className="w-4" /> : <X />} onClick={() => go(a > b)} className="text-chrome">A</Button>`,
+    `<button className={cn("text-chrome", big && "text-control")}>A</button>`,
+    `<sup>1</sup><a href="/a#b" className="text-chrome">A</a>`,
+    `<a href="#refunds" className="text-chrome">A</a>`,
+    `<button aria-label="text-control" className="text-chrome">A</button>`,
+    `<summary className="text-chrome/5">A</summary>`,
+    `<button\n  type="button"\n  title="text"\n  className={on ? "text-chrome" : "text-ui"}\n>A</button>`,
+  ];
+  for (const code of FAIL) {
+    for (const textSize of TEXT_SIZES) assert.deepEqual(hits(code, { textSize }).map((h) => h.rule), ["text-chrome-pressed"], code);
+    for (const cfg of [{}, { textSize: "" }, { density: "compact" }]) assert.deepEqual(hits(code, cfg).filter((h) => h.rule !== "text-size"), [], code); // no text size: the two are one size
+  }
+  const PASS = [
+    `<button className="text-control">A</button>`,
+    `<button className="text-ui"><span className="text-chrome">3 mục</span></button>`, // a count or a hint inside it
+    `<p className="text-chrome text-muted">10:30</p>`,
+    `<button className="text-chrome text-muted tabular-nums">12 / 40</button>`, // a pressed count is meta
+    `<Item onClick={go} titleClassName="text-chrome" className="px-2">A</Item>`,
+    `<Button icon={<span className="text-chrome" />} className="text-ui">A</Button>`,
+    `<Item onClick={go} className="px-2" meta={\`text-chrome\`} />`,
+    `<a href="/a" className="before:text-chrome hover:placeholder:text-chrome [&_svg]:text-chrome *:text-chrome">A</a>`,
+    `<Button labelClassName="text-chrome" className="text-ui">A</Button>`,
+    `<div onClick={go} className="text-chrome">A</div>`, // a row or a box: its text is content or meta, not pressed chrome
+    `<tr onClick={go} className="text-chrome"><td>A</td></tr>`,
+    `<Item onClick={go} href="/a" className="text-chrome">A</Item>`,
+    `<label onClick={go} className="text-chrome">Tên</label>`,
+    `<label role="button" className="text-chrome">Tên</label>`,
+    `<div icon={<b role="tab" />} className="text-chrome">A</div>`, // another element's role
+    `<button className="text-chrome max-lg:text-control">A</button>`, // it says where it is pressed chrome
+    `<a href="/a" className={cn("px-2 max-lg:text-control lg:text-chrome", on && "x")}>A</a>`,
+    `<sup><a href={url} className="text-chrome">1</a></sup>`, // a footnote mark
+    `<a href="#fn-1" className="text-chrome">1</a>`,
+    `<a href={\`#ref-\${i}\`} className="text-chrome">1</a>`,
+    `<Link role="doc-noteref" href={to} className="text-chrome">1</Link>`,
+    `<button className="my-text-chrome text-chrome-x">A</button>`,
+    `const TAB = "h-8 text-chrome cursor-pointer";`, // a constant: where it lands is not visible
+    `// <button className="text-chrome">A</button>`,
+    `// semi-lint-allow text-chrome-pressed: a source mark\n<button className="text-chrome">A</button>`,
+  ];
+  for (const code of PASS) assert.deepEqual(hits(code), [], code);
+  assert.deepEqual(hits(FAIL[0], { textSize: "dense", disable: ["text-chrome-pressed"] }), []);
+  assert.deepEqual(hits(FAIL[0], { textSize: "dense", skip: { "text-chrome-pressed": { "app/": "reason" } } }), []);
+});
+
+test("text-chrome-pressed and text-control-place never fire on Semi's own code (package, docs site, examples, brand book, the code the skills write)", () => {
+  const files = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(join(root, dir), { withFileTypes: true })) {
+      if (e.name === "node_modules" || e.name === "vendor" || e.name.startsWith(".")) continue;
+      if (e.isDirectory()) walk(join(dir, e.name));
+      else if (/\.(?:tsx|jsx|ts|mjs)$/.test(e.name)) files.push(join(root, dir, e.name));
+    }
+  };
+  for (const d of ["src", "styles", "app", "site", "examples", "brand", "plugin"]) walk(d);
+  assert.ok(files.length > 200, String(files.length));
+  const { warnings } = scan(files, { textSize: "dense", disable: ["text-size"] }, root);
+  assert.deepEqual(warnings.filter((w) => /^text-/.test(w.rule)), []);
 });
 
 test("text-label stays removed: class, @apply and variable are removed-token, as in 1.0", () => {

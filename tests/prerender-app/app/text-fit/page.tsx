@@ -20,6 +20,9 @@ export default function TextFit() {
       <div data-fit="PhoneFilterBar">
         <PhoneFilterBar className="w-[340px]" typeLabel="ẪỔ Đơn hàng chờ duyệt" typeItems={[{ label: "x", onSelect: none }]} activeCount={3} onOpenFilters={none} />
       </div>
+      <div data-fit="Selection">
+        <PhoneFilterBar className="w-[292px]" activeCount={0} onOpenFilters={none} selection={{ active: true, selected: ["1", "2"], onEnter: none, onExit: none, primaryAction: { label: "Xuất CSV", icon: "download", onClick: none }, moreActions: [{ label: "x", onSelect: none }] }} />
+      </div>
       <div data-fit="Item">
         <Item icon="box" title={LONG} description={LONG} className="max-w-[288px]" />
       </div>

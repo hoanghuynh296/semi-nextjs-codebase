@@ -113,7 +113,7 @@ nào": [docs/BRANDS.md](docs/BRANDS.md).**
 Từ 1.0 Semi chỉ có một diện mạo cho mọi brand (không còn Flat / Soft / Sharp): bề mặt xám trung tính thuần, giống nhau
 ở mọi brand; màu brand chỉ cho nút chính, badge đếm và gạch chân tab lớn đang chọn. Bo góc, bóng và viền thẻ, font và
 chiều cao control là nhóm `shape` của `tokens/tokens.json`; tên token và vai trò: [docs/TOKENS.md](docs/TOKENS.md).
-Mật độ (`data-density`) và thang chữ (`data-type-scale`) vẫn là lựa chọn của từng sản phẩm.
+Mật độ (`data-density`), thang chữ (`data-type-scale`) và cỡ chữ (`data-text-size`, từ 1.5.0, không đặt thì giữ nguyên) vẫn là lựa chọn của từng sản phẩm.
 
 ### Dựng màn hình với agent (CLI `semi`, MCP)
 Không cần gõ lệnh: khi bạn nhờ agent làm giao diện trong app có Semi, skill `semi-ui` tự chạy. Agent tìm đúng component hoặc block cho từng nhu cầu (gõ tiếng Việt hay tiếng Anh đều được), đọc trang docs của nó,

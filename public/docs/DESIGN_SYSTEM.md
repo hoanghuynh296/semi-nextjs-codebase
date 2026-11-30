@@ -17,7 +17,7 @@ Every rule, token and component below is shipped in 1.0.0; never build a local s
 ## 0. The 1.0 look in one page
 
 A **restrained product UI, dark and light**: a neutral grey frame, panels and cards that separate by tone (no borders,
-no shadows), compact 12px shell chrome around 14px content, headings that are not bold, ordinary actions in neutral
+no shadows), 12px meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around 14px content, headings that are not bold, ordinary actions in neutral
 buttons and the brand colour on very few things. Few words; icons where they help scanning.
 
 ### Brand colour rule
@@ -109,8 +109,8 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 | Section heading | `text-section text-strong` (20 / 500 from the token) |
 | Card title, lead text | `text-lead font-medium text-strong` (15) |
 | **Content**: list and table rows, form labels and help, field values, buttons, menu items, dialog text, body | `text-ui` (**14**) `text-body` / `text-muted` |
-| **Shell chrome**: meta (times, counts, hints), kbd, badges, tooltips | `text-chrome` (**12**) `text-body` / `text-muted` |
-| **Shell chrome you press**, drawn by Semi: nav, breadcrumb, toolbar compact buttons, section tabs, segments | `text-control` (**12**, the same as `text-chrome` until a text size is set, §19) |
+| **Meta**, not pressed: times, counts, hints, kbd, badges, tooltips | `text-chrome` (**12**) `text-body` / `text-muted` |
+| **Chrome you press**: a nav item, a breadcrumb link, a toolbar compact button, a section tab, a segment, a small chip; never a form label | `text-control` (**12**, 1.5.0+; older: `text-chrome`; the same as it until a text size is set, §19) |
 | Group label, kbd hint, "Untitled" | `text-chrome text-faint`; the nav group label is `text-nav-label` (10 / 500 uppercase, normal tracking, faint; AppShell draws it) |
 | Section label in a form or detail panel ("MODEL", "PROMPT") | `text-overline text-muted` (11 / 600 / +0.1em uppercase) |
 | Tag, chip | `text-tag` (10 / 500 / +0.02em) |
@@ -119,7 +119,7 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 | Code | `font-mono`, only there |
 
 - **Two UI sizes (C-011):** content is 14px (`text-ui`); only the shell chrome around the work is 12px
-  (`text-chrome`; `text-control` where Semi's chrome is pressed). When unsure, it is content. `TOKENS.md` lists which Semi piece uses which.
+  (`text-control` where it is pressed, `text-chrome` for the rest). When unsure, it is content. `TOKENS.md` lists which Semi piece uses which.
 - **Headings are not bold.** 400 and 500 do almost everything (`font-title` is 500); 600 only for overlines, "n đã chọn"
   and a few emphasised labels; 700 only in count badges. Never `font-bold`.
 - **Two families.** `font-sans` (the UI face: brand `fonts.sans`, default Geist) for everything; `font-display` (brand
@@ -1211,7 +1211,7 @@ ways.
 **The product's look.** Colour (the two brand fills), fonts and voice come from the brand; shape, title weight and the
 font of big numbers are Semi's one look (`tokens.json` "shape"). Density, type scale and text size belong to each **product**, because one brand has a dense dashboard and a
 roomy store: `data-density` / `data-type-scale` / `data-text-size` on `<html>` (or any wrapper; portaled overlays follow `<html>`), mirrored as `"density"` /
-`"typeScale"` / `"textSize"` in `semi-lint.json`; density and type scale are picked in `/semi-new-app` by the kind of product; the text size is a preview (TOKENS.md "Text size"): no product sets it yet.
+`"typeScale"` / `"textSize"` in `semi-lint.json`; all three are picked in `/semi-new-app` by the kind of product (text size: `dense` for a tool or an app, `standard` for a store or a landing page). The text size is opt-in (1.5.0+): an app that sets nothing keeps the 1.x sizes; an existing app turns it on with `look.mjs --text-size dense` ("chữ to hơn").
 
 | Choice | Set by | Token | Read by |
 |---|---|---|---|
@@ -1299,6 +1299,7 @@ catches and what it must not:
   - **`brand-colour-use`:** warns when brand utilities (`bg-primary`, `bg-secondary`, `text-primary`, `border-primary`, `bg-primary/10` …) are used outside 1.0's allowed places (main buttons, `AppShell` `mainAction`, active big-tab underline `decoration-primary`, `CountBadge`, `NewTag`). Fix with neutral tokens (`text-strong`, `bg-item-selected`, `border-outline-line`, `ring-focus`).
   - **`text-size`** (#249): warns on a `data-text-size` / `"textSize"` that is not `dense` or `standard`, and on a root layout (the first `<html>` of an `app/**/layout` file; not email or print templates) that does not say what `semi-lint.json` says (a value the code computes is not checked).
   - **`text-control-place`** (#249): warns on `text-control` on an element nobody presses (`label`, `p`, a heading, a cell …): content is `text-ui`, meta is `text-chrome`.
+  - **`text-chrome-pressed`** (#249): in an app with a `"textSize"`, warns on `text-chrome` in the `className` of an element people press (`button`, `a`, `summary`, a name that ends in `Button`, `Link` or `Tab`, `motion.button`, or a pressed `role`): chrome you press is `text-control`, a row or a sentence is `text-ui`. Without a text size the two are the same 12 / 18 and nothing is said. Not checked: a class constant, text inside the pressed element (a count, a hint), a pressed count or time (`tabular-nums`), a footnote link, a string that also names `text-control` (`text-chrome max-lg:text-control`), a `label`, an element pressed only through `onClick` (a row is content), a text size set only on a wrapper.
   - **`removed-token`:** warns on tokens, classes, CSS variables and style attributes removed in 1.0 (`bg-accent-subtle`, `border-accent-line`, `text-accent-fg`, `text-contrast`, `text-caption`, `text-label`, `text-title*`, `text-heading*`, `text-kpi`, `z-keypad`, `data-style`, `@semi/ui/styles.json`), naming the 1.0 replacement from `docs/MIGRATION-1.0.md`.
   - **`one-large-button` (#189):** warns on a second `<Button size="lg">` (or `SplitButton`) inside the same page header (`RouteHeader`, `AppHeader`, `WorkspaceHeader`, `MinimalHeader`, `ReaderHeader`, `PageHeader` or a `<header>`: its props such as `actions={…}` and its children). `lg` is the one call to action; give the other actions `md`. Mutually exclusive branches count once; `lg` outside a header is not checked.
   - **`heading-weight`:** warns on `font-semibold` / `font-bold` (≥ 600) on `<h1>`–`<h6>`, `PageTitle`, or heading/display utilities (`text-hero`, `text-title-xl`, `text-tab-xl`, `text-section`), and `font-medium`+ on big `TextTabs` (`text-tab-xl`, weight 400). `text-overline` headings are exempt.

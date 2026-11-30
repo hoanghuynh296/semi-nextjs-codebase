@@ -204,7 +204,87 @@ test("product look: density and type scale live in the tokens, per element, and 
   assert.equal(wireProductLook(dir, { density: "regular" }).ok, true); // back to the default: attribute and key go
   assert.doesNotMatch(readFileSync(join(dir, "app/layout.tsx"), "utf8"), /data-density/);
   assert.equal(wireProductLook(dir, { density: "tight" }).ok, false);
+  // the text size (#249): opt-in, written only when it is passed, "none" takes it off
+  const layout = () => readFileSync(join(dir, "app/layout.tsx"), "utf8");
+  const cfg = () => JSON.parse(readFileSync(join(dir, "semi-lint.json"), "utf8"));
+  assert.doesNotMatch(layout(), /data-text-size/);
+  assert.equal(wireProductLook(dir, { textSize: "dense" }).ok, true);
+  assert.match(layout(), /<html data-type-scale="contrast" data-text-size="dense" lang="vi">/);
+  assert.equal(cfg().textSize, "dense");
+  wireProductLook(dir, { density: "compact" }); // another choice leaves it alone
+  assert.match(layout(), /<html data-density="compact" data-type-scale="contrast" data-text-size="dense" lang="vi">/);
+  wireProductLook(dir, { textSize: "standard" });
+  assert.equal((layout().match(/data-text-size/g) ?? []).length, 1);
+  assert.equal(wireProductLook(dir, { textSize: "big" }).ok, false);
+  assert.equal(cfg().textSize, "standard");
+  wireProductLook(dir, { textSize: "none" });
+  assert.doesNotMatch(layout(), /data-text-size/);
+  assert.ok(!("textSize" in cfg()));
+  const own = '<html data-text-size={size} lang="vi">\n'; // computed by the app: its own business, never doubled
+  writeFileSync(join(dir, "app/layout.tsx"), own);
+  assert.equal(wireProductLook(dir, { textSize: "dense" }).ok, false);
+  assert.equal(layout(), own);
+  assert.ok(!("textSize" in cfg()));
   rmSync(dir, { recursive: true });
+});
+
+test("product look: what the app's code computes on <html> is left alone and never doubled, also after a > in an expression", async () => {
+  const { findHtmlTag, wireProductLook } = await import("../../plugin/skills/semi-new-app/scripts/setup.mjs");
+  const run = (html, cfg, opts) => {
+    const dir = mkdtempSync(join(tmpdir(), "semi-look-"));
+    mkdirSync(join(dir, "app"));
+    const src = `export default ({ children }) => (\n  ${html}\n    <body>{children}</body>\n  </html>\n);\n`;
+    writeFileSync(join(dir, "app/layout.tsx"), src);
+    writeFileSync(join(dir, "semi-lint.json"), JSON.stringify(cfg));
+    const r = wireProductLook(dir, opts);
+    const out = { ...r, tag: findHtmlTag(readFileSync(join(dir, "app/layout.tsx"), "utf8"))?.tag, same: readFileSync(join(dir, "app/layout.tsx"), "utf8") === src, cfg: JSON.parse(readFileSync(join(dir, "semi-lint.json"), "utf8")) };
+    rmSync(dir, { recursive: true });
+    return out;
+  };
+  // computed: told, nothing written
+  for (const [html, opts, name] of [
+    ["<html {...look}>", { textSize: "dense" }, /data-text-size.*\{\.\.\.\}/],
+    ['<html lang="vi" { ...look }>', { density: "compact" }, /data-density/],
+    ["<html data-type-scale={scale}>", { typeScale: "contrast" }, /data-type-scale/],
+    ["<html onClick={() => go(a > b)} data-text-size={size}>", { textSize: "dense" }, /data-text-size/],
+    ['<html className={cn(`a ${list.map((x) => `${x} > "`)}`)} data-text-size={on ? "dense" : undefined}>', { textSize: "standard" }, /data-text-size/],
+    ["<html /* > */ title='a > b' data-text-size={size}>", { textSize: "none" }, /data-text-size/],
+  ]) {
+    const r = run(html, { brand: "x" }, opts);
+    assert.equal(r.ok, false, html);
+    assert.match(r.message, name);
+    assert.match(r.message, /chưa đổi gì/);
+    assert.ok(r.same, html);
+    assert.deepEqual(r.cfg, { brand: "x" });
+  }
+  // a > in an expression: the whole tag is read, a literal value is replaced, not doubled
+  assert.equal(run('<html onClick={() => go(a > b)} data-text-size="dense" lang="vi">', {}, { textSize: "standard" }).tag, '<html data-text-size="standard" onClick={() => go(a > b)} lang="vi">');
+  assert.equal(run('<html className={() => x} data-density={"airy"}>', {}, { density: "compact" }).tag, '<html data-density="compact" className={() => x}>');
+  assert.match(run("<html style={ { ...vars } } className={cn({ ...a })}>", {}, { textSize: "dense" }).tag, /^<html data-text-size="dense" style=/); // not a spread of <html>
+  // the message says what the code computes instead of a default
+  assert.match(run("<html data-density={d}>", {}, { textSize: "dense" }).message, /density do code tính, typeScale even, textSize dense$/);
+  assert.match(run("<html data-type-scale={s} data-text-size={t}>", {}, { density: "compact" }).message, /density compact, typeScale do code tính, textSize do code tính$/);
+  assert.match(run("<html data-density={d}>", { density: "airy" }, { textSize: "none" }).message, /<html \(không thêm thuộc tính\)>.*density do code tính/);
+  assert.match(run('<html lang="vi">', {}, { density: "regular" }).message, /mật độ vừa, thang chữ đều.*density regular, typeScale even, textSize không đặt$/);
+  // a computed value of another attribute stays as it is
+  assert.equal(run("<html data-density={d}>", { density: "compact" }, { textSize: "dense" }).tag, '<html data-text-size="dense" data-density={d}>');
+});
+
+test("/semi-new-app: an installed @semi/ui that does not know the text size gets none", async () => {
+  const { supportedTextSize } = await import("../../plugin/skills/semi-new-app/scripts/setup.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "semi-size-"));
+  for (const size of ["dense", "standard"]) assert.equal(supportedTextSize(dir, size), "none"); // nothing installed
+  const tokens = join(dir, "node_modules/@semi/ui/tokens");
+  mkdirSync(tokens, { recursive: true });
+  writeFileSync(join(tokens, "tokens.css"), '[data-density="compact"] { --semi-spacing: 0.225rem; }\n'); // before 1.5.0
+  for (const size of ["dense", "standard", "none"]) assert.equal(supportedTextSize(dir, size), "none");
+  writeFileSync(join(tokens, "tokens.css"), readFileSync(new URL("../../tokens/tokens.css", import.meta.url), "utf8"));
+  for (const size of ["dense", "standard", "none"]) assert.equal(supportedTextSize(dir, size), size);
+  mkdirSync(join(dir, "apps/web"), { recursive: true }); // hoisted in a workspace
+  assert.equal(supportedTextSize(join(dir, "apps/web"), "dense"), "dense");
+  rmSync(dir, { recursive: true });
+  const init = readFileSync(new URL("../../plugin/skills/semi-new-app/scripts/init.mjs", import.meta.url), "utf8"); // the script uses it before it writes the look
+  assert.ok(init.indexOf("supportedTextSize(webDir, opts.textSize)") > 0 && init.indexOf("supportedTextSize(webDir, opts.textSize)") < init.indexOf("wireProductLook(webDir"));
 });
 
 test("brief.sample: validated, warned about when missing, and written into the agent rules", () => {

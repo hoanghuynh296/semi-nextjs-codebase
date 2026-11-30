@@ -15,6 +15,7 @@ import { useSemiLocale } from "./locale";
 import type { FilterDef } from "./filterParams";
 import type { SortDef } from "./SearchPill";
 import { cn } from "../styles/utils";
+import { WRAP_TOUCH } from "./wrapTouch";
 
 const SEG =
   "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:py-1 flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
@@ -79,7 +80,7 @@ export function PhoneFilterBar({
         aria-label={t.bulkActions}
         className={cn("h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1.5 px-2.5 rounded-full bg-tint min-w-0", className)}
       >
-        <span role="status" aria-live="polite" aria-atomic="true" className="text-ui font-semibold text-strong tabular-nums truncate semi-marks pl-1 mr-auto">
+        <span role="status" aria-live="polite" aria-atomic="true" className={cn("text-ui font-semibold text-strong tabular-nums truncate semi-marks pl-1 mr-auto", WRAP_TOUCH)}>
           {t.nSelected(selection.selected.length)}
         </span>
         {moreItems && moreItems.length > 0 && (

@@ -192,13 +192,13 @@ function Email({ theme }) {
   );
 }
 
-// Each product of a brand picks its own density and type scale (the brand does not): the sample screens show the
+// Each product of a brand picks its own density, type scale and text size (the brand does not): the sample screens show the
 // usual pick for their kind of product, so one brand reads the same in a dense tool and a roomy landing page.
-const LOOK_LABEL = { compact: "mật độ gọn", regular: "mật độ vừa", airy: "mật độ thoáng", even: "cỡ chữ đều", contrast: "cỡ chữ tương phản" };
+const LOOK_LABEL = { compact: "mật độ gọn", regular: "mật độ vừa", airy: "mật độ thoáng", even: "thang chữ đều", contrast: "thang chữ tương phản", dense: "cỡ chữ dense", standard: "cỡ chữ standard" };
 const SCREENS = [
-  ["Dashboard", "chart", "Công cụ làm việc cả ngày trên máy tính: một con số dẫn đầu, màu chính chỉ ở nút chính, mục đang chọn và link.", Dashboard, true, ["compact", "even"]],
-  ["Ứng dụng điện thoại", "smartphone", "Màn hình nhỏ, dùng nhanh: một nút chính, thanh tab dưới.", Phone, false, ["regular", "even"]],
-  ["Trang giới thiệu", "megaphone", `Tiêu đề bằng font hiển thị, một lời kêu gọi chính, bằng chứng thật (con số, lời khách hàng) thay cho ba thẻ tính năng.`, Landing, true, ["airy", "contrast"]],
+  ["Dashboard", "chart", "Công cụ làm việc cả ngày trên máy tính: một con số dẫn đầu, màu chính chỉ ở nút chính, mục đang chọn và link.", Dashboard, true, ["compact", "even", "dense"]],
+  ["Ứng dụng điện thoại", "smartphone", "Màn hình nhỏ, dùng nhanh: một nút chính, thanh tab dưới.", Phone, false, ["regular", "even", "dense"]],
+  ["Trang giới thiệu", "megaphone", `Tiêu đề bằng font hiển thị, một lời kêu gọi chính, bằng chứng thật (con số, lời khách hàng) thay cho ba thẻ tính năng.`, Landing, true, ["airy", "contrast", "standard"]],
   ["Email", "send", "Email giao dịch: logo, một nút, chân trang nhỏ.", Email, false, ["regular", "even"]],
 ];
 
@@ -208,15 +208,15 @@ export default function Applications() {
       <div className="space-y-2">
         <h1 className="font-display text-tab-xl font-title text-strong">Ứng dụng</h1>
         <p className="text-lead text-body max-w-3xl leading-relaxed">
-          {brand.name} trên những màn hình một sản phẩm thật sẽ có, sáng và tối cạnh nhau. Chữ mẫu theo giọng văn của thương hiệu. Mật độ và cỡ chữ là lựa chọn của từng sản phẩm, không phải
+          {brand.name} trên những màn hình một sản phẩm thật sẽ có, sáng và tối cạnh nhau. Chữ mẫu theo giọng văn của thương hiệu. Mật độ, thang chữ và cỡ chữ là lựa chọn của từng sản phẩm, không phải
           của thương hiệu: mỗi màn dưới đây dùng lựa chọn thường gặp cho loại sản phẩm đó (chọn khi tạo app bằng /semi-new-app).
         </p>
       </div>
-      {SCREENS.map(([title, icon, lead, Screen, wide, [density, scale]]) => (
-        <Section key={title} title={title} icon={icon} lead={`${lead} Sản phẩm này: ${LOOK_LABEL[density]}, ${LOOK_LABEL[scale]}.`} card={false}>
+      {SCREENS.map(([title, icon, lead, Screen, wide, [density, scale, size]]) => (
+        <Section key={title} title={title} icon={icon} lead={`${lead} Sản phẩm này: ${[density, scale, size].filter(Boolean).map((k) => LOOK_LABEL[k]).join(", ")}.`} card={false}>
           <BothThemes wide={wide}>
             {(t) => (
-              <div className="@container" data-density={density === "regular" ? undefined : density} data-type-scale={scale === "even" ? undefined : scale}>
+              <div className="@container" data-density={density === "regular" ? undefined : density} data-type-scale={scale === "even" ? undefined : scale} data-text-size={size}>
                 <Screen theme={t} />
               </div>
             )}

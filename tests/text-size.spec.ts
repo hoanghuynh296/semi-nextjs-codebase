@@ -404,29 +404,29 @@ const REWRITTEN: [string, string, string][] = [
   ["src/KpiCard.tsx", "text-ui text-muted truncate -mt-[calc(var(--spacing)+var(--semi-marks,0px))] tabular-nums", "text-ui text-muted truncate -mt-1 tabular-nums"],
 ];
 const key = (cls: string[]) => [...cls].sort().join(" ");
-test("text size · nothing set: the components' labels, rows and controls compute to what their v1.4.0 classes do, in every density", async ({ browser }) => {
-  const words = (s: string) => s.replace(/\$\{[^}]*(\}|$)/g, " ").split(/\s+/).filter(Boolean);
-  const wrap = /"([^"]+)"/.exec(readFileSync(join(process.cwd(), "src/wrapTouch.ts"), "utf8"))![1];
-  const now: Record<string, Map<string, string>> = {};
-  for (const name of readdirSync(join(process.cwd(), "src")).filter((f) => /\.tsx?$/.test(f))) {
-    const map = (now[`src/${name}`] = new Map<string, string>());
-    for (const line of readFileSync(join(process.cwd(), "src", name), "utf8").split("\n"))
-      for (const [, literal] of line.matchAll(/["`]([^"`]*)["`]/g)) {
-        const all = words(literal);
-        const added = all.some((c) => c.startsWith("semi-touch:") || c === "semi-marks");
-        const k = key(all.filter((c) => !c.startsWith("semi-touch:") && c !== "semi-marks"));
-        // the same string may stand with and without text-size classes: the one with them is measured
-        if (added || !map.has(k)) map.set(k, all.join(" ") + (added && line.includes("WRAP_TOUCH") ? ` ${wrap}` : ""));
-      }
-  }
-  const pairs = [...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => [f, c, c])), ...REWRITTEN];
-  expect(pairs.length).toBeGreaterThan(70);
-  const rows = pairs.map(([f, is, was]) => {
-    const cls = now[f].get(key(words(is)));
-    expect(cls, `${f}: no class string is "${is}" without its text-size classes`).toBeTruthy();
-    return [f, was, cls!];
-  });
-  for (const entry of ["base", "scoped"] as const) {
+for (const entry of ["base", "scoped"] as const)
+  test(`text size · nothing set: the components' labels, rows and controls compute to what their v1.4.0 classes do, in every density · ${entry} styles`, async ({ browser }) => {
+    const words = (s: string) => s.replace(/\$\{[^}]*(\}|$)/g, " ").split(/\s+/).filter(Boolean);
+    const wrap = /"([^"]+)"/.exec(readFileSync(join(process.cwd(), "src/wrapTouch.ts"), "utf8"))![1];
+    const now: Record<string, Map<string, string>> = {};
+    for (const name of readdirSync(join(process.cwd(), "src")).filter((f) => /\.tsx?$/.test(f))) {
+      const map = (now[`src/${name}`] = new Map<string, string>());
+      for (const line of readFileSync(join(process.cwd(), "src", name), "utf8").split("\n"))
+        for (const [, literal] of line.matchAll(/["`]([^"`]*)["`]/g)) {
+          const all = words(literal);
+          const added = all.some((c) => c.startsWith("semi-touch:") || c === "semi-marks");
+          const k = key(all.filter((c) => !c.startsWith("semi-touch:") && c !== "semi-marks"));
+          // the same string may stand with and without text-size classes: the one with them is measured
+          if (added || !map.has(k)) map.set(k, all.join(" ") + (added && line.includes("WRAP_TOUCH") ? ` ${wrap}` : ""));
+        }
+    }
+    const pairs = [...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => [f, c, c])), ...REWRITTEN];
+    expect(pairs.length).toBeGreaterThan(70);
+    const rows = pairs.map(([f, is, was]) => {
+      const cls = now[f].get(key(words(is)));
+      expect(cls, `${f}: no class string is "${is}" without its text-size classes`).toBeTruthy();
+      return [f, was, cls!];
+    });
     const sheet = await classCss(process.cwd(), rows.flatMap(([, a, b]) => [a, b]), entry);
     for (const v of VIEWPORTS)
       await at(browser, v, async (page) => {
@@ -449,5 +449,4 @@ test("text size · nothing set: the components' labels, rows and controls comput
           diff.forEach((d, i) => expect.soft(rows[i][0] === "src/Item.tsx" ? d.filter((p) => !/color|decoration|emphasis|fill|stroke/.test(p)) : d, `${entry} ${v[0]} ${density || "-"} ${rows[i][0]}: ${rows[i][1]}`).toEqual([]));
         }
       });
-  }
-});
+  });

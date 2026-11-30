@@ -1,6 +1,6 @@
 ---
 name: semi-ui
-description: Build or change UI in an app that uses the Semi Design System (@semi/ui) - a page, a form, a table, a dashboard, an AI chat or agent view, its texts in the brand's voice, or the app's density and type scale. Finds the right Semi component or page block for each need (semi MCP tools or `npx semi search / docs / example / add`), starts from its example, composes it without local primitives, then checks with semi-lint. Use automatically for any UI work in a project with semi-lint.json or @semi/ui in package.json; the user does not need to type a command (/semi-ui also works).
+description: Build or change UI in an app that uses the Semi Design System (@semi/ui) - a page, a form, a table, a dashboard, an AI chat or agent view, its texts in the brand's voice, or the app's density, type scale and text size. Finds the right Semi component or page block for each need (semi MCP tools or `npx semi search / docs / example / add`), starts from its example, composes it without local primitives, then checks with semi-lint. Use automatically for any UI work in a project with semi-lint.json or @semi/ui in package.json; the user does not need to type a command (/semi-ui also works).
 ---
 
 # Build UI with Semi
@@ -88,9 +88,9 @@ All T1–T9 components, tokens and motion rules are shipped in 1.0.0; never writ
   neutral (`bg-item-selected`, `bg-item-checked`, `bg-inverted`, `text-strong`, `ring-focus`).
 - **Colour tokens:** surfaces `bg-canvas|app|panel|card|field|raised`, text `text-strong|body|muted|faint`, status
   `bg-*-bg border-*-border text-*-fg`; tones only on tags, tiles and dots. No hex, no palette shade, no `dark:` pair.
-- **Type:** content is `text-ui` (14: rows, labels, help, field values, buttons, menu items, dialogs, body); only the
-  shell chrome and meta are `text-chrome` (12: nav, breadcrumb, toolbar compact buttons, times, counts, hints); fields
-  `max-sm:text-input` (16) on phones. Headings 400 / 500 (`font-title`), never bold. `text-overline` only as a group or
+- **Type:** content is `text-ui` (14: rows, labels, help, field values, buttons, menu items, dialogs, body); chrome you
+  press is `text-control` (12; 1.5.0+; older: `text-chrome`): nav, breadcrumb links, toolbar compact buttons, tabs; meta is
+  `text-chrome` (12: times, counts, hints); fields `max-sm:text-input` (16) on phones. Headings 400 / 500 (`font-title`), never bold. `text-overline` only as a group or
   section label. `font-display` only for the hero, a reading page's title, big tabs, editorial heads.
 - **Which button** (`DESIGN_SYSTEM.md` §9): `subtle` (default) for ordinary actions, `surface` for toolbar actions,
   `inverse` for a card's or a list title row's main action (`size="xs" shape="round"` for the pill), `outline` beside
@@ -141,10 +141,20 @@ Vietnamese, sentence case; an error says what failed and offers a retry, keeping
 **Final check** for every page you built: screenshot it at 375 and 1280, in dark and light. Is the first record visible
 without scrolling? Is there one `h1`? Is there at most one filled brand button? Does every colour mean something?
 
-## The app's look: density and type scale
+## The app's look: density, type scale and text size
 
 Since 1.0 Semi has one look for every brand (no Flat / Soft / Sharp styles; a leftover `data-style` does nothing). What
-a product still chooses: density and type scale (the product's, not the brand's: one brand has a dense dashboard and a roomy store).
+a product still chooses: density, type scale and text size (the product's, not the brand's: one brand has a dense dashboard and a roomy store).
 "Gọn hơn", "thoáng hơn", "chữ tiêu đề to hơn": `node "<path-to-this-skill>/../semi-new-app/scripts/look.mjs" --cwd "<dir>"` with `--density compact|regular|airy` and / or
 `--type-scale even|contrast`; it sets `"density"` / `"typeScale"` in `semi-lint.json` and `data-density` /
 `data-type-scale` on `<html>`. Never change paddings or text sizes by hand for this.
+
+**Text size** (`@semi/ui` 1.5.0+, opt-in; `docs/TOKENS.md` "Text size"): "chữ to hơn" for the whole product ("chữ trên
+điện thoại nhỏ quá") is the same script with `--text-size dense|standard` (`none` goes back to the sizes without one). It sets
+`"textSize"` and `data-text-size` on `<html>`. Take `dense` unless the user wants larger content or the product is read on a
+phone (a store, a landing page): `standard`. Nothing set changes nothing; never switch it on in an existing app unasked.
+Under it fields are 17px and controls 44px on touch, labels take a second line, and Semi's rows grow: check every page at 390, 820
+(touch) and 1440. In the app's own code: chrome you press (a nav item, a toolbar button, a tab, a segment, a small chip) is
+`text-control` (1.5.0+), never a form label (`text-ui`); meta stays `text-chrome` (`text-chrome-pressed` and `text-control-place` warn);
+the app's own `truncate` / `line-clamp-*` box cuts the top mark of a stacked capital (Ẫ, Ổ): give it
+`pt-[0.12em] -mt-[0.12em]` and no other top margin or padding. An app's own `text-control` / `--color-control` must be renamed first.

@@ -442,10 +442,35 @@ function maskCode(src) {
   return out;
 }
 
-/** The real <html …> opening tag of a layout ({ index, tag }), never one inside a comment or a string; or null. */
+/** The real <html …> opening tag of a layout ({ index, tag, spread: whether it has {...props} }), never one inside a comment or a string; or null. */
 export function findHtmlTag(src) {
-  const m = maskCode(src).match(/<html\b[^>]*>/);
-  return m ? { index: m.index, tag: src.slice(m.index, m.index + m[0].length) } : null;
+  const m = maskCode(src).match(/<html(?=[\s>])/);
+  const t = m && jsxTag(src, m.index);
+  return t ? { index: m.index, tag: src.slice(m.index, t.end), spread: t.spread } : null;
+}
+/** The JSX opening tag at `start` ({ end (exclusive), spread }), or null: a `>` in a string, a template, a comment or an attribute expression (an arrow function) does not end it. */
+function jsxTag(src, start) {
+  let spread = false;
+  const open = []; // "{" and "`" still open
+  for (let i = start + 1; i < src.length; i++) {
+    const c = src[i];
+    if (open.at(-1) === "`") {
+      if (c === "\\") i++;
+      else if (c === "`") open.pop();
+      else if (c === "$" && src[i + 1] === "{") (open.push("{"), i++);
+    } else if (c === "/" && (src[i + 1] === "/" || src[i + 1] === "*")) {
+      const close = src[i + 1] === "/" ? src.indexOf("\n", i) : src.indexOf("*/", i) + 1;
+      if (close <= 0) return null;
+      i = close;
+    } else if (c === '"' || c === "'") {
+      for (i++; i < src.length && src[i] !== c; i++) if (src[i] === "\\" && open.length) i++; // a JSX attribute string has no escapes
+    } else if (c === "{" || c === "`") {
+      if (!open.length && c === "{" && /^\{\s*\.\.\./.test(src.slice(i, i + 80))) spread = true;
+      open.push(c);
+    } else if (c === "}") open.pop();
+    else if (c === ">" && !open.length) return { end: i + 1, spread };
+  }
+  return null;
 }
 const replaceHtmlTag = (src, html, tag) => src.slice(0, html.index) + tag + src.slice(html.index + html.tag.length);
 
@@ -492,29 +517,57 @@ export function clearLegacyLook(appDir) {
 
 export const DENSITIES = ["compact", "regular", "airy"];
 export const TYPE_SCALES = ["even", "contrast"];
+/** The product's text size (opt-in, @semi/ui 1.5.0+); "none" takes it off again. */
+export const TEXT_SIZES = ["dense", "standard"];
+
+/** Whether the installed @semi/ui has the text size (its tokens.css knows the attribute). */
+export function knowsTextSize(appDir) {
+  for (let dir = appDir; ; dir = dirname(dir)) {
+    const css = join(dir, "node_modules", "@semi", "ui", "tokens", "tokens.css"); // hoisted in a workspace
+    if (existsSync(css)) return readFileSync(css, "utf8").includes("[data-text-size=");
+    if (dir === dirname(dir)) return false;
+  }
+}
+
+/** The text size a new app gets: the one wanted, or "none" when the installed @semi/ui (a brand kit may pin an older one) does not know it: the attribute would change the app later, on an upgrade. */
+export const supportedTextSize = (appDir, wanted) => (wanted && wanted !== "none" && !knowsTextSize(appDir) ? "none" : wanted);
 
 /**
- * The product's density and type scale (not the brand's: a brand has a dense dashboard and a roomy store):
- * "density" / "typeScale" in semi-lint.json and data-density / data-type-scale on <html>. regular / even = no attribute.
+ * The product's density, type scale and text size (not the brand's: a brand has a dense dashboard and a roomy store):
+ * "density" / "typeScale" / "textSize" in semi-lint.json and data-density / data-type-scale / data-text-size on <html>.
+ * regular / even / none = no attribute. The text size is written only when it is passed: nothing else turns it on or off.
+ * An attribute the app's code computes (data-density={d}, <html {...look}>) is left alone and never doubled.
  */
-export function wireProductLook(appDir, { density, typeScale } = {}) {
+export function wireProductLook(appDir, { density, typeScale, textSize } = {}) {
   if (density && !DENSITIES.includes(density)) return { ok: false, message: `--density ${density}: chọn ${DENSITIES.join(", ")}` };
   if (typeScale && !TYPE_SCALES.includes(typeScale)) return { ok: false, message: `--type-scale ${typeScale}: chọn ${TYPE_SCALES.join(", ")}` };
+  if (textSize && textSize !== "none" && !TEXT_SIZES.includes(textSize)) return { ok: false, message: `--text-size ${textSize}: chọn ${TEXT_SIZES.join(", ")}, none` };
+  const layout = findRootLayout(appDir);
+  const src = layout ? readFileSync(join(appDir, layout), "utf8") : "";
+  const html = findHtmlTag(src);
+  const literal = (name) => new RegExp(`\\s+data-${name}=(?:["'][^"']*["']|\\{\\s*["'][^"']*["']\\s*\\})`, "g");
+  const computed = (name) => Boolean(html) && (html.spread || new RegExp(`\\sdata-${name}(?=[\\s=/>])`).test(html.tag.replace(literal(name), "")));
+  const asked = { density, "type-scale": typeScale, "text-size": textSize };
+  const own = Object.keys(asked).filter((name) => asked[name] && computed(name));
+  if (own.length)
+    return { ok: false, layout, message: `${layout}: ${own.map((name) => `data-${name}`).join(", ")} của <html> do code tính${html.spread ? " (<html {...}>)" : ""}, sửa bằng tay (chưa đổi gì)` };
   const cfgPath = join(appDir, "semi-lint.json");
   const cfg = existsSync(cfgPath) ? JSON.parse(readFileSync(cfgPath, "utf8")) : {};
   const set = (k, v, def) => (v && v !== def ? (cfg[k] = v) : delete cfg[k]);
   if (density) set("density", density, "regular");
   if (typeScale) set("typeScale", typeScale, "even");
+  if (textSize) set("textSize", textSize, "none");
   writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
-  const layout = findRootLayout(appDir);
-  const src = layout ? readFileSync(join(appDir, layout), "utf8") : "";
-  const html = findHtmlTag(src);
-  const attrs = [cfg.density ? `data-density="${cfg.density}"` : "", cfg.typeScale ? `data-type-scale="${cfg.typeScale}"` : ""].filter(Boolean).join(" ");
+  const size = textSize && textSize !== "none" ? `data-text-size="${textSize}"` : "";
+  const attrs = [cfg.density && !computed("density") ? `data-density="${cfg.density}"` : "", cfg.typeScale && !computed("type-scale") ? `data-type-scale="${cfg.typeScale}"` : "", size].filter(Boolean).join(" ");
   if (!html) return { ok: false, layout, message: `không thấy thẻ <html> trong ${layout || "app/layout.tsx"}: thêm ${attrs || "(không cần thuộc tính)"} bằng tay` };
-  let tag = html.tag.replace(/\s+data-(?:density|type-scale)=["'][\w-]*["']/g, "");
+  let tag = html.tag.replace(literal("density"), "").replace(literal("type-scale"), "");
+  if (textSize) tag = tag.replace(literal("text-size"), "");
   if (attrs) tag = tag.replace(/^<html\b/, `<html ${attrs}`);
   writeFileSync(join(appDir, layout), replaceHtmlTag(src, html, tag));
-  return { ok: true, layout, message: `${layout} ← <html ${attrs || "(mật độ vừa, cỡ chữ đều)"}>, semi-lint.json ← density ${cfg.density ?? "regular"}, typeScale ${cfg.typeScale ?? "even"}` };
+  const said = (name, value) => (computed(name) ? "do code tính" : value); // not asked for: what <html> shows is the app's own
+  const none = computed("density") || computed("type-scale") ? "(không thêm thuộc tính)" : "(mật độ vừa, thang chữ đều)";
+  return { ok: true, layout, message: `${layout} ← <html ${attrs || none}>, semi-lint.json ← density ${said("density", cfg.density ?? "regular")}, typeScale ${said("type-scale", cfg.typeScale ?? "even")}, textSize ${said("text-size", cfg.textSize ?? "không đặt")}` };
 }
 
 /** next/font code for fonts: { importLine, decls, classNames } (classNames is a template-literal fragment). */

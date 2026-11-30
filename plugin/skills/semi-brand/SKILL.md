@@ -48,7 +48,7 @@ and `/semi-sync`.
      2 do's, 2 don'ts and example texts for a button, an error and an empty state, in the brand's voice; write them
      into `brand.json` → `voice.do`, `voice.dont`, `voice.examples` (`{ "button": [...], "error": "…", "empty": "…" }`).
    - Imagery (optional): one or two sentences on photos / illustration.
-   - Density and type scale are not brand choices: one brand has a dense dashboard and a roomy store, so each product
+   - Density, type scale and text size are not brand choices: one brand has a dense dashboard and a roomy store, so each product
      picks them in `/semi-new-app` (the Ứng dụng page shows each sample screen with its usual pick).
 3. **Create:**
    ```bash

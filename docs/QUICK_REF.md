@@ -8,7 +8,7 @@ or per-project `AGENTS.md`.
 
 Look (1.0, `DESIGN_SYSTEM.md` §0): restrained dark & light (`data-theme="dark|light"`), one look for every brand, flat
 (no gradients, no glow, no card borders or shadows), neutral grey frame (`bg-canvas`) around the nav panel and the
-content column, 12px shell chrome around 14px content, headings 400 / 500, minimal text. **Brand colour rule:** the
+content column, 12px meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around 14px content, headings 400 / 500, minimal text. **Brand colour rule:** the
 brand fill (`bg-primary`, optional `bg-secondary`) only for the one main button of a page or modal (at most one per
 page or modal), the nav's main action, the active big-tab underline, attention badges / "Mới" tags, or a case the app's owner asks for; every other
 action is a neutral button. **When to use which** (buttons, tabs, page layouts): `DESIGN_SYSTEM.md` §0. Moving from
@@ -41,7 +41,7 @@ Chips (`Chip`, `chipClass(active)`): `rounded-full h-control px-3.5`, no border;
 leading dot or icon (`TONE_DOT`, `chipIconClass(tone)`). Card tiles keep their area tint. No gradients, no glow
 blobs, no `shadow-[0_0_…]` (status dots and power buttons too). Active card = `CARD_ACTIVE` (`border-outline-line`).
 
-**Type (`docs/TOKENS.md`):** `text-hero` 36 (32 below sm) · `text-title-xl` 44 · `text-tab-xl` 28 (24 below sm) · `text-section` 20 · `text-figure` 18 · `text-lead` 15 · **`text-ui` 14, the content size** (rows, form labels and help, fields, buttons, menu items, dialogs, body; compact 13) · `text-input` 16 (typed text below sm: `max-sm:text-input`) · **`text-chrome` 12, shell chrome only** (meta, kbd; Semi's own nav, breadcrumb, toolbar compact buttons and tabs are `text-control`, also 12 until a text size is set) · `text-tag` 10 · `text-badge` 10 · `text-overline` 11. `font-sans` (Geist or the brand's) everywhere; `font-display` (the brand's display face, else the sans) only for hero, reading-page titles, big tabs, editorial heads. Headings are not bold: 400 / 500 (`font-title` 500), 600 only overlines, 700 only count badges. `tabular-nums` for numbers, `font-mono` only for code. No `text-xs/sm`, no `text-[13px]` ·
+**Type (`docs/TOKENS.md`):** `text-hero` 36 (32 below sm) · `text-title-xl` 44 · `text-tab-xl` 28 (24 below sm) · `text-section` 20 · `text-figure` 18 · `text-lead` 15 · **`text-ui` 14, the content size** (rows, form labels and help, fields, buttons, menu items, dialogs, body; compact 13) · `text-input` 16 (typed text below sm: `max-sm:text-input`) · **`text-control` 12, chrome you press** (1.5.0+; older: `text-chrome`; a nav item, a toolbar button, a tab, a segment, a small chip; never a form label) · **`text-chrome` 12, meta that is not pressed** (a time, a count, a hint, kbd) · `text-tag` 10 · `text-badge` 10 · `text-overline` 11. `font-sans` (Geist or the brand's) everywhere; `font-display` (the brand's display face, else the sans) only for hero, reading-page titles, big tabs, editorial heads. Headings are not bold: 400 / 500 (`font-title` 500), 600 only overlines, 700 only count badges. `tabular-nums` for numbers, `font-mono` only for code. **Text size** (opt-in, 1.5.0+): `data-text-size="dense|standard"` on `<html>` + `"textSize"` in `semi-lint.json`; nothing set = these sizes; under it pressed chrome is larger than meta, fields are 17 and controls 44px on touch, and the app's own `truncate` needs `pt-[0.12em] -mt-[0.12em]` for stacked capitals. No `text-xs/sm`, no `text-[13px]` ·
 sentence case, no ALL CAPS. The one exception is `text-overline` (uppercase, tracked) for section labels: a sidebar or drawer group, a palette group, a mega menu column, a form or detail section ("MODEL", "PROMPT"; never a single field's `<label>`) (C-032); anywhere but a plain, non-clickable label element it warns (`overline-place`).
 
 **Status, layers, elevation:** callouts / badges `bg-{danger,success,warning,info}-bg border-*-border text-*-fg` (`Alert`) ·
@@ -90,8 +90,8 @@ control drawn under 24px gets `HIT_AREA` · UI text in shared components comes f
 **Not the generic AI screen (§19):** one main block per screen (`KpiCard featured`, not four equal cards) · KPI icons
 neutral, colour only for a status (`decorative-icon-tones`) · no three feature cards with icons and vague promises: proof
 (a real number, a quote, a product shot) · icons only where they help scanning · sample text from the brand brief ·
-plain sections and white space next to cards. Title weight (400 / 500) and figure font come from Semi's tokens; density and
-type scale are the product's (`data-density`, `data-type-scale` on `<html>`, `semi-lint.json`).
+plain sections and white space next to cards. Title weight (400 / 500) and figure font come from Semi's tokens; density,
+type scale and text size are the product's (`data-density`, `data-type-scale`, `data-text-size` on `<html>`, `semi-lint.json`).
 
 **Density budgets (§4c, measured on the rendered page: `npx semi density <url>`, `test:ui`):** text ≥ 12px from a
 box's sides, ≥ 8px from top / bottom (`tight-box`) · list rows ≥ `h-control` when clickable, 6px around their text

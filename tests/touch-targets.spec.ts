@@ -2,7 +2,7 @@
 // control has a hit area of at least 44 × 44px: the element itself (BTN_HIT, dense rows) or its ::before (HIT_AREA,
 // isolated controls). With a mouse the drawn size stays (owner direction C-014).
 import { expect, test } from "@playwright/test";
-import type { Locator, Page } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
 import { PRERENDER_PORT } from "../playwright.config";
 
 /** The hit box of a control: its own box, or its absolutely positioned ::before when that is larger (sized from the
@@ -76,8 +76,8 @@ test("touch phone 390x844: icon-only buttons and small dismiss / remove controls
 });
 
 for (const size of ["dense", "standard"])
-  test(`text size ${size}: at 820 and 1180 touch the same controls, the shell's nav and crumbs have a 44 × 44 hit area (#249)`, async ({ browser }) => {
-    for (const [width, height] of [[820, 1180], [1180, 820]]) {
+  for (const [width, height] of [[820, 1180], [1180, 820]])
+    test(`text size ${size}: at ${width} touch the same controls, the shell's nav and crumbs have a 44 × 44 hit area (#249)`, async ({ browser }) => {
       const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
       let at = "";
       const open = async (path: string) => {
@@ -104,8 +104,7 @@ for (const size of ["dense", "standard"])
         expect.soft(box.lands, `${width} shell ${i} ${await rows.nth(i).innerText()}`).toBe(true);
       }
       await page.close();
-    }
-  });
+    });
 
 /** tests/prerender-app/app/text-size under a text size and a density, on touch. */
 async function textSizePage(page: Page, size: string, density = "") {
@@ -177,8 +176,8 @@ for (const size of ["dense", "standard"]) {
   });
 }
 
-test("text size dense: an open toast and detail overlay, and the carousel dots, are 44px on touch, also in compact (#249)", async ({ browser }) => {
-  for (const [width, height] of [[390, 844], [1180, 820]])
+for (const [width, height] of [[390, 844], [1180, 820]])
+  test(`text size dense: at ${width} an open toast and detail overlay, and the carousel dots, are 44px on touch, also in compact (#249)`, async ({ browser }) => {
     for (const density of ["", "compact"]) {
       const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
       const open = async (doc: string) => {
@@ -211,10 +210,10 @@ test("text size dense: an open toast and detail overlay, and the carousel dots, 
       await check(page.locator("main").getByRole("button", { name: /2$/ }).filter({ hasNotText: /./ }), "carousel dots", 1);
       await page.close();
     }
-});
+  });
 
-test("text size dense: the number pad's keys and close, SearchPill's clear and the chat's jump button are 44px on touch, also in compact; nothing set, as on v1.4.0 (#249)", async ({ browser }) => {
-  for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]])
+for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]])
+  test(`text size dense: at ${width} the number pad's keys and close, SearchPill's clear and the chat's jump button are 44px on touch, also in compact; nothing set, as on v1.4.0 (#249)`, async ({ browser }) => {
     for (const [size, density] of [["dense", ""], ["dense", "compact"], ["", ""]]) {
       const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
       const where = `${width} ${size || "unset"} ${density}`;
@@ -263,10 +262,10 @@ test("text size dense: the number pad's keys and close, SearchPill's clear and t
       else expect.soft(j, where).toEqual([32, 32]);
       await page.close();
     }
-});
+  });
 
-test("text size: labels that truncate take a second line on touch, the filter row wraps, the detail header with a long counter stays one row at 820 (#249)", async ({ browser }) => {
-  const open = async (width: number, height: number, path: string, size: string) => {
+{
+  const open = async (browser: Browser, width: number, height: number, path: string, size: string) => {
     const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
     await page.goto(path);
     await hydrated(page);
@@ -279,34 +278,36 @@ test("text size: labels that truncate take a second line on touch, the filter ro
     expect(await l.count()).toBeGreaterThan(0);
     return l.evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 3).map((el) => el.textContent));
   };
-  for (const size of ["dense", "standard"]) {
-    let page = await open(390, 844, "/components/kpi-card/", size);
-    expect(await cut(page.locator('main [data-semi="KpiCard"] .truncate'))).toEqual([]);
-    await page.close();
-    page = await open(390, 844, "/components/workspace-layout/", size);
-    expect(await cut(page.locator('main [data-semi="WorkspaceHeader"] .truncate'))).toEqual([]);
-    await page.close();
-    page = await open(1180, 820, "/components/button/", size);
-    expect(await cut(page.locator("[data-semi-nav-panel] .truncate"))).toEqual([]);
-    await page.close();
-    // the filter row of a list page: nothing leaves the page on the right (element rects)
-    page = await open(820, 1180, "/components/list-page/", size);
-    const spill = await page.locator('main [data-semi="FilterChipRow"]').first().evaluate((row) => Math.max(...[...row.children].map((c) => c.getBoundingClientRect().right)) - row.getBoundingClientRect().right);
-    expect(spill).toBeLessThanOrEqual(0.5);
-    await page.close();
-  }
-  for (const size of ["", "dense", "standard"]) {
-    const page = await open(820, 1180, "/components/detail-overlay/", size);
-    await page.locator("[data-example] [data-density-view] button").first().tap();
-    const header = page.getByRole("dialog").locator("[data-detail-header]");
-    await expect(header).toBeVisible();
-    // copy link, ‹ ›, and the counter of a long result set
-    expect(await header.locator("[data-detail-nav] button").count()).toBe(3);
-    await header.locator("[data-detail-nav] span[aria-hidden]").first().evaluate((el) => (el.textContent = "100 / 1280"));
-    expect(await header.evaluate((el) => (el as HTMLElement).offsetHeight), size || "unset").toBe(56);
-    await page.close();
-  }
-});
+  for (const size of ["dense", "standard"])
+    test(`text size ${size}: labels that truncate take a second line on touch, the filter row wraps (#249)`, async ({ browser }) => {
+      let page = await open(browser, 390, 844, "/components/kpi-card/", size);
+      expect(await cut(page.locator('main [data-semi="KpiCard"] .truncate'))).toEqual([]);
+      await page.close();
+      page = await open(browser, 390, 844, "/components/workspace-layout/", size);
+      expect(await cut(page.locator('main [data-semi="WorkspaceHeader"] .truncate'))).toEqual([]);
+      await page.close();
+      page = await open(browser, 1180, 820, "/components/button/", size);
+      expect(await cut(page.locator("[data-semi-nav-panel] .truncate"))).toEqual([]);
+      await page.close();
+      // the filter row of a list page: nothing leaves the page on the right (element rects)
+      page = await open(browser, 820, 1180, "/components/list-page/", size);
+      const spill = await page.locator('main [data-semi="FilterChipRow"]').first().evaluate((row) => Math.max(...[...row.children].map((c) => c.getBoundingClientRect().right)) - row.getBoundingClientRect().right);
+      expect(spill).toBeLessThanOrEqual(0.5);
+      await page.close();
+    });
+  for (const size of ["", "dense", "standard"])
+    test(`text size ${size || "unset"}: the detail header with a long counter stays one row at 820 (#249)`, async ({ browser }) => {
+      const page = await open(browser, 820, 1180, "/components/detail-overlay/", size);
+      await page.locator("[data-example] [data-density-view] button").first().tap();
+      const header = page.getByRole("dialog").locator("[data-detail-header]");
+      await expect(header).toBeVisible();
+      // copy link, ‹ ›, and the counter of a long result set
+      expect(await header.locator("[data-detail-nav] button").count()).toBe(3);
+      await header.locator("[data-detail-nav] span[aria-hidden]").first().evaluate((el) => (el.textContent = "100 / 1280"));
+      expect(await header.evaluate((el) => (el as HTMLElement).offsetHeight), size || "unset").toBe(56);
+      await page.close();
+    });
+}
 
 /** tests/prerender-app/app/text-fit under a text size (or none) and a density. */
 async function textFitPage(page: Page, size: string, density = "") {
@@ -364,7 +365,7 @@ test("text size: the phone filter bar holds two lines with a stacked capital; no
   for (const size of ["", "dense", "standard"]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await textFitPage(page, size);
-    const bar = page.locator("[data-semi=PhoneFilterBar]");
+    const bar = page.locator('[data-fit="PhoneFilterBar"] [data-semi=PhoneFilterBar]');
     const h = await bar.evaluate((el) => el.getBoundingClientRect().height);
     const rows = await page.locator("[data-semi=FileTree] li").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
     if (!size) {
@@ -380,6 +381,25 @@ test("text size: the phone filter bar holds two lines with a stacked capital; no
     }
     await page.close();
   }
+});
+
+test("text size: the count of a phone selection bar takes a second line instead of being cut, in the same 44px (#249)", async ({ browser }) => {
+  for (const size of ["", "dense", "standard"])
+    for (const density of ["", "compact"]) {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await textFitPage(page, size, density);
+      const bar = page.locator('[data-fit="Selection"] [data-semi=PhoneFilterBar]');
+      const got = await bar.locator("[role=status]").evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { text: el.textContent, cut: Math.max(el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight), lines: Math.round((el.getBoundingClientRect().height - parseFloat(s.paddingTop)) / parseFloat(s.lineHeight)), row: el.parentElement!.getBoundingClientRect().height };
+      });
+      const where = `${size || "unset"} ${density} ${JSON.stringify(got)}`;
+      expect(got.text, where).toContain("2");
+      expect(got.lines, where).toBe(size ? 2 : 1);
+      if (size) expect(got.cut, where).toBeLessThanOrEqual(1);
+      if (size || !density) expect(got.row, where).toBe(44);
+      await page.close();
+    }
 });
 
 test("text size: the filter row keeps its divider while the right group is beside the chips and drops it, without an indent, when the group wraps (#249)", async ({ browser }) => {
