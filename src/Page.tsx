@@ -8,7 +8,7 @@
 // - Vertical rhythm owned by the layout: 32px from the card top to the header block, 28px from the title or tabs to
 //   the intro (or to the toolbar), 32px between blocks, 16px from a section heading to its content (`PageSection`),
 //   8px inside grids and cards (`PageGrid`).
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { Drawer } from "./Drawer";
 import { Icon, type IconName } from "./Icon";
@@ -16,6 +16,8 @@ import { Tooltip } from "./Overlay";
 import { PageEnter } from "./PageEnter";
 import { PageTitle } from "./PageTitle";
 import { useSemiLocale } from "./locale";
+import { PaneToggle, usePaneHide } from "./paneHide";
+import type { PaneHideOptions } from "./paneHideOptions";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
 
 /** One destination or filter item inside a `SubNavSection`. */
@@ -292,6 +294,7 @@ export function Page({
   fixed = false,
   enter = false,
   subNav,
+  hideSubNav,
   title,
   titleVariant = "work",
   actions,
@@ -324,6 +327,13 @@ export function Page({
    * (956 / 1020 / 1068px of page for `listWidth` sm / md / lg, #196).
    */
   subNav?: React.ReactNode;
+  /**
+   * Lets people hide the `subNav` of a two-column page while it sits beside the main card (1.5.0+): a toggle before the
+   * title (in a row of its own without a title) and Alt / ⌥ + `[`. Where the sub-nav stacks or becomes a sheet trigger
+   * nothing changes. Pass options to start hidden, to remember the choice or to turn the shortcut off.
+   * @default false
+   */
+  hideSubNav?: boolean | PaneHideOptions;
   /** Page heading: a string / node rendered via `PageTitle` (18/400 UI sans by default), or leave out when `tabs` is big `TextTabs`. */
   title?: React.ReactNode;
   /** On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. */
@@ -342,7 +352,13 @@ export function Page({
   footer?: React.ReactNode;
   className?: string;
 }) {
+  const subNavRef = useRef<HTMLDivElement>(null);
+  // any subNav: one from a server page is a lazy reference here, not yet a <SubNav>
+  const pane = usePaneHide("subnav", layout === "two-column" && subNav ? hideSubNav : undefined, subNavRef);
   const hasTitle = title !== undefined && title !== null && title !== false;
+  const beside = pane.enabled && (hasTitle || Boolean(actions));
+  // only while the SubNav sits beside the main card: not stacked (below md), not the sheet trigger (#196)
+  const paneToggle = pane.enabled ? <PaneToggle kind="subnav" pane={pane} className={cn("hidden md:flex shrink-0 -ml-1.5", beside && "self-start mr-2", SUBNAV_COLLAPSE.hide)} /> : null;
   const hasTabs = tabs !== undefined && tabs !== null && tabs !== false;
   const hasIntro = intro !== undefined && intro !== null && intro !== false;
   const hasToolbar = toolbar !== undefined && toolbar !== null && toolbar !== false;
@@ -354,15 +370,25 @@ export function Page({
     <header
       data-page-header=""
       className={cn(
-        "shrink-0 flex flex-col gap-7 min-w-0",
+        // the toggle beside the title without a box around the two: the title stays mounted when hideSubNav changes
+        beside ? "shrink-0 grid grid-cols-[auto_minmax(0,1fr)] gap-y-7 min-w-0" : "shrink-0 flex flex-col gap-7 min-w-0",
         hasToolbar ? "mb-7" : fixed ? "mb-4" : "mb-8",
       )}
     >
-      {(hasTitle || actions) && (
-        <PageTitle title={title ?? ""} actions={actions} variant={resolvedVariant} className="!mb-0" />
-      )}
-      {hasTabs && <div className="min-w-0 *:!mb-0">{tabs}</div>}
-      {hasIntro && <div data-page-intro="" className="text-lead text-muted max-w-3xl">{intro}</div>}
+      {(hasTitle || actions) &&
+        (paneToggle ? (
+          <>
+            {/* at the start of the row: it keeps its place when the title's lines change with the width */}
+            <React.Fragment key="toggle">{paneToggle}</React.Fragment>
+            <PageTitle key="title" title={title ?? ""} actions={actions} variant={resolvedVariant} className="!mb-0 col-start-2 self-center" />
+          </>
+        ) : (
+          <>
+            <PageTitle key="title" title={title ?? ""} actions={actions} variant={resolvedVariant} className="!mb-0" />
+          </>
+        ))}
+      {hasTabs && <div className={cn(beside && "col-span-full", "min-w-0 *:!mb-0")}>{tabs}</div>}
+      {hasIntro && <div data-page-intro="" className={cn(beside && "col-span-full", "text-lead text-muted max-w-3xl")}>{intro}</div>}
     </header>
   ) : null;
 
@@ -423,6 +449,7 @@ export function Page({
             ),
           })
         : subNav;
+    const sheet = isSubNav && <SubNavSheet subNav={subNav} />;
     return wrap(
       <div
         data-semi="Page"
@@ -438,10 +465,13 @@ export function Page({
         {subNav && (
           <div
             data-page-subnav=""
+            ref={pane.ref}
+            id={pane.id}
             className={cn(
               "shrink-0 w-full md:w-60 flex flex-col",
               fixed ? "md:min-h-0" : "md:sticky md:top-0 md:self-start",
               isSubNav && SUBNAV_COLLAPSE.hide,
+              pane.hidden && "md:hidden",
             )}
           >
             {subNavEnhanced}
@@ -455,7 +485,15 @@ export function Page({
             fixed && "min-h-0 overflow-hidden",
           )}
         >
-          {isSubNav && <SubNavSheet subNav={subNav} />}
+          {/* a fragment either way, the sheet first in it: it stays mounted when the toggle's row comes or goes */}
+          {paneToggle && !hasTitle && !actions ? (
+            <>
+              {sheet}
+              <div className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div>
+            </>
+          ) : (
+            <>{sheet}</>
+          )}
           {flow}
         </div>
       </div>,

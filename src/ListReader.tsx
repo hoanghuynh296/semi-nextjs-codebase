@@ -19,12 +19,14 @@ import { Menu, type MenuItem } from "./Overlay";
 import { useRecordCrumb } from "./RouteHeader";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useSemiLocale } from "./locale";
+import { PaneToggle, usePaneHide, visibleToggle } from "./paneHide";
+import type { PaneHideOptions } from "./paneHideOptions";
 import { CARD } from "../styles/surfaces";
 import { cn } from "../styles/utils";
 
 // The width (container query on the layout, not the viewport) from which list and reader sit side by side: the list
 // width + the 16px gap + a 360px reader (#188). Below it the reader replaces the list (with ReaderHeader's Back).
-type ReaderContextValue = { onClose?: () => void; backHidden?: string; openKey?: string | null };
+type ReaderContextValue = { onClose?: () => void; backHidden?: string; openKey?: string | null; paneToggle?: React.ReactNode };
 const ReaderContext = createContext<ReaderContextValue>({});
 
 /** The single main action on the right of `ReaderHeader`, beside the `•••` menu. */
@@ -91,6 +93,17 @@ export function ReaderHeader({
   const isMainAction = (a: unknown): a is ReaderMainAction =>
     Boolean(a) && typeof a === "object" && !React.isValidElement(a) && typeof (a as ReaderMainAction).label === "string";
 
+  const back = handleBack && (
+    <Button
+      variant="ghost"
+      size="md"
+      iconOnly
+      icon="back"
+      aria-label={backLabel ?? t.backToList}
+      onClick={handleBack}
+      className={cn(backHidden, "-ml-1.5")}
+    />
+  );
   return (
     <header data-semi="ReaderHeader"
       data-reader-header=""
@@ -99,16 +112,15 @@ export function ReaderHeader({
         className,
       )}
     >
-      {handleBack && (
-        <Button
-          variant="ghost"
-          size="md"
-          iconOnly
-          icon="back"
-          aria-label={backLabel ?? t.backToList}
-          onClick={handleBack}
-          className={cn(backHidden, "-ml-1.5")}
-        />
+      {/* one slot for both: a slot of its own would change the ids (useId) of every header without a toggle. A fragment
+          either way, Back first in it: the button stays mounted when the toggle comes or goes. */}
+      {ctx.paneToggle ? (
+        <>
+          {back}
+          {ctx.paneToggle}
+        </>
+      ) : (
+        <>{back}</>
       )}
       {/* flex-wrap + a minimum of 70% of the row for the heading itself plus 28px for its expand toggle (#196): the
           title keeps most of the row and the actions wrap under it when they do not fit */}
@@ -163,22 +175,26 @@ export function ReaderHeader({
 }
 
 // Side by side from list + 16px gap + 360px reader (container query on the layout's own width, #188); literal classes
-// for Tailwind. `hide`: the pane not shown while single; `back`: hides ReaderHeader's Back while side by side.
+// for Tailwind. `hide`: the pane not shown while single; `back`: hides ReaderHeader's Back while side by side; `toggle`:
+// shows the list's toggle only while side by side (#250).
 const SPLIT = {
   sm: {
     grid: "@min-[41.5rem]/reader-layout:grid-cols-[18rem_minmax(0,1fr)]",
     hide: "@max-[41.5rem]/reader-layout:hidden",
     back: "@min-[41.5rem]/reader-layout:hidden",
+    toggle: "hidden @min-[41.5rem]/reader-layout:flex",
   },
   md: {
     grid: "@min-[45.5rem]/reader-layout:grid-cols-[22rem_minmax(0,1fr)]",
     hide: "@max-[45.5rem]/reader-layout:hidden",
     back: "@min-[45.5rem]/reader-layout:hidden",
+    toggle: "hidden @min-[45.5rem]/reader-layout:flex",
   },
   lg: {
     grid: "@min-[48.5rem]/reader-layout:grid-cols-[25rem_minmax(0,1fr)]",
     hide: "@max-[48.5rem]/reader-layout:hidden",
     back: "@min-[48.5rem]/reader-layout:hidden",
+    toggle: "hidden @min-[48.5rem]/reader-layout:flex",
   },
 } as const;
 
@@ -200,6 +216,7 @@ export function ListReaderLayout({
   recordTitle,
   empty,
   listWidth = "md",
+  hideList,
   listLabel,
   readerLabel,
   className,
@@ -221,6 +238,14 @@ export function ListReaderLayout({
   empty?: React.ReactNode;
   /** Width of the list card side by side: `"sm"` 288px, `"md"` 352px (default), `"lg"` 400px. Side by side from 664 / 728 / 776px of layout width. */
   listWidth?: "sm" | "md" | "lg";
+  /**
+   * Lets people hide the list while it sits beside an open record (1.5.0+): a toggle at the start of the reader (in
+   * `ReaderHeader`, or in a row of its own without one) and Alt / ⌥ + `\`. The toggle brings the list back; with nothing
+   * open the list always shows, and the next opening hides it again. While the reader replaces the list (narrow) there
+   * is no toggle. Pass options to start hidden, to remember the choice or to turn the shortcut off.
+   * @default false
+   */
+  hideList?: boolean | PaneHideOptions;
   /** Accessible name of the list region (default locale `listLabel`). */
   listLabel?: string;
   /** Accessible name of the reader region (default locale `readerLabel`). */
@@ -235,6 +260,20 @@ export function ListReaderLayout({
   const listRef = useRef<HTMLElement>(null);
   /** The row that opened the reader (or was focused last), to give focus back when the list returns. */
   const lastRow = useRef<HTMLElement | null>(null);
+  /** The person has been in the list: an opening comes from there (Safari does not focus a clicked button). */
+  const listTouched = useRef(false);
+  const pane = usePaneHide("list", hideList, listRef);
+  // nothing open: the list always shows (an empty reader alone would be a dead end)
+  const listHidden = pane.hidden && open;
+  useEffect(() => {
+    const el = pane.enabled ? listRef.current : null;
+    const onClick = () => {
+      listTouched.current = true;
+    };
+    // before the row's own handler, which may open the record at once
+    el?.addEventListener("click", onClick, true);
+    return () => el?.removeEventListener("click", onClick, true);
+  }, [pane.enabled]);
   useRecordCrumb(open ? recordTitle : null);
 
   useEffect(() => {
@@ -251,37 +290,48 @@ export function ListReaderLayout({
   // One pane replacing the other (narrow layout) hides the focused element: move focus to what took its place, so it
   // never drops to <body>. Side by side nothing moves.
   const wasOpen = useRef(open);
+  const wasListHidden = useRef(listHidden);
   useLayoutEffect(() => {
+    const listWasHidden = wasListHidden.current;
+    wasListHidden.current = listHidden;
     if (wasOpen.current === open) return;
     wasOpen.current = open;
     const active = document.activeElement as HTMLElement | null;
     const lost = (pane: HTMLElement | null) =>
       !active || active === document.body || !active.isConnected || Boolean(pane?.contains(active));
     const hidden = (el: HTMLElement | null) => !!el && el.getClientRects().length === 0;
-    if (open && hidden(listRef.current) && lost(listRef.current)) {
+    // a hard load of ?open= with a remembered hidden list: nothing was in the list, so the focus stays where it is, as
+    // without the choice (narrow, the reader takes the focus as without hideList)
+    const onLoad = listHidden && !listTouched.current && Boolean(visibleToggle("list", listRef.current));
+    if (open && !onLoad && hidden(listRef.current) && lost(listRef.current)) {
       const pane = readerRef.current;
       const target = pane?.querySelector<HTMLElement>("[data-reader-focus]") ?? pane;
       if (target === pane && pane && !pane.hasAttribute("tabindex")) pane.tabIndex = -1;
       target?.focus({ preventScroll: true });
-    } else if (!open && hidden(readerRef.current) && lost(readerRef.current)) {
+    } else if (!open && (listWasHidden || hidden(readerRef.current)) && lost(readerRef.current)) {
       const list = listRef.current;
       const row =
         (lastRow.current?.isConnected && list?.contains(lastRow.current) ? lastRow.current : null) ??
         list?.querySelector<HTMLElement>('[aria-current="true"], [aria-selected="true"], a[href], button:not([disabled]), [tabindex="0"]');
       row?.focus();
     }
-  }, [open]);
+  }, [open, listHidden]);
 
   const split = SPLIT[listWidth];
+  const paneToggle = pane.enabled && open ? <PaneToggle kind="list" pane={pane} className={cn(split.toggle, "shrink-0 -ml-1.5")} /> : undefined;
+  const readerNode = <React.Fragment key="reader">{reader}</React.Fragment>;
   return (
-    <ReaderContext.Provider value={{ onClose, backHidden: split.back, openKey }}>
+    <ReaderContext.Provider value={{ onClose, backHidden: split.back, openKey, paneToggle }}>
       {/* the container: its width (not the viewport) decides side by side or one pane */}
       <div data-semi="ListReaderLayout" data-list-reader="" data-list-width={listWidth} className={cn("@container/reader-layout flex-1 min-h-0 min-w-0 flex flex-col", className)}>
         <div className={cn("flex-1 min-h-0 min-w-0 grid grid-cols-1 gap-group", split.grid, gridClassName)}>
           <section
-            ref={listRef}
+            ref={pane.ref}
+            id={pane.id}
             onFocus={(e) => {
-              if (e.target !== e.currentTarget) lastRow.current = e.target as HTMLElement;
+              if (e.target === e.currentTarget) return;
+              lastRow.current = e.target as HTMLElement;
+              listTouched.current = true;
             }}
             aria-label={listLabel ?? t.listLabel}
             data-reader-list=""
@@ -289,6 +339,7 @@ export function ListReaderLayout({
               CARD,
               "min-h-0 flex flex-col overflow-y-auto overscroll-contain divide-y divide-divider",
               open && split.hide,
+              listHidden && "!hidden",
             )}
           >
             {list}
@@ -301,10 +352,23 @@ export function ListReaderLayout({
               CARD,
               "min-h-0 flex flex-col overflow-y-auto overscroll-contain [--semi-app:var(--semi-card)]",
               !open && split.hide,
+              pane.enabled && "group/reader-pane",
+              listHidden && "col-span-full", // also with an app's own columns (gridClassName)
             )}
           >
             {open ? (
-              reader
+              // the reader keeps its key with and without the toggle's row: it stays mounted when hideList changes
+              paneToggle ? (
+                [
+                  // a reader without ReaderHeader: the toggle gets a row of its own
+                  <div key="toggle" className={cn(split.toggle, "sticky top-0 z-sticky shrink-0 bg-app px-4 py-2 group-has-[[data-reader-header]]/reader-pane:!hidden")}>
+                    {paneToggle}
+                  </div>,
+                  readerNode,
+                ]
+              ) : (
+                readerNode
+              )
             ) : (
               <div data-reader-empty="" className="flex-1 flex items-center justify-center p-6">
                 {empty ?? <EmptyState icon="mail" title={t.readerEmpty} className="!border-0" />}

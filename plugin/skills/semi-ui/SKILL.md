@@ -104,7 +104,8 @@ All T1–T9 components, tokens and motion rules are shipped in 1.0.0; never writ
   heading, `FilterChipRow` for filters, `Tabs` for sections of one record, `useTabParam` for `?tab=` URL state.
 - **Which layout** (`Page`, `SubNav`, `ListReaderLayout`): work (flush) for lists, tables and workspaces; reading (one column, centred 1536px)
   for settings, explore and articles; two-column (240px `SubNav` card + 4px gap + main card) for an area with sub-pages; list +
-  reader (`ListReaderLayout` + `ReaderHeader`) for mail, tickets and chat. Rhythm 32 / 28 / 32 / 16 / 8 from the card top.
+  reader (`ListReaderLayout` + `ReaderHeader`) for mail, tickets and chat (1.5.0+: `hideList` / `Page hideSubNav` when people need the room of a
+  pane; opt-in). Rhythm 32 / 28 / 32 / 16 / 8 from the card top.
 
 ## Draft first
 
