@@ -52,8 +52,7 @@ export function WorkTitle({
         className={cn(
           "min-w-0 flex-auto",
           PAGE_TITLE_TEXT,
-          "semi-marks",
-          !clamp.expanded && cn("line-clamp-2 text-ellipsis", typeof title !== "string" && NODE),
+          clamp.expanded ? "semi-marks" : cn("line-clamp-2 text-ellipsis semi-marks", typeof title !== "string" && NODE),
           scrolls && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus rounded-control",
         )}
       >
