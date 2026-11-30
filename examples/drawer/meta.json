@@ -7,7 +7,8 @@
   ],
   "when": [
     "Filters of a list, details of a row, a secondary form that keeps the page visible.",
-    "A sheet from the top (announcements, a global search) with side=\"top\"."
+    "A sheet from the top (announcements, a global search) with side=\"top\".",
+    "On a phone, a bottom sheet that rests at half the screen and grows on demand: side=\"bottom\" detents={[\"medium\", \"large\"]} (1.5.0+). nonModalAtMedium when the page behind must stay usable (a map, a list whose rows change the sheet)."
   ],
   "instead": [
     {
@@ -24,7 +25,10 @@
     "Autofocuses the first field on devices with a physical keyboard ((hover: hover) and (pointer: fine)) unless autoFocusFirstField={false}; touch phones keep the on-screen keyboard closed.",
     "A title longer than 3 lines gets an expand button (aria-expanded, aria-controls the title). The scroll edges are aria-hidden.",
     "The fade is painted in the panel colour (bg-panel). A Drawer given another background through className (bg-* on the panel) needs the same background behind its fade, or the fade shows as a band: keep bg-panel.",
-    "An expanded title is capped at 40dvh and scrolls (focusable), so a very long title never pushes the footer off the screen."
+    "An expanded title is capped at 40dvh and scrolls (focusable), so a very long title never pushes the footer off the screen.",
+    "detents (1.5.0+): the grabber is a button of 96x44px named by the locale (expandSheet) with aria-expanded; Enter, Space or a click toggles, ArrowUp and ArrowDown raise and lower. Dragging is never the only way: the X and Escape close. Escape closes from any detent.",
+    "detents: everything behind a modal sheet is inert, except ToastHost, visually hidden live regions, floating layers, the dialogs opened on top and nodes added to body after the sheet rendered (a widget of its content). Any other live region counts as content. nonModalAtMedium: no trap, no inert and no scroll lock at medium, Escape closes only while focus is inside (a press on the sheet puts it there), and closing never pulls focus out of the page. Over another modal dialog it stays modal.",
+    "detents: the scrolling body is focusable (a group named by the title), so the keyboard scrolls it. Reduced motion: it fades and settles at once."
   ],
   "examples": [
     {
@@ -40,6 +44,24 @@
       "file": "long-content",
       "title": "Long title and long body",
       "description": "The title wraps (3 lines, then a chevron); the body scrolls with a soft edge on the side where more content continues."
+    },
+    {
+      "file": "detents",
+      "title": "Bottom sheet with detents",
+      "description": "Phones: half the screen, then large by the grabber (drag, click or keys); drag down to close. From sm up a plain bottom sheet. 1.5.0+."
+    },
+    {
+      "file": "non-modal",
+      "title": "Page usable at medium",
+      "description": "nonModalAtMedium: the list behind takes taps and scrolls at medium; at large, and from sm up, the sheet is modal. 1.5.0+."
     }
+  ],
+  "notes": [
+    "A node of the app on body that must stay usable over a modal sheet with detents takes data-semi-floating (a date picker's or a places list's container that was there before the sheet opened): it is not inert and focus may go into it, in every Semi dialog. It brings its own z-index (over z-modal, 50), Tab and Escape handling: an Escape it does not handle closes the sheet. Not for page content.",
+    "detents apply below sm (640px) and only to side=\"bottom\"; from sm up the sheet is as without them. Medium is half the screen (at least 20rem, on a very short screen 5rem less than large), large all of it but the safe area and 12px.",
+    "Drag the grabber or the head: it follows the finger and settles on the nearest height; below the lowest it closes; a flick goes one step. The content only scrolls. If onClose keeps the sheet open (a question first), it comes back up.",
+    "While a field of the sheet has the on-screen keyboard, the sheet takes the space left above it and goes back afterwards; onDetentChange is not called.",
+    "Back closes it only when open is in the URL (useDetailParam); a detent never adds a history entry.",
+    "With nonModalAtMedium, --semi-sheet-inset on the root element is the covered height while it is open: give the page's scroller pb-(--semi-sheet-inset) and scroll-pb-(--semi-sheet-inset)."
   ]
 }

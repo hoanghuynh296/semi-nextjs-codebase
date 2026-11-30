@@ -190,6 +190,23 @@
 .slide-panel-in { animation: slide-panel-in var(--motion-disclosure) both; }
 .slide-panel-out { animation: slide-panel-out var(--motion-disclosure-close) both; }
 
+/* Drawer side="bottom" with detents, below sm only (#247): resting heights, the drag, the keyboard. Closing is a
+   transition, not an animation, so reopening turns round from where the sheet is. */
+@keyframes slide-sheet-in { from { transform: translateY(100%); } }
+.semi-sheet-h { height: min(var(--semi-sheet-full), max(50dvh, min(20rem, var(--semi-sheet-full) - 5rem))); --semi-sheet-full: calc(100dvh - env(safe-area-inset-top, 0px) - 0.75rem); }
+.semi-sheet-h[data-detent="large"] { height: var(--semi-sheet-full); }
+.semi-sheet { max-height: none; transition: height var(--motion-slide), transform var(--motion-slide), bottom var(--motion-slide), opacity var(--motion-slide); animation: slide-sheet-in var(--motion-disclosure) backwards; }
+.semi-sheet[data-keyboard] { bottom: var(--semi-sheet-kb); height: calc(var(--semi-sheet-visible) - env(safe-area-inset-top, 0px) - 0.75rem); }
+.semi-sheet[data-keyboard] > :last-child { padding-bottom: 0.75rem; }
+.semi-sheet[data-dragging] { transition: none; }
+.semi-sheet[data-closing] { transform: translateY(100%) !important; transition: transform var(--motion-disclosure-close); }
+.semi-sheet-backdrop { transition: opacity var(--motion-disclosure); animation: semi-fade-in var(--motion-disclosure) backwards; }
+.semi-sheet-backdrop[data-closing] { opacity: 0; transition: opacity var(--motion-disclosure-close); animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .semi-sheet { transition: opacity var(--motion-disclosure); animation-name: semi-fade-in; }
+  .semi-sheet[data-closing] { transform: none !important; opacity: 0 !important; transition: opacity var(--motion-disclosure-close); }
+}
+
 /* AppShell route header: the leaving breadcrumb fades out (motion-crumb-out, opacity only) while the new one enters. */
 @keyframes semi-crumb-out { to { opacity: 0; } }
 .semi-crumb-out { animation: semi-crumb-out var(--motion-crumb-out) both; }
