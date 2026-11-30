@@ -4,7 +4,8 @@
 import { dialogStack } from "./dialogStack";
 
 // not any live region: content the app shows may be one (a chat's log), and it must not stay usable
-const KEEP = '[data-semi-floating],[data-semi="ToastHost"],.sr-only:is([aria-live="polite"],[aria-live="assertive"],[role="status"],[role="alert"]):not([aria-live="off"])';
+const KEEP = '[data-semi-floating],.sr-only:is([aria-live="polite"],[aria-live="assertive"],[role="status"],[role="alert"]):not([aria-live="off"])';
+const kept = new Set<Element>(); // ToastHost
 const layers: { root: HTMLElement; marked: HTMLElement[] }[] = [];
 
 const USABLE = "a,button,input,select,textarea,[tabindex]";
@@ -47,7 +48,15 @@ export function refreshInert(opening?: HTMLElement) {
   const { root, marked } = layers.reduce((a, b) => (place(b.root) >= place(a.root) ? b : a));
   const above = dialogStack.slice(place(root) + 1).map((d) => d.root);
   if (opening) above.push(opening);
-  mark(document.body, [root.parentElement ?? root, ...above.map(whole), ...document.querySelectorAll(KEEP)], marked);
+  mark(document.body, [root.parentElement ?? root, ...above.map(whole), ...kept, ...document.querySelectorAll(KEEP)], marked);
+}
+
+/** Never inert (ToastHost). */
+export function keepUsable(el: Element | null) {
+  if (!el) return;
+  kept.add(el);
+  refreshInert();
+  return () => void kept.delete(el);
 }
 
 export function inertBehind(root: HTMLElement): () => void {
