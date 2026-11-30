@@ -54,9 +54,14 @@
   }
   /* the rail of AppShell: its items are icon-only there (full width: rows with a label, as before) */
   @container nav (width < 120px) {
+    /* the logo, the main action and the first item: 16px apart, in compact what 44px needs (the column's gap, the list's padding) */
+    .semi-touch-rail-top:not(:where([data-text-size="dense"] *, [data-text-size="standard"] *)) {
+      &:not(.overflow-y-auto) { gap: max(var(--semi-spacing) * 4, 44px - var(--semi-spacing) * 8); }
+      &.overflow-y-auto { padding-top: max(var(--semi-spacing) * 4, 44px - var(--semi-spacing) * 8); }
+    }
     .semi-touch-rail:not(:where([data-text-size="dense"] *, [data-text-size="standard"] *)) {
       gap: max(var(--semi-spacing) * 3, 44px - var(--semi-spacing) * 8);
-      .semi-touch-rail-hit {
+      > .semi-touch-rail-hit, > * > .semi-touch-rail-hit {
         position: relative;
         overflow: visible;
         &::before {

@@ -741,7 +741,7 @@ export function AppShell({
 
   // the main action: data drawn as a primary button, or the app's own slot (one instance)
   const action = isAction(mainAction) ? mainAction : null;
-  const actionClass = cn(BTN_PRIMARY, "w-full semi-touch:px-2 semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 semi-touch:@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
+  const actionClass = cn(BTN_PRIMARY, "semi-touch-rail-hit w-full semi-touch:px-2 semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 semi-touch:@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
   const actionInner = action && (
     <>
       <Icon name={action.icon ?? "plus"} size="md" className="shrink-0" />
@@ -785,7 +785,7 @@ export function AppShell({
   ) : null;
 
   const ctaClass = cn(
-    "shrink-0 w-full h-8 px-2 rounded-control bg-subtle-button hover:bg-item-hover border border-outline-line text-strong flex items-center gap-2 text-control font-medium transition-hover cursor-pointer",
+    "semi-touch-rail-hit shrink-0 w-full h-8 px-2 rounded-control bg-subtle-button hover:bg-item-hover border border-outline-line text-strong flex items-center gap-2 text-control font-medium transition-hover cursor-pointer",
     NAV_HIT,
     FOCUS_RING,
     `@max-[120px]/nav:px-0 @max-[120px]/nav:justify-center`,
@@ -883,7 +883,7 @@ export function AppShell({
               style={{ ["--semi-nav-pad" as string]: `${(railWidth - 32) / 2}px` }}
               className={SHELL_NAV}
             >
-              <div className="shrink-0 px-(--semi-nav-pad) pt-4 flex flex-col gap-4">
+              <div className="semi-touch-rail-top shrink-0 px-(--semi-nav-pad) pt-4 flex flex-col gap-4">
                 {/* Logo + collapse toggle (in the rail at lg+ the logo expands it) */}
                 <div className={cn("h-8 semi-touch:min-h-(--semi-touch-target) flex items-center justify-between gap-2 shrink-0", RAIL_CENTER)}>
                   {rail && canToggle ? (
@@ -921,7 +921,7 @@ export function AppShell({
                 </div>
 
                 {(actionNode || primaryCta) && (
-                  <div className="flex flex-col gap-2">
+                  <div className="semi-touch-rail flex flex-col gap-2">
                     {actionNode}
                     {primaryCta && (
                       <Tooltip content={tip(primaryCta.label)} side="right">
@@ -949,7 +949,7 @@ export function AppShell({
               </div>
 
               {/* Scrollable nav: sections, then the pinned group; the padding keeps the rail's corner badges visible */}
-              <div className="flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden px-(--semi-nav-pad) py-4">
+              <div className="semi-touch-rail-top flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden px-(--semi-nav-pad) py-4">
                 {sections.map((section, idx) => {
                   if (!section.loading && (!section.items || section.items.length === 0)) return null;
                   const open = isSectionOpen(section, idx);
