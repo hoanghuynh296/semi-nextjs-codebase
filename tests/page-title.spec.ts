@@ -146,33 +146,115 @@ test("a node title is measured again when its content changes, a re-render keeps
   await page.close();
 });
 
-// "node-long" is a flex row of a long text and a Badge, "row" the same with its own truncate, "rowtext" and "inlinestyle" flex
-// by a style, "block" one long block; "styled" flex by the app's stylesheet: two lines of it at most
+const OTHERS = ["short", "long", "stack", "stack-span", "stack-deep", "row", "rowtext", "inlinestyle", "block", "logo", "img", "breaks", "button", "inline", "nowrap", "wraps", "styled"];
+const PLAIN = ["fragment", "short", "span", "nested", "time", "number"];
+
+/** A title row's elements and lines of text: markup, where each is, whether it is cut, every computed style of the h1. */
+const drawing = (section: Locator) =>
+  section.evaluate((el) => {
+    const row = el.firstElementChild!;
+    const top = row.getBoundingClientRect();
+    const place = (r: DOMRect) => [r.x - top.x, r.y - top.y, r.width, r.height].map((n) => Math.round(n * 100) / 100).join(" ");
+    const out: string[] = [`next ${place(el.querySelector(":scope > p")!.getBoundingClientRect())}`];
+    const walk = (node: Node) => {
+      if (node instanceof Text) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        out.push(`"${node.data}" ${[...range.getClientRects()].map(place).join(" | ")}`);
+        return;
+      }
+      if (!(node instanceof Element)) return; // a comment of React
+      const e = node as HTMLElement;
+      const s = getComputedStyle(e);
+      const layout = [s.display, s.whiteSpace, s.overflow, s.textOverflow, s.webkitLineClamp, s.paddingTop, s.marginTop].join(" ");
+      // class names in any order; data-semi and ids are not drawn
+      out.push(`${e.tagName} .${[...e.classList].sort().join(".")} ${place(e.getBoundingClientRect())} client ${e.clientWidth} ${e.clientHeight} scroll ${e.scrollWidth} ${e.scrollHeight} ${layout}`);
+      if (e.tagName === "H1") out.push([...s].map((p) => `${p}: ${s.getPropertyValue(p)}`).join("; "));
+      e.childNodes.forEach(walk);
+    };
+    walk(row);
+    return out;
+  });
+
 for (const [w, h, touch] of [
   [390, 844, true],
   [820, 1180, true],
   [1180, 820, true],
   [1440, 900, false],
 ] as const)
-  for (const size of ["", "dense", "standard"])
-    test(`a node title of boxes never grows past one line of boxes: no toggle, the badge whole · ${w} · ${size || "unset"} (#242)`, async ({ browser }) => {
+  for (const size of ["", "dense", "standard"]) {
+    test(`a title that is not plain text is drawn as on v1.4.0: one line, no clamp, no toggle · ${w} · ${size || "unset"} (#242)`, async ({ browser }) => {
       const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch });
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await open(page, size);
-      const one = (await section(page, "title-short").locator("h1").boundingBox())!.height;
-      for (const id of ["long", "row", "rowtext", "inlinestyle", "block", "styled"]) {
-        const s = page.locator(`[data-t="node-${id}"], [data-late="node-${id}"]`);
-        // the line of a row can be its badge's: 1px or 2 more than the text's
-        await expect.poll(async () => (await s.locator("h1").boundingBox())!.height, id).toBeLessThan(one * (id === "styled" ? 2.1 : 1.3));
-        expect((await s.locator("h1").boundingBox())!.height, id).toBeGreaterThan(one * 0.8);
-        await expect(toggleOf(s), id).toHaveCount(0);
+      await page.evaluate(() => document.fonts.ready);
+      // under a text size Semi's own labels have room for stacked marks (#262)
+      await page.evaluate(() => document.querySelectorAll("[data-was] h1").forEach((h1) => h1.classList.add("semi-marks")));
+      for (const id of OTHERS.flatMap((o) => [`node-${o}`, `node-${o}-actions`])) {
+        const now = section(page, id);
+        expect(await drawing(now), id).toEqual(await drawing(page.locator(`[data-was="${id}"]`)));
+        await expect(now.locator("[data-title-toggle], [data-work-title]"), id).toHaveCount(0);
       }
-      const badge = (await section(page, "node-row").getByText("Mới").boundingBox())!;
-      const row = (await section(page, "node-row").locator("h1").boundingBox())!;
-      expect(badge.x + badge.width).toBeLessThanOrEqual(row.x + row.width + 1);
-      await expect(toggleOf(section(page, "node-short"))).toHaveCount(0);
+      // a long one is cut on its line, with an ellipsis
+      const cut = await section(page, "node-nowrap").locator("h1").evaluate((el) => [getComputedStyle(el).textOverflow, getComputedStyle(el).whiteSpace]);
+      expect(cut).toEqual(["ellipsis", "nowrap"]);
+      const one = (await section(page, "title-short").locator("h1").boundingBox())!.height;
+      for (const id of ["long", "row", "rowtext", "inlinestyle", "block", "inline", "nowrap"])
+        expect((await section(page, `node-${id}`).locator("h1").boundingBox())!.height, id).toBeLessThan(one * 1.3);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.close();
     });
+
+    test(`plain text in React is drawn as the same string: two lines, then the toggle · ${w} · ${size || "unset"} (#242)`, async ({ browser }) => {
+      const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch });
+      await open(page, size);
+      await page.evaluate(() => document.fonts.ready);
+      for (const id of PLAIN) {
+        const now = section(page, `plain-${id}`);
+        const same = section(page, `same-${id}`);
+        await expect(toggleOf(now), id).toHaveCount(await toggleOf(same).count());
+        const [a, b] = [(await now.locator("h1").boundingBox())!, (await same.locator("h1").boundingBox())!];
+        // an inline element is not kerned with the text beside it
+        expect([a.x, a.width, a.height], id).toEqual([b.x, b.width, b.height]);
+        expect(await lines(now.locator("h1")), id).toBe(["short", "time", "number"].includes(id) ? 1 : 2);
+        if (w === 390) await expect(toggleOf(now), id).toHaveCount(["short", "time", "number"].includes(id) ? 0 : 1);
+      }
+      await page.close();
+    });
+  }
+
+test("plain text in React: the toggle by keyboard shows every line (#242)", async ({ browser }) => {
+  const page = await browser.newPage(PHONE);
+  await open(page);
+  for (const id of ["plain-fragment", "plain-nested", "toolbar-plain"]) {
+    const s = section(page, id);
+    const h1 = s.locator("h1");
+    expect(await lines(h1), id).toBe(2);
+    await toggleOf(s).focus();
+    await page.keyboard.press("Enter");
+    await expect(toggleOf(s)).toHaveAttribute("aria-expanded", "true");
+    expect((await h1.boundingBox())!.height).toBeGreaterThan(90);
+    expect(await h1.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    await page.keyboard.press("Enter");
+    expect(await lines(h1), id).toBe(2);
+  }
+  await page.close();
+});
+
+test("SubpageToolbar: a title that is not plain text is drawn as passed, in v1.4.0's box (#242)", async ({ browser }) => {
+  const page = await browser.newPage(PHONE);
+  await open(page);
+  for (const [id, html] of [
+    ["toolbar-node", /^<h1>Tự viết<\/h1>$/],
+    ["toolbar-title", /^<span class="text-strong">ẪỔ hợp đồng.*chậm trễ<\/span>$/],
+  ] as const) {
+    const box = section(page, id).locator("[data-semi=SubpageToolbar] > :first-child");
+    expect(await box.getAttribute("class")).toBe("min-w-0 max-w-full shrink *:!mb-0");
+    expect(await box.innerHTML()).toMatch(html);
+    await expect(toggleOf(section(page, id))).toHaveCount(0);
+  }
+  await page.close();
+});
 
 test("SubpageToolbar: an expanded title never takes more than 40% of the screen, and scrolls by keyboard (#242)", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 320, height: 420 }, isMobile: true, hasTouch: true });
@@ -187,41 +269,6 @@ test("SubpageToolbar: an expanded title never takes more than 40% of the screen,
   await expect.poll(() => h1.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await page.close();
 });
-
-// v1.4.0: every one of these showed whole, at the heights below
-for (const size of ["", "dense"])
-  test(`a node title that is not one run of text stays whole, no toggle; inline text clamps like a string · ${size || "unset"} (#242)`, async ({ browser }) => {
-    const page = await browser.newPage(PHONE);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await open(page, size);
-    for (const id of ["stack", "stack-span", "stack-deep", "breaks", "logo", "img", "button"]) {
-      const s = section(page, `node-${id}`);
-      await expect(toggleOf(s), id).toHaveCount(0);
-      const h1 = s.locator("h1");
-      // what the browser draws without the heading's own clamp
-      const whole = await h1.evaluate((el) => {
-        const r = el.getBoundingClientRect().height;
-        const c = el.cloneNode(true) as HTMLElement;
-        c.className = c.className.replace(/(^|\s)\S*line-clamp-\S*/g, "");
-        c.style.display = "block";
-        el.after(c);
-        const n = c.getBoundingClientRect().height;
-        c.remove();
-        return [r, n];
-      });
-      expect(whole[0], id).toBeCloseTo(whole[1], 0);
-      const before = { stack: 67.5, "stack-span": 67.5, "stack-deep": 67.5, breaks: 67.5, logo: 61.5, img: 56, button: 44 }[id]!; // px
-      if (!size) expect(whole[0], id).toBeCloseTo(before, 0);
-    }
-    const inline = section(page, "node-inline");
-    await expect(toggleOf(inline)).toHaveCount(1);
-    expect(await lines(inline.locator("h1"))).toBe(2);
-    await toggleOf(inline).click();
-    expect((await inline.locator("h1").boundingBox())!.height).toBeGreaterThan(90);
-    await expect(toggleOf(section(page, "node-nowrap"))).toHaveCount(0); // the app keeps it on one line: an ellipsis, as before
-    expect(await section(page, "node-nowrap").locator("h1").evaluate((el) => getComputedStyle(el).textOverflow)).toBe("ellipsis");
-    await page.close();
-  });
 
 test("the toggle depends on the width only: the same going down and up (#242)", async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 900 });

@@ -2,7 +2,7 @@
 
 // Work titles of every length (#242): PageTitle, Page and SubpageToolbar, in server HTML. /page-title?long is what the
 // keyboard and hydration tests open.
-import { useState } from "react";
+import React, { useState } from "react";
 import { Badge, Button, Page, PageTitle, RefreshButton, SubpageToolbar } from "@semi/ui";
 import "../text-size/text-size.css";
 
@@ -72,6 +72,37 @@ function Renamed() {
   );
 }
 
+/** Titles that are not plain text. */
+const OTHERS: [string, React.ReactNode][] = [
+  ["short", <>Đơn SO-1042 <Badge size="sm">Mới</Badge></>],
+  ["long", <span key="n" className="inline-flex max-w-full items-center gap-2"><span className="min-w-0">{LONG}</span> <Badge size="sm">Mới</Badge></span>],
+  ["stack", <><div>Đơn SO-1042</div><div>Khách lẻ</div><div>Giao trong ngày</div></>],
+  ["stack-span", <><span className="block">Đơn SO-1042</span><span className="block">Khách lẻ</span><span className="block">Giao trong ngày</span></>],
+  ["stack-deep", <Stack key="s" />],
+  ["row", <span key="r" className="flex items-center gap-2"><span className="min-w-0 truncate">{LONG}</span><Badge size="sm">Mới</Badge></span>],
+  ["rowtext", <div key="t" style={{ display: "flex", gap: 8 }}>{LONG} <Badge size="sm">Mới</Badge></div>],
+  ["inlinestyle", <span key="y" style={{ display: "flex", gap: 8 }}>{LONG} <Badge size="sm">Mới</Badge></span>],
+  ["block", <div key="b">{LONG}</div>],
+  ["logo", <span key="l" className="inline-flex items-center gap-2"><span className="w-14 h-14 rounded-card bg-primary" /> Semi</span>],
+  ["img", <img key="i" alt="Semi" width={56} height={56} src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" />],
+  ["breaks", <>Đơn SO-1042<br />Khách lẻ<br />Giao trong ngày</>],
+  ["button", <>Đơn SO-1042 <Button size="sm" iconOnly icon="edit" aria-label="Đổi tên" /></>],
+  ["inline", <><strong>{LONG}</strong> <Badge size="sm">Mới</Badge></>],
+  ["nowrap", <span key="n" className="truncate">{LONG}</span>],
+  ["wraps", <span key="w" className="whitespace-normal">{LONG}</span>],
+  ["styled", <span key="o" className="own-row">{LONG} <Badge size="sm">Mới</Badge></span>],
+];
+
+/** Plain text that is not one string, and the string of the same text. */
+const PLAIN: [string, React.ReactNode, string][] = [
+  ["fragment", <>Xin chào, {LONG}</>, `Xin chào, ${LONG}`],
+  ["short", <>Xin chào, {"An"}</>, "Xin chào, An"],
+  ["span", <span key="s">{LONG}</span>, LONG],
+  ["nested", <>{["Đơn ", 1042, null, false]}<><i>{LONG}</i></></>, `Đơn 1042${LONG}`],
+  ["time", <>Đơn <time dateTime="2026-11-30">30/11</time></>, "Đơn 30/11"],
+  ["number", 1042, "1042"],
+];
+
 export default function PageTitleFixture() {
   return (
     <main className="px-4 sm:px-6 pt-8">
@@ -103,49 +134,52 @@ export default function PageTitleFixture() {
           </section>
         </div>
       ))}
-      <section data-t="node-short">
-        <PageTitle
-          title={
-            <>
-              Đơn SO-1042 <Badge size="sm">Mới</Badge>
-            </>
-          }
-          actions={actions}
-        />
-      </section>
-      <section data-t="node-long">
-        <PageTitle
-          title={
-            <span className="inline-flex max-w-full items-center gap-2">
-              <span className="min-w-0">{LONG}</span> <Badge size="sm">Mới</Badge>
-            </span>
-          }
-          actions={actions}
-        />
-      </section>
-      {/* nodes that were whole on one nowrap line each (v1.4.0): whole. Inline text: two lines, then the toggle */}
-      {(
-        [
-          ["stack", <><div>Đơn SO-1042</div><div>Khách lẻ</div><div>Giao trong ngày</div></>],
-          ["stack-span", <><span className="block">Đơn SO-1042</span><span className="block">Khách lẻ</span><span className="block">Giao trong ngày</span></>],
-          ["stack-deep", <Stack key="s" />],
-          ["row", <span key="r" className="flex items-center gap-2"><span className="min-w-0 truncate">{LONG}</span><Badge size="sm">Mới</Badge></span>],
-          ["rowtext", <div key="t" style={{ display: "flex", gap: 8 }}>{LONG} <Badge size="sm">Mới</Badge></div>],
-          ["inlinestyle", <span key="y" style={{ display: "flex", gap: 8 }}>{LONG} <Badge size="sm">Mới</Badge></span>],
-          ["block", <div key="b">{LONG}</div>],
-          ["logo", <span key="l" className="inline-flex items-center gap-2"><span className="w-14 h-14 rounded-card bg-primary" /> Semi</span>],
-          ["img", <img key="i" alt="Semi" width={56} height={56} src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" />],
-          ["breaks", <>Đơn SO-1042<br />Khách lẻ<br />Giao trong ngày</>],
-          ["button", <>Đơn SO-1042 <Button size="sm" iconOnly icon="edit" aria-label="Đổi tên" /></>],
-          ["inline", <><strong>{LONG}</strong> <Badge size="sm">Mới</Badge></>],
-          ["nowrap", <span key="n" className="truncate">{LONG}</span>],
-        ] as const
-      ).map(([id, title]) => (
-        <section key={id} data-t={`node-${id}`}>
-          <PageTitle title={title} />
-          <p>Nội dung</p>
-        </section>
+      {/* not plain text: beside each, what v1.4.0 drew (f89224f's markup and classes) */}
+      <style>{".own-row { display: flex; gap: 8px }"}</style>
+      {OTHERS.map(([id, title]) => (
+        <div key={id}>
+          <section data-t={`node-${id}`}>
+            <PageTitle title={title} />
+            <p>Nội dung</p>
+          </section>
+          <section data-was={`node-${id}`}>
+            <div className="mb-7 min-w-0">
+              <h1 className="font-sans text-figure font-normal text-strong truncate">{title}</h1>
+            </div>
+            <p>Nội dung</p>
+          </section>
+          <section data-t={`node-${id}-actions`}>
+            <PageTitle title={title} actions={actions} />
+            <p>Nội dung</p>
+          </section>
+          <section data-was={`node-${id}-actions`}>
+            <div className="mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+              <h1 className="min-w-0 flex-1 font-sans text-figure font-normal text-strong truncate">{title}</h1>
+              <div className="flex flex-wrap items-center gap-2 shrink-0 justify-end">{actions}</div>
+            </div>
+            <p>Nội dung</p>
+          </section>
+        </div>
       ))}
+      {/* plain text in React: like the same string */}
+      {PLAIN.map(([id, title, same]) => (
+        <div key={id}>
+          <section data-t={`plain-${id}`}>
+            <PageTitle title={title} actions={actions} />
+            <p>Nội dung</p>
+          </section>
+          <section data-t={`same-${id}`}>
+            <PageTitle title={same} actions={actions} />
+            <p>Nội dung</p>
+          </section>
+        </div>
+      ))}
+      <section data-t="toolbar-plain" className="relative">
+        <Toolbar title={<>Xin chào, {LONG}</>} />
+      </section>
+      <section data-t="toolbar-title" className="relative">
+        <Toolbar title={<span className="text-strong">{LONG}</span>} />
+      </section>
       <section data-t="reading-long">
         <PageTitle title={LONG} variant="reading" />
       </section>
@@ -154,17 +188,6 @@ export default function PageTitleFixture() {
       </section>
       <Changing />
       <Renamed />
-      {/* a flex row nothing in the markup tells of: one line after mount; last, so it moves nothing here */}
-      <style>{".own-row { display: flex; gap: 8px }"}</style>
-      <section data-late="node-styled">
-        <PageTitle
-          title={
-            <span className="own-row">
-              {LONG} <Badge size="sm">Mới</Badge>
-            </span>
-          }
-        />
-      </section>
       <div style={{ height: "150vh" }} />
     </main>
   );
