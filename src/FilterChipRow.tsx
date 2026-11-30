@@ -324,7 +324,7 @@ export function FilterChipRow({
           data-selection-bar={selecting ? "" : undefined}
           role={selecting ? "region" : undefined}
           aria-label={selecting ? t.bulkActions : undefined}
-          className="shrink-0 flex items-center gap-1.5 pl-2 border-l border-divider"
+          className="shrink-0 flex items-center gap-1.5 pl-2 border-l border-divider semi-touch:pl-0 semi-touch:border-l-0"
         >
           {selecting && selection ? (
             <>

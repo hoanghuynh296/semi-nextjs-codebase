@@ -324,3 +324,32 @@ test("text size · docs: pressed chrome and the MobileTabBar take the table's si
       }
     });
 });
+
+// ---------- Fit (PR 3a): stacked marks, second lines, one-row headers ----------
+
+test("text size · a truncating box does not cut a stacked Vietnamese capital, and the text does not move; nothing set, the box is as before", async ({ browser }) => {
+  for (const entry of ["base", "scoped"] as const) {
+    const sheet = await typeCss(ROOT, entry, "", "truncate line-clamp-2");
+    for (const v of VIEWPORTS.slice(0, 4))
+      await at(browser, v, async (page) => {
+        for (const size of ["", "dense", "standard"])
+          for (const clip of ["truncate", "line-clamp-2"]) {
+            await page.setContent(`<!doctype html><html${size ? ` data-text-size="${size}"` : ""}><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body style="font-family:sans-serif;padding:20px">${["text-ui", "text-lead", "text-figure", "text-section", "text-control", "text-chrome"].map((c) => `<div style="display:flex;flex-direction:column"><p class="${c}" style="background:none"><span>ẪỔẶ</span></p><p class="${c} ${clip}"><span>ẪỔẶ</span></p><p class="${c}"><span>ẪỔẶ</span></p></div>`).join("")}</body></html>`);
+            const rows = await page.evaluate(() =>
+              [...document.querySelectorAll<HTMLElement>("body > div")].map((d) => {
+                const [a, b, c] = [...d.children] as HTMLElement[];
+                const s = getComputedStyle(b);
+                const top = (el: Element) => el.querySelector("span")!.getBoundingClientRect().top;
+                return { cls: a.className, pad: parseFloat(s.paddingTop), font: parseFloat(s.fontSize), move: top(b) - top(a) - (top(c) - top(b)) };
+              }),
+            );
+            for (const r of rows) {
+              const where = `${entry} ${v[0]} ${size || "unset"} ${clip} ${r.cls}`;
+              expect.soft(Math.abs(r.move), where).toBeLessThan(0.6);
+              if (size) expect.soft(r.pad / r.font, where).toBeGreaterThan(0.11);
+              else expect.soft(r.pad, where).toBe(0);
+            }
+          }
+      });
+  }
+});

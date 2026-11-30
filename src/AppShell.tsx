@@ -741,7 +741,7 @@ export function AppShell({
   const actionInner = action && (
     <>
       <Icon name={action.icon ?? "plus"} className="w-4 h-4 shrink-0" />
-      <span className={cn("truncate", `@max-[120px]/nav:sr-only`)}>{action.label}</span>
+      <span className={cn("truncate", WRAP_TOUCH, `@max-[120px]/nav:sr-only`)}>{action.label}</span>
     </>
   );
   const actionNode = action ? (

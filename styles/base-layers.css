@@ -34,6 +34,15 @@
   }
 }
 
+/* Under a text size the lines are tighter (17/22, 20/25): a stacked Vietnamese capital (Ẫ, Ổ) reaches up to 0.11em above its
+   line, and a truncating box cut it. The box gets that room at its top; the negative margin keeps the text in place. */
+@layer components {
+  :where([data-text-size="dense"], [data-text-size="standard"]) :where(.truncate, [class*="line-clamp-"]) {
+    padding-top: 0.12em;
+    margin-top: -0.12em;
+  }
+}
+
 @layer base {
   html, body {
     background-color: var(--color-app);
