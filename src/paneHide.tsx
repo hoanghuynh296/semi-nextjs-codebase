@@ -21,7 +21,7 @@ const LAYER = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="list
 const NARROW = { list: "[data-reader-header] > button", subnav: "[data-page-subnav-trigger]" } as const;
 
 const layoutOf = (kind: PaneKind, pane: Element | null) => pane?.closest<HTMLElement>(LAYOUT[kind]) ?? null;
-const shown = (el: Element) => el.getClientRects().length > 0;
+const shown = (el: HTMLElement) => el.getClientRects().length > 0;
 /** The toggle of this pane, if it is on screen: it is always inside the pane's sibling. */
 export const visibleToggle = (kind: PaneKind, pane: HTMLElement | null) =>
   [...(pane?.parentElement?.querySelectorAll<HTMLElement>(`[data-pane-toggle="${kind}"] button`) ?? [])].find((el) => shown(el) && el.closest(LAYOUT[kind]) === layoutOf(kind, pane));
@@ -171,17 +171,15 @@ export function PaneToggle({ kind, pane, className }: { kind: PaneKind; pane: Re
   const t = useSemiLocale();
   const ref = useRef<HTMLSpanElement>(null);
   const { focusToggle } = pane;
-  // the toggle changes its place (a title or a ReaderHeader comes, goes or gets a new key): a focused one that is hidden
-  // or removed by that hands the focus to the one that shows
+  // the toggle changes its place (a title or a ReaderHeader goes or gets a new key): a focused one that is removed by
+  // that hands the focus to the one that shows (one that only gets hidden: the observer of usePaneHide)
   useLayoutEffect(() => {
     const el = ref.current!;
-    const held = document.activeElement?.closest(`[data-pane-toggle="${kind}"]`);
-    if (held && !shown(held) && held.closest(LAYOUT[kind]) === el.closest(LAYOUT[kind])) focusToggle();
     return () => {
       // after the commit; never when the focus went elsewhere in it
       if (el.contains(document.activeElement)) queueMicrotask(() => document.activeElement === document.body && focusToggle());
     };
-  }, [kind, focusToggle]);
+  }, [focusToggle]);
   const [mod, setMod] = useState<string | null>(null);
   useEffect(() => setMod(isApple() ? "⌥" : "Alt"), []);
   const label = kind === "list" ? (pane.hidden ? t.showList : t.hideList) : pane.hidden ? t.showSubNav : t.hideSubNav;
