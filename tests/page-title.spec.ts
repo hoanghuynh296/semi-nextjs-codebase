@@ -171,7 +171,7 @@ test("SubpageToolbar: an expanded title never takes more than 40% of the screen,
   await page.close();
 });
 
-// v1.4.0: every one of these showed whole, at this height
+// v1.4.0: every one of these showed whole, at the heights below
 for (const size of ["", "dense"])
   test(`a node title that is not one run of text stays whole, no toggle; inline text clamps like a string · ${size || "unset"} (#242)`, async ({ browser }) => {
     const page = await browser.newPage(PHONE);
@@ -193,6 +193,8 @@ for (const size of ["", "dense"])
         return [r, n];
       });
       expect(whole[0], id).toBeCloseTo(whole[1], 0);
+      const before = { stack: 67.5, "stack-span": 67.5, "stack-deep": 67.5, breaks: 67.5, logo: 61.5, img: 56, button: 44 }[id]!; // px
+      if (!size) expect(whole[0], id).toBeCloseTo(before, 0);
     }
     const inline = section(page, "node-inline");
     await expect(toggleOf(inline)).toHaveCount(1);
