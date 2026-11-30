@@ -157,17 +157,35 @@ test("useUnsavedGuard · a clean form never asks", async ({ page }) => {
   expect(prevented).toBe(false);
 });
 
+/**
+ * Waits until the browser's own history has the guard's entry: the current entry and the one before it are both the form.
+ * `fill` can return before the browser has taken the entry the guard added while the field changed, and `goBack` counts
+ * from the browser's list: too early, it goes back from the form itself and there is nothing to ask about.
+ */
+async function guardEntry(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await expect
+    .poll(async () => {
+      const { currentIndex, entries } = await cdp.send("Page.getNavigationHistory");
+      return entries.slice(currentIndex - 1, currentIndex + 1).map((e) => new URL(e.url).pathname.endsWith(PAGE));
+    })
+    .toEqual([true, true]);
+  await cdp.detach();
+}
+
 test("useUnsavedGuard · back and forward: asked once, Ở lại stays on the form, Rời đi goes back", async ({ page }) => {
   await page.goto("/components/button/");
   await clickNav(page, "Forms", "/components/form-actions/");
   await expect(page).toHaveURL(/\/components\/form-actions\/$/);
   await nameField(page).fill("Bambu P1S");
+  await guardEntry(page);
   await page.goBack();
   const ask = page.getByRole("alertdialog", { name: "Rời khỏi trang?" });
   await expect(ask).toBeVisible();
   await ask.getByRole("button", { name: "Ở lại" }).click();
   await expect(page).toHaveURL(/\/components\/form-actions\/$/);
   await expect(nameField(page)).toHaveValue("Bambu P1S");
+  await guardEntry(page);
   await page.goBack();
   await page.getByRole("alertdialog", { name: "Rời khỏi trang?" }).getByRole("button", { name: "Rời đi" }).click();
   await expect(page).toHaveURL(/\/components\/button\/$/);
@@ -376,53 +394,3 @@ test("validation: silent while filling, error on blur, then it follows every cha
   expect(s!.y + s!.height).toBeLessThanOrEqual(a!.y + 1); // above FormActions
   await expect(f.getByText("Đã tạo máy in")).toHaveCount(0);
 });
-
-// TEMPORARY, reverted in this PR: what the back-and-forward test sees on the runner when the dialog does not come
-for (let n = 0; n < 120; n++)
-  test(`diag back ${n}`, async ({ page }, info) => {
-    const t0 = Date.now();
-    const log: string[] = [];
-    const add = (m: string) => log.push(`${Date.now() - t0} ${m}`);
-    const rate = [1, 1, 2, 4][n % 4];
-    const cdp = await page.context().newCDPSession(page);
-    if (rate > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate });
-    await page.exposeFunction("__log", add);
-    page.on("framenavigated", (f) => f === page.mainFrame() && add(`NAV ${new URL(f.url()).pathname}`));
-    page.on("request", (r) => r.isNavigationRequest() && add(`DOCREQ ${r.url()}`));
-    page.on("requestfailed", (r) => add(`REQFAILED ${r.url()} ${r.failure()?.errorText}`));
-    page.on("console", (m) => m.type() === "error" && add(`CONSOLE ${m.text().slice(0, 300)}`));
-    page.on("pageerror", (e) => add(`PAGEERROR ${e.message.slice(0, 300)}`));
-    await page.addInitScript(() => {
-      const say = (m: string) => (window as unknown as { __log: (m: string) => void }).__log(`[${Math.round(performance.now())}] ${m}`);
-      for (const m of ["pushState", "replaceState"] as const) {
-        const o = History.prototype[m];
-        History.prototype[m] = function (this: History, ...a: Parameters<History["pushState"]>) {
-          say(`${m} guard=${a[0]?.__semiUnsavedGuard} ${a[2]}`);
-          return o.apply(this, a);
-        };
-      }
-      window.addEventListener("popstate", (e) => say(`popstate guard=${e.state?.__semiUnsavedGuard} ${location.pathname}`));
-      for (const t of ["click", "input", "change"])
-        document.addEventListener(t, (e) => say(`${t} ${(e.target as Element).tagName} react=${Object.keys(e.target as Element).some((k) => k.startsWith("__reactFiber$"))} trusted=${e.isTrusted}`), true);
-    });
-    await page.goto("/components/button/");
-    add("loaded");
-    await clickNav(page, "Forms", "/components/form-actions/");
-    add("nav clicked");
-    await expect(page).toHaveURL(/\/components\/form-actions\/$/);
-    await nameField(page).fill("Bambu P1S");
-    add("filled");
-    if (n % 8 < 4) {
-    const h1 = (await cdp.send("Page.getNavigationHistory")) as { currentIndex: number; entries: { url: string }[] };
-    add(`history ${h1.currentIndex} ${h1.entries.map((e) => new URL(e.url).pathname).join(" ")}`);
-    if (h1.currentIndex !== 3) console.log("STALE", h1.currentIndex, log.join(" / "));
-    }
-    await page.goBack();
-    add("back");
-    const ok = await LEAVE(page).waitFor({ timeout: 4000 }).then(() => true, () => false);
-    if (!ok) {
-      const h2 = (await cdp.send("Page.getNavigationHistory")) as { currentIndex: number };
-      add(`END index=${h2.currentIndex} ${page.url()} value=${await nameField(page).inputValue({ timeout: 500 }).catch(() => "none")} len=${await page.evaluate(() => history.length)} state=${await page.evaluate(() => JSON.stringify(Object.keys(history.state ?? {})))}`);
-      throw new Error(`DIAG rate ${rate} ${info.project.name} ${page.context().browser()?.version()}\n${log.join("\n")}`);
-    }
-  });
