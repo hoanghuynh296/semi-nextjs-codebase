@@ -197,6 +197,10 @@ export const vi = {
   fullTitle: "Xem đủ tiêu đề",
   readerLabel: "Nội dung",
   listLabel: "Danh sách",
+  hideList: "Ẩn danh sách",
+  showList: "Hiện danh sách",
+  hideSubNav: "Ẩn menu phụ",
+  showSubNav: "Hiện menu phụ",
   bulkActions: "Thao tác hàng loạt",
 };
 
@@ -395,6 +399,10 @@ export const en: SemiStrings = {
   fullTitle: "Show the full title",
   readerLabel: "Content",
   listLabel: "List",
+  hideList: "Hide list",
+  showList: "Show list",
+  hideSubNav: "Hide sub-navigation",
+  showSubNav: "Show sub-navigation",
   bulkActions: "Bulk actions",
 };
 
