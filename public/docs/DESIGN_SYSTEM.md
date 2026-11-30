@@ -899,8 +899,12 @@ button (96×44, locale `expandSheet`, `aria-expanded`): click, Enter or Space to
 The grabber and the head drag (not the X or the title's toggle): the sheet follows the finger, settles on the nearest
 height, a flick goes one step, below the lowest it closes; the content only scrolls. `detent` / `defaultDetent` /
 `onDetentChange` control it; one detent alone is a fixed height. Escape closes from any detent; Back closes when `open` is
-in the URL (`useDetailParam`). A modal sheet makes the page behind `inert` (excepted: `ToastHost`, `sr-only` live regions,
-floating layers and the dialogs on top with their backdrops; any other live region, a chat's log say, is content).
+in the URL (`useDetailParam`). A modal sheet makes the page behind `inert` (excepted: `ToastHost`, visually hidden (1px) live
+regions, floating layers, the dialogs on top with their backdrops, and nodes put on `body` after the sheet rendered, such
+as a widget of its content; any other live region, a chat's log say, is content). A node of the app that was on the page
+before and must stay usable over a modal sheet takes the attribute `data-semi-floating`: it is not inert, and focus in it
+counts as inside every Semi dialog, so Escape still closes and Tab there is its own. What the app sets on `inert` meanwhile
+is kept when the sheet closes; what it clears stays inert until then.
 Focus comes in when a sheet turns modal, unless another dialog on top has it. On a screen too short for 20rem, medium
 leaves 5rem of the large height, so the two always differ. A link or control in the title comes before the grabber. `nonModalAtMedium` is the only way to leave the page usable, and only at medium: no backdrop, trap, lock or
 `inert`; over another modal dialog it stays modal. `--semi-sheet-inset` on the root is then the covered height: the page's

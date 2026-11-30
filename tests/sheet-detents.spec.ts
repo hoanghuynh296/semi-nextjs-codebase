@@ -456,6 +456,14 @@ test("two modal sheets, rotated: the lower one stays the inert one", async ({ pa
   expect(await isInert(low)).toBe(false);
 });
 
+test("two sheets opened in one commit: the lower one is inert", async ({ page }) => {
+  await start(page, "two");
+  const up = page.getByRole("dialog", { name: "Bảng trên" });
+  await expect(up).toBeVisible();
+  const low = page.locator('[role="dialog"]', { hasText: "Bảng đứng trước" });
+  expect([await isInert(low), await isInert(up)]).toEqual([true, false]);
+});
+
 test("crossing 640 during a drag leaves no inline height or transform, above and back below", async ({ page }) => {
   for (const to of [60, H - 120]) {
     await openCase(page, "filters");
@@ -480,11 +488,138 @@ test("inert spares ToastHost and screen-reader live regions, not content that si
   expect(await isInert(page.locator("[data-in-log]"))).toBe(true);
   expect(await isInert(page.locator("[data-visible-live]"))).toBe(true);
   expect(await isInert(page.locator("[data-sr-live]"))).toBe(false);
+  expect(await isInert(page.locator("[data-hidden-live]"))).toBe(false);
+  await expect(page.locator("next-route-announcer")).toHaveCount(1);
+  expect(await isInert(page.locator("next-route-announcer"))).toBe(false);
   expect(await isInert(page.locator('[data-semi="ToastHost"]'))).toBe(false);
   expect(await isInert(page.getByLabel("Tìm đơn"))).toBe(true);
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toHaveCount(0);
   expect(await page.locator("[inert]").count()).toBe(0);
+});
+
+// #269 review 2
+test("a node the sheet's own child puts on <body> stays usable, also after a confirm; so does a later one", async ({ page }) => {
+  await openCase(page, "widget");
+  const w = page.locator("[data-body-widget]");
+  await page.evaluate(() => {
+    const d = document.createElement("div");
+    d.id = "later";
+    d.innerHTML = "<button>Sau</button>";
+    document.body.appendChild(d);
+  });
+  for (const round of [0, 1]) {
+    expect([await isInert(w), await isInert(page.locator("#later")), await isInert(page.getByLabel("Tìm đơn"))]).toEqual([false, false, true]);
+    if (round) break;
+    await page.locator("[data-widget-confirm]").click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  }
+  await page.setViewportSize({ width: 844, height: 900 });
+  await page.setViewportSize({ width: 390, height: H });
+  await settled(page, H / 2);
+  expect(await isInert(w)).toBe(false);
+  const b = (await w.boundingBox())!;
+  await page.touchscreen.tap(b.x + 20, b.y + 20);
+  await expect(w).toHaveAttribute("data-pressed", "");
+  await expect(sheet(page)).toBeVisible();
+});
+
+test("a body node that was there is inert, with data-semi-floating it is not: tap, focus and Escape work", async ({ page }) => {
+  await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => setTimeout(() => {
+    for (const [id, floating, left] of [["plain", false, 8], ["opted", true, 160]] as const) {
+      const b = document.createElement("button");
+      b.id = id;
+      b.textContent = id;
+      if (floating) b.setAttribute("data-semi-floating", "");
+      b.style.cssText = `position:fixed;top:8px;left:${left}px;z-index:999;width:120px;height:44px`;
+      b.onclick = () => b.setAttribute("data-pressed", "");
+      document.body.appendChild(b);
+    }
+  }, 300)));
+  await page.goto(URL_);
+  await page.locator("#opted").waitFor();
+  await page.waitForTimeout(500);
+  await page.locator('[data-case="filters"]').click();
+  await settled(page, H / 2);
+  expect([await isInert(page.locator("#plain")), await isInert(page.locator("#opted"))]).toEqual([true, false]);
+  await page.touchscreen.tap(200, 30);
+  await expect(page.locator("#opted")).toHaveAttribute("data-pressed", "");
+  await expect(sheet(page)).toBeVisible();
+  await page.locator("#opted").focus();
+  await expect(page.locator("#opted")).toBeFocused();
+  await page.keyboard.press("Tab"); // Tab out of it comes back into the sheet
+  await page.keyboard.press("Tab");
+  expect(await focusIn(sheet(page))).toBe(true);
+  await page.locator("#opted").focus();
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+});
+
+test("the app's own inert wins when the sheet closes; what it clears meanwhile stays out of use until then", async ({ page }) => {
+  const aside = page.locator("[data-app-inert]");
+  const set = (v: boolean) => page.evaluate((x) => window.__appInert!(x), v);
+  const own = () => aside.evaluate((el: HTMLElement) => el.inert);
+  await openCase(page, "nested");
+  expect(await own()).toBe(true);
+  await set(true);
+  await page.locator("[data-open-confirm]").click(); // another walk
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  expect(await own()).toBe(true);
+  // inert before it opened, cleared while it is open: still behind, then free
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-case="filters"]')!.click());
+  await expect(sheet(page)).toBeVisible();
+  await set(false);
+  await page.waitForTimeout(50);
+  expect(await own()).toBe(true);
+  // set and cleared in one go, then set from outside React and cleared again
+  await aside.evaluate((el: HTMLElement) => { el.inert = true; el.inert = false; });
+  await page.waitForTimeout(50);
+  expect(await own()).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  expect(await own()).toBe(false);
+  expect(await page.locator("[inert]").count()).toBe(0);
+});
+
+test("ToastHost mounted late, and twice: both stay usable, what is beside them does not", async ({ page }) => {
+  await openCase(page, "filters");
+  const late = page.locator("[data-late-toasts]");
+  for (const n of [1, 2]) {
+    await page.evaluate((x) => window.__toasts!(x), n);
+    await expect(late.locator('[data-semi="ToastHost"]')).toHaveCount(n);
+  }
+  for (const i of [0, 1]) expect(await isInert(late.locator('[data-semi="ToastHost"]').nth(i))).toBe(false);
+  expect(await isInert(late.getByText("Khác"))).toBe(true);
+  expect(await isInert(page.getByLabel("Tìm đơn"))).toBe(true);
+  await page.evaluate(() => window.__toasts!(0));
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  expect(await page.locator("[inert]").count()).toBe(0);
+});
+
+test("a non-modal sheet, 390 to 844 and back: focus stays in it, Escape closes; under a Modal nothing moves", async ({ page }) => {
+  await openCase(page, "order");
+  await sheet(page).getByRole("button", { name: "Đóng", exact: true }).focus();
+  await page.setViewportSize({ width: 844, height: 900 });
+  await expect(sheet(page)).toHaveAttribute("aria-modal", "true");
+  expect(await focusIn(sheet(page))).toBe(true);
+  await page.setViewportSize({ width: 390, height: H });
+  await settled(page, H / 2);
+  expect(await focusIn(sheet(page))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toHaveCount(0);
+  // focus in the page is not pulled in on the way back down
+  await openCase(page, "order");
+  await page.locator("[data-page-modal]").click();
+  const field = page.getByLabel("Tên người giao");
+  await field.fill("Tr");
+  await rotate(page);
+  await expect(field).toBeFocused();
 });
 
 test("non-modal: a press on its text, then Escape, closes it; modal it is not focusable and Tab stays inside", async ({ page }) => {

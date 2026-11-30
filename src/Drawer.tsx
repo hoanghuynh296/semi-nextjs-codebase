@@ -121,6 +121,21 @@ export function Drawer({
   const { title, footer, children } = closing ? content.current : { title: titleProp, footer: footerProp, children: childrenProp };
 
   const active = open && mounted;
+  // what is on body before the sheet's own children put anything there (their effects run before this one's)
+  const before = useRef<WeakSet<Element> | null>(null);
+  if (rests && active) before.current ??= new WeakSet(document.body.children);
+  else if (!closing) before.current = null;
+  // was focus inside when it crossed `sm`? Its head is another tree there, so a focused button goes
+  const wasSheet = useRef(sheet);
+  const hadFocus = useRef(false);
+  if (wasSheet.current !== sheet) hadFocus.current = !!ref.current?.contains(document.activeElement);
+  useLayoutEffect(() => {
+    wasSheet.current = sheet;
+    const root = ref.current;
+    if (!hadFocus.current || !root) return;
+    hadFocus.current = false;
+    if (!root.contains(document.activeElement) && isTopDialog(root)) root.querySelector<HTMLElement>("[data-sheet-grabber],button")?.focus({ preventScroll: true });
+  }, [sheet]);
   const { titleId } = useDialog(ref, active, onClose, { autoFocusFirstField, modal });
   const keyboard = useSheetKeyboard(ref, active && sheet);
   const drag = useSheetDrag({ panel: ref, open, active: active && sheet, detents: list, setDetent, onClose });
@@ -146,7 +161,7 @@ export function Drawer({
   useEffect(() => {
     const root = ref.current;
     if (!active || !sheet || !modal || !root) return;
-    const free = inertBehind(root);
+    const free = inertBehind(root, before.current ?? new WeakSet(document.body.children));
     release.current = free;
     return free;
   }, [active, sheet, modal]);

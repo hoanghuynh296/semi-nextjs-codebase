@@ -14,19 +14,36 @@ import { Drawer, type DrawerDetent } from "../../../../../src/Drawer";
 import { Field, Input, Textarea } from "../../../../../src/Field";
 import { Item, ItemGroup } from "../../../../../src/Item";
 import { Modal } from "../../../../../src/Modal";
+import { ToastHost } from "../../../../../src/Toast";
 
 const ROWS = ["Trần Thị Nguyệt Hằng", "Nguyễn Đăng Quỳnh Như", "Lê Phước Vĩnh Tường", "Phạm Ngô Ánh Dương", "Đặng Huỳnh Bảo Trâm", "Võ Trọng Khiêm", "Hồ Ngọc Thuỵ Vy", "Bùi Lương Gia Bách"];
-const CASES = ["filters", "order", "form", "long", "nested", "large", "one", "keep", "fixed", "modal", "stack", "unset", "layers", "pair", "link"];
+const CASES = ["filters", "order", "form", "long", "nested", "large", "one", "keep", "fixed", "modal", "stack", "unset", "layers", "pair", "link", "widget"];
 const BOTH: readonly DrawerDetent[] = ["medium", "large"];
 const TITLE =
   "Biên bản bàn giao đơn 2041: giao gấp trước Tết cho chuỗi mười hai cửa hàng tại Thủ Đức và Bình Thạnh, kèm hoá đơn, biên bản từng điểm và ảnh chụp kiện hàng khi nhận, xác nhận trước 15 giờ";
 
 const ITEMS = ROWS.map((label) => ({ id: label, label, onSelect: () => {} }));
 
+/** As flatpickr or a Places list: a widget of the sheet that puts its own node on <body> when it mounts. */
+function BodyWidget() {
+  useEffect(() => {
+    const b = document.createElement("button");
+    b.textContent = "Chọn ngày";
+    b.setAttribute("data-body-widget", "");
+    b.style.cssText = "position:fixed;top:8px;left:8px;z-index:999;width:120px;height:44px";
+    b.onclick = () => b.setAttribute("data-pressed", "");
+    document.body.appendChild(b);
+    return () => b.remove();
+  }, []);
+  return <p>Ngày giao</p>;
+}
+
 declare global {
   interface Window {
     __sheetAsked?: string[];
     __sheetLarge?: () => void;
+    __appInert?: (v: boolean) => void;
+    __toasts?: (n: number) => void;
   }
 }
 
@@ -39,6 +56,8 @@ export function SheetLab({ initial }: { initial: string | null }) {
   const [over, setOver] = useState(false);
   const [upper, setUpper] = useState(false);
   const [firstSheet, setFirstSheet] = useState(false);
+  const [appInert, setAppInert] = useState(false);
+  const [toasts, setToasts] = useState(0);
   const [pair, setPair] = useState(false);
   const [quick, setQuick] = useState(false);
   const [layer, setLayer] = useState<string | null>(null);
@@ -46,6 +65,8 @@ export function SheetLab({ initial }: { initial: string | null }) {
   const is = (id: string) => (openId ?? first) === id;
   useEffect(() => {
     window.__sheetLarge = () => setDetent("large");
+    window.__appInert = setAppInert;
+    window.__toasts = setToasts;
   }, []);
   const close = () => {
     setFirst(null);
@@ -85,6 +106,7 @@ export function SheetLab({ initial }: { initial: string | null }) {
           <Button key={id} data-case={id} onClick={() => { setDetent("medium"); open(id); }}>{`Mở ${id}`}</Button>
         ))}
         {/* closes and reopens without the URL, so a test can reopen while the sheet slides out */}
+        <Button data-case="two" onClick={() => { setFirstSheet(true); setUpper(true); }}>Mở cả hai</Button>
         <Button data-case="quick" onClick={() => setQuick(true)}>Mở nhanh</Button>
       </section>
       <ConfirmHost />
@@ -143,6 +165,10 @@ export function SheetLab({ initial }: { initial: string | null }) {
       <CommandPalette {...layerProps("CommandPalette")} hotkey="" />
       <DetailOverlay open={layer === "DetailOverlay"} onClose={() => setLayer(null)} title="Chi tiết đơn"><p>Đơn 2041</p></DetailOverlay>
       <Drawer open={layer === "Drawer"} onClose={() => setLayer(null)} side="bottom" title="Bảng thường"><p>Đơn 2041</p></Drawer>
+      <Drawer {...sheet} open={is("widget")} title="Ngày giao">
+        <BodyWidget />
+        <Button data-widget-confirm="" onClick={() => void confirmDialog({ title: "Đổi ngày?", confirmLabel: "Đổi" })}>Đổi ngày</Button>
+      </Drawer>
       {/* two non-modal sheets */}
       <Drawer {...sheet} open={is("pair")} nonModalAtMedium title="Cặp dưới">
         <Button data-open-pair="" onClick={() => setPair(true)}>Mở cặp trên</Button>
@@ -156,7 +182,10 @@ export function SheetLab({ initial }: { initial: string | null }) {
       <div role="log" aria-live="off" aria-label="Nhật ký"><button data-in-log="" type="button">Trả lời</button></div>
       <div aria-live="polite" data-visible-live=""><button type="button">Xem thêm</button></div>
       <p className="sr-only" role="status" aria-live="polite" data-sr-live="">Đã lưu</p>
+      <p role="status" data-hidden-live="" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }}>Đã tải</p>
     </section>
+    <aside data-app-inert="" inert={appInert}><button type="button">Trợ giúp</button></aside>
+    <div data-late-toasts="">{Array.from({ length: toasts }, (_, i) => <ToastHost key={i} />)}<button type="button">Khác</button></div>
     </>
   );
 }
