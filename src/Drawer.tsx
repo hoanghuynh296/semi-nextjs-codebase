@@ -226,7 +226,7 @@ export function Drawer({
         data-closing={closing ? "" : undefined}
         onTransitionEnd={closing ? (e) => e.target === e.currentTarget && setShown(false) : undefined}
         style={sheet && keyboard ? ({ "--semi-sheet-kb": `${keyboard.inset}px`, "--semi-sheet-visible": `${keyboard.visible}px` } as React.CSSProperties) : undefined}
-        className={cn("absolute bg-panel border-line shadow-overlay flex flex-col", PANEL[side], sheet && "semi-sheet semi-sheet-h pointer-events-auto outline-none", className)}
+        className={cn("absolute bg-panel border-line shadow-overlay flex flex-col", PANEL[side], sheet && "semi-sheet semi-sheet-h pointer-events-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", className)}
       >
         {sheet ? (
           <div data-sheet-head="" className="relative shrink-0 touch-none select-none border-b border-divider" onPointerDown={drag.onPointerDown}>
