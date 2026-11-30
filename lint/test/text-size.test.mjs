@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { iconRoles, iconUtilities, textSizeCompact, textSizeContrast, textSizeCss, textSizeIds, textSizeTable } from "../../scripts/token-css.mjs";
-import { scan, TEXT_SIZES, WARN } from "../semi-lint.mjs";
+import { BRAND_ICONS, HARD, iconSizeLines, RATCHET, scan, TEXT_SIZES, WARN } from "../semi-lint.mjs";
 
 const root = join(import.meta.dirname, "../..");
 const tokens = JSON.parse(readFileSync(join(root, "tokens/tokens.json"), "utf8"));
@@ -19,7 +19,7 @@ const warn = (code, { file = "app/layout.tsx", cfg = {} } = {}) => {
   writeFileSync(join(dir, file), code);
   const r = scan([join(dir, file)], cfg, dir);
   rmSync(dir, { recursive: true });
-  return r.warnings.filter((w) => /^text-(?:size|control-place|chrome-pressed)$/.test(w.rule));
+  return r.warnings.filter((w) => /^(?:text-(?:size|control-place|chrome-pressed)|icon-size)$/.test(w.rule));
 };
 const px = (table) => Object.fromEntries(Object.entries(table).map(([k, { size, line }]) => [k.slice(5), line ? `${size}/${line}` : `${size}`]));
 
@@ -107,7 +107,7 @@ test("text size: a wrong entry in tokens.json fails the build", () => {
 
 test("semi-lint: knows the values of tokens.json; its rules are warnings", () => {
   assert.deepEqual(TEXT_SIZES, textSizeIds(tokens));
-  for (const id of ["text-size", "text-control-place", "text-chrome-pressed"]) assert.ok(WARN.some(([w]) => w === id), id);
+  for (const id of ["text-size", "text-control-place", "text-chrome-pressed", "icon-size"]) assert.ok(WARN.some(([w]) => w === id), id);
 });
 
 test("text-size: <html> and semi-lint.json say the same; unknown values; wrappers and dynamic values pass", () => {
@@ -227,7 +227,7 @@ test("text-chrome-pressed: only in an app with a text size, on the className of 
   assert.deepEqual(hits(FAIL[0], { textSize: "dense", skip: { "text-chrome-pressed": { "app/": "reason" } } }), []);
 });
 
-test("text-chrome-pressed and text-control-place never fire on Semi's own code (package, docs site, examples, brand book, the code the skills write)", () => {
+test("text-chrome-pressed, text-control-place and icon-size never fire on Semi's own code (package, docs site, examples, brand book, the code the skills write)", () => {
   const files = [];
   const walk = (dir) => {
     for (const e of readdirSync(join(root, dir), { withFileTypes: true })) {
@@ -240,6 +240,124 @@ test("text-chrome-pressed and text-control-place never fire on Semi's own code (
   assert.ok(files.length > 200, String(files.length));
   const { warnings } = scan(files, { textSize: "dense", disable: ["text-size"] }, root);
   assert.deepEqual(warnings.filter((w) => /^text-/.test(w.rule)), []);
+  // icon-size: what apps copy and install (the brand book of a kit and the docs site have no text size; nothing there is an app's code)
+  assert.deepEqual(warnings.filter((w) => w.rule === "icon-size" && !/^brand\/preview\//.test(w.file)).map((w) => `${w.file}:${w.line}`), []);
+  assert.deepEqual(scan(files, { disable: ["text-size"] }, root).warnings.filter((w) => w.rule === "icon-size"), []);
+});
+
+test("icon-size: only in an app with a text size, on a size written on Semi's <Icon>", () => {
+  const IMPORT = `import { Icon, type IconName } from "@semi/ui";\n`;
+  const raw = (code, cfg = { textSize: "dense" }, file = "app/page.tsx") => warn(code, { cfg, file });
+  const hits = (code, cfg) => raw(IMPORT + code, cfg);
+  const FAIL = [
+    `<Icon name="plus" className="w-4 h-4" />`,
+    `<Icon name="plus" className="size-5 text-muted" />`,
+    `<Icon name="plus" className="text-muted h-3.5" />`,
+    `<Icon name="plus" className="w-[18px] h-[18px]" />`,
+    `<Icon name="plus" className="size-[1.125rem]" />`,
+    `<Icon name="plus" className="max-sm:size-5" />`,
+    `<Icon name="plus" className="!w-4 h-4!" />`,
+    `<Icon name="plus" size="md" className="w-4 h-4" />`, // the class wins over the role
+    `<Icon name="plus" className="icon-md group-hover:w-5" />`,
+    `<Icon name={ICONS[k] ?? "zap"} className="w-7 h-7" />`,
+    `<Icon name={on ? "check" : "plus"} className={cn("w-3 h-3", on && "text-strong")} />`,
+    `<Icon name="plus" className={cn(on && "w-5 h-5")} />`,
+    `<Icon name="plus" className={big ? "w-5 h-5" : "w-4 h-4"} />`,
+    `<Icon name="plus" className={\`w-4 h-4 \${tone}\`} />`,
+    `<Icon name="plus" className={\`\${tone} w-4 h-4 \${spin ? "animate-spin" : ""}\`} />`,
+    `<Icon\n  name="plus"\n  className="w-4 h-4"\n/>`,
+    `<Button icon={<Icon name="plus" className="w-4 h-4" />} onClick={() => go(a > b)}>A</Button>`,
+    `<button className="w-9 h-9"><Icon name="menu" className="w-5 h-5" /></button>`, // a bar's button is no tile
+    `<div role="button" className="w-9 h-9"><Icon name="menu" className="w-5 h-5" /></div>`,
+    `<span onClick={go} className="size-9"><Icon name="menu" className="w-5 h-5" /></span>`,
+    `<span className="w-5 h-5"><Icon name="check" className="w-3 h-3" /></span>`, // a check box
+    `<span className="max-w-full h-full"><Icon name="check" className="w-3 h-3" /></span>`,
+    `<div className="w-10 h-10" /><Icon name="check" className="w-4 h-4" />`,
+  ];
+  for (const code of FAIL) {
+    for (const textSize of TEXT_SIZES) assert.deepEqual(hits(code, { textSize }).map((h) => h.rule), ["icon-size"], code);
+    for (const cfg of [{}, { textSize: "" }, { textSize: "big" }, { density: "compact" }]) assert.deepEqual(hits(code, cfg).filter((h) => h.rule !== "text-size"), [], code);
+  }
+  const PASS = [
+    // roles and icons without a size of their own
+    `<Icon name="plus" size="md" />`,
+    `<Icon name="plus" size="lg" className="text-muted icon-unset-4" />`,
+    `<Icon name="plus" className="icon-md-control shrink-0" />`,
+    `<Icon name="plus" />`,
+    `<Icon name="plus" className="ml-4 max-w-4 min-h-4 -mt-4 w-full h-full" />`,
+    // sizes that are no icon size, or follow something else
+    `<Icon name="plus" className="w-8 h-8" />`, // an illustration: no role is that big
+    `<Icon name="plus" className="w-2.5 h-2.5" />`, // a mark smaller than every role
+    `<Icon name="plus" className="w-[1em] h-[1em] size-full w-1/2 h-px w-auto" />`,
+    `<Icon name="plus" className="w-(--icon) h-[var(--icon)] size-[calc(100%-4px)]" />`,
+    `<Icon name="plus" className="[&_path]:w-4 before:size-4 *:h-4" />`,
+    // computed at runtime
+    `<Icon name="plus" className={cls} />`,
+    `<Icon name="plus" className={SIZES[size]} />`,
+    `<Icon name="plus" className={cn(sizeOf(n), className)} />`,
+    `<Icon name="plus" className={\`w-\${n} h-\${n} size-[\${n}px]\`} />`,
+    `<Icon name="plus" className={\`w-1\${n} h-1\${n}\`} />`,
+    `<Icon name="plus" className={\`\${"x"}w-4\`} />`,
+    `<Icon name="plus" style={{ width: n, height: n }} />`,
+    `const ICON = "w-4 h-4";\n<Icon name="plus" className={ICON} />`,
+    // other elements
+    `<span className="w-4 h-4" />`,
+    `<button className="w-4 h-4"><Icon name="plus" /></button>`,
+    `<Icon name="plus" iconClassName="w-4 h-4" />`,
+    `<IconTile name="plus" className="w-9 h-9" />`,
+    `<StarIcon name="plus" className="w-4 h-4" />`,
+    `<Item icon={<Icon name="plus" />} className="w-4 h-4" />`,
+    `<Icon name="plus" title="w-4 h-4" data-size="w-4" />`,
+    `<Avatar className="w-5 h-5" />`,
+    // logos and brand marks
+    `<svg className="w-5 h-5" viewBox="0 0 24 24"><title>Logo</title></svg>`,
+    `<Logo className="w-5 h-5" />`,
+    `<img src="/logo.svg" className="w-5 h-5" />`,
+    `<Icon name="shopee" className="w-5 h-5" />`,
+    `<Icon className="w-5 h-5" name={"zalo"} />`,
+    // a tile or a picture's placeholder: the icon belongs to the box, as in IconTile
+    `<div className="w-12 h-12 rounded-card bg-raised flex"><Icon name="box" className="w-6 h-6" /></div>`,
+    `<span className={\`size-7 \${tone}\`}>{on ? <img src={x} /> : <Icon name="box" className="w-4 h-4" />}</span>`,
+    `<div className="w-full h-full flex items-center"><Icon name="image" className="w-6 h-6" /></div>`,
+    // a local variable called Icon (another library's component)
+    `const Icon = item.icon;\n<Icon className="w-4 h-4" />`,
+    // comments, strings, code samples
+    `// <Icon name="plus" className="w-4 h-4" />`,
+    `const a = 1; // <Icon name="plus" className="w-4 h-4" />`,
+    `{/* <Icon name="plus" className="w-4 h-4" /> */}`,
+    `/*\n<Icon name="plus" className="w-4 h-4" />\n*/`,
+    `const code = '<Icon name="plus" className="w-4 h-4" />';`,
+    `const code = \`<Icon name="plus" className="w-4 h-4" />\n<Icon name="\${n}" className='w-4 \${x} h-4' />\`;`,
+    `const code = \`<Icon name="plus" className="\${cn("w-4 h-4")}" />\`;`,
+    `// semi-lint-allow icon-size: aligned with the canvas grid\n<Icon name="plus" className="w-4 h-4" />`,
+    `{/* semi-lint-allow icon-size: aligned with the canvas grid */}\n<Icon name="plus" className="w-4 h-4" />`,
+  ];
+  for (const code of PASS) assert.deepEqual(hits(code), [], code);
+  // only Semi's Icon, under the name it is imported as
+  const ICON = `<Icon name="plus" className="w-4 h-4" />`;
+  for (const from of [`import { Icon } from "./icons";`, `import { Icon } from "lucide-react";`, `import type { Icon } from "@semi/ui";`, `import { IconTile, ICONS } from "@semi/ui";`, ""]) assert.deepEqual(raw(`${from}\n${ICON}`), [], from);
+  assert.equal(raw(`import {\n  Button,\n  Icon as SemiIcon,\n} from '@semi/ui';\n<SemiIcon name="plus" className="w-4 h-4" />`).length, 1);
+  assert.deepEqual(raw(`import { Icon as SemiIcon } from '@semi/ui';\n${ICON}`), []);
+  // one warning per icon, on its own line (an apostrophe in text does not shift it)
+  assert.deepEqual(iconSizeLines(`${IMPORT}<p>Don't</p>\n<p>It's</p>\n${ICON}\n<Icon name="x" className={cn("w-4", on && "w-5")} />`), [4, 5]);
+  assert.deepEqual(hits(FAIL[0], { textSize: "dense", disable: ["icon-size"] }), []);
+  assert.deepEqual(hits(FAIL[0], { textSize: "dense", skip: { "icon-size": ["app/"] } }), []);
+});
+
+test("icon-size is a warning and nothing else; its brand marks are those of src/Icon.tsx; thick-stroke names the roles", () => {
+  assert.ok(!HARD.some(([id]) => id === "icon-size") && !RATCHET.some(([id]) => id === "icon-size"));
+  const dir = mkdtempSync(join(tmpdir(), "semi-icon-size-"));
+  writeFileSync(join(dir, "a.tsx"), `import { Icon } from "@semi/ui";\nexport const A = () => <Icon name="plus" className="w-4 h-4" />;\n`);
+  const r = scan([join(dir, "a.tsx")], { textSize: "dense" }, dir);
+  rmSync(dir, { recursive: true });
+  assert.deepEqual([r.hard, r.hits, r.warnings.map((w) => `${w.rule}:${w.line}`)], [[], [], ["icon-size:2"]]);
+  const src = readFileSync(join(root, "src/Icon.tsx"), "utf8");
+  const block = src.slice(src.indexOf("BRAND_PATHS"), src.indexOf("\n};", src.indexOf("BRAND_PATHS")));
+  assert.deepEqual([...block.matchAll(/^ {2}(\w+): \(/gm)].map((m) => m[1]), BRAND_ICONS);
+  const stroke = RATCHET.find(([id]) => id === "thick-stroke")[2];
+  const strokes = iconRoles(tokens).map((k) => tokens.icon[k].stroke);
+  assert.match(stroke, new RegExp(`${Math.min(...strokes)} to ${Math.max(...strokes)}\\b.*1\\.75 without`));
+  for (const k of iconRoles(tokens)) assert.match(WARN.find(([id]) => id === "icon-size")[1], new RegExp(`[:·] ${k.slice(5)} `), k);
 });
 
 test("text-label stays removed: class, @apply and variable are removed-token, as in 1.0", () => {

@@ -779,11 +779,11 @@ export function textSizeHits(src, cfg, name = "") {
 }
 /** The brand marks of ICONS (BRAND_PATHS in src/Icon.tsx): a logo keeps the size it is given. */
 export const BRAND_ICONS = ["shopee", "lazada", "tiki", "sendo", "tiktok", "chotot", "momo", "zalopay", "vnpay", "viettelMoney", "ghtk", "ghn", "viettelPost", "vnpost", "grab", "be", "zalo", "fpt", "viettel", "vinfast", "tgdd"];
-/** A width, height or size utility an icon role stands for, 8 to 28px (w-4, h-3.5, size-[18px], w-[1.125rem]). Not: a larger one (an illustration, no role is that big), 0, full, a fraction, em, a variable. */
+/** A width, height or size utility an icon role stands for, 12 to 28px (w-4, h-3.5, size-[18px], w-[1.125rem]). Not: one no role has (a 10px mark, a 32px illustration), full, a fraction, em, a variable. */
 const isIconSize = (utility) => {
   const m = /^(?:w|h|size)-(?:(\d+(?:\.\d+)?)|\[(\d*\.?\d+)(px|rem)\])$/.exec(utility);
   const px = m && (m[1] ? Number(m[1]) * 4 : Number(m[2]) * (m[3] === "rem" ? 16 : 1));
-  return !!m && px >= 8 && px <= 28;
+  return !!m && px >= 12 && px <= 28;
 };
 /** A variant whose styles land on another box than the icon's own. */
 const OTHER_BOX = /^(?:before|after|file|marker|placeholder|selection|first-letter|first-line|\*{1,2}|\[.*&.*\])$/;
@@ -791,7 +791,7 @@ const OTHER_BOX = /^(?:before|after|file|marker|placeholder|selection|first-lett
  * Lines of the hand-written sizes on Semi's <Icon> (imported from @semi/ui, also under another name), one per icon.
  * Read from the string literals of its own className, so comments and code samples in strings say nothing.
  * Not seen, on purpose: a class constant or a lookup (className={SIZES[s]}), the part of a size that is computed
- * (`w-${n}`), a brand mark, an <svg> of the app (inline-svg-path), another library's icon, a wrapper's [&_svg]:size-*.
+ * (`w-${n}`), a brand mark, a tile's icon, an <svg> of the app (inline-svg-path), another library's icon, a wrapper's [&_svg]:size-*.
  */
 export function iconSizeLines(src) {
   const names = [];
@@ -810,16 +810,23 @@ export function iconSizeLines(src) {
     const brand = /^\sname=\{?\s*["'`](\w+)["'`]/.exec(tag.text.slice(ownAttrIndex(tag.text, "name")));
     if (brand && BRAND_ICONS.includes(brand[1])) continue;
     const at = ownAttrIndex(tag.text, "className");
-    if (at < 0) continue;
+    if (at < 0 || inTile(src, m.index)) continue;
     const from = m.index + at;
     const to = from + (attrValue(tag.text.slice(at), "className") ?? "").length + " className={}".length;
     const hit = strings.find((s) => s.open > from && s.end < to && iconClasses(src, s).some((t) => {
       const { variants, utility } = splitToken(t);
       return isIconSize(utility) && !variants.some((v) => OTHER_BOX.test(v));
     }));
-    if (hit) out.push(hit.line);
+    if (hit) out.push(lineOf(src, hit.open));
   }
   return out;
+}
+/** Whether the icon at `index` sits in a tile of the app: a fixed square of 28px and up, or a box that fills its frame (a picture's placeholder), that nobody presses. As in IconTile its icon belongs to the box, not to a text. */
+function inTile(src, index) {
+  const parent = openStack(src.slice(Math.max(0, index - 1500), index)).at(-1);
+  if (!parent || !/^(?:div|span|i|figure)$/.test(parent.name) || /\s(?:onClick|tabIndex)=|\srole=/.test(parent.attrs)) return false;
+  const cls = attrValue(parent.attrs, "className") ?? "";
+  return isSquare(cls) || /(?<![\w:-])(?:size-full(?![\w-])|w-full(?![\w-])[^]*(?<![\w:-])h-full(?![\w-])|h-full(?![\w-])[^]*(?<![\w:-])w-full(?![\w-]))/.test(cls);
 }
 /** The class tokens of a string literal, without the ones a template expression completes (`w-1${n}`). */
 function iconClasses(src, s) {
