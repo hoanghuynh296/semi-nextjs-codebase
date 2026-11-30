@@ -412,8 +412,11 @@ for (let n = 0; n < 120; n++)
     await expect(page).toHaveURL(/\/components\/form-actions\/$/);
     await nameField(page).fill("Bambu P1S");
     add("filled");
+    if (n % 8 < 4) {
     const h1 = (await cdp.send("Page.getNavigationHistory")) as { currentIndex: number; entries: { url: string }[] };
     add(`history ${h1.currentIndex} ${h1.entries.map((e) => new URL(e.url).pathname).join(" ")}`);
+    if (h1.currentIndex !== 3) console.log("STALE", h1.currentIndex, log.join(" / "));
+    }
     await page.goBack();
     add("back");
     const ok = await LEAVE(page).waitFor({ timeout: 4000 }).then(() => true, () => false);
