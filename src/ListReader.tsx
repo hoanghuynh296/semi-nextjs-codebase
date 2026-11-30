@@ -265,6 +265,15 @@ export function ListReaderLayout({
   const pane = usePaneHide("list", hideList, listRef);
   // nothing open: the list always shows (an empty reader alone would be a dead end)
   const listHidden = pane.hidden && open;
+  useEffect(() => {
+    const el = pane.enabled ? listRef.current : null;
+    const onClick = () => {
+      listTouched.current = true;
+    };
+    // before the row's own handler, which may open the record at once
+    el?.addEventListener("click", onClick, true);
+    return () => el?.removeEventListener("click", onClick, true);
+  }, [pane.enabled]);
   useRecordCrumb(open ? recordTitle : null);
 
   useEffect(() => {
@@ -319,9 +328,6 @@ export function ListReaderLayout({
           <section
             ref={listRef}
             id={pane.id}
-            onClick={() => {
-              listTouched.current = true;
-            }}
             onFocus={(e) => {
               if (e.target === e.currentTarget) return;
               lastRow.current = e.target as HTMLElement;
