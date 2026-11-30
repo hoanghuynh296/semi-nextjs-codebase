@@ -6,6 +6,7 @@ import React, { createContext, useContext, useMemo } from "react";
 
 export const vi = {
   close: "Đóng",
+  expandSheet: "Mở rộng bảng",
   confirm: "Xác nhận",
   ok: "Đồng ý",
   cancel: "Huỷ",
@@ -204,6 +205,7 @@ export type SemiStrings = typeof vi;
 
 export const en: SemiStrings = {
   close: "Close",
+  expandSheet: "Expand sheet",
   confirm: "Confirm",
   ok: "OK",
   cancel: "Cancel",
