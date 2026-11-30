@@ -297,6 +297,8 @@ export function Page({
   hideSubNav,
   title,
   titleVariant = "work",
+  largeTitle = false,
+  barTitle,
   actions,
   tabs,
   intro,
@@ -338,6 +340,14 @@ export function Page({
   title?: React.ReactNode;
   /** On a `"reading"` page, `"reading"` opts into the 44 / 500 display title (`text-title-xl`). Ignored on other layouts. */
   titleVariant?: "work" | "reading";
+  /**
+   * On touch the title is large and collapses into the route header while the page scrolls (`PageTitle largeTitle`,
+   * 1.5.0+). Ignored on a `fixed` page: its title never scrolls.
+   * @default false
+   */
+  largeTitle?: boolean;
+  /** The text in the route header when the title's own text is not it (`PageTitle barTitle`, 1.5.0+). */
+  barTitle?: string;
   /** Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). */
   actions?: React.ReactNode;
   /** Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). */
@@ -366,6 +376,8 @@ export function Page({
   const hasHeader = hasTitle || hasTabs || hasIntro || Boolean(actions);
   const resolvedVariant = layout === "reading" ? titleVariant : "work";
 
+  const large = { largeTitle: largeTitle && !fixed, barTitle };
+
   const headerNode = hasHeader ? (
     <header
       data-page-header=""
@@ -380,11 +392,11 @@ export function Page({
           <>
             {/* at the start of the row: it keeps its place when the title's lines change with the width */}
             <React.Fragment key="toggle">{paneToggle}</React.Fragment>
-            <PageTitle key="title" title={title ?? ""} actions={actions} variant={resolvedVariant} className="!mb-0 col-start-2 self-center" />
+            <PageTitle key="title" title={title ?? ""} actions={actions} variant={resolvedVariant} {...large} className="!mb-0 col-start-2 self-center" />
           </>
         ) : (
           <>
-            <PageTitle key="title" title={title ?? ""} actions={actions} variant={resolvedVariant} className="!mb-0" />
+            <PageTitle key="title" title={title ?? ""} actions={actions} variant={resolvedVariant} {...large} className="!mb-0" />
           </>
         ))}
       {hasTabs && <div className={cn(beside && "col-span-full", "min-w-0 *:!mb-0")}>{tabs}</div>}

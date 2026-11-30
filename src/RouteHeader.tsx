@@ -3,11 +3,12 @@
 // The row on top of AppShell's content column (#144, docs/DESIGN_SYSTEM.md §4): the breadcrumb on the left, an optional
 // middle, the page's action icons and the account avatar menu on the right. AppShell renders it from its `header` prop;
 // it is exported for a frame that composes its own column.
-import React, { createContext, Suspense, useContext, useEffect, useState } from "react";
+import React, { createContext, Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import { LetterAvatar } from "./Feedback";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
+import { BarTitle, repeatsTitle, useLargeTitleBar, type LargeTitleState } from "./largeTitle";
 import { useSemiLocale } from "./locale";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
@@ -135,9 +136,15 @@ function SlotSkeleton() {
   return <span aria-hidden className="block w-24 h-6 rounded-control shimmer" />;
 }
 
-function Trail({ crumbs, className, label, hidden }: { crumbs: RouteCrumb[]; className?: string; label: string; hidden?: boolean }) {
+/**
+ * `large` (#246): a title that collapses into the bar. The current page's crumb gives way to it where the two say the
+ * same; its row reaches the slot's end, and the copy shows there once the title has scrolled away. In a slot under 28rem
+ * the copy covers the whole trail, which stays in the accessibility tree and comes back on keyboard focus. Opacity only.
+ */
+function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: RouteCrumb[]; className?: string; label: string; hidden?: boolean; large?: LargeTitleState }) {
+  const fade = large && "motion-safe:transition-opacity motion-safe:duration-150";
   const body = (
-    <ol className="flex flex-nowrap items-center gap-1 min-w-0 text-control font-normal text-muted">
+    <ol className={cn("flex flex-nowrap items-center gap-1 min-w-0 text-control font-normal text-muted", large && "group/trail w-full")}>
       {crumbs.map((c, i) => {
         const last = i === crumbs.length - 1;
         const inner = (
@@ -148,17 +155,34 @@ function Trail({ crumbs, className, label, hidden }: { crumbs: RouteCrumb[]; cla
         );
         // phones (below sm): only the current page; the trail above it is a tap on the menu (or the browser's Back) away (#188)
         return (
-          <li key={i} className={cn("flex items-center gap-1 min-w-0", last ? "shrink" : "shrink-[4] max-sm:hidden")}>
+          <li
+            key={i}
+            className={cn(
+              "flex items-center gap-1 min-w-0",
+              last ? "shrink" : "shrink-[4] max-sm:hidden",
+              large && (last ? "grow @min-[28rem]/route-left:relative" : fade),
+              large?.collapsed && !last && "@max-[28rem]/route-left:[ol:not(:has(:focus-visible))>&]:opacity-0 @max-[28rem]/route-left:[ol:not(:has(:focus-visible))>&]:pointer-events-none",
+            )}
+          >
             {c.href && !last ? (
               <Link href={c.href} tabIndex={hidden ? -1 : undefined} className={cn("inline-flex items-center gap-1 min-w-0 semi-touch:min-h-(--semi-touch-target) rounded-chip hover:text-strong transition-hover", FOCUS_RING)}>
                 {inner}
               </Link>
             ) : (
-              <span aria-current={last ? "page" : undefined} className="inline-flex items-center gap-1 min-w-0">
+              <span
+                aria-current={last ? "page" : undefined}
+                className={cn(
+                  "inline-flex items-center gap-1 min-w-0",
+                  last && fade,
+                  last && (large?.collapsed || repeatsTitle(c.label, large)) && "opacity-0",
+                  last && large?.collapsed && "@max-[28rem]/route-left:group-has-[:focus-visible]/trail:opacity-100",
+                )}
+              >
                 {inner}
               </span>
             )}
             {!last && <Icon name="chevron" size="sm" className="semi-touch:-mx-px shrink-0" />}
+            {large && last && !hidden && <BarTitle large={large} className="absolute inset-x-0 top-1/2 -translate-y-1/2 @max-[28rem]/route-left:group-has-[:focus-visible]/trail:opacity-0" />}
           </li>
         );
       })}
@@ -193,9 +217,15 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   // during render (React's pattern for state derived from props), so the new trail paints in the same frame.
   const [prev, setPrev] = useState({ key, crumbs });
   const [animate, setAnimate] = useState(false);
-  const [leaving, setLeaving] = useState<{ key: string; crumbs: RouteCrumb[] } | null>(null);
+  const [leaving, setLeaving] = useState<{ key: string; crumbs: RouteCrumb[]; large: LargeTitleState } | null>(null);
+  const { large, barRef } = useLargeTitleBar();
+  // what the trail looked like until now: a crumb that a large title had replaced does not come back to fade out
+  const was = useRef<LargeTitleState>(null);
+  useLayoutEffect(() => {
+    was.current = large;
+  });
   if (prev.key !== key) {
-    setLeaving(prev);
+    setLeaving(was.current?.collapsed ? null : { ...prev, large: was.current });
     setPrev({ key, crumbs });
     setAnimate(true);
   }
@@ -206,7 +236,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   }, [leaving]);
 
   return (
-    <header data-semi="RouteHeader" className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", className)}>
+    <header ref={barRef} data-semi="RouteHeader" data-large-title={large ? (large.collapsed ? "bar" : "rest") : undefined} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", className)}>
       {onMenu && (
         <button
           type="button"
@@ -222,13 +252,17 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
       {/* Three slots, always in the DOM (#192). Left and right share the space beside a centre that has content, so the
           centre stays in the middle; with an empty centre the right group takes only its own width. The right group is
           justified to the end either way, so its right edge never moves. */}
-      <div data-route-slot="left" className="relative flex-[1_1_0%] min-w-0 flex items-center overflow-hidden">
+      <div data-route-slot="left" className={cn("relative flex-[1_1_0%] min-w-0 flex items-center", large && left === undefined ? "@container/route-left overflow-x-clip" : "overflow-hidden")}>
         {left !== undefined ? (
-          left
+          <>
+            {left}
+            {/* the app's own left slot stays; the title takes what is left of it */}
+            {large && <BarTitle large={large} className="flex-1 pl-2" />}
+          </>
         ) : (
           <>
-            <Trail key={key} crumbs={crumbs} label={t.breadcrumb} className={cn("min-w-0", animate && "animate-crumb-in")} />
-            {leaving && <Trail key={`out-${leaving.key}`} crumbs={leaving.crumbs} label={t.breadcrumb} hidden className="semi-crumb-out absolute inset-y-0 left-0 flex items-center pointer-events-none" />}
+            <Trail key={key} crumbs={crumbs} label={t.breadcrumb} large={large} className={cn("min-w-0", large && "flex-1", animate && "animate-crumb-in")} />
+            {leaving && <Trail key={`out-${leaving.key}`} crumbs={leaving.crumbs} label={t.breadcrumb} large={leaving.large} hidden className="semi-crumb-out absolute inset-y-0 left-0 flex items-center pointer-events-none" />}
           </>
         )}
       </div>
