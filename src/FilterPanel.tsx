@@ -14,6 +14,7 @@ import { useDialog } from "./a11y";
 import { useSemiLocale } from "./locale";
 import type { FilterDef } from "./filterParams";
 import type { SortDef } from "./SearchPill";
+import { WRAP_TOUCH } from "./wrapTouch";
 import { cn } from "../styles/utils";
 
 const SEG =
@@ -128,7 +129,7 @@ export function PhoneFilterBar({
             items={typeItems}
             trigger={
               <button type="button" className={cn(SEG, "flex-1 min-w-0 px-3")}>
-                <span className="truncate">{typeLabel}</span>
+                <span className={cn("truncate", WRAP_TOUCH)}>{typeLabel}</span>
                 <Icon name="chevronDown" className="w-3.5 h-3.5 shrink-0 text-muted" />
               </button>
             }
@@ -143,7 +144,7 @@ export function PhoneFilterBar({
         className={cn(SEG, "flex-1 min-w-0 px-3")}
       >
         <Icon name="filter" className="w-4 h-4 shrink-0" />
-        <span className="truncate">{t.filters}</span>
+        <span className={cn("truncate", WRAP_TOUCH)}>{t.filters}</span>
         {activeCount > 0 && (
           <span className="h-5 min-w-5 px-1 rounded-full bg-inverted text-on-inverted text-chrome tabular-nums leading-5 text-center shrink-0">
             {activeCount}
