@@ -12,7 +12,7 @@ const Two = ({ className = "" }: { className?: string }) => (
     <button type="button" className={cn(BTN_GHOST, BTN_ICON, className)} aria-label="Copy"><Icon name="copy" /></button>
   </>
 );
-const gaps: Record<string, string> = { "gap-1": "gap-1", "gap-6": "gap-6", "md:gap-6": "gap-2 md:gap-6", "gap-[24px]": "gap-[24px]", "gap-x-6": "gap-2 gap-x-6", "gap-x-1": "gap-x-1", "both": "gap-2 gap-6", "css": "tsp-css", "layer": "tsp-layer", "none": "" };
+const gaps: Record<string, string> = { "gap-1": "gap-1", "gap-6": "gap-6", "gap-8": "gap-8", "md:gap-6": "gap-2 md:gap-6", "gap-[24px]": "gap-[24px]", "gap-x-6": "gap-2 gap-x-6", "gap-x-1": "gap-x-1", "both": "gap-2 gap-6", "css": "tsp-css", "layer": "tsp-layer", "none": "" };
 
 export default function TouchSpacingApp() {
   return (
@@ -28,7 +28,7 @@ export default function TouchSpacingApp() {
         </div>
       </Row>
       <Row id="dot"><div className={cn("flex gap-2", TOUCH_ROW)}><Two className="before:content-[''] before:size-2 before:bg-primary" /><Button iconOnly icon="copy" aria-label="Dot" className="before:content-[''] before:absolute before:top-0 before:right-0 before:size-2 before:bg-primary" /></div></Row>
-      <Row id="css-dot"><div className={cn("flex gap-2", TOUCH_ROW)}><Two className="tsp-dot" /></div></Row>
+      <Row id="css-dot"><div className={cn("flex gap-2", TOUCH_ROW)}><Two className="tsp-dot" /><Two className="relative tsp-dot-layer" /></div></Row>
       <div data-row="scroll-title" className="overflow-auto w-[600px]"><PageTitle title="Orders" className="mb-0" actions={<Two />} /></div>
       <div data-row="scroll-row" className={cn("flex gap-2 overflow-x-auto w-fit", TOUCH_ROW)}><Two /></div>
       <div data-row="scroll-sm" className="overflow-auto w-fit"><div className={cn("flex gap-1", TOUCH_ROW)}><button type="button" className={ICON_BTN} aria-label="One"><Icon name="edit" /></button><button type="button" className={ICON_BTN} aria-label="Two"><Icon name="trash" /></button></div></div>

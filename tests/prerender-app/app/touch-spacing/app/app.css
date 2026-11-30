@@ -1,4 +1,5 @@
 /* an app's own stylesheet: a gap, a gap in a layer, a decorative pseudo-element */
 .tsp-css { gap: 24px; }
 @layer components { .tsp-layer { gap: 24px; } }
+@layer components { .tsp-dot-layer::before { content: ""; position: absolute; top: 0; left: 0; width: 8px; height: 8px; translate: none; } }
 .tsp-dot::before { content: ""; position: absolute; top: 0; right: 0; width: 8px; height: 8px; background: red; }

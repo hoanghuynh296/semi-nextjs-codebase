@@ -53,7 +53,7 @@
       &.semi-touch-rail-top:not(.overflow-y-auto) { gap: max(var(--semi-spacing) * 4, 44px - var(--semi-spacing) * 8); }
       &.semi-touch-rail-top.overflow-y-auto { padding-top: max(var(--semi-spacing) * 4, 44px - var(--semi-spacing) * 8); }
       &.semi-touch-rail { gap: max(var(--semi-spacing) * 3, 44px - var(--semi-spacing) * 8); }
-      .semi-touch-rail > &.semi-touch-rail-hit, .semi-touch-rail > * > &.semi-touch-rail-hit { position: relative; overflow: visible; }
+      .semi-touch-rail > &.semi-touch-rail-hit, .semi-touch-rail > * > &.semi-touch-rail-hit { position: relative; }
       .semi-touch-rail > &.semi-touch-rail-hit::before, .semi-touch-rail > * > &:is(.semi-touch-rail-hit, .semi-touch-rail-in)::before {
         content: ""; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; translate: -50% -50%;
       }

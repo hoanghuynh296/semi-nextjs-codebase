@@ -22,6 +22,7 @@ export default function TouchSpacing() {
       ]}
       pinned={{ label: "Pinned", items: [{ id: "p", label: "Late", icon: "clock", href: "/touch-spacing?to=p" }, { id: "q", label: "VIP", icon: "star", href: "/touch-spacing?to=q" }] }}
       activeId="a"
+      mainAction={{ label: "New order", onClick: nop }}
       tools={(["bell", "info", "search", "settings"] as const).map((icon) => ({ id: icon, label: icon, icon, onClick: nop }))}
       header={{ actions: <><Button variant="ghost" iconOnly icon="star" aria-label="Pin" /><Button variant="ghost" iconOnly icon="bell" aria-label="Bell" /></>, account: { name: "Linh", theme: false, items: [{ label: "Account", onSelect: nop }] } }}
     >

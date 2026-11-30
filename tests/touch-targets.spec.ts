@@ -1086,7 +1086,7 @@ test("touch 820: a larger gap class and a stylesheet gap of the app stay, a smal
     ...[...document.querySelectorAll("[data-row=split] button")].map((el) => getComputedStyle(el, "::before").width),
   ]);
   await page.close();
-  const want = { slot: 24, "row gap-1": 12, "row gap-6": 24, "row both": 24, "row css": 24, "row gap-x-1": 12, "row none": 12, "xs gap-3": 24, shown: 12, split: 12, bar: 16 };
+  const want = { slot: 24, "row gap-1": 12, "row gap-6": 24, "row gap-8": 32, "row both": 24, "row css": 24, "row gap-x-1": 12, "row none": 12, "xs gap-3": 24, shown: 12, split: 12, bar: 16 };
   for (const [row, gap] of Object.entries(want)) expect.soft(got[row], row).toEqual([gap]);
   // the documented limit: a larger gap that is not a plain class of the spacing scale becomes the step
   for (const row of ["row md:gap-6", "row gap-[24px]", "row gap-x-6", "row layer"]) expect.soft(got[row], row).toEqual([12]);
@@ -1114,7 +1114,7 @@ test("touch 820: a position, a child and a pseudo-element the app put on an icon
         badges: at("badge", "[data-badge]").map((el) => [Math.round(el.getBoundingClientRect().x), Math.round(el.getBoundingClientRect().width)]),
         baseline: at("baseline", "button").map((el) => Math.round((el.getBoundingClientRect().y - el.parentElement!.getBoundingClientRect().y) * 10)),
         placed: at("positioned", "button:nth-child(4)").map((el) => getComputedStyle(el, "::before").content),
-        dots: [...at("dot", "button:nth-child(n + 2)"), ...at("css-dot", "button:nth-child(2)")].map(before),
+        dots: [...at("dot", "button:nth-child(n + 2)"), ...at("css-dot", "button:nth-child(2n)")].map(before),
       };
     });
     await page.close();
@@ -1237,4 +1237,22 @@ test("touch 820: containment of the controls: focus ring and corner badge look t
   expect([plain.fixed, contained.fixed !== 0]).toEqual([0, true]);
   expect(contained.own).not.toBe(plain.own);
   await page.close();
+});
+
+test("touch 820: the rail's top, main action and items are 44px apart in compact too, each with its own taps (#250)", async ({ browser }) => {
+  for (const density of ["", "compact"]) {
+    const page = await spacingPage(browser, 820, 1180, density ? { "data-density": density } : {});
+    const rail = "[data-semi-nav-panel]";
+    const list = await controls(page, `${rail} .semi-touch-rail-hit, ${rail} .semi-touch-rail-in`);
+    expect(list.length).toBe(6);
+    for (const [i, b] of list.entries()) {
+      expect.soft([b.lands, Math.min(b.w, b.h) >= 43.9], `${density} ${i}`).toEqual([true, true]);
+    }
+    // main action (logo above it), first item, the rest of the group
+    const logo = await page.locator(`${rail} .semi-touch-rail-top`).first().locator("> div").first().evaluate((el) => { const r = el.getBoundingClientRect(); return r.y + r.height / 2; });
+    const y = await page.locator(`${rail} .semi-touch-rail-hit, ${rail} .semi-touch-rail-in`).evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return r.y + r.height / 2; }));
+    expect.soft(y[0] - logo, `${density} logo`).toBeGreaterThanOrEqual(43.9);
+    for (const i of [1, 2, 3, 5]) expect.soft(y[i] - y[i - 1], `${density} ${i}`).toBeGreaterThanOrEqual(43.9);
+    await page.close();
+  }
 });
