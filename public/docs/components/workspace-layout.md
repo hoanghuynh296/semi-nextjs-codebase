@@ -287,7 +287,7 @@ export default function WorkspaceReadOnly() {
 | `result` * | `React.ReactNode` |  | What the controls produce: a preview, a comparison, a list. Its headings start at h2 (the tool name is the h1). |
 | `panelLabel` | `string` |  | Name of the panel region (default "Bảng điều khiển"). |
 | `resultLabel` | `string` |  | Name of the result region (default "Kết quả"). |
-| `className` | `string` |  | Classes of the outer box, whose width decides side by side or stacked: size, placement, gap. In a flex row give it `flex-1 min-w-0`. |
+| `className` | `string` |  | Classes of the outer box, whose width decides side by side or stacked: size, placement, gap. In a parent that shrinks to fit it takes the room there is: limit it with `max-w-*`. Not a grid or flex of yours: the two regions are two boxes further in. |
 
 ### WorkspaceHeader
 
@@ -323,7 +323,7 @@ A section of the workspace panel: a `text-overline` label, a counter ("3/8") and
 
 ## Notes
 
-- Side by side from 832px of the layout's own width (380px panel + 16px gap + a result of at least 436px): a container query, so the shell's menu, a SubNav or a narrow pane count, not the window (1.5.0+; before: from a 1024px window). `className` lands on the outer box that is measured: size, placement and gap; in a flex row add `flex-1 min-w-0`. Lay out the result by its own width too (`@container` + `@min-…:` classes) instead of `md:` / `lg:`.
+- Side by side from 832px of the layout's own width (380px panel + 16px gap + a result of at least 436px): a container query, so the shell's menu, a SubNav or a narrow pane count, not the window (1.5.0+; before: from a 1024px window). The threshold is 52rem, so with a root font size under 16px the result gets less than 436px. `className` is the outer box's: size, placement and gap, no display class (the two regions sit two boxes further in). In a parent that shrinks to fit the layout takes the room there is; limit it with `max-w-*`. Lay out the result by its own width too (`@container` + `@min-…:` classes) instead of `md:` / `lg:`.
 - The panel is 380px wide side by side, sticky under the top of the scrolling area, and scrolls inside; the result scrolls with the page. On phones the action sticks at `bottom: var(--semi-bottom-bar, 0px)`: AppShell sets it to the tab bar's height in tabs mode, so the action sits above MobileTabBar.
 - One primary in the action bar (`fullWidth` on `Button` or `SplitButton`), a secondary beside it at most (Lưu nháp). Omit `action` for a read-only viewer. Section labels are the only uppercase text (text-overline, written in sentence case in code).
 - Record as WorkspaceLayout vs DetailOverlay: use WorkspaceLayout when a stored record has its own route and a large live result (e.g. a quote comparison matrix); use DetailOverlay for a quick look from a list. Keep inputs and context in the panel and move history/activity below the main result so phone panels stay short.

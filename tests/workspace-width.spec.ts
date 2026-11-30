@@ -8,7 +8,7 @@ import { PRERENDER_PORT } from "../playwright.config";
 /** "side 380+436" or "stack 600+600", and the gap between the panel and the result. */
 async function arrangement(layout: Locator) {
   return layout.evaluate((el) => {
-    const [a, b] = [...el.querySelectorAll(":scope > [data-workspace-panes] > section")].map((s) => s.getBoundingClientRect());
+    const [a, b] = [...el.querySelectorAll("[data-workspace-panes] > section")].map((s) => s.getBoundingClientRect());
     const side = Math.abs(a.top - b.top) < 1 && b.left >= a.right;
     return { text: `${side ? "side" : "stack"} ${Math.round(a.width)}+${Math.round(b.width)}`, gap: Math.round(side ? b.left - a.right : b.top - a.bottom) };
   });
@@ -76,8 +76,29 @@ test("a 600px box in a 1440 window is the layout of a narrow window: stacked, ac
   expect(tops.slice(0, 6)).toEqual([...tops].sort((a, b) => a - b));
 });
 
+/** The room in a 1440 window with 24px on each side (v1.4.0: the same). `-side` and `auto-auto` have a 200px neighbour. */
+const WIDE = {
+  block: "24+1392",
+  "block-mx": "40+1360",
+  "block-max": "220+1000",
+  "col-mx-auto": "24+1392",
+  "col-mx-auto-max": "220+1000",
+  "col-self-start": "24+1392",
+  "col-center": "24+1392",
+  "w-fit": "24+1392",
+  "parent-fit": "24+1392",
+  row: "24+1392",
+  "row-side": "24+1192",
+  "row-grow": "24+1392",
+  "grid-auto": "24+1392",
+  "grid-auto-auto": "24+1192",
+  "grid-center": "24+1392",
+  inline: "24+1392",
+  float: "24+1392",
+};
+
 for (const js of [true, false])
-  test(`boxes of one server page, ${js ? "hydrated" : "server HTML alone"}: 831 stacks, 832 sits side by side; className, shrink-to-fit parents, fixed`, async ({ browser }) => {
+  test(`boxes of one server page, ${js ? "hydrated" : "server HTML alone"}: 831 stacks, 832 sits side by side; className, every kind of parent, fixed`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: js });
     const page = await ctx.newPage();
     const errors: string[] = [];
@@ -94,15 +115,30 @@ for (const js of [true, false])
     expect(await box("832")).toEqual({ a: { text: "side 380+436", gap: 16 }, width: 832 });
     // className: the app's gap (`!`: a plain gap-8 loses to gap-group, as before) is the panes' gap, its margins are the box's
     expect(await box("gap")).toEqual({ a: { text: "side 380+456", gap: 32 }, width: 868 });
-    // a flex row: 320px instead of 0 without `flex-1`, the whole row with it
-    expect((await box("row")).width).toBe(320);
-    expect(await box("row-grow")).toEqual({ a: { text: "side 380+504", gap: 16 }, width: 900 });
+    // and its align-items, where the regions are stacked: the panel is as wide as its content, in the middle
+    const items = (await page.locator('[data-box="items"] section').first().boundingBox())!;
+    expect(items.width).toBeLessThan(500);
+    expect(Math.abs(items.x + items.width / 2 - 300)).toBeLessThanOrEqual(1);
+    // a parent that shrinks to fit: the room there is, in a container (a Page) and without one, as v1.4.0 (content as
+    // wide as the room). Left edge + width.
+    const room = async (id: string) => {
+      const r = (await page.locator(`[data-box="${id}"] [data-semi=WorkspaceLayout]`).boundingBox())!;
+      return `${Math.round(r.x)}+${Math.round(r.width)}`;
+    };
+    for (const prefix of ["page", "bare"])
+      for (const [id, wide] of Object.entries(WIDE)) expect(await room(`${prefix}-${id}`), `${prefix} ${id}`).toBe(wide);
+    expect(await box("fit-600")).toEqual({ a: { text: "stack 600+600", gap: 16 }, width: 600 });
+    expect([await room("short"), await room("short-max")]).toEqual(["0+1440", "420+600"]);
+    // PageSkeleton takes the same room
+    expect((await page.locator("[data-skeleton] [data-semi=PageSkeleton]").boundingBox())!.width).toBe(1440);
     // position: fixed inside is still placed by the window
     const fixed = (await page.locator('[data-fixed="600"]').boundingBox())!;
     expect([fixed.x, fixed.y + fixed.height]).toEqual([0, 900]);
     expect(errors).toEqual([]);
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const id of ["600", "832", "gap", "row"]) expect((await box(id)).a.text).toMatch(/^stack /);
+    for (const prefix of ["page", "bare"])
+      for (const id of Object.keys(WIDE)) expect(await room(`${prefix}-${id}`), `390 ${prefix} ${id}`).toBe(id === "block-mx" ? "40+310" : id.endsWith("-side") || id === "grid-auto-auto" ? "24+142" : "24+342");
+    for (const id of ["600", "832", "gap", "items", "fit-600"]) expect((await box(id)).a.text).toMatch(/^stack /);
     await noOverflow(page);
     await ctx.close();
   });
@@ -114,7 +150,7 @@ test("PageSkeleton workspace switches where the layout does", async ({ page }) =
   await expect(sk).toBeVisible();
   for (const [w, side] of [[831, false], [832, true]] as const) {
     await sk.evaluate((el, w) => ((el.style.cssText = `width:${w}px;max-width:none;padding:0`)), w);
-    const [a, b] = await sk.evaluate((el) => [...el.querySelectorAll(":scope > [role=status] > div")].map((d) => d.getBoundingClientRect().left));
+    const [a, b] = await sk.evaluate((el) => [...el.querySelectorAll("[role=status] > div")].map((d) => d.getBoundingClientRect().left));
     expect(b > a, `${w}`).toBe(side);
   }
 });

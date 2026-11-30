@@ -11,12 +11,12 @@ import Link from "next/link";
 import { Icon } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING } from "../styles/utils";
+import { WORKSPACE_BOX, WORKSPACE_ROOM } from "./workspaceBox";
 import { WRAP_TOUCH } from "./wrapTouch";
 
-// Side by side from 832px (52rem) of the layout's own width: the 380px panel + a 16px gap + a result of at least 436px.
-// The outer box is the container, so the two regions sit in a box inside it, which takes its gap and align-items from
-// the outer one: those classes in `className` keep working. An inline-size container has no width of its own to give a
-// shrink-to-fit parent (a flex row without `flex-1`, `w-fit`): contain-intrinsic keeps it at 320px there instead of 0.
+// Side by side from 52rem (832px at a 16px root) of the layout's own width: the 380px panel + a 16px gap + the result.
+// The threshold follows the root font size and the panel does not, so the result keeps its 436px at a root of 16px or
+// more. The regions take `gap` and `align-items` from the outer box, so those classes in `className` keep working.
 // PageSkeleton shape="workspace" switches at the same width.
 export function WorkspaceLayout({
   header,
@@ -39,7 +39,7 @@ export function WorkspaceLayout({
   panelLabel?: string;
   /** Name of the result region (default "Kết quả"). */
   resultLabel?: string;
-  /** Classes of the outer box, whose width decides side by side or stacked: size, placement, gap. In a flex row give it `flex-1 min-w-0`. */
+  /** Classes of the outer box, whose width decides side by side or stacked: size, placement, gap. In a parent that shrinks to fit it takes the room there is: limit it with `max-w-*`. Not a grid or flex of yours: the two regions are two boxes further in. */
   className?: string;
 }) {
   const t = useSemiLocale();
@@ -47,37 +47,39 @@ export function WorkspaceLayout({
     <div
       data-semi="WorkspaceLayout"
       data-page-type="workspace"
-      className={cn("@container/workspace min-w-0 [contain-intrinsic-inline-size:20rem] flex flex-col gap-group", className)}
+      className={cn(WORKSPACE_ROOM, "min-w-0 gap-group", className)}
     >
-      <div
-        data-workspace-panes=""
-        className="w-full flex-1 min-w-0 flex flex-col gap-[inherit] [align-items:inherit] @min-[52rem]/workspace:flex-row @min-[52rem]/workspace:items-start"
-      >
-        <section
-          aria-label={panelLabel ?? t.workspacePanel}
-          className="@min-[52rem]/workspace:w-[380px] shrink-0 flex flex-col bg-panel-3 rounded-panel @min-[52rem]/workspace:sticky @min-[52rem]/workspace:top-4 @min-[52rem]/workspace:max-h-[calc(100dvh-3rem)] min-h-0"
+      <div className={cn(WORKSPACE_BOX, "gap-[inherit] [align-items:inherit]")}>
+        <div
+          data-workspace-panes=""
+          className="w-full flex-1 min-w-0 flex flex-col gap-[inherit] [align-items:inherit] @min-[52rem]/workspace:flex-row @min-[52rem]/workspace:items-start"
         >
-          {header && <div className="px-4 pt-4 pb-2 shrink-0">{header}</div>}
-          <div
-            className={cn(
-              "@min-[52rem]/workspace:flex-1 min-h-0 @min-[52rem]/workspace:overflow-y-auto @min-[52rem]/workspace:overscroll-contain px-4 pb-4 flex flex-col gap-section",
-              !header && "pt-4",
-            )}
+          <section
+            aria-label={panelLabel ?? t.workspacePanel}
+            className="@min-[52rem]/workspace:w-[380px] shrink-0 flex flex-col bg-panel-3 rounded-panel @min-[52rem]/workspace:sticky @min-[52rem]/workspace:top-4 @min-[52rem]/workspace:max-h-[calc(100dvh-3rem)] min-h-0"
           >
-            {panel}
-          </div>
-          {action !== undefined && action !== null && action !== false && (
+            {header && <div className="px-4 pt-4 pb-2 shrink-0">{header}</div>}
             <div
-              data-workspace-action=""
-              className="sticky bottom-[var(--semi-bottom-bar,0px)] z-sticky shrink-0 p-4 pb-[var(--semi-bottom-pad,max(1rem,env(safe-area-inset-bottom)))] @min-[52rem]/workspace:pb-4 border-t border-divider bg-panel-3 rounded-b-panel"
+              className={cn(
+                "@min-[52rem]/workspace:flex-1 min-h-0 @min-[52rem]/workspace:overflow-y-auto @min-[52rem]/workspace:overscroll-contain px-4 pb-4 flex flex-col gap-section",
+                !header && "pt-4",
+              )}
             >
-              {action}
+              {panel}
             </div>
-          )}
-        </section>
-        <section aria-label={resultLabel ?? t.workspaceResult} className="flex-1 min-w-0 flex flex-col gap-section">
-          {result}
-        </section>
+            {action !== undefined && action !== null && action !== false && (
+              <div
+                data-workspace-action=""
+                className="sticky bottom-[var(--semi-bottom-bar,0px)] z-sticky shrink-0 p-4 pb-[var(--semi-bottom-pad,max(1rem,env(safe-area-inset-bottom)))] @min-[52rem]/workspace:pb-4 border-t border-divider bg-panel-3 rounded-b-panel"
+              >
+                {action}
+              </div>
+            )}
+          </section>
+          <section aria-label={resultLabel ?? t.workspaceResult} className="flex-1 min-w-0 flex flex-col gap-section">
+            {result}
+          </section>
+        </div>
       </div>
     </div>
   );
