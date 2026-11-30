@@ -157,7 +157,7 @@ export default function RefreshButtonBasic() {
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `title` | `React.ReactNode` |  | The page title, on the same row as the filters and actions (the page then has no PageTitle). A string becomes the page's h1 in PageTitle type; pass a `TextTabs` for sibling views. Leave it out to keep the title on its own row above (PageTitle + SubpageToolbar). On narrow screens the filters and actions wrap below the title. |
+| `title` | `React.ReactNode` |  | The page title, on the same row as the filters and actions (the page then has no PageTitle). Plain text (a string, a number, fragments and unstyled inline elements of them, as in PageTitle) becomes the page's h1 in PageTitle type; pass a `TextTabs` for sibling views. Leave it out to keep the title on its own row above (PageTitle + SubpageToolbar). A long one takes up to two lines, then it is clamped, with a toggle that shows it in full. On narrow screens the filters and actions wrap below the title. |
 | `left` | `React.ReactNode` |  | Filter controls on the left (SegmentedControl, Chip, CustomSelect). |
 | `right` | `React.ReactNode` |  | Optional extra controls on the right (placed before the primary icon button). |
 | `onPrimaryAction` | `() => void` |  | Click handler for the icon-only primary CTA button (e.g. "Thêm"). |
@@ -166,6 +166,10 @@ export default function RefreshButtonBasic() {
 | `searchValue` | `string` |  | Search query value (renders a SearchInput when onSearchChange is provided). |
 | `onSearchChange` | `(val: string) => void` |  | Search change handler. |
 | `searchPlaceholder` | `string` |  | Placeholder for SearchInput. |
+| `onSearchSubmit` | `(value: string) => void` |  | Search on Enter: called with the text in the box (`SearchInput onSubmit`); `searchValue` is then the draft, not the applied query. |
+| `onSearchClear` | `() => void` |  | The user cleared the search (`SearchInput onClear`): drop the applied query. |
+| `searchActive` | `boolean` |  | A search is applied: the empty box stays open with its clear button (`SearchInput active`). |
+| `searchDisabled` | `boolean` |  | Lock the search, e.g. while the list reloads (`SearchInput disabled`). |
 | `onRefresh` | `() => unknown` |  | Async or sync reload callback (renders RefreshButton when provided). |
 | `filters` | `ToolbarFilters` |  | Typed filters (C-026): up to two show as chips; with more, and always below `sm`, a "Bộ lọc · N" button opens a FilterPanel and the active ones show as chips beside it. Use instead of hand-made chips in `left`. |
 | `collapseFilters` | `boolean` | `false` | Below `sm`, move `left` into a bottom sheet opened by a "Bộ lọc" button (above `sm` it renders as before). |
@@ -189,7 +193,8 @@ export default function RefreshButtonBasic() {
 ## Notes
 
 - Two layouts, both valid: PageTitle + SubpageToolbar (title on its own row), or SubpageToolbar with title (one row). Pick one per page, never both.
-- With title, a string becomes the page h1 in PageTitle type; a TextTabs works too. Narrow screens wrap the filters and actions below the title.
+- With title, plain text (the rule of PageTitle) becomes the page h1 in PageTitle type; a TextTabs works too, as it is. A long text wraps to two lines, then the toggle shows it in full (expanded, it scrolls past 40% of the screen, since the row is sticky). Narrow screens wrap the filters and actions below the title.
+- Search on Enter (a server-searched list): onSearchSubmit, onSearchClear, searchActive and searchDisabled are SearchInput's onSubmit, onClear, active and disabled.
 - Text buttons belong in right (secondary actions); the title itself stays text only and the primary action stays icon-only.
 - Phone layout (#57): with filters (typed, FilterDef[]) or collapseFilters (for left), below sm the toolbar is two rows at most: the title, then Bộ lọc · N, ⋯ (secondaryActions), the primary, the search. Above sm it is the row it always was; more than two typed filters collapse into Bộ lọc with the active ones as chips beside it (C-026).
 

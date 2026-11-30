@@ -335,3 +335,133 @@ test.describe("focus while locked (#228, #240)", () => {
     await expect(past).toBeFocused();
   });
 });
+
+test("DataTable: rows that no longer reach the page show the last page that has some; an emptied list keeps its page (#227)", async ({ page }) => {
+  await open(page, FIXTURE);
+  const s = page.getByTestId("dropping");
+  const nav = s.getByRole("navigation", { name: "Phân trang" });
+  const rows = s.locator("tbody tr");
+  const to = (n: number) => s.getByRole("button", { name: `Còn ${n}`, exact: true }).click();
+  await nav.getByRole("button", { name: "Trang sau" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(rows).toHaveText(["R-21", "R-22", "R-23", "R-24", "R-25"]);
+  await to(0); // a reload that empties the list, then the rows again: same page
+  await expect(nav).toHaveCount(0);
+  await to(21);
+  await expect(rows).toHaveText(["R-21"]);
+  await to(12); // page 3 of 2
+  await expect(rows).toHaveText(["R-11", "R-12"]);
+  await expect(nav.locator("[aria-current]")).toHaveText("2");
+  await to(5); // one page: every row, no pager
+  await expect(rows).toHaveCount(5);
+  await expect(rows.first()).toHaveText("R-1");
+  await expect(nav).toHaveCount(0);
+  await to(25); // rows again: still page 1
+  await expect(rows.first()).toHaveText("R-1");
+  await expect(nav.locator("[aria-current]")).toHaveText("1");
+});
+
+/** The table's first cells after every commit from now on (a MutationObserver runs before the next paint). */
+const commits = (page: Page) =>
+  page.getByTestId("resetting").evaluate((el) => {
+    const w = window as unknown as { seen: string[] };
+    w.seen = [];
+    const read = () => w.seen.push([...el.querySelectorAll("tbody tr")].map((r) => r.firstElementChild!.textContent).join());
+    new MutationObserver(read).observe(el, { childList: true, subtree: true, characterData: true });
+  });
+const lastPage = async (page: Page) => {
+  await open(page, FIXTURE);
+  const s = page.getByTestId("resetting");
+  const nav = s.getByRole("navigation", { name: "Phân trang" });
+  await nav.getByRole("button", { name: "Trang 6", exact: true }).click();
+  await expect(s.locator("tbody tr").first()).toContainText("R-51");
+  await commits(page);
+  return { s, nav, rows: s.locator("tbody tr") };
+};
+// where v1.4.0 lands: page 1. Never by way of another page or an empty one.
+for (const [name, first, pages] of [
+  ["Tìm mực", "R-1", 3],
+  ["25 dòng", "R-1", 3],
+  ["Tìm và bớt dòng", "R-1", 2],
+] as const)
+  test(`DataTable: from the last page, "${name}" lands on page 1 in one commit (#227)`, async ({ page }) => {
+    const { s, nav, rows } = await lastPage(page);
+    await s.getByRole("button", { name, exact: true }).click();
+    await expect(rows.first()).toContainText("R-1");
+    await expect(nav.locator("[aria-current]")).toHaveText("1");
+    await expect(nav.getByRole("button")).toHaveCount(pages + 2);
+    const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+    expect([...new Set(seen)]).toHaveLength(1);
+    expect(seen[0].split(",")[0]).toBe(first);
+  });
+
+test("DataTable: a sort, a search without results and back land on page 1; the app's own filter clamps (#227)", async ({ page }) => {
+  let { s, nav, rows } = await lastPage(page);
+  await s.getByRole("button", { name: "Mã" }).click();
+  await expect(nav.locator("[aria-current]")).toHaveText("1");
+  await expect(rows.first()).toContainText("R-1");
+  ({ s, nav, rows } = await lastPage(page));
+  await s.getByRole("button", { name: "Tìm không có" }).click();
+  await expect(rows).toHaveCount(0);
+  await expect(nav).toHaveCount(0);
+  await s.getByRole("button", { name: "Bỏ tìm" }).click();
+  await expect(nav.locator("[aria-current]")).toHaveText("1");
+  ({ s, nav, rows } = await lastPage(page));
+  await s.getByRole("button", { name: "Lọc mực" }).click(); // only rows go away: v1.4.0 showed an empty page 6 of 3
+  await expect(nav.locator("[aria-current]")).toHaveText("3");
+  await expect(rows).toHaveCount(5);
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen.filter((x) => x === ""))).toEqual([]);
+});
+
+test("DataTable: rows deleted on the last page show the last page that has some, with no empty frame (#227)", async ({ page }) => {
+  const { s, nav, rows } = await lastPage(page);
+  for (const [name, current, first] of [
+    ["Còn 51 dòng", "6", "R-51"],
+    ["Còn 42 dòng", "5", "R-41"],
+  ] as const) {
+    await s.getByRole("button", { name, exact: true }).click();
+    await expect(nav.locator("[aria-current]")).toHaveText(current);
+    await expect(rows.first()).toContainText(first);
+  }
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen.filter((x) => x === ""))).toEqual([]);
+});
+
+// Rows deleted while the pager has focus. Focus goes to the body only where the button itself is gone or disabled, as
+// before 1.5.0: the button of a page that is no more, Next on what became the last page, or the whole pager.
+for (const [button, name, focused] of [
+  ["Trang trước", "Còn 51 dòng", "Trang trước"],
+  ["Trang trước", "Còn 42 dòng", "Trang trước"],
+  ["Trang 5", "Còn 42 dòng", "Trang 5"],
+  ["Trang 6", "Còn 42 dòng", null],
+  ["Trang trước", "Còn 7 dòng", null],
+  ["Trang 1", "Còn 7 dòng", null],
+] as const)
+  test(`DataTable: focus on "${button}", then ${name.toLowerCase()}: ${focused ? "kept" : "gone with the button"} (#227)`, async ({ page }) => {
+    const { s, nav, rows } = await lastPage(page);
+    await nav.getByRole("button", { name: button, exact: true }).focus();
+    await s.getByRole("button", { name, exact: true }).evaluate((el: HTMLElement) => el.click()); // a click that moves no focus
+    await expect(rows.first()).toContainText(name === "Còn 7 dòng" ? "R-1" : name === "Còn 51 dòng" ? "R-51" : "R-41");
+    if (focused) await expect(nav.getByRole("button", { name: focused, exact: true })).toBeFocused();
+    else expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  });
+
+test("SubpageToolbar: search on Enter, clear and lock reach its search (#228)", async ({ page }) => {
+  await open(page, FIXTURE);
+  const s = page.getByTestId("toolbar-search");
+  await s.getByRole("button", { name: "Tìm trong bảng" }).click();
+  const box = s.getByRole("searchbox");
+  await box.fill("mực in");
+  await expect(s.locator("output")).toHaveText("không lọc"); // only a draft
+  await box.press("Enter");
+  await expect(s.locator("output")).toHaveText("mực in");
+  await box.fill("");
+  await page.mouse.click(5, 5);
+  await expect(box).toBeVisible(); // a search is applied: it stays open
+  await s.getByRole("button", { name: "Khoá" }).click();
+  await expect(box).toBeDisabled();
+  await s.getByRole("button", { name: "Khoá" }).click();
+  await box.focus();
+  await box.press("Escape");
+  await expect(s.locator("output")).toHaveText("không lọc");
+});

@@ -238,10 +238,10 @@ control drawn under 24px gets `HIT_AREA` · UI text in shared components comes f
   - `AppShell` (+ `MobileTabBar`, `TAB_BAR_PAD` for `mobileNav="tabs"`), 1.0 (#144): a `bg-canvas` frame with the nav panel (224px or the 72px rail; the rail is the default between `lg` and 1280px, `railBelow`, and always between `md` and `lg`) and the content column, which holds the `RouteHeader` (three slot containers, always rendered: crumbs left (`header.left` replaces them), the centre `header.middle` or `header.banner` (a `RouteHeaderBanner` announcement, closed per id; below `md` it is the first row of the page content instead), right `header.actions` icon buttons and the account avatar menu `header.account: { name, detail, items, onSignOut }` with the theme (`header.right` replaces both)) above the content card (`page="fixed"`, `flush`). Nav top to bottom: logo + collapse, `mainAction` (the nav's one brand-filled action), `sections` / `pinned` (labels `text-nav-label`), the bottom row `tools` (32×32 icon buttons, `count` badges, `toolsMenu` •••). No account in the nav. ⌥ / Alt + 1–9 opens the nth item (`navShortcutKeys`). A detail page names its record with `useRecordCrumb(label)`. Phones: the route header's menu button opens a full-screen drawer. A nav item with `mega` opens a `MegaMenu`. Items may carry `children` (one level, optional grey icon, no colour or count): closed by default, open only while the parent or a child is active; hidden in the rail / below `lg` / phones, so pages check `useAppShell().submenuVisible` and offer their own picker.
   - `PillTabs`, `SegmentedControl`, `TextTabs`, `useTabParam` (§4h, #147): `PillTabs` for 5+ sections or sections with icons (no track, h30 round pills, sliding `item-hover` pill, `tabpanel`); `SegmentedControl` for 2–5 filter values shown in full with tabular-nums counts (`raised` track, sliding `raised-2` pill, `radiogroup` / `radio`; replaces deprecated `Pills`); big `TextTabs` for 2–4 top-level views of a discovery or reading page (`font-display text-tab-xl font-normal`, inactive `opacity-20`, active 2px brand underline at 6px offset; replaces deprecated `PageTabsTitle`). All three share overflow edge cues, `activation="manual"`, sync/async `onBeforeChange` on button and `href` tabs, `useTabParam` (`?tab=` without history spam per arrow key), and reduced-motion support.
   - `Page`, `SubNav`, `PageSection`, `PageGrid`, `ListReaderLayout`, `ReaderHeader`, `PageEnter` (§4a, §4g): `Page` (`layout="work"` flush, `"reading"` centred max 1536px, `"two-column"` 240px `SubNav` + main card; `fixed`; `enter` runs once-per-route `PageEnter` stagger). `ListReaderLayout` + sticky `ReaderHeader` for list + reader pages (`?open=`, `useRecordCrumb`).
-  - `PageTitle`, `PageTabsTitle` (deprecated → `TextTabs`): `PageTitle` (`variant="work"` default) is 18 / 400 UI sans on the action row (`actions`: `inverse` or `primary` + `•••`); `variant="reading"` opts into 44 / 500 `text-title-xl` display on one-column reading pages.
+  - `PageTitle`, `PageTabsTitle` (deprecated → `TextTabs`): `PageTitle` (`variant="work"` default) is 18 / 400 UI sans on the action row (`actions`: `inverse` or `primary` + `•••`), a plain-text title two lines at most, then a toggle shows it in full (no prop; a title with a component or a class is cut on one line, two on touch under a text size); `variant="reading"` opts into 44 / 500 `text-title-xl` display on one-column reading pages.
   - `SubpageToolbar`: sticky toolbar (`STICKY_TOOLBAR`) with `left` filters and `right` icon-only `BTN_PRIMARY BTN_ICON` + `SearchInput` + `RefreshButton`; `title` puts the page title on the same row (then no `PageTitle`).
     Phone layout (opt-in): `filters` (typed, `FilterDef[]`; more than two collapse into "Bộ lọc · N" + active chips) or `collapseFilters` (for `left`), and `secondaryActions` (a ⋯ menu below `sm`).
-  - Overlay and actions (§4, §9, #102): a list record opens in `<DetailOverlay open onClose index total onPrev onNext side related>` driven by `useDetailParam()` (`?open=`, Back closes, ‹ › replace; over a `DataTable` its results are `sortRows(searchRows(rows, columns, q), columns, sort)` or `onResultsChange`, never a copied comparator); a `DataTable` with many columns gives the minor ones `priority` 1–3 (they fold into the first column when the table's own box is narrow, e.g. 834 px beside the rail) and `stickyFirstColumn` when it can still scroll, plus `activeRowId` (`bg-item-selected`); cards get `<CardActions label actions menu>` inside a `group relative` card (`label` is required: lint `card-hover-actions-touch`, hard); round icon buttons are `<Button iconOnly shape="round">` (`raw-pill-button`); a `DetailOverlay` without `useDetailParam` warns (`detail-overlay-url`); one `<CommandPalette items>` in the root layout (⌘K; pages add `useRegisterCommands(items)`, a button calls `openCommandPalette()`). Grouping (G1–G12): alternatives of the main action → `<SplitButton label onClick items menuLabel>` (`fullWidth` for workspace action bars); secondary page / row actions → ⋯ `Menu` (items: `group`, `description`, `checked`, `loading`, `href`, `hidden`, `disabled: "reason"`; danger always last; bottom sheet below `sm`); `ButtonGroup` only for toggles / steps of one control; one filled primary per view.
+  - Overlay and actions (§4, §9, #102): a list record opens in `<DetailOverlay open onClose index total onPrev onNext side related>` driven by `useDetailParam()` (`?open=`, Back closes, ‹ › replace; over a `DataTable` its results are `sortRows(searchRows(rows, columns, q), columns, sort)` or `onResultsChange`, never a copied comparator); a `DataTable` with many columns gives the minor ones `priority` 1–3 (they fold into the first column when the table's own box is narrow, e.g. 834 px beside the rail) and `stickyFirstColumn` when it can still scroll, `colSpan(row)` for one message over several columns, plus `activeRowId` (`bg-item-selected`); cards get `<CardActions label actions menu>` inside a `group relative` card (`label` is required: lint `card-hover-actions-touch`, hard); round icon buttons are `<Button iconOnly shape="round">` (`raw-pill-button`); a `DetailOverlay` without `useDetailParam` warns (`detail-overlay-url`); one `<CommandPalette items>` in the root layout (⌘K; pages add `useRegisterCommands(items)`, a button calls `openCommandPalette()`). Grouping (G1–G12): alternatives of the main action → `<SplitButton label onClick items menuLabel>` (`fullWidth` for workspace action bars); secondary page / row actions → ⋯ `Menu` (items: `group`, `description`, `checked`, `loading`, `href`, `hidden`, `disabled: "reason"`; danger always last; bottom sheet below `sm`); `ButtonGroup` only for toggles / steps of one control; one filled primary per view.
   - Search and filters (§4d, §4e): `<StickyContextBar>` (layout-pin & focus-pin from `md+`, independent overscroll-contained list scroller) with `<SearchPill trailing={<BarActions … />} />`, `<FilterChipRow className="max-md:hidden" leading={<SegmentedControl … />} sort={…} selection={…} trailing={<ViewSwitch/>} />` (views in `leading`; `FilterSpec kind: "single"` + `clearValue` for one-of-N facets; `sort` and in-place zero-shift `selection` via `useListSelection`), `<PhoneFilterBar className="md:hidden">` (opens `<FilterPanel>`). No `ResultLine` on 1.0 list pages. One line of chips, never wrapped rows; state in the URL with `useFilterParams(specs, { legacy, sort })` (`patch`, `sort`, `setSort`, `sortDef`) or `readFilters` / `writeFilters` / `replaceFilters` / `writeSearch` / `clearFilters` / `readSort` / `writeSort`.
   - `KpiCard`: metric card with a `tabular-nums` value in the style's figure font (`font-figure`), optional neutral icon (`iconTone` only for a status), `featured` for the screen's main number, shimmer `loading` state.
   - `Modal`: portal dialog with `MODAL_BACKDROP`, `MODAL_PANEL`, `MODAL_HEAD`, `MODAL_CLOSE`, and `footer` (`MODAL_FOOT`).
@@ -799,8 +799,8 @@ Also:
   default and open only while the parent or a sub-item is active; no colour dot, no count. The rail, widths below `lg`
   and phones never show them: pages read `useAppShell().submenuVisible` and offer the same choice in their own toolbar
   when it is false.
-- Every flex / grid child that holds text gets `min-w-0` + `truncate`, so long names never push the page wider. Under a text
-  size Semi's own rows take a second line on touch instead (TOKENS.md "Text size").
+- Every flex / grid child that holds text gets `min-w-0` + `truncate`, so long names never push the page wider; a work page's title wraps
+  instead (§4a). Under a text size Semi's own rows take a second line on touch instead (TOKENS.md "Text size").
 
 ## 4a. Page layouts and rhythm (#149)
 
@@ -813,7 +813,7 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 
 **Vertical rhythm** (owned by `Page`, `PageSection` and `PageGrid`, so pages set no margins on these joins): 32px from the card top to the header block · 28px from the title or tabs to the intro (or toolbar) · 16px from the filter row to the list · 32px between blocks · 16px from a section heading (`PageSection`) to its content · 8px inside grids (`PageGrid`) and cards.
 
-**Page title.** A work page's title (`PageTitle`, default `variant="work"`) is 18 / 400 UI sans (`text-figure font-normal text-strong`) on the same row as the page's main action (`actions`: an `inverse` or `primary` button); a one-column reading page can opt into `variant="reading"` (`text-title-xl`, 44 / 500 display face); a page with 2–4 sub-pages uses big `TextTabs` as its heading. One `h1` per page. `Page` provides the shared anatomy slots (`title`, `actions`, `tabs`, `intro`, `toolbar`, `children`, `footer`) so pages fill slots instead of hand-building headers.
+**Page title.** A work page's title (`PageTitle`, default `variant="work"`) is 18 / 400 UI sans (`text-figure font-normal text-strong`) on the same row as the page's main action (`actions`: an `inverse` or `primary` button); a one-column reading page can opt into `variant="reading"` (`text-title-xl`, 44 / 500 display face); a page with 2–4 sub-pages uses big `TextTabs` as its heading. One `h1` per page. A work title (`PageTitle`, `Page title`, a plain-text `SubpageToolbar title`) that is plain text never loses its meaning to an ellipsis on the first line (#242): it wraps to two lines, and a longer one is clamped with the toggle of `Modal` / `Drawer` titles (after the heading, by keyboard, 44px on touch; only after mount and only while the title is cut). There is no prop for it. Plain text is a string, a number, fragments of them, and inline text elements (`b`, `strong`, `em`, `i`, `mark`, `span`, `time`) without a class or style. Any other title (a component such as a `Badge`, an element with a class or style, a block, a picture, `br`) is cut on one line (two on touch under a text size, #262), without a toggle: pass a long title as a string or plain text. An expanded `SubpageToolbar` title scrolls past 40% of the screen, because its row is sticky. `Page` provides the shared anatomy slots (`title`, `actions`, `tabs`, `intro`, `toolbar`, `children`, `footer`) so pages fill slots instead of hand-building headers.
 
 Grids expand across wide screens (`sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-group`); touch screens stop at 4
 columns (`not-any-pointer-coarse:` for 5+). Card grids beside a sidebar size columns by `@container`
@@ -899,7 +899,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   holds the actions (one `SplitButton` or main button, icon buttons, a ⋯ `Menu`) then the facts. A palette item or a
   notification opens a record of the current route with `openDetail(id)`. Cards and media tiles in a grid get
   `CardActions`.
-- **Search on Enter** (a server-searched list): `SearchInput` gets the draft as `value`, plus `onSubmit` (Enter),
+- **Search on Enter** (a server-searched list): `SearchInput` (in a `SubpageToolbar`: `onSearchSubmit`, `onSearchClear`, `searchActive`, `searchDisabled`) gets the draft as `value`, plus `onSubmit` (Enter),
   `onClear` (the clear button, Escape) and `active` while a query is applied, so an empty box never folds away over a
   filter that is still on (#228).
 - **Pager:** `Pagination` hides itself with one page or none, but stays when `page` is past the last page (deleted rows,
@@ -1404,7 +1404,7 @@ and is listed in `semi-lint.json` → `skip.inline-svg-path`.
 | `@semi/ui` → `AppShell.tsx`, `RouteHeader.tsx`, `RouteHeaderBanner.tsx`, `MobileTabBar.tsx` | `AppShell` (1.0 frame: nav panel with main action, groups, pinned, bottom row of tools; 224px or the 72px rail; RouteHeader; content card; phone drawer; nav shortcuts), `useAppShell` (sub-items shown, rail, shortcuts), `navShortcutKeys`, `RouteHeader` (three slots: crumbs or `left`, middle, actions + account or `right`), `RouteHeaderBanner` (the centre slot's announcement, `localBannerStore`, types `RouteHeaderBannerProps`, `RouteHeaderBannerStore`), `AccountMenu` (the account avatar menu), `useRecordCrumb` (a detail page names its record), `MobileTabBar`, `TAB_BAR_PAD` (opt-in `mobileNav="tabs"`) (§4) |
 | `MegaMenu.tsx`, `MinimalHeader.tsx`, `TextTabs.tsx`, `PillTabs.tsx`, `SegmentedControl.tsx`, `useTabParam.ts` | `MegaMenu` (flyout of category columns, `text-overline` headers, New badges, See all), `MinimalHeader` (breadcrumb left, one link + one primary right), `TextTabs` (big display tabs for 2–4 top-level views, brand underline, `href`, `onBeforeChange`, `activation`), `PillTabs` (default section tabs for 5+ sections or sections with icons, sliding `item-hover` pill, `tabpanel`, `href`, `onBeforeChange`, `activation`), `SegmentedControl` (2–5 filter values with counts, sliding `raised-2` pill, `radiogroup`), `useTabParam` (`?tab=` URL state without history spam per arrow key) (§4, §4h) |
 | `Page.tsx`, `PageEnter.tsx`, `ListReader.tsx` | `Page` (shared 1.0 page anatomy and `work` / `reading` / `two-column` layouts + vertical rhythm + `enter`), `PageEnter` (`display: contents` route-level `motion-enter` + `motion-stagger` wrapper for top blocks and first ~10 rows / cards, once per route), `SubNav` (240px sub-nav card with `text-nav-label` groups and h32 items), `PageSection` (20/500 heading + 16px content gap), `PageGrid` (8px `@container` grid), `ListReaderLayout` (two independent scrollers on `fixed` mode, `?open=`, `useRecordCrumb`, phone swap), `ReaderHeader` (sticky one-row reader header: wrapping title left, `[•••]` + one main action right) (§4a, §4g) |
-| `PageTitle.tsx`, `SubpageToolbar.tsx` | `PageTitle` (18/400 UI sans on the action row; `variant="reading"` 44/500 display title for one-column reading pages), `SubpageToolbar` (`STICKY_TOOLBAR` + icon-only CTA + search + refresh; phone layout with `filters` / `collapseFilters` / `secondaryActions`), `ToolbarFilters` (§4a) |
+| `PageTitle.tsx`, `SubpageToolbar.tsx` | `PageTitle` (18/400 UI sans on the action row, plain text takes two lines then a toggle; `variant="reading"` 44/500 display title for one-column reading pages), `SubpageToolbar` (`STICKY_TOOLBAR` + icon-only CTA + search + refresh; phone layout with `filters` / `collapseFilters` / `secondaryActions`), `ToolbarFilters` (§4a) |
 | `SearchPill.tsx`, `FilterChipRow.tsx`, `ViewSwitch.tsx`, `FilterPanel.tsx`, `filterParams.ts`, `urlState.ts` | `StickyContextBar` (trackpad-proven layout-pin search + filter bar, focus-pin, `data-stuck` / `data-searching`, `--sticky-pin` / `--sticky-view`), `BarActions` + `BarAction` (pinned in-field actions slot, ≤ 2 slots `[•••][main]`), `SearchPill` (wide pill search, debounce, `/`, `trailing`), `SortDef`, `FilterChipRow` (one-line chips, ‹ ›, Xoá lọc, leading views, trailing `sort` + `selection` in-place bulk bar + `ViewSwitch`), `useListSelection` (selection-mode state hook), `BulkAction`, `ListSelection`, `FilterChip`, `FilterOptions`, `useFilterParams` (URL filter + `?sort=key.dir` state, `legacy` rewrite, `patch`, Back / Forward), `FilterParamsOptions`, `FilterParamsSortOptions`, `LegacyParamsMap`, `replaceFilters`, `writeSearch`, `ViewSwitch` (list ↔ grid, density), `PhoneFilterBar` (views · Bộ lọc · sort · Chọn / in-place selection bar), `FilterPanel` (full-screen / side-sheet filters); URL helpers `readFilters`, `readFilterValues`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`, types `FilterSpec`, `FilterDef`, `FilterOption`, `FilterValues` (§4, §4d, §4e) |
 | `SplitButton.tsx`, `CardActions.tsx`, `DetailOverlay.tsx` | `SplitButton` (main action + ▾ `Menu` of its variants, one button on phones, G1), `CardActions` (hover / focus icon actions + ⋯ on cards, ⋯ only on touch), `DetailOverlay` (record over its list: ‹ › with n / N, side panel, scroll kept), `useDetailParam` (`?open=` in the URL, Back closes), `openDetail` (open one from anywhere on the route), types `CardAction`, `DetailParamState` (§4, §9) |
 | `WorkspaceLayout.tsx`, `GuidedEmptyState.tsx`, `FeatureIntro.tsx`, `HintTextarea.tsx` | `WorkspaceLayout` (page type workspace: control panel + sticky main action, result), `WorkspaceHeader` (back + tool name, tabs), `WorkspaceSection` (`text-overline` label + counter), `Stepper` (− value +, spinbutton), `GuidedEmptyState` (EmptyState variant guided: step carousel or numbered steps, starting points), `FeatureIntro` (once-per-user feature dialog, `localIntroStore`), `HintTextarea` (@ / `/` hints and suggestions), types `GuideStep`, `GuideTemplate`, `GuideTemplateGroup`, `FeatureIntroSlide`, `FeatureIntroStore`, `HintToken`, `HintTrigger` (§4, §9b, §13, §14) |
@@ -1490,7 +1490,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Small interactive panel under a trigger | `Popover` (non-modal dialog); a hover preview of a link → `HoverCard` |
 | Actions at the pointer | `ContextMenu` (right-click, long-press, Menu key); the same actions must exist in a visible `Menu` |
 | Jump / run anything from the keyboard | `CommandPalette` once in the root layout (⌘K, pages add items with `useRegisterCommands`, `openCommandPalette()`); `CommandDialog` + `useHotkey` for a palette of your own, `Command` inline; matching ignores Vietnamese marks |
-| Sort / filter / select / page rows | `DataTable` (`columns`, `search`, `selectable` + `bulkActions`, `pageSize`, `loading`). Many columns (a tablet beside the rail, a split view): give the less important ones `priority` 1–3; they fold into the first column's second line when the table's **own box** is too narrow (3 first; the first column and columns without a priority never fold). The sorted column never folds (its header is the sort control). Folding is measured after hydration, so such a table may shift once on first load. What still does not fit scrolls sideways with a 2px strong line (outline-line) on each edge that has columns past it and the scroll box focusable; `stickyFirstColumn` keeps the names in place. The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (pure, also for a DetailOverlay's ‹ ›) |
+| Sort / filter / select / page rows | `DataTable` (`columns`, `search`, `selectable` + `bulkActions`, `pageSize`, `loading`). Many columns (a tablet beside the rail, a split view): give the less important ones `priority` 1–3; they fold into the first column's second line when the table's **own box** is too narrow (3 first; the first column and columns without a priority never fold). The sorted column never folds (its header is the sort control). Folding is measured after hydration, so such a table may shift once on first load. What still does not fit scrolls sideways with a 2px strong line (outline-line) on each edge that has columns past it and the scroll box focusable; `stickyFirstColumn` keeps the names in place. A row with no figures yet shows one message over those columns with the column's `colSpan(row)` (#237): the same columns whatever is folded, on those of them still shown, on the folded line when none is; a covered column shows nothing of its own. With `stickyFirstColumn` a first cell over several columns wraps and never widens its columns. A new search, sort or page size starts at page 1; when rows go away and no longer reach the current page, the last page that has some shows. The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (pure, also for a DetailOverlay's ‹ ›) |
 | Fixed-height scrolling list | `ScrollArea` (edge lines, optional thin scrollbar, keyboard focusable) |
 | Show that your own scroller on `bg-panel` continues | `useScrollEdges(ref)` + `SCROLL_EDGE` (the scroll edge effect, §14; built into `Modal`, `Drawer`, `confirmDialog`) |
 | Divider / key cap | `Separator` (horizontal, vertical, with a label); `Kbd` (`keys={["⌘", "K"]}`) |
@@ -3305,8 +3305,8 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
   44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too. The `semi-touch:`
   variant (base.css) is this condition: touch, inside a text size. Nothing set: every size, height and area as before.
 - **Fit** under a text size, on touch: a label that truncates on one line takes a second one (nav labels, section heads and
-  the nav's main action, `Item`, `KpiCard` label and delta, `PageTitle`, `WorkspaceHeader`, `MediaCard`, `FileDrop`, `FileTree`,
-  `PhoneFilterBar`, `ToolCall`, `TaskList`, `Sources`); `FilterChipRow` and `VIEWPORT_TOOLBAR` wrap; `DetailOverlay`'s header stays one row on a tablet.
+  the nav's main action, `Item`, `KpiCard` label and delta, `WorkspaceHeader`, `MediaCard`, `FileDrop`, `FileTree`,
+  `PhoneFilterBar`, `ToolCall`, `TaskList`, `Sources`; `PageTitle` takes it at every size); `FilterChipRow` and `VIEWPORT_TOOLBAR` wrap; `DetailOverlay`'s header stays one row on a tablet.
   Still one line: the route header's trail and its banner from `md`, the product name, filter chips. On every width
   Semi's own truncating labels get 0.12em at their top (class `semi-marks`, internal), so a stacked Vietnamese capital is not cut. An app's own
   `truncate` / `line-clamp-*` box is left alone (a padding and a negative margin as a pair would fight its own `mt-*`, `py-*` or `space-y-*`):
@@ -10573,6 +10573,21 @@ export default function PageTitleActions() {
 }
 ```
 
+### A long title: two lines, then the toggle
+
+```tsx
+import { PageTitle } from "@semi/ui";
+
+export default function PageTitleLong() {
+  // built from user data: two lines at most, then the toggle shows the rest (no prop)
+  return (
+    <div className="max-w-[358px]">
+      <PageTitle title="Hợp đồng cung cấp vật liệu và bảo trì máy in quý bốn năm 2026 cho chuỗi cửa hàng Phú Lợi" />
+    </div>
+  );
+}
+```
+
 ### Reading page (44 / 500 display)
 
 ```tsx
@@ -10590,12 +10605,13 @@ export default function PageTitleReading() {
 ### PageTitle
 
 The page's heading (`h1`). By default (`variant="work"`) it is 18 / 400 in the UI sans on the same row as `actions`
-(wrapping only when the row runs out of room). Pass `variant="reading"` on a one-column reading page for the 44 / 500
+(wrapping only when the row runs out of room). A long title of plain text takes up to two lines; a longer one is
+clamped, with a toggle beside it that shows it in full. Pass `variant="reading"` on a one-column reading page for the 44 / 500
 display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `title` * | `React.ReactNode` |  |  |
+| `title` * | `React.ReactNode` |  | A work title that is plain text takes two lines at most: a string, a number, fragments of them, and `b`, `strong`, `em`, `i`, `mark`, `span`, `time` without a class or style around them. Any other title (a component such as `Badge`, an element with a class or style, a block, a picture, `br`) is cut on one line (two on touch under a text size). |
 | `actions` | `React.ReactNode` |  | The page's own action at the right end of the title row: one `<Button variant="inverse">` (or `primary` when it is the page's one commit action) with an icon and text, optionally a `RefreshButton` or `•••` `Menu` before it. Leave it out on a page whose `SubpageToolbar` carries the actions. |
 | `variant` | `'work' \| 'reading'` | `"work"` | `"work"` (default): 18 / 400 UI sans (`text-figure`), for lists, workspaces and two-column pages. `"reading"`: 44 / 500 display face (`text-title-xl`, lh 1.2, −0.01em), for one-column reading pages only. |
 | `className` | `string` | `""` |  |
@@ -10603,10 +10619,12 @@ display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the 
 ## Accessibility
 
 - PageTitle is the page h1; its actions follow it in the reading and tab order.
+- The toggle of a clamped title is a button after the heading (aria-expanded, aria-controls the h1, 44px on touch): the heading's name is always the whole text.
 
 ## Notes
 
 - No subtitle under the title. Title-row actions are one `inverse` button (or `primary` when it is the page's commit action) with icon and text, optionally a RefreshButton before it; more actions go in a ⋯ Menu. Filters never go on the title row: they belong in the StickyContextBar or SubpageToolbar under it.
+- A long work title wraps to two lines (1.5.0); a longer one is clamped, with the toggle of Modal and Drawer titles beside it (rendered after mount, only while the title is cut). No prop turns it off: never truncate a page title yourself. The two lines are for plain text: a string, a number, fragments of them, and b / strong / em / i / mark / span / time without a class or style. Any other title (a component such as a Badge, an element with a className or style, a block, a picture, br) is cut on one line (two on touch under a text size), without a toggle: pass a long title as a string or plain text. A reading title shows every line.
 - Actions stay on the same row as the title and wrap only when out of width.
 - A page whose SubpageToolbar carries the actions leaves `actions` out.
 
@@ -12085,7 +12103,7 @@ export default function RefreshButtonBasic() {
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `title` | `React.ReactNode` |  | The page title, on the same row as the filters and actions (the page then has no PageTitle). A string becomes the page's h1 in PageTitle type; pass a `TextTabs` for sibling views. Leave it out to keep the title on its own row above (PageTitle + SubpageToolbar). On narrow screens the filters and actions wrap below the title. |
+| `title` | `React.ReactNode` |  | The page title, on the same row as the filters and actions (the page then has no PageTitle). Plain text (a string, a number, fragments and unstyled inline elements of them, as in PageTitle) becomes the page's h1 in PageTitle type; pass a `TextTabs` for sibling views. Leave it out to keep the title on its own row above (PageTitle + SubpageToolbar). A long one takes up to two lines, then it is clamped, with a toggle that shows it in full. On narrow screens the filters and actions wrap below the title. |
 | `left` | `React.ReactNode` |  | Filter controls on the left (SegmentedControl, Chip, CustomSelect). |
 | `right` | `React.ReactNode` |  | Optional extra controls on the right (placed before the primary icon button). |
 | `onPrimaryAction` | `() => void` |  | Click handler for the icon-only primary CTA button (e.g. "Thêm"). |
@@ -12094,6 +12112,10 @@ export default function RefreshButtonBasic() {
 | `searchValue` | `string` |  | Search query value (renders a SearchInput when onSearchChange is provided). |
 | `onSearchChange` | `(val: string) => void` |  | Search change handler. |
 | `searchPlaceholder` | `string` |  | Placeholder for SearchInput. |
+| `onSearchSubmit` | `(value: string) => void` |  | Search on Enter: called with the text in the box (`SearchInput onSubmit`); `searchValue` is then the draft, not the applied query. |
+| `onSearchClear` | `() => void` |  | The user cleared the search (`SearchInput onClear`): drop the applied query. |
+| `searchActive` | `boolean` |  | A search is applied: the empty box stays open with its clear button (`SearchInput active`). |
+| `searchDisabled` | `boolean` |  | Lock the search, e.g. while the list reloads (`SearchInput disabled`). |
 | `onRefresh` | `() => unknown` |  | Async or sync reload callback (renders RefreshButton when provided). |
 | `filters` | `ToolbarFilters` |  | Typed filters (C-026): up to two show as chips; with more, and always below `sm`, a "Bộ lọc · N" button opens a FilterPanel and the active ones show as chips beside it. Use instead of hand-made chips in `left`. |
 | `collapseFilters` | `boolean` | `false` | Below `sm`, move `left` into a bottom sheet opened by a "Bộ lọc" button (above `sm` it renders as before). |
@@ -12117,7 +12139,8 @@ export default function RefreshButtonBasic() {
 ## Notes
 
 - Two layouts, both valid: PageTitle + SubpageToolbar (title on its own row), or SubpageToolbar with title (one row). Pick one per page, never both.
-- With title, a string becomes the page h1 in PageTitle type; a TextTabs works too. Narrow screens wrap the filters and actions below the title.
+- With title, plain text (the rule of PageTitle) becomes the page h1 in PageTitle type; a TextTabs works too, as it is. A long text wraps to two lines, then the toggle shows it in full (expanded, it scrolls past 40% of the screen, since the row is sticky). Narrow screens wrap the filters and actions below the title.
+- Search on Enter (a server-searched list): onSearchSubmit, onSearchClear, searchActive and searchDisabled are SearchInput's onSubmit, onClear, active and disabled.
 - Text buttons belong in right (secondary actions); the title itself stays text only and the primary action stays icon-only.
 - Phone layout (#57): with filters (typed, FilterDef[]) or collapseFilters (for left), below sm the toolbar is two rows at most: the title, then Bộ lọc · N, ⋯ (secondaryActions), the primary, the search. Above sm it is the row it always was; more than two typed filters collapse into Bộ lọc with the active ones as chips beside it (C-026).
 
@@ -13704,6 +13727,7 @@ A table that sorts, filters, selects and pages rows on the client, built on Tabl
 ## When to use
 
 - Admin lists: orders, customers, inventory, logs — sort by a column, search, act on several rows.
+- A row whose figures are not there yet (running, failed, offline): one message over those columns (`colSpan`).
 - Many columns on a tablet or beside a rail: give the less important ones a `priority`, they fold into the first column instead of being cut.
 
 ## Use something else when
@@ -13832,6 +13856,43 @@ export default function DataTableColumns() {
 }
 ```
 
+### One cell over several columns
+
+A row with no figures yet shows one message over three columns (colSpan); narrow the window and it stays on those of them still shown.
+
+```tsx
+"use client";
+
+import { Badge, DataTable, type DataTableColumn } from "@semi/ui";
+
+type Job = { id: string; file: string; state: "done" | "running" | "failed"; rows: number; errors: number; seconds: number; finished: string };
+const JOBS: Job[] = [
+  { id: "N-31", file: "khach-hang-t11.csv", state: "done", rows: 1240, errors: 3, seconds: 48, finished: "2026-11-28 09:12" },
+  { id: "N-32", file: "ton-kho-kho-2.csv", state: "running", rows: 0, errors: 0, seconds: 0, finished: "" },
+  { id: "N-33", file: "don-hang-cu.csv", state: "failed", rows: 0, errors: 0, seconds: 0, finished: "2026-11-28 10:40" },
+];
+
+const COLUMNS: DataTableColumn<Job>[] = [
+  { key: "file", header: "Tệp", sortable: true, cell: (j) => <span className="font-medium text-strong">{j.file}</span> },
+  {
+    key: "rows",
+    header: "Dòng",
+    numeric: true,
+    sortable: true,
+    // a job that has no figures yet: one message over Dòng, Lỗi and Thời gian
+    colSpan: (j) => (j.state === "done" ? 1 : 3),
+    cell: (j) => (j.state === "done" ? j.rows.toLocaleString("vi-VN") : j.state === "running" ? "Đang nhập dữ liệu…" : <Badge tone="rose">Sai định dạng tệp</Badge>),
+  },
+  { key: "errors", header: "Lỗi", numeric: true, priority: 3 },
+  { key: "seconds", header: "Thời gian", numeric: true, priority: 2, cell: (j) => `${j.seconds} giây` },
+  { key: "finished", header: "Xong lúc", priority: 1 },
+];
+
+export default function DataTableSpan() {
+  return <DataTable label="Lần nhập dữ liệu" rows={JOBS} columns={COLUMNS} getRowId={(j) => j.id} />;
+}
+```
+
 ### Loading and empty
 
 ```tsx
@@ -13889,7 +13950,7 @@ The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort
 | `onSelectedChange` | `(ids: string[]) => void` |  |  |
 | `activeRowId` | `null \| string` |  | ID of the currently open record (`useDetailParam().openId`): paints that row `bg-item-selected` (`aria-current="true"`), distinct from checked rows (`bg-item-checked`). |
 | `bulkActions` | `(ids: string[]) => ReactNode` |  | Shown above the table while rows are selected: buttons that act on the selection. On 1.0 list pages (#149), prefer `FilterChipRow` / `PhoneFilterBar` `selection` instead so checking a row never pushes the list down. |
-| `pageSize` | `number` | `0` | Rows per page; 0 shows all rows. |
+| `pageSize` | `number` | `0` | Rows per page; 0 shows all rows. A new search, sort or page size starts at page 1; when the rows no longer reach the current page, the table shows the last page that has some. |
 | `loading` | `boolean` | `false` |  |
 | `empty` | `React.ReactNode` |  | Shown when there are no rows (or none match the search). |
 | `onRowClick` | `(row: T) => void` |  | Make rows clickable (open the record). Keep a link or button in the row for keyboard users. |
@@ -13900,11 +13961,14 @@ The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort
 
 - Sortable headers are buttons with aria-sort on the header cell; the caption names the table; row checkboxes and select-all are labelled; aria-busy while loading.
 - A folded value keeps its header for screen readers (“Nguồn: Facebook”) on the first cell's second line; when the table still scrolls sideways its scroll box is a named, focusable region, so the arrow keys scroll it.
+- A cell over several columns is one td with a native colspan, read under each of their headers; the header row is unchanged and every row adds up to it. A folded covered column is not read for that row.
 
 ## Notes
 
 - Folding is measured on the table's own box (not the viewport), from each column's one-line width: a table in a split view or next to the rail folds as soon as it is too narrow. Folding happens after hydration: the server HTML shows every column, so a table with priorities may shift once on first load at tablet width.
 - The order the table shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (or read it from `onResultsChange`): use it to step through the results in a DetailOverlay (‹ ›, “n / N”), see the detail-overlay docs.
+- A new `search`, sort or `pageSize` starts at page 1. When rows go away and no longer reach the current page (deleted, filtered by the app), the table shows the last page that has some; a list emptied for a moment (a reload) keeps its page.
+- `colSpan` counts the columns as you pass them: an app that hides or reorders columns returns the count for those. The cell covers the same columns whatever is folded: it sits on those still shown, and is on the folded line (with its own column's header) when none is. It can widen its columns, so it counts in what folds; `wrap` lets it wrap instead. With `stickyFirstColumn`, a first cell over several columns wraps and never widens its columns (give it text, not a node that cannot wrap); while the table scrolls it stays in the pinned column, as wide as its header, and an empty cell covers the others.
 - Pass `activeRowId` to highlight the open record's row (`bg-item-selected`, `aria-current="true"`); checked rows use `bg-item-checked`.
 - A table wider than its box draws a 2px strong line (outline-line) on each edge that has columns past it (in every table; with `stickyFirstColumn` the left line is the pinned column's edge) and keeps the first column (and the checkbox column) in place with `stickyFirstColumn`; the table then sits on `bg-card`. The sorted column never folds: its header is the only sort control.
 

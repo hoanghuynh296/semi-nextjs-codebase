@@ -13,7 +13,8 @@ import { SearchInput } from "./SearchInput";
 import { RefreshButton } from "./RefreshButton";
 import { BTN_ICON, BTN_INVERSE, BTN_SUBTLE } from "../styles/buttons";
 import { STICKY_TOOLBAR } from "../styles/surfaces";
-import { PAGE_TITLE_TEXT } from "./pageTitleText";
+import { isPlainText } from "./buttonText";
+import { WorkTitle } from "./workTitle";
 import { Menu, type MenuItem } from "./Overlay";
 import { Drawer } from "./Drawer";
 import { FilterChip } from "./FilterChipRow";
@@ -40,6 +41,10 @@ export function SubpageToolbar({
   searchValue,
   onSearchChange,
   searchPlaceholder: searchPlaceholderProp,
+  onSearchSubmit,
+  onSearchClear,
+  searchActive,
+  searchDisabled,
   onRefresh,
   filters,
   collapseFilters = false,
@@ -48,9 +53,11 @@ export function SubpageToolbar({
   className = "",
 }: {
   /**
-   * The page title, on the same row as the filters and actions (the page then has no PageTitle). A string becomes
-   * the page's h1 in PageTitle type; pass a `TextTabs` for sibling views. Leave it out to keep the title on its own
-   * row above (PageTitle + SubpageToolbar). On narrow screens the filters and actions wrap below the title.
+   * The page title, on the same row as the filters and actions (the page then has no PageTitle). Plain text (a
+   * string, a number, fragments and unstyled inline elements of them, as in PageTitle) becomes the page's h1 in
+   * PageTitle type; pass a `TextTabs` for sibling views. Leave it out to keep the title on its own row above
+   * (PageTitle + SubpageToolbar). A long one takes up to two lines, then it is clamped, with a toggle that shows it in
+   * full. On narrow screens the filters and actions wrap below the title.
    */
   title?: React.ReactNode;
   /** Filter controls on the left (SegmentedControl, Chip, CustomSelect). */
@@ -69,6 +76,14 @@ export function SubpageToolbar({
   onSearchChange?: (val: string) => void;
   /** Placeholder for SearchInput. */
   searchPlaceholder?: string;
+  /** Search on Enter: called with the text in the box (`SearchInput onSubmit`); `searchValue` is then the draft, not the applied query. */
+  onSearchSubmit?: (value: string) => void;
+  /** The user cleared the search (`SearchInput onClear`): drop the applied query. */
+  onSearchClear?: () => void;
+  /** A search is applied: the empty box stays open with its clear button (`SearchInput active`). */
+  searchActive?: boolean;
+  /** Lock the search, e.g. while the list reloads (`SearchInput disabled`). */
+  searchDisabled?: boolean;
   /** Async or sync reload callback (renders RefreshButton when provided). */
   onRefresh?: () => Promise<unknown> | unknown;
   /**
@@ -114,8 +129,8 @@ export function SubpageToolbar({
       } ${className}`}
     >
       {title &&
-        (typeof title === "string" ? (
-          <h1 className={`min-w-0 max-w-full shrink ${PAGE_TITLE_TEXT}`}>{title}</h1>
+        (isPlainText(title) ? (
+          <WorkTitle title={title} sticky className="max-w-full shrink" />
         ) : (
           // Custom title nodes (such as TextTabs) keep their own bottom margin on a row of their own; on the toolbar row the row spaces them.
           <div className="min-w-0 max-w-full shrink *:!mb-0">{title}</div>
@@ -161,6 +176,10 @@ export function SubpageToolbar({
             value={searchValue ?? ""}
             onChange={onSearchChange}
             placeholder={searchPlaceholder}
+            onSubmit={onSearchSubmit}
+            onClear={onSearchClear}
+            active={searchActive}
+            disabled={searchDisabled}
           />
         )}
         {onRefresh && <RefreshButton onRefresh={onRefresh} />}

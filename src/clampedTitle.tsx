@@ -8,12 +8,15 @@ import { Icon } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
 
+const overflows = (el: HTMLElement) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+
 /**
  * Whether the heading is cut (taller or wider than its box) and whether the user expanded it. `ref` is a callback ref,
  * so a heading that mounts later (an overlay that opens with the same title) is still measured. `resetKey` is a string
- * (the open item, a string title), never a node: a new key collapses the title again, a re-render does not.
+ * (the open item, a string title), never a node: a new key collapses the title again, a re-render does not. `isCut`
+ * (constant) measures the collapsed heading another way.
  */
-export function useClampToggle<T extends HTMLElement>(resetKey: string | number | null | undefined) {
+export function useClampToggle<T extends HTMLElement>(resetKey: string | number | null | undefined, isCut: (el: HTMLElement) => boolean = overflows) {
   const [el, setEl] = useState<T | null>(null);
   const ref = useCallback((node: T | null) => setEl(node), []);
   const [cut, setCut] = useState(false);
@@ -25,12 +28,25 @@ export function useClampToggle<T extends HTMLElement>(resetKey: string | number 
       if (!el) setCut(false);
       return;
     }
-    const check = () => setCut(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+    const fonts = document.fonts;
+    const check = () => {
+      // not in the fallback font: the toggle would come and go
+      if (fonts?.status === "loading") return;
+      setCut(isCut(el));
+    };
     check();
     const ro = new ResizeObserver(check);
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [el, expanded, resetKey]);
+    // a node title or a font that changes inside the same clamped box resizes nothing
+    const mo = new MutationObserver(check);
+    mo.observe(el, { childList: true, characterData: true, subtree: true });
+    fonts?.addEventListener?.("loadingdone", check);
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+      fonts?.removeEventListener?.("loadingdone", check);
+    };
+  }, [el, expanded, resetKey, isCut]);
   return { ref, cut: cut || expanded, expanded, toggle: () => setExpanded((v) => !v) };
 }
 
