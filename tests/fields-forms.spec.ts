@@ -502,12 +502,12 @@ test("Reply box resize edge: pointer drag resizes height and pointercancel clean
 
   await handle.scrollIntoViewIfNeeded();
   await expect(handle).toBeVisible();
-  // Ensure React has hydrated the example before starting pointer drag
-  await expect(async () => {
-    await textarea.fill("Dòng 1\nDòng 2\nDòng 3");
-    await expect(textarea).toHaveValue("Dòng 1\nDòng 2\nDòng 3", { timeout: 500 });
-  }).toPass({ timeout: 10_000 });
-  const startH = await textarea.evaluate((el) => el.getBoundingClientRect().height);
+  // the static HTML takes a fill before React hydrates (slow on CI): wait until React has adopted the textarea
+  await expect.poll(() => textarea.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactFiber$")))).toBe(true);
+  await textarea.fill("Dòng 1\nDòng 2\nDòng 3");
+  await expect(textarea).toHaveValue("Dòng 1\nDòng 2\nDòng 3");
+  const height = () => textarea.evaluate((el) => el.getBoundingClientRect().height);
+  const startH = await height();
   const hb = (await handle.boundingBox())!;
 
   // Drag handle upward by 60px -> textarea grows
@@ -515,20 +515,23 @@ test("Reply box resize edge: pointer drag resizes height and pointercancel clean
   await page.mouse.down();
   await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2 - 60);
   await page.mouse.up();
-  const afterDrag = await textarea.evaluate((el) => el.getBoundingClientRect().height);
-  expect(afterDrag).toBeGreaterThan(startH + 20);
+  // pointer moves are drawn in a later task than the event: poll, never read once
+  await expect.poll(height).toBeGreaterThan(startH + 20);
+  const afterDrag = await height();
 
-  // Start a second drag and cancel it via pointercancel -> subsequent pointermove must NOT resize
-  const hb2 = (await handle.boundingBox())!;
-  await handle.dispatchEvent("pointerdown", { pointerId: 7, pointerType: "mouse", button: 0, clientY: hb2.y + 4, bubbles: true });
-  await page.evaluate(() => {
-    window.dispatchEvent(new PointerEvent("pointermove", { pointerId: 7, clientY: 100, bubbles: true }));
+  // Start a second drag (down by 30px: well inside the limits, so a late move would show) and cancel it via
+  // pointercancel -> subsequent pointermove must NOT resize
+  const y = (await handle.boundingBox())!.y + 4;
+  await handle.dispatchEvent("pointerdown", { pointerId: 7, pointerType: "mouse", button: 0, clientY: y, bubbles: true });
+  await page.evaluate((clientY) => {
+    window.dispatchEvent(new PointerEvent("pointermove", { pointerId: 7, clientY, bubbles: true }));
     window.dispatchEvent(new PointerEvent("pointercancel", { pointerId: 7, bubbles: true }));
-  });
-  const afterCancel = await textarea.evaluate((el) => el.getBoundingClientRect().height);
-  await page.evaluate(() => {
+  }, y + 30);
+  await expect.poll(height).toBe(Math.round(afterDrag) - 30);
+  // two frames: time for a late move to be drawn if the drag still listened
+  await page.evaluate(async () => {
     window.dispatchEvent(new PointerEvent("pointermove", { pointerId: 7, clientY: 10, bubbles: true }));
+    for (let n = 0; n < 2; n++) await new Promise(requestAnimationFrame);
   });
-  const afterLateMove = await textarea.evaluate((el) => el.getBoundingClientRect().height);
-  expect(afterLateMove).toBe(afterCancel);
+  expect(await height()).toBe(Math.round(afterDrag) - 30);
 });

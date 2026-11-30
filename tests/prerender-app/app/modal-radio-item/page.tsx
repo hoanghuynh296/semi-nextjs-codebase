@@ -1,13 +1,35 @@
 "use client";
 
 // Modal, RadioGroup and Item states no doc example shows (#224, #233, #241), in server HTML too.
-import { useState } from "react";
-import { Button, Field, Input, Item, Modal, RadioGroup } from "@semi/ui";
+import { useRef, useState } from "react";
+import { Button, Field, Input, Item, Modal, RadioGroup, useDialog } from "@semi/ui";
 
 const YES_NO = [
   { value: "yes", label: "Có" },
   { value: "no", label: "Không" },
 ];
+
+/** A dialog on the bare hook (Modal has layout state of its own) that a timer closes. */
+function Timed() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const { titleId } = useDialog(ref, open);
+  const start = () => {
+    setOpen(true);
+    setTimeout(() => setOpen(false), 300);
+  };
+  return (
+    <>
+      <Button onClick={start}>Mở timed</Button>
+      {open && (
+        <div ref={ref} data-timed="" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+          <h2 id={titleId}>Hộp timed</h2>
+          <button type="button">Trong hộp</button>
+        </div>
+      )}
+    </>
+  );
+}
 
 /** A dialog whose action never settles: only the 10 second limit of `busy` frees the user. */
 function Hung({ id, role, closeButton }: { id: string; role?: "dialog" | "alertdialog"; closeButton?: boolean }) {
@@ -241,6 +263,7 @@ export default function ModalRadioItemFixture() {
       `}</style>
       <Hung id="alert" role="alertdialog" />
       <Hung id="form" />
+      <Timed />
       <Plain id="plain" description="Mô tả" />
       <Plain id="both" role="alertdialog" description="Mô tả" footer={<Button>Xong</Button>} />
       <Plain id="empty" role="alertdialog" description="Mô tả" footer={<Button>Xong</Button>}>
