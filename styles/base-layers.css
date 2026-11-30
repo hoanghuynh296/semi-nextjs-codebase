@@ -50,15 +50,13 @@
     padding-top: 0.12em;
     margin-top: -0.12em;
   }
-  /* A large page title (semi-large:, #246): its lines are tighter still, with no text size too: room for marks above, for descenders
-     below. Without a text size they are 1.1, where a stacked capital touches the descenders of the line above it: there they get its 41 / 34. */
+  /* A large page title (semi-large:, #246): the line height of a text size (41 / 34), with and without one, because at 1.1 a
+     stacked capital overlaps the descenders of the line above; room for marks above the lines, for descenders below them. */
   @media (width < 64rem), (pointer: coarse) {
     .semi-large-title {
+      --text-hero--line-height: calc(41 / 34);
       padding-block: 0.2em 0.1em;
       margin-block: -0.2em -0.1em;
-    }
-    .semi-large-title:not(:where([data-text-size="dense"] *, [data-text-size="standard"] *)) {
-      --text-hero--line-height: calc(41 / 34);
     }
   }
 }

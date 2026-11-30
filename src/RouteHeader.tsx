@@ -263,7 +263,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
         ) : (
           <>
             <Trail key={key} crumbs={crumbs} label={t.breadcrumb} large={large} className={cn("min-w-0", large && "flex-1", animate && "animate-crumb-in")} />
-            {large && !crumbs.length && <BarTitle large={large} className="absolute inset-x-0 top-1/2 -translate-y-1/2" />}
+            {large && !crumbs.length && <BarTitle large={large} className="absolute inset-x-0" />}
             {leaving && <Trail key={`out-${leaving.key}`} crumbs={leaving.crumbs} label={t.breadcrumb} large={leaving.large} hidden className="semi-crumb-out absolute inset-y-0 left-0 flex items-center pointer-events-none" />}
           </>
         )}
