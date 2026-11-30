@@ -264,6 +264,46 @@ test("text size dense: the number pad's keys and close, SearchPill's clear and t
     }
 });
 
+test("text size: labels that truncate take a second line on touch, the filter row wraps, the detail header with a long counter stays one row at 820 (#249)", async ({ browser }) => {
+  const open = async (width: number, height: number, path: string, size: string) => {
+    const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
+    await page.goto(path);
+    await hydrated(page);
+    await page.waitForLoadState("networkidle");
+    await page.evaluate((s) => s && document.documentElement.setAttribute("data-text-size", s), size);
+    await page.waitForTimeout(200);
+    return page;
+  };
+  const cut = (l: Locator) => l.evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 3).map((el) => el.textContent));
+  for (const size of ["dense", "standard"]) {
+    let page = await open(390, 844, "/components/kpi-card/", size);
+    expect(await cut(page.locator('main [data-semi="KpiCard"] .truncate'))).toEqual([]);
+    await page.close();
+    page = await open(390, 844, "/components/workspace-layout/", size);
+    expect(await cut(page.locator('main [data-semi="WorkspaceHeader"] .truncate'))).toEqual([]);
+    await page.close();
+    page = await open(1180, 820, "/components/button/", size);
+    expect(await cut(page.locator("[data-semi-nav-panel] .truncate"))).toEqual([]);
+    await page.close();
+    // the filter row of a list page: nothing leaves the page on the right (element rects)
+    page = await open(820, 1180, "/components/list-page/", size);
+    const spill = await page.locator('main [data-semi="FilterChipRow"]').first().evaluate((row) => Math.max(...[...row.children].map((c) => c.getBoundingClientRect().right)) - row.getBoundingClientRect().right);
+    expect(spill).toBeLessThanOrEqual(0.5);
+    await page.close();
+  }
+  for (const size of ["", "dense", "standard"]) {
+    const page = await open(820, 1180, "/components/detail-overlay/", size);
+    await page.locator("[data-example] [data-density-view] button").first().tap();
+    const header = page.getByRole("dialog").locator("[data-detail-header]");
+    await expect(header).toBeVisible();
+    // copy link, ‹ ›, and the counter of a long result set
+    expect(await header.locator("[data-detail-nav] button").count()).toBe(3);
+    await header.locator("[data-detail-nav] span[aria-hidden]").first().evaluate((el) => (el.textContent = "100 / 1280"));
+    expect(await header.evaluate((el) => (el as HTMLElement).offsetHeight), size || "unset").toBe(56);
+    await page.close();
+  }
+});
+
 test("text size dense: the dots of a 12-slide carousel stay inside it and keep 44px at 390 and 320 touch (#249)", async ({ browser }) => {
   for (const width of [390, 320])
     for (const density of ["", "compact"]) {

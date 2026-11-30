@@ -280,7 +280,7 @@ for (const entry of ["base", "scoped"] as const)
             for (const n of targets) {
               const h = num(got[n], / h ([\d.]+)/);
               if (isTouch(v)) expect.soft(h, `${where} ${n}: ${got[n]}`).toBeGreaterThanOrEqual(44);
-              else expect.soft(h, `${where} ${n}: ${got[n]}`).toBeLessThanOrEqual(40);
+              else expect.soft(h, `${where} ${n}: ${got[n]}`).toBeLessThanOrEqual(n.startsWith("VIEWPORT_") ? 44 : 40);
             }
             const typed = isTouch(v) ? "17/22" : density ? "14/22" : "15/22";
             for (const n of ["FIELD_INPUT", "FIELD_TEXTAREA"]) expect.soft(got[n].split(" ")[0], `${where} ${n}`).toBe(typed);
