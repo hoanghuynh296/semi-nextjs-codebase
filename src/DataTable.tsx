@@ -175,7 +175,17 @@ export function DataTable<T>({
   const widths = useRef<Record<string, number>>({});
   // the least width of each cell over several columns (#237): measured apart, so the columns' own widths do not depend
   // on it, and kept while its columns are folded
-  const spanWidths = useRef<Record<string, FoldSpan>>({});
+  const spanWidths = useRef<Map<string, FoldSpan>>(new Map());
+  // its content elements and the columns each covers: known by ref, never read from the DOM (an app's cell can hold anything)
+  const spanEls = useRef<Map<HTMLElement, string[]>>(new Map());
+  const spanRef = (keys: string[]) => (el: HTMLElement | null) => {
+    if (!el) return;
+    const els = spanEls.current;
+    els.set(el, keys);
+    return () => {
+      els.delete(el);
+    };
+  };
   const [folded, setFolded] = useState<string[]>([]);
   const [edges, setEdges] = useState({ left: false, right: false, scrolls: false });
   const [lead, setLead] = useState({ check: 0, first: 0 }); // widths of the sticky cells (checkbox, first column)
@@ -201,8 +211,8 @@ export function DataTable<T>({
     if (canFold) {
       const prev = table.style.width;
       const x = el.scrollLeft; // the min-content pass can clamp it
-      const spans = Array.from(table.querySelectorAll<HTMLElement>("[data-span]"));
-      for (const s of spans) s.style.cssText = "position:absolute;width:min-content";
+      const spans = [...spanEls.current];
+      for (const [s] of spans) s.style.cssText = "position:absolute;width:min-content";
       table.style.width = "min-content";
       let sum = 0;
       for (const th of Array.from(table.querySelectorAll<HTMLElement>("thead th[data-col]"))) {
@@ -211,17 +221,17 @@ export function DataTable<T>({
         sum += w;
       }
       const extra = table.getBoundingClientRect().width - sum;
-      for (const s of spans) {
-        const key = s.dataset.span!;
+      for (const [s, keys] of spans) {
+        const key = keys.join("\n");
         const td = getComputedStyle(s.closest("td")!);
         const width = s.getBoundingClientRect().width + parseFloat(td.paddingLeft) + parseFloat(td.paddingRight);
-        if (!(spanWidths.current[key]?.width >= width)) spanWidths.current[key] = { keys: JSON.parse(key), width };
+        if (!((spanWidths.current.get(key)?.width ?? -1) >= width)) spanWidths.current.set(key, { keys, width });
       }
-      for (const s of spans) s.style.cssText = "";
+      for (const [s] of spans) s.style.cssText = "";
       table.style.width = prev;
       el.scrollLeft = x;
       // offsetWidth: the edge lines (a border shown only while it scrolls) must not change what fits
-      const next = foldColumns(columnsRef.current, widths.current, el.offsetWidth, extra, sortKeyRef.current, Object.values(spanWidths.current));
+      const next = foldColumns(columnsRef.current, widths.current, el.offsetWidth, extra, sortKeyRef.current, [...spanWidths.current.values()]);
       setFolded((f) => (f.join("\n") === next.join("\n") ? f : next));
     }
     measureEdges();
@@ -255,7 +265,7 @@ export function DataTable<T>({
   const foldedRef = useRef(folded);
   foldedRef.current = folded;
   useLayoutEffect(() => {
-    spanWidths.current = {};
+    spanWidths.current.clear();
     if (canFold && foldedRef.current.length) setFolded([]);
     else measure();
   }, [measure, canFold, visible, columns, loading, selectable, fontsReady]);
@@ -417,7 +427,7 @@ export function DataTable<T>({
                           // a block the fold measure can take out of the columns' widths
                           const content =
                             keys.length > 1 ? (
-                              <div data-span={JSON.stringify(keys)} className={c.wrap ? "min-w-48 whitespace-normal" : undefined}>
+                              <div ref={spanRef(keys)} className={c.wrap ? "min-w-48 whitespace-normal" : undefined}>
                                 {value}
                               </div>
                             ) : (

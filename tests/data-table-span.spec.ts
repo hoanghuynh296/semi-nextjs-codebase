@@ -220,10 +220,24 @@ test("a spanning cell with `wrap` wraps in its columns and spills nothing (#237)
   await page.setViewportSize({ width: 820, height: 900 });
   await open(page);
   const spill = await part(page, "wrap").evaluate((el) => {
-    const td = el.querySelector("[data-span]")!.closest("td")!;
+    const td = [...el.querySelectorAll("td")].find((c) => c.colSpan > 1)!;
     const r = td.getBoundingClientRect();
-    const b = td.querySelector("[data-span]")!.getBoundingClientRect();
+    const b = td.firstElementChild!.getBoundingClientRect();
     return { inside: b.left >= r.left - 1 && b.right <= r.right + 1, tall: b.height > 24 };
   });
   expect(spill).toEqual({ inside: true, tall: true });
 });
+
+for (const id of ["own", "ownspan"])
+  test(`an app's own data-span in a cell is left alone, ${id === "own" ? "without" : "with"} colSpan (#237)`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page);
+    for (const w of [900, 420, 320, 900]) await setWidth(page, id, w);
+    expect(errors).toEqual([]);
+    const own = part(page, id).locator("i[data-span]");
+    await expect(own).toHaveCount(3);
+    expect(await own.evaluateAll((els) => els.map((el) => [getComputedStyle(el).color, getComputedStyle(el).position]))).toEqual(Array(3).fill(["rgb(1, 2, 3)", "static"]));
+    expect((await shape(page, id)).adds).toBe(true);
+  });

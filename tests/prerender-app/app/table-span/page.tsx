@@ -61,6 +61,14 @@ const counts = (n: number) => ALL.map((c) => (c.key === "score" ? { ...c, colSpa
 // the first column covers the next two: a row that is one message
 const FIRST = ALL.map((c) => (c.key === "name" ? { ...c, priority: undefined, colSpan: (r: Row) => (doing(r) ? 3 : 1) } : { ...c, priority: undefined, colSpan: undefined, wrap: false }));
 
+// an app's own markup that has the attribute a table might use
+const OWN = ALL.map((c) => ({ ...c, colSpan: undefined }));
+const mark = (span: string) => (r: Row) => (
+  <i data-span={span} style={{ color: "rgb(1, 2, 3)" }}>
+    {r.owner}
+  </i>
+);
+
 export default function TableSpanFixture() {
   return (
     <main className="p-4 space-y-6">
@@ -71,6 +79,8 @@ export default function TableSpanFixture() {
       {[0, -1, NaN, 99].map((n) => (
         <Table key={n} id={`n${n}`} columns={counts(n)} />
       ))}
+      <Table id="own" columns={OWN.map((c) => (c.key === "owner" ? { ...c, cell: mark("2") } : c))} width={420} />
+      <Table id="ownspan" columns={ALL.map((c) => (c.key === "owner" ? { ...c, cell: mark("not json") } : c))} width={420} />
       <Table id="wrap" columns={ALL.map((c) => (c.key === "score" ? { ...c, wrap: true, numeric: false, cell: (r: Row) => (doing(r) ? `${STATUS}. ${STATUS}. ${STATUS}.` : r.score) } : c))} />
     </main>
   );
