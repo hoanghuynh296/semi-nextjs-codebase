@@ -3,16 +3,23 @@
 // Side sheet for secondary tasks that keep the page in view (filters, record details, settings).
 // Right edge on desktop by default; `side="bottom"` gives a phone-style bottom sheet, `side="top"` one from the top.
 // Same dialog behaviour as Modal.
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useScrollEdges } from "./scrollEdges";
 import { scrollEdgeFades } from "./scrollEdgeFades";
 import { useDialog } from "./a11y";
+import { inertBehind } from "./inertBehind";
 import { useSemiLocale } from "./locale";
+import { useSheetDrag, useSheetKeyboard, useSheetWidth, type DrawerDetent } from "./sheetDetents";
 import { MODAL_CLOSE, MODAL_FOOT, MODAL_TITLE } from "../styles/surfaces";
 import { cn } from "../styles/utils";
+
+export type { DrawerDetent };
+
+const NO_DETENTS: readonly DrawerDetent[] = [];
+const ORDER: readonly DrawerDetent[] = ["medium", "large"];
 
 const PANEL: Record<"right" | "left" | "bottom" | "top", string> = {
   right: "inset-y-0 right-0 w-full sm:max-w-md sm:border-l slide-panel-in",
@@ -24,12 +31,17 @@ const PANEL: Record<"right" | "left" | "bottom" | "top", string> = {
 export function Drawer({
   open,
   onClose,
-  title,
+  title: titleProp,
   side = "right",
-  footer,
+  footer: footerProp,
   autoFocusFirstField = true,
   className,
-  children,
+  detents,
+  detent: detentProp,
+  defaultDetent,
+  onDetentChange,
+  nonModalAtMedium = false,
+  children: childrenProp,
 }: {
   open: boolean;
   onClose: () => void;
@@ -42,42 +54,176 @@ export function Drawer({
   autoFocusFirstField?: boolean;
   /** Width override for side drawers (e.g. "sm:max-w-lg"). */
   className?: string;
+  /**
+   * Resting heights of a bottom sheet below `sm` (`side="bottom"` only): `medium` is half the screen, `large` nearly all
+   * of it. Adds a grabber (a button that toggles the two) and dragging by the head; dragging down past the lowest
+   * closes. From `sm` up, and without it, the sheet is as tall as its content. Keep the array stable or literal.
+   */
+  detents?: readonly DrawerDetent[];
+  /** The current detent (controlled). Pair with `onDetentChange`. */
+  detent?: DrawerDetent;
+  /** The detent it opens at (uncontrolled). @default the lowest of `detents` */
+  defaultDetent?: DrawerDetent;
+  /** A drag or the grabber chose another detent. Not called when the on-screen keyboard raises the sheet. */
+  onDetentChange?: (detent: DrawerDetent) => void;
+  /**
+   * At `medium` the page behind stays usable: no backdrop, no focus trap, no `inert`, the page scrolls, Escape closes
+   * only from inside the sheet. At `large`, and from `sm` up, the sheet is modal. `--semi-sheet-inset` on the root
+   * element holds the covered height meanwhile, for the page's end padding. @default false
+   */
+  nonModalAtMedium?: boolean;
   children: React.ReactNode;
 }) {
   const [mounted, setMounted] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const t = useSemiLocale();
-  const { titleId } = useDialog(ref, open && mounted, onClose, { autoFocusFirstField });
+  const phone = useSheetWidth();
+  const sheet = side === "bottom" && !!detents?.length && phone;
+  const list = sheet ? ORDER.filter((d) => detents.includes(d)) : NO_DETENTS;
+  const [own, setOwn] = useState<DrawerDetent | null>(null);
+  // a new opening starts at its own detent again
+  const [shown, setShown] = useState(open);
+  if (open && !shown) {
+    setShown(true);
+    setOwn(null);
+  }
+  if (!open && shown && !sheet) setShown(false);
+  const closing = !open && shown && sheet;
+  const wanted = detentProp ?? own ?? defaultDetent ?? list[0];
+  const detent = list.includes(wanted) ? wanted : list[0];
+  const changeRef = useRef(onDetentChange);
+  changeRef.current = onDetentChange;
+  const setDetent = useCallback(
+    (d: DrawerDetent) => {
+      setOwn(d);
+      if (d !== detent) changeRef.current?.(d);
+    },
+    [detent],
+  );
+  const modal = !(sheet && nonModalAtMedium && detent === "medium");
+  // what it showed last, while it slides out
+  const content = useRef({ title: titleProp, footer: footerProp, children: childrenProp });
+  if (open) content.current = { title: titleProp, footer: footerProp, children: childrenProp };
+  const { title, footer, children } = closing ? content.current : { title: titleProp, footer: footerProp, children: childrenProp };
+
+  const active = open && mounted;
+  const { titleId } = useDialog(ref, active, onClose, { autoFocusFirstField, modal });
+  const keyboard = useSheetKeyboard(ref, active && sheet);
+  const drag = useSheetDrag({ panel: ref, active: active && sheet, detents: list, setDetent, onClose });
+  const release = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!active || !sheet || !modal || !root) return;
+    if (!root.contains(document.activeElement)) root.querySelector<HTMLElement>("[data-sheet-grabber],button")?.focus({ preventScroll: true });
+    const free = inertBehind(root);
+    release.current = free;
+    return free;
+  }, [active, sheet, modal]);
+  // before the trap's own cleanup gives focus back: an inert opener cannot take it
+  useLayoutEffect(() => () => release.current?.(), [active, sheet, modal]);
+  useEffect(() => {
+    const root = ref.current;
+    if (!active || modal || !root) return;
+    const doc = document.documentElement.style;
+    const set = () => doc.setProperty("--semi-sheet-inset", `${root.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(root);
+    return () => {
+      ro.disconnect();
+      doc.removeProperty("--semi-sheet-inset");
+    };
+  }, [active, modal]);
+  useEffect(() => {
+    if (!closing) return;
+    const id = setTimeout(() => setShown(false), 400); // animationend never came
+    return () => clearTimeout(id);
+  }, [closing]);
   const bodyRef = useRef<HTMLDivElement>(null);
   const edges = useScrollEdges(bodyRef);
   const clamp = useClampToggle<HTMLHeadingElement>(`${open}:${typeof title === "string" ? title : ""}`);
   useEffect(() => setMounted(true), []);
-  if (!open || !mounted) return null;
+  if ((!open && !closing) || !mounted) return null;
+
+  const head = (
+    <>
+      <div
+        data-sheet-nodrag={clamp.expanded ? "" : undefined}
+        className="min-w-0 flex-1 min-h-9 sm:min-h-8 pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1"
+      >
+        <h2 id={titleId} ref={clamp.ref} className={cn(MODAL_TITLE, "flex-1", !clamp.expanded && "line-clamp-3 semi-marks", clamp.expanded && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-control")}
+          tabIndex={clamp.expanded ? 0 : undefined}>
+          {title}
+        </h2>
+        {clamp.cut && <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={titleId} className="self-start" />}
+      </div>
+      <button type="button" onClick={onClose} aria-label={t.close} className={cn(MODAL_CLOSE, "self-start")}>
+        <Icon name="close" size="sm" className="icon-unset-4" />
+      </button>
+    </>
+  );
 
   return createPortal(
-    <div data-semi="Drawer" className="fixed inset-0 z-modal">
-      <div className="absolute inset-0 bg-overlay backdrop-blur-sm" onClick={onClose} aria-hidden />
+    <div data-semi="Drawer" className={cn("fixed inset-0 z-modal", (!modal || closing) && "pointer-events-none")}>
+      {modal && (
+        <div
+          className={cn("absolute inset-0 bg-overlay backdrop-blur-sm", sheet && "semi-sheet-backdrop")}
+          data-closing={closing ? "" : undefined}
+          onClick={onClose}
+          aria-hidden
+        />
+      )}
+      {list.map((d) => (
+        <span key={d} aria-hidden data-sheet-probe={d} data-detent={d} className="semi-sheet-h absolute bottom-0 left-0 w-0 invisible pointer-events-none" />
+      ))}
       <div
         ref={ref}
         role="dialog"
-        aria-modal="true"
+        aria-modal={modal && !closing ? "true" : undefined}
         aria-labelledby={titleId}
-        className={cn("absolute bg-panel border-line shadow-overlay flex flex-col", PANEL[side], className)}
+        inert={closing || undefined}
+        data-detent={sheet ? detent : undefined}
+        data-keyboard={sheet && keyboard ? "" : undefined}
+        data-closing={closing ? "" : undefined}
+        onAnimationEnd={closing ? (e) => e.target === e.currentTarget && setShown(false) : undefined}
+        style={sheet && keyboard ? ({ "--semi-sheet-kb": `${keyboard.inset}px`, "--semi-sheet-visible": `${keyboard.visible}px` } as React.CSSProperties) : undefined}
+        className={cn("absolute bg-panel border-line shadow-overlay flex flex-col", PANEL[side], sheet && "semi-sheet semi-sheet-h pointer-events-auto", className)}
       >
-        <div className="px-5 pt-4 max-sm:pt-[max(1rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-3 border-b border-divider shrink-0">
-          <div className="min-w-0 flex-1 min-h-9 sm:min-h-8 pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1">
-            <h2 id={titleId} ref={clamp.ref} className={cn(MODAL_TITLE, "flex-1", !clamp.expanded && "line-clamp-3 semi-marks", clamp.expanded && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-control")}
-              tabIndex={clamp.expanded ? 0 : undefined}>
-              {title}
-            </h2>
-            {clamp.cut && <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={titleId} className="self-start" />}
+        {sheet ? (
+          <div data-sheet-head="" className="relative shrink-0 touch-none select-none border-b border-divider" onPointerDown={drag.onPointerDown}>
+            {list.length > 1 ? (
+              <button
+                type="button"
+                data-sheet-grabber=""
+                aria-label={t.expandSheet}
+                aria-expanded={detent === "large"}
+                onClick={() => !drag.wasDrag() && setDetent(detent === "large" ? "medium" : "large")}
+                onKeyDown={(e) => {
+                  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                  e.preventDefault();
+                  setDetent(e.key === "ArrowUp" ? "large" : "medium");
+                }}
+                className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-11 flex justify-center pt-2 cursor-grab active:cursor-grabbing outline-none focus-visible:[&>span]:ring-2 focus-visible:[&>span]:ring-focus focus-visible:[&>span]:ring-offset-2 focus-visible:[&>span]:ring-offset-panel"
+              >
+                <span className="h-1.5 w-9 rounded-full bg-muted" />
+              </button>
+            ) : (
+              <span aria-hidden className="absolute top-2 left-1/2 -translate-x-1/2 h-1.5 w-9 rounded-full bg-muted" />
+            )}
+            <div className="px-5 pt-6 pb-3 flex items-center justify-between gap-3">{head}</div>
           </div>
-          <button type="button" onClick={onClose} aria-label={t.close} className={cn(MODAL_CLOSE, "self-start")}>
-            <Icon name="close" size="sm" className="icon-unset-4" />
-          </button>
-        </div>
+        ) : (
+          <div className="px-5 pt-4 max-sm:pt-[max(1rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-3 border-b border-divider shrink-0">{head}</div>
+        )}
         <div className="relative flex-1 min-h-0 flex flex-col">
-          <div ref={bodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-py-8 p-5 space-y-4">
+          <div
+            ref={bodyRef}
+            // at medium most content scrolls: keyboard users scroll it here (as in confirmDialog)
+            tabIndex={sheet && edges.focusable ? 0 : undefined}
+            role={sheet && edges.focusable ? "group" : undefined}
+            aria-labelledby={sheet && edges.focusable ? titleId : undefined}
+            className={cn("flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-py-8 p-5 space-y-4", sheet && "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", sheet && !footer && "pb-[max(1.25rem,env(safe-area-inset-bottom))]")}
+          >
             {children}
           </div>
           {scrollEdgeFades(edges)}
