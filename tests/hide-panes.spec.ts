@@ -657,6 +657,7 @@ test("a ListReaderLayout that mounts collapses the sub-nav without a resize: foc
     await late(page, "sub", "title", "hide", ...(hidden ? ["hidden"] : []));
     await page.setViewportSize({ width: 1000, height: 900 });
     await (hidden ? toggle(page, "subnav") : nav(page).getByRole("button").first()).focus();
+    await page.waitForTimeout(100); // past the observer's first call for the newly focused control
     await flip(page, "layout");
     await expect(page.locator("[data-page-subnav-trigger] button")).toBeFocused();
   }
