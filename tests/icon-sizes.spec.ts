@@ -363,3 +363,16 @@ test("icons · an icon-only button of a bar takes icon-lg, one in the content ic
       expect(found, "pages that show one").toBe(ALONE.length);
     });
 });
+
+test("icons · the sort icon of a table header takes no more width on touch than before, so no column folds for it", async ({ browser }) => {
+  await at(browser, VIEWPORTS[1], async (page) => {
+    await page.goto("/components/data-table/");
+    for (const id of ["dense", "standard"])
+      for (const [density, unit] of [["regular", 4], ["compact", 3.6]] as const) {
+        await textSize(page, id, density);
+        const heads = await page.locator("main th button:has(> svg):visible").evaluateAll((all) => all.map((b) => parseFloat(getComputedStyle(b).columnGap) + b.querySelector("svg")!.getBoundingClientRect().width));
+        expect(heads.length).toBeGreaterThan(2);
+        for (const w of heads) expect(w, `${id} ${density}`).toBeCloseTo(4.5 * unit, 1);
+      }
+  });
+});
