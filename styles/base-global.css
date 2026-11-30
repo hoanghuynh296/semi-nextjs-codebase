@@ -32,7 +32,8 @@
         &:where(:has(> .semi-icon-btn-sm):not(.gap-5, .gap-6)) { gap: max(var(--semi-spacing) * 4, 44px - var(--semi-spacing) * 7); }
         &:where(:has(> .semi-icon-btn-xs)) { gap: max(var(--semi-spacing) * 6, 44px - var(--semi-spacing) * 6); }
       }
-      /* Left alone: a pseudo-element or a position of the app, a badge placed on the row, a baseline (containment has none) */
+      /* Left alone: a pseudo-element or a position of the app, a badge placed on the row, a baseline (containment has none).
+         Not seen: a baseline from a stylesheet, of a row around this one, of a table cell */
       @layer base {
         :where(& > .semi-icon-btn, & > .semi-touch-row > .semi-icon-btn):where(:not([class*="before:"], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :not(.relative):has(.absolute), .items-baseline > *)) {
           contain: layout;
@@ -267,6 +268,25 @@
 [data-shell-card]:has(> [data-shell-container] > [data-page-fixed]),
 [data-shell-card]:has(> [data-shell-container] > [data-motion-enter] > [data-page-fixed]) {
   overflow: hidden;
+}
+
+/* A non-modal sheet open (#247, phones): the card's end and scroll padding are its height, so the page still shows behind
+   the sheet's corners and while it is dragged. The bottom bars inside sit on it: no safe area, no tab bar under them. */
+:root[style*="--semi-sheet-inset"] [data-shell-card] {
+  --semi-shell-inset: var(--semi-sheet-inset);
+  --semi-bottom-bar: 0px;
+  padding-bottom: var(--semi-sheet-inset);
+  scroll-padding-bottom: var(--semi-sheet-inset);
+}
+/* That padding follows the container, so a scrolling Page's container is as tall as its page. */
+:root[style*="--semi-sheet-inset"] [data-shell-container]:has(> [data-page-layout]:not([data-page-fixed]), > [data-motion-enter] > [data-page-layout]:not([data-page-fixed])) {
+  min-height: auto;
+}
+/* Any other `flush` page may run past its own wrappers, or scroll in them: the card itself is that much shorter. */
+:root[style*="--semi-sheet-inset"] [data-shell-card]:has(> .min-h-0):not(:has(> * > [data-page-layout], > * > [data-motion-enter] > [data-page-layout])) {
+  padding-bottom: 0;
+  scroll-padding-bottom: 0;
+  border-bottom: var(--semi-sheet-inset) solid transparent;
 }
 
 /* StickyContextBar (#150, SPEC §6): pin-by-layout from md+, shadow fade, and in-field pinned BarActions slot.

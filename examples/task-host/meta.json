@@ -43,6 +43,7 @@
   "notes": [
     "<TaskHost /> goes once in the root layout (see Theme › Root layout); startTask() works from any event handler.",
     "One task at a time: startTask() while one runs replaces it, and the old handle does nothing. update({ value }) takes 0–100; leave value out for an indeterminate bar.",
-    "Cancel and Escape close the overlay first, then call onCancel: stop the job there."
+    "Cancel and Escape close the overlay first, then call onCancel: stop the job there.",
+    "Started over a non-modal sheet (Drawer nonModalAtMedium, 1.5.0+), or from AppShell's phone nav over one, it is above both; otherwise it stays where <TaskHost /> is."
   ]
 }

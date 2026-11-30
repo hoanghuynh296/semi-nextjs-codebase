@@ -1,0 +1,6 @@
+/* Semi's styles for this route only: the insets are CSS, so they need the real utilities and tokens. */
+@import "tailwindcss";
+@import "../../../../../tokens/tokens.css";
+@import "../../../../../styles/base.css";
+@source "../../../../../src";
+@source "../../../../../styles";

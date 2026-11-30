@@ -1320,10 +1320,27 @@ as a widget of its content; any other live region, a chat's log say, is content)
 before and must stay usable over a modal sheet takes the attribute `data-semi-floating`: it is not inert, and focus in it
 counts as inside every Semi dialog, so Escape still closes and Tab there is its own. What the app sets on `inert` meanwhile
 is kept when the sheet closes; what it clears stays inert until then.
+Limits: page or Suspense content mounted as a new child of `body` while a sheet is open counts as added later and stays
+usable (give the app one root element); a new sibling inside a container the walk went into (because something in it
+stays usable) is not inert until the next walk (a dialog or sheet opens or closes, or `inert` changes); a library that saves and restores
+`inert` itself while the sheet is open can leave a node inert.
 Focus comes in when a sheet turns modal, unless another dialog on top has it. On a screen too short for 20rem, medium
 leaves 5rem of the large height, so the two always differ. A link or control in the title comes before the grabber. `nonModalAtMedium` is the only way to leave the page usable, and only at medium: no backdrop, trap, lock or
-`inert`; over another modal dialog it stays modal. `--semi-sheet-inset` on the root is then the covered height: the page's
-scroller takes it as end padding and `scroll-padding`. With the on-screen keyboard a sheet whose field has focus takes the
+`inert`; over another modal dialog it stays modal. `--semi-sheet-inset` on the root is then the covered height. **`AppShell`
+takes it by itself** (#247): end padding and `scroll-padding` of its scrolling card, a shorter card with `page="fixed"` (its
+panels end above the sheet; on a very short screen little is left of them) and with `flush` without `Page` as the content's
+own element (its wrappers may scroll, or the rows run past them), so the last rows and every focused control can
+be scrolled clear of it; what is above the sheet does not move. A `Page` the app makes scroll itself (`className="min-h-0 overflow-y-auto"`) is the
+exception: the card scrolls instead of it meanwhile, and its scroll position starts over. A shorter card shows no rows behind
+the sheet's corners or while it is dragged, and in forced colors a band there. Only while such a sheet is open: an app's own end, scroll padding and bottom border of the card come
+back with its closing. Short content that is centred or pinned to the bottom
+takes the room that is left; a page at its very end scrolls back when the sheet closes. The bottom bars inside (`FormActions`, the `WorkspaceLayout` action, `ChatComposer`) sit on the sheet
+without the safe area, which the sheet covers; `MobileTabBar` lies under the sheet and is `inert` meanwhile (a sheet opened from a tab gives focus back to it); toasts (top on phones)
+stay. The phone nav opens above the sheet, which is there again afterwards; a task (`TaskHost`) started over the sheet, or from
+that nav, is above both. Limits: a task running when the sheet opens, or started over a modal one, keeps its place in the app's
+tree; on `body` the nav and the task do not get a theme or text size set on an element inside the app; `ConfirmHost` and `ToastHost` stay there too, above the sheet by the z scale, so no element around them may be a
+stacking context of its own (`isolate`, `transform`). A page without `AppShell` (it scrolls the
+document, `AppHeader`) sets both paddings by hand. With the on-screen keyboard a sheet whose field has focus takes the
 space left and goes back afterwards (no `onDetentChange`). It opens and closes with `motion-disclosure` /
 `motion-disclosure-close` and settles with `motion-slide`; reduced motion fades and settles at once. Never a hand-made
 draggable sheet.
@@ -1628,7 +1645,8 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   A control hidden by another condition (`md:hidden`) still counts, and `hidden sm:flex` never does: write `max-sm:hidden`. A
   hand-sized one (`BTN_ICON` with `!w-7`) counts as 34px: use `size="sm"` / `"xs"` or `ICON_BTN`. Inside a control of such
   a row a `fixed` child is placed from it, `z-index` stays in it (a badge reaching over the next control lies under it),
-  and a baseline alignment from a stylesheet takes its lower edge. The ‹ ›
+  and a baseline alignment from elsewhere takes its lower edge: a stylesheet's, a baseline row around the spaced row
+(`items-baseline`), a `vertical-align: baseline` table cell. The ‹ ›
   of `DetailOverlay` are 44px apart already and only take the area. An app's own row adds `TOUCH_ROW` (`@semi/ui/styles`)
   beside its gap: `cn("flex gap-2", TOUCH_ROW)`; the controls must be its direct children. `SubNav` group actions (20px, area 44px) are 24px apart at every width, wherever
   their area is 44px. Segments of one choice (`ViewSwitch`, `ToggleGroup`, `ThemeSwitcher`), joined groups
@@ -8111,8 +8129,8 @@ export default function DrawerNonModal() {
   const [detent, setDetent] = useState<DrawerDetent>("medium");
   const order = ORDERS.find((o) => o.id === id) ?? ORDERS[0];
   return (
-    // a page of its own puts pb-(--semi-sheet-inset) on its scroller, so its last rows clear the sheet
-    <div className="pb-(--semi-sheet-inset)">
+    // AppShell makes room for the sheet by itself; a page without it puts pb-(--semi-sheet-inset) on its scroller
+    <>
       <ItemGroup label="Đơn hàng">
         {ORDERS.map((o) => (
           <Item
@@ -8139,7 +8157,7 @@ export default function DrawerNonModal() {
       >
         <p className="text-ui text-body">{order.note}</p>
       </Drawer>
-    </div>
+    </>
   );
 }
 ```
@@ -8161,7 +8179,7 @@ export default function DrawerNonModal() {
 | `detent` | `'medium' \| 'large'` |  | The current detent (controlled). Pair with `onDetentChange`. |
 | `defaultDetent` | `'medium' \| 'large'` | `the lowest of `detents`` | The detent it opens at (uncontrolled). |
 | `onDetentChange` | `(detent: DrawerDetent) => void` |  | A drag or the grabber chose another detent. Not called when the on-screen keyboard raises the sheet. |
-| `nonModalAtMedium` | `boolean` | `false` | At `medium` the page behind stays usable: no backdrop, no focus trap, no `inert`, the page scrolls, Escape closes only from inside the sheet. At `large`, from `sm` up, and over another modal dialog, the sheet is modal. Meanwhile `--semi-sheet-inset` on the root element holds the covered height, for the page's end padding. |
+| `nonModalAtMedium` | `boolean` | `false` | At `medium` the page behind stays usable: no backdrop, no focus trap, no `inert`, the page scrolls, Escape closes only from inside the sheet. At `large`, from `sm` up, and over another modal dialog, the sheet is modal. Meanwhile `--semi-sheet-inset` on the root element holds the covered height: AppShell makes room by it, another page pads its end. |
 | `children` * | `React.ReactNode` |  |  |
 
 ## Accessibility
@@ -8182,7 +8200,8 @@ export default function DrawerNonModal() {
 - Drag the grabber or the head: it follows the finger and settles on the nearest height; below the lowest it closes; a flick goes one step. The content only scrolls. If onClose keeps the sheet open (a question first), it comes back up.
 - While a field of the sheet has the on-screen keyboard, the sheet takes the space left above it and goes back afterwards; onDetentChange is not called.
 - Back closes it only when open is in the URL (useDetailParam); a detent never adds a history entry.
-- With nonModalAtMedium, --semi-sheet-inset on the root element is the covered height while it is open: give the page's scroller pb-(--semi-sheet-inset) and scroll-pb-(--semi-sheet-inset).
+- With nonModalAtMedium, --semi-sheet-inset on the root element is the covered height while it is open. AppShell uses it by itself (1.5.0+); a page without AppShell gives its scroller pb-(--semi-sheet-inset) and scroll-pb-(--semi-sheet-inset).
+- Limits of inert with detents: page or Suspense content mounted as a new child of body while a sheet is open stays usable; a new sibling inside a container the inert walk went into is not inert until the next walk; a library that saves and restores inert itself can leave a node inert.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/drawer/ and the types in src/ -->
 
@@ -9688,7 +9707,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 - An item with sub-items has aria-expanded; its sub-items are a list named after it. A mega item has aria-haspopup="dialog" and aria-expanded.
 - Bottom-row tools are named with their count ("Thông báo (12)"); the badge itself is hidden from assistive tech.
 - Nav shortcuts (Alt + digit) click the link, so the router and an unsaved-changes guard run; ignored while composing (IME), in fields and editors, and when the app already took the key.
-- The phone drawer is a modal dialog: focus moves in, Tab stays in, Escape goes back a level or closes, and focus returns to the menu button.
+- The phone drawer is a modal dialog: focus moves in, Tab stays in, Escape goes back a level or closes, and focus returns to the menu button. Over a non-modal sheet it opens above it (1.5.0+).
 - With a coarse pointer from 640px the rail's items and the bottom-row tools are 44px from centre to centre (12px apart, drawn 32px): four tools fit the open menu's row, a fifth wraps.
 
 ## Notes
@@ -9700,6 +9719,7 @@ then the theme (Light / Dark / System), the app's items and sign-out.
 - header: crumbs (default from the active item; useRecordCrumb(label) in a detail page adds its record), middle (search field; hidden below md), banner (a RouteHeaderBanner announcement: the header's centre from md, the first row of the content below md), actions (32×32 ghost icon buttons) and account ({ name, detail, items, onSignOut }: the theme is in that menu, from ThemeProvider; an app that owns its theme passes theme: false and its own radio items in items, and then needs no ThemeProvider); left / right replace the trail / actions + account. The three slot containers are always rendered, so closing a banner never moves the right group. header={false} drops the row.
 - Slots (mainAction, header.left / middle / actions / account / right) are an element or a function of { collapsed, rail } rendered as one stable component: it may call hooks and keeps its state across a collapse, a resize and a route change. rail is exact after mount only.
 - railBelow (default 1280, at least 1024) sets where the nav starts expanded; between md and lg it is always the rail. railWidth (default 72) sets the rail width.
+- While a non-modal sheet is open (Drawer nonModalAtMedium, phones, 1.5.0+) the card's end and scroll padding are the sheet's height (with page="fixed", and with flush without Page, the card is that much shorter): last rows and focus clear it, the bottom bars inside sit on it, MobileTabBar is under it and inert. No prop; nothing without such a sheet.
 - page="fixed": the card does not scroll; give the page h-full min-h-0 flex flex-col and let its panels scroll. flush: no centred max-width container or padding.
 - 1.0 breaking: create → mainAction and utilities → tools (the 1.0.0-app-shell migration renames them); account / footer are gone from the nav (move the account to header.account); the stored collapse key is now semi-nav (a 0.x choice is upgraded once on load).
 - Phones use the drawer (the header's menu button) unless the app sets mobileNav="tabs", with mobileTabIds naming the items on MobileTabBar. In the drawer a parent with its own href is the first row of its level.
@@ -16357,6 +16377,7 @@ No props of its own.
 - <TaskHost /> goes once in the root layout (see Theme › Root layout); startTask() works from any event handler.
 - One task at a time: startTask() while one runs replaces it, and the old handle does nothing. update({ value }) takes 0–100; leave value out for an indeterminate bar.
 - Cancel and Escape close the overlay first, then call onCancel: stop the job there.
+- Started over a non-modal sheet (Drawer nonModalAtMedium, 1.5.0+), or from AppShell's phone nav over one, it is above both; otherwise it stays where <TaskHost /> is.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/task-host/ and the types in src/ -->
 

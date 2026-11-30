@@ -14,6 +14,7 @@ import { isTopDialog, overModalDialog, subscribeDialogs } from "./dialogStack";
 import { inertBehind } from "./inertBehind";
 import { useSemiLocale } from "./locale";
 import { useSheetDrag, useSheetKeyboard, useSheetWidth, type DrawerDetent } from "./sheetDetents";
+import { setSheetInset } from "./sheetInset";
 import { MODAL_CLOSE, MODAL_FOOT, MODAL_TITLE } from "../styles/surfaces";
 import { cn } from "../styles/utils";
 
@@ -21,14 +22,6 @@ export type { DrawerDetent };
 
 const NO_DETENTS: readonly DrawerDetent[] = [];
 const ORDER: readonly DrawerDetent[] = ["medium", "large"];
-
-// the open non-modal sheets and the height each covers
-const insets = new Map<HTMLElement, number>();
-function showInsets() {
-  const doc = document.documentElement.style;
-  if (insets.size) doc.setProperty("--semi-sheet-inset", `${Math.max(...insets.values())}px`);
-  else doc.removeProperty("--semi-sheet-inset");
-}
 
 const PANEL: Record<"right" | "left" | "bottom" | "top", string> = {
   right: "inset-y-0 right-0 w-full sm:max-w-md sm:border-l slide-panel-in",
@@ -78,7 +71,7 @@ export function Drawer({
   /**
    * At `medium` the page behind stays usable: no backdrop, no focus trap, no `inert`, the page scrolls, Escape closes
    * only from inside the sheet. At `large`, from `sm` up, and over another modal dialog, the sheet is modal. Meanwhile
-   * `--semi-sheet-inset` on the root element holds the covered height, for the page's end padding. @default false
+   * `--semi-sheet-inset` on the root element holds the covered height: AppShell makes room by it, another page pads its end. @default false
    */
   nonModalAtMedium?: boolean;
   children: React.ReactNode;
@@ -173,18 +166,16 @@ export function Drawer({
     // the resting height, not the sheet's own: that changes on every frame of a drag
     const rest = root.parentElement?.querySelector<HTMLElement>('[data-sheet-probe="medium"]');
     if (!rest) return;
-    const set = () => {
-      insets.set(root, rest.offsetHeight);
-      showInsets();
-    };
+    const set = () => setSheetInset(root, rest.offsetHeight);
     set();
     const ro = new ResizeObserver(set);
     ro.observe(rest);
-    return () => {
+    const free = () => {
       ro.disconnect();
-      insets.delete(root);
-      showInsets();
+      setSheetInset(root, null);
     };
+    release.current = free;
+    return free;
   }, [active, modal]);
   useEffect(() => {
     if (!closing) return;

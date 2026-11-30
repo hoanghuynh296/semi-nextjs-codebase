@@ -74,7 +74,8 @@ export function FormActions({ onCancel, cancelLabel, submitLabel, create = false
       data-form-actions={placement}
       className={cn(FORM_ACTIONS, page && FORM_ACTIONS_STICKY, !page && "w-full", className)}
       // above the keyboard: lift by its height; closed: keep the home-indicator inset below the buttons
-      style={page ? { bottom: kbd || undefined, paddingBottom: kbd ? "0.75rem" : "max(0.75rem, env(safe-area-inset-bottom))" } : undefined}
+      // over a non-modal sheet (AppShell's --semi-shell-inset) the sheet covers both already
+      style={page ? { bottom: kbd ? `max(0px, ${kbd}px - var(--semi-shell-inset, 0px))` : undefined, paddingBottom: kbd ? "0.75rem" : "max(0.75rem, env(safe-area-inset-bottom) - var(--semi-shell-inset, 0px))" } : undefined}
     >
       {destructive && <div className="mr-auto flex items-center">{destructive}</div>}
       {onCancel && (

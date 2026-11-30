@@ -1,0 +1,1 @@
+export const MODES = ["scroll", "fixed", "flush", "tabs", "tabs-flush", "tabs-fixed", "form", "tabs-form", "work", "tabs-work", "chat", "short", "wrap-flex", "wrap-full", "wrap-min", "wrap-inner", "gap", "between", "grid", "page", "enter", "dock"];

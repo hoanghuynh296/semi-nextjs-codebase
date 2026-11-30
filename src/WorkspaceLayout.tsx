@@ -70,7 +70,7 @@ export function WorkspaceLayout({
             {action !== undefined && action !== null && action !== false && (
               <div
                 data-workspace-action=""
-                className="sticky bottom-[var(--semi-bottom-bar,0px)] z-sticky shrink-0 p-4 pb-[var(--semi-bottom-pad,max(1rem,env(safe-area-inset-bottom)))] @min-[52rem]/workspace:pb-4 border-t border-divider bg-panel-3 rounded-b-panel"
+                className="sticky bottom-[var(--semi-bottom-bar,0px)] z-sticky shrink-0 p-4 pb-[var(--semi-bottom-pad,max(1rem,calc(env(safe-area-inset-bottom)-var(--semi-shell-inset,0px))))] @min-[52rem]/workspace:pb-4 border-t border-divider bg-panel-3 rounded-b-panel"
               >
                 {action}
               </div>

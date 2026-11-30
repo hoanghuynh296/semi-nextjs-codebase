@@ -4,9 +4,11 @@
 // anywhere: mount <TaskHost /> once in the root layout next to <ToastHost /> / <ConfirmHost />, then
 // `const task = startTask({ label })`, `task.update({ value })`, `task.done()` or `task.fail("…")`. One task at a time.
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useDialog } from "./a11y";
 import { Progress } from "./Feedback";
 import { toast } from "./Toast";
+import { sheetCovers } from "./sheetInset";
 import { useSemiLocale } from "./locale";
 import { cn } from "../styles/utils";
 import { MODAL_BACKDROP, MODAL_PANEL } from "../styles/surfaces";
@@ -36,7 +38,7 @@ export interface TaskHandle {
   fail: (title: string, description?: string) => void;
 }
 
-type Current = (TaskOptions & { id: number; startedAt: number }) | null;
+type Current = (TaskOptions & { id: number; startedAt: number; over: boolean }) | null;
 
 let current: Current = null;
 let nextId = 1;
@@ -53,7 +55,9 @@ const subscribe = (l: () => void) => {
  */
 export function startTask(opts: TaskOptions): TaskHandle {
   const id = nextId++;
-  current = { ...opts, id, startedAt: Date.now() };
+  // a non-modal sheet, or the phone nav over one, is on body at this overlay's z-index: it goes after them
+  const over = current?.over ?? (sheetCovers() || (typeof document !== "undefined" && !!document.querySelector("[data-over-sheet]")));
+  current = { ...opts, id, startedAt: Date.now(), over };
   emit();
   const mine = () => current?.id === id;
   const close = () => {
@@ -108,7 +112,7 @@ export function TaskHost() {
   }, [timer]);
 
   if (!c) return null;
-  return (
+  const overlay = (
     <div data-semi="TaskHost" className={MODAL_BACKDROP}>
       <div
         ref={panelRef}
@@ -140,4 +144,5 @@ export function TaskHost() {
       </div>
     </div>
   );
+  return c.over ? createPortal(overlay, document.body) : overlay;
 }
