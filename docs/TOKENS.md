@@ -217,6 +217,8 @@ own does the same. With no text size every role draws what it drew before (its o
 - Density never changes these sizes under a text size (without one a role follows the density unit, as `w-4` does).
 - A `w-*` / `h-*` / `size-*` / `stroke-*` class or a `strokeWidth` on the icon wins over the role. `<Icon>` without `size` and
   class stays 16px. `IconTile`, avatars, logos and app icons passed as nodes keep their size.
+- An icon-only button: in a toolbar, a header or another bar `lg`; in the content (a card's `⋯`, a message's copy) `md`, or
+  `md-control` in a 28px button; a chevron or a close stays `sm`.
 - `icon-unset-<n>` is the size (in spacing units) while no text size is set, for an icon whose size was not its role's.
 - Values: `tokens/tokens.json` "icon"; a text size publishes them as `--semi-icon-<role>` and `--semi-icon-<role>-stroke`.
 
