@@ -11,8 +11,8 @@ import { cn } from "../styles/utils";
 
 /**
  * The page's heading (`h1`). By default (`variant="work"`) it is 18 / 400 in the UI sans on the same row as `actions`
- * (wrapping only when the row runs out of room). A long title takes up to two lines; a longer one is clamped, with a
- * toggle beside it that shows it in full. Pass `variant="reading"` on a one-column reading page for the 44 / 500
+ * (wrapping only when the row runs out of room). A long title of plain text takes up to two lines; a longer one is
+ * clamped, with a toggle beside it that shows it in full. Pass `variant="reading"` on a one-column reading page for the 44 / 500
  * display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.
  */
 export function PageTitle({
@@ -22,8 +22,9 @@ export function PageTitle({
   className = "",
 }: {
   /**
-   * Text of a work title (a string, or the inline text of a node) takes two lines at most. A node's own boxes (blocks, a
-   * flex row, a picture) keep one line each, cut when it does not fit: pass a long title as a string or inline text.
+   * A work title that is plain text takes two lines at most: a string, a number, fragments of them, and `b`, `strong`,
+   * `em`, `i`, `mark`, `span`, `time` without a class or style around them. Any other title (a component such as `Badge`,
+   * an element with a class or style, a block, a picture, `br`) keeps one line, cut when it does not fit.
    */
   title: React.ReactNode;
   /**
@@ -41,7 +42,7 @@ export function PageTitle({
   className?: string;
 }) {
   const heading = (layout?: string) =>
-    variant === "reading" ? <h1 className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1> : <WorkTitle title={title} className={layout} />;
+    variant === "reading" ? <h1 className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1> : <WorkTitle title={title} className={layout} textClassName={actions ? "semi-touch:min-w-40" : undefined} />;
   if (!actions) {
     return (
       <div data-semi="PageTitle" className={cn("mb-7 min-w-0", className)}>
@@ -51,7 +52,7 @@ export function PageTitle({
   }
   return (
     <div data-semi="PageTitle" className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
-      {heading("min-w-0 semi-touch:min-w-40 flex-1")}
+      {heading("min-w-0 flex-1")}
       <div className="flex flex-wrap items-center gap-2 shrink-0 justify-end">{actions}</div>
     </div>
   );

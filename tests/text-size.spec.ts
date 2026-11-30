@@ -403,8 +403,6 @@ const REWRITTEN: [string, string, string][] = [
   ["src/Item.tsx", "block text-ui font-medium truncate", "block text-ui font-medium text-strong truncate"],
   ["src/KpiCard.tsx", "text-ui text-muted truncate -mt-[calc(var(--spacing)+var(--semi-marks,0px))] tabular-nums", "text-ui text-muted truncate -mt-1 tabular-nums"],
 ];
-/** Changed for every app since v1.4.0: the page title wraps instead of being cut (#242, measured in page-title.spec.ts). */
-const CHANGED = ["font-sans text-figure font-normal text-strong truncate"];
 const key = (cls: string[]) => [...cls].sort().join(" ");
 for (const entry of ["base", "scoped"] as const)
   test(`text size · nothing set: the components' labels, rows and controls compute to what their v1.4.0 classes do, in every density · ${entry} styles`, async ({ browser }) => {
@@ -422,7 +420,7 @@ for (const entry of ["base", "scoped"] as const)
           if (added || !map.has(k)) map.set(k, all.join(" ") + (added && line.includes("WRAP_TOUCH") ? ` ${wrap}` : ""));
         }
     }
-    const pairs = [...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.filter((c) => !CHANGED.includes(c)).map((c) => [f, c, c])), ...REWRITTEN];
+    const pairs = [...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => [f, c, c])), ...REWRITTEN];
     expect(pairs.length).toBeGreaterThan(70);
     const rows = pairs.map(([f, is, was]) => {
       const cls = now[f].get(key(words(is)));
