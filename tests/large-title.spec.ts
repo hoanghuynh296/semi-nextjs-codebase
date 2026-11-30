@@ -267,6 +267,7 @@ test("a crowded trail keeps its boxes, an own left is not a container", async ({
   await go(p, "shell-left");
   await state(p, "rest");
   await expect(p.locator("[data-route-slot=left]")).toHaveCSS("container-type", "normal");
+  await expect(copy(p).locator("span")).toHaveCSS("padding-left", "8px"); // the gap to it, inside the copy
 });
 
 test("a long title: three lines at rest and the toggle; it opens in full and keeps the keyboard", async ({ page: p }) => {
@@ -432,6 +433,7 @@ test("the chevron before a hidden current crumb hides with it and comes back wit
   await go(p, "shell-short");
   await state(p, "rest");
   await expect(chevrons).toHaveCSS("opacity", "0");
+  await expect(chevrons).toHaveCSS("transition-property", "opacity");
   expect(await at()).toEqual(off);
   await scrollTo(p, 500);
   await state(p, "bar");
