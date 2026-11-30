@@ -272,6 +272,8 @@ export const NAV_WIDTH = 224;
 const MD = 768;
 const LG = 1024;
 /** A nav row (and the brand, the main action) on a touch width under a text size: 44px tall, and 44px wide in the rail (6px past each side of its 32px box). Its ::before lies over the row's in-flow content, so a control in the row is lifted above it (`semi-touch:relative`). */
+// a label the rail hides: on touch WRAP_TOUCH wraps it (and draws it as a -webkit-box), so the rail takes both back
+const RAIL_SR_ONLY = "@max-[120px]/nav:sr-only semi-touch:@max-[120px]/nav:whitespace-nowrap semi-touch:@max-[120px]/nav:block";
 const NAV_HIT = "semi-touch:relative semi-touch:h-(--semi-touch-target) semi-touch:before:absolute semi-touch:before:inset-y-0 semi-touch:before:-inset-x-[6px]";
 
 const isAction = (a: unknown): a is ShellAction => !!a && typeof a === "object" && !React.isValidElement(a) && typeof (a as ShellAction).label === "string";
@@ -515,7 +517,7 @@ export function AppShell({
   const titleOf = (label: string, id: string) => (rail ? undefined : shortcutMap[id] ? `${label} (${shortcutText(shortcutMap[id])})` : label);
 
   const navItemClass = cn("relative w-full h-8 flex items-center gap-2 px-2 rounded-control text-control font-medium whitespace-nowrap cursor-pointer transition-nav", NAV_HIT, FOCUS_RING);
-  const navLabelClass = cn("flex-1 min-w-0 truncate semi-marks text-left", WRAP_TOUCH, `@max-[120px]/nav:sr-only`);
+  const navLabelClass = cn("flex-1 min-w-0 truncate semi-marks text-left", WRAP_TOUCH, RAIL_SR_ONLY);
   const badge = (id: string) => {
     const n = numberOf(id);
     if (!keysShown || !n) return null;
@@ -737,11 +739,11 @@ export function AppShell({
 
   // the main action: data drawn as a primary button, or the app's own slot (one instance)
   const action = isAction(mainAction) ? mainAction : null;
-  const actionClass = cn(BTN_PRIMARY, "w-full semi-touch:px-2 semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
+  const actionClass = cn(BTN_PRIMARY, "w-full semi-touch:px-2 semi-touch:min-h-(--semi-touch-target)", NAV_HIT, `@max-[120px]/nav:px-0 semi-touch:@max-[120px]/nav:px-0 @max-[120px]/nav:h-8`);
   const actionInner = action && (
     <>
       <Icon name={action.icon ?? "plus"} className="w-4 h-4 shrink-0" />
-      <span className={cn("truncate semi-marks", WRAP_TOUCH, `@max-[120px]/nav:sr-only`)}>{action.label}</span>
+      <span className={cn("truncate semi-marks", WRAP_TOUCH, RAIL_SR_ONLY)}>{action.label}</span>
     </>
   );
   const actionNode = action ? (
