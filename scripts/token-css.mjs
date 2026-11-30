@@ -359,13 +359,16 @@ export function contrastCss(tokens) {
   );
 }
 
-/** bg-<token> keeps its theme colour and, under the setting, takes another one on the elements named (one class more specific). */
+/**
+ * bg-<token> keeps its theme colour and, under the setting, takes another one on the elements named. No added specificity:
+ * --tw-sort puts the rule right after the background colours of its variant, so an app's `max-sm:bg-…` still wins.
+ */
 export function contrastUtilities(tokens) {
   const on = ([k, e]) => ({ ...(isLine(k) ? { [FILLED]: `var(--semi-${name(k)}-fill)` } : {}), ...e.on });
   return contrastEntries(tokens)
     .map((entry) => [entry[0], Object.entries(on(entry))])
     .filter(([, rules]) => rules.length)
-    .map(([k, rules]) => `@utility bg-${name(k)} {\n  ${CONTRAST_MEDIA} {\n${rules.map(([sel, v]) => `    &:is(${sel}) {\n      background-color: ${v};\n    }\n`).join("")}  }\n}\n\n`)
+    .map(([k, rules]) => `@utility bg-${name(k)} {\n  --tw-sort: background-image;\n  ${CONTRAST_MEDIA} {\n${rules.map(([sel, v]) => `    &:where(${sel}) {\n      background-color: ${v};\n    }\n`).join("")}  }\n}\n\n`)
     .join("");
 }
 

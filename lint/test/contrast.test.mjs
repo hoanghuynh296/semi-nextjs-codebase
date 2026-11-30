@@ -33,14 +33,15 @@ test("secondary text moves up a tier, every line gets stronger, the focus ring d
   }
 });
 
-test("status and tone text are steps of their own palette (dark 200; light halfway between 900 and 950), status borders 400 / 800", () => {
+test("status and tone text are steps of their own palette (dark 200; light halfway between 900 and 950), status borders their text", () => {
   const at = (v) => resolveColor({ ...tokens, semantic: { x: { v } } }, "x", "v")[0];
   for (const [k, e] of group) {
     const text = /^color-(tone-[a-z]+|[a-z]+-fg)$/.test(k);
     if (!text && !/^color-(danger|success|warning|info)-border$/.test(k)) continue;
     const hue = /var\(--color-([a-z]+)-/.exec(tokens.semantic[k].dark)[1];
-    const want = text ? [`var(--color-${hue}-200)`, `color-mix(in oklab, var(--color-${hue}-900), var(--color-${hue}-950))`] : [`var(--color-${hue}-400)`, `var(--color-${hue}-800)`];
-    assert.deepEqual([e.dark, e.light], want.map(at), k);
+    const fg = `var(--semi-${k.replace("color-", "").replace("border", "fg")})`;
+    const want = text ? [`var(--color-${hue}-200)`, `color-mix(in oklab, var(--color-${hue}-900), var(--color-${hue}-950))`].map(at) : [fg, fg];
+    assert.deepEqual([e.dark, e.light], want, k);
   }
   const all = Object.keys(tokens.semantic).filter((k) => /^color-(tone-[a-z]+|(danger|success|warning|info)-(fg|border))$/.test(k));
   for (const k of all) assert.ok(tokens.contrast[k], `${k} has a contrast value`);

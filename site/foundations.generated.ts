@@ -160,13 +160,13 @@ export const FOUNDATIONS = {
     },
     {
       "cls": "border-field-line",
-      "dark": "contrast 10% → #a8a8a8",
-      "light": "contrast 10% → #585858"
+      "dark": "contrast 10% → #9a9a9a",
+      "light": "contrast 10% → #626262"
     },
     {
       "cls": "border-outline-line",
-      "dark": "contrast 20% → #a8a8a8",
-      "light": "contrast 20% → #585858"
+      "dark": "contrast 20% → contrast",
+      "light": "contrast 20% → contrast"
     },
     {
       "cls": "border-control-line",

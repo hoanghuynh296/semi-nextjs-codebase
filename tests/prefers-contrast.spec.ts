@@ -1,5 +1,7 @@
 // prefers-contrast: more (#245): text, control borders and the theme scopes under the system's increase-contrast setting.
 // Values and every text / surface pair: lint/test/contrast.test.mjs; here the browser's own computed colours.
+import { readFileSync } from "node:fs";
+import { compile } from "tailwindcss";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import tokens from "../tokens/tokens.json" with { type: "json" };
 import docs from "../examples/list.generated.json" with { type: "json" };
@@ -38,6 +40,7 @@ async function under(browser: Browser, scheme: Scheme = {}, path = "/components/
   const page = await (await browser.newContext({ contrast: "more", ...scheme })).newPage();
   await page.route(/\.js(\?|$)/, (r) => r.abort());
   await page.goto(path.startsWith("http") ? path : `${test.info().project.use.baseURL}${path}`);
+  await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
   return page;
 }
 /** Every colour token as written (computed custom properties, so forced colours do not change the reading). */
@@ -225,6 +228,81 @@ for (const theme of THEMES) {
     expect(await page.evaluate(a11yAudit, { scope: '[data-semi="NumPadPopup"]', only: ["contrast"] })).toEqual([]);
     await page.mouse.up();
     await page.context().close();
+  });
+}
+
+/** A Tailwind build of tokens.css with the dark / light variants, as an app's, for classes no page here uses. */
+async function appCss(classes: string[]) {
+  const load = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+  const variants = load("styles/base-global.css").match(/@custom-variant (dark|light) .*;/g)!.join("\n");
+  const tw = await compile(`@layer theme, base, components, utilities;\n@layer theme { @theme { ${load("node_modules/tailwindcss/theme.css").match(/--breakpoint-[a-z0-9]+: [^;]+;/g)!.join(" ")} } }\n@tailwind utilities;\n${load("tokens/tokens.css")}\n${variants}`);
+  return tw.build(classes);
+}
+
+for (const theme of THEMES)
+  test(`contrast more · ${theme}: a button filled with a line keeps its fill, and an app's one-class variants still win over it`, async ({ page }) => {
+    const css = await appCss(["bg-line", "bg-tint", "bg-panel", "max-sm:bg-tint", `${theme}:bg-tint`, "disabled:bg-tint", "active:bg-line", "bg-line/50"]);
+    await page.setViewportSize({ width: 390, height: 800 });
+    const cases = ["bg-line", "bg-line max-sm:bg-tint", `bg-line ${theme}:bg-tint`, "bg-line disabled:bg-tint", "bg-panel active:bg-line"];
+    await page.setContent(`<html data-theme="${theme}"><style>${css}</style><body>${cases.map((c, i) => `<button class="${c}"${i === 3 ? " disabled" : ""}>1</button>`).join("")}<div class="bg-line">2</div><i style="background-color:var(--semi-line-fill)"></i><i style="background-color:var(--semi-tint)"></i><i style="background-color:var(--semi-line)"></i><i style="background-color:var(--semi-panel)"></i></body></html>`);
+    const bg = (sel: string) => page.locator(sel).evaluateAll((all) => all.map((e) => getComputedStyle(e).backgroundColor));
+    const [fill, tint, line, panel] = await bg("i");
+    expect(new Set([fill, tint, line, panel]).size).toBe(4);
+    expect(await bg("button")).toEqual([fill, tint, tint, tint, panel]);
+    expect(await bg("div")).toEqual([line]);
+    await page.locator("button").last().hover();
+    await page.mouse.down();
+    expect((await bg("button")).at(-1)).toBe(fill);
+    await page.mouse.up();
+  });
+
+const rgb = (v: string) => v.split(",").map(Number);
+const asHex = (v: number[]) => `#${v.slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, "0")).join("")}`;
+/** A colour read by `read`, painted over opaque grounds in order. */
+const paint = (...layers: string[]) => layers.map(rgb).reduce((base, c) => c.slice(0, 3).map((x, i) => (x * c[3]) / 255 + base[i] * (1 - c[3] / 255)), [255, 255, 255]);
+
+for (const theme of THEMES) {
+  test(`contrast more · ${theme}: the context meter's arc is 3:1 against its track at every tone; without the setting the track is the line`, async ({ browser }) => {
+    for (const contrast of ["more", "no-preference"] as const) {
+      const page = await under(browser, { contrast }, "/components/context-meter/");
+      await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+      const c = await read(page, ["--semi-line", "--semi-line-fill", "--semi-panel", "--semi-card", "--semi-text-strong", "--semi-warning-fg", "--semi-danger-fg"]);
+      const strokes = await page.locator('[data-semi="ContextMeter"] circle, [role="meter"] circle').evaluateAll((all) => all.map((e) => getComputedStyle(e).stroke));
+      expect(strokes.length).toBeGreaterThan(1);
+      const track = theme === "dark" ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.08)";
+      expect(strokes.filter((_, i) => i % 2 === 0).every((s) => s === track), `${contrast} ${strokes}`).toBe(true);
+      if (contrast === "more")
+        for (const tone of ["--semi-text-strong", "--semi-warning-fg", "--semi-danger-fg"])
+          for (const ground of ["--semi-panel", "--semi-card"]) expect(contrastRatio(asHex(rgb(c[tone])), asHex(paint(c[ground], c["--semi-line-fill"]))), `${tone} ${ground}`).toBeGreaterThanOrEqual(3);
+      await page.context().close();
+    }
+  });
+
+  test(`contrast more · ${theme}: a selected option card and a focused field stay apart from the resting border, more than without the setting`, async ({ browser }) => {
+    const ratio: Record<string, number[]> = {};
+    for (const contrast of ["more", "no-preference"] as const) {
+      const page = await under(browser, { contrast }, "/components/option-cards/");
+      await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+      const c = await read(page, ["--semi-card", "--semi-field", "--semi-field-focus", "--semi-item-selected", "--semi-outline-line", "--semi-field-line", "--semi-field-line-focus", "--semi-danger-fg", "--semi-danger-border", "--semi-line"]);
+      const of = (a: number[], b: number[]) => contrastRatio(asHex(a), asHex(b));
+      ratio[contrast] = [
+        of(paint(c["--semi-card"], c["--semi-item-selected"], c["--semi-outline-line"]), paint(c["--semi-card"], c["--semi-field-line"])),
+        of(paint(c["--semi-field-focus"], c["--semi-field-line-focus"]), paint(c["--semi-field"], c["--semi-field-line"])),
+        of(paint(c["--semi-field"], c["--semi-danger-border"]), paint(c["--semi-field"], c["--semi-line"])),
+        of(paint(c["--semi-field"], c["--semi-danger-fg"]), paint(c["--semi-field"], c["--semi-field-line"])),
+      ];
+      // the page's own cards draw those two borders
+      const borders = await page.locator('main [role="radio"].rounded-card:not([disabled])').evaluateAll((all) => all.map((e) => [e.getAttribute("aria-checked"), getComputedStyle(e).borderTopColor]));
+      const [on, off] = ["true", "false"].map((v) => new Set(borders.filter((b) => b[0] === v).map((b) => b[1])));
+      expect(Math.min(on.size, off.size)).toBeGreaterThan(0);
+      expect([...on].some((x) => off.has(x)), `${contrast} ${JSON.stringify(borders)}`).toBe(false);
+      await page.context().close();
+    }
+    const [card, focus, drop] = ratio.more;
+    for (const r of [card, focus]) expect(r).toBeGreaterThanOrEqual(theme === "dark" ? 2.8 : 3);
+    for (const i of [0, 1, 2]) expect(ratio.more[i], `state ${i}`).toBeGreaterThan(ratio["no-preference"][i] * 1.25);
+    expect(drop).toBeGreaterThan(1.9);
+    expect(ratio.more[3], "invalid and resting field border (known limit: both are 3:1 on the surface)").toBeGreaterThan(1.9);
   });
 }
 
