@@ -254,7 +254,10 @@ test("boxes: 727 one pane and no toggle, 728 the toggle; without ReaderHeader a 
   expect(ids.every(Boolean)).toBe(true);
   await page.locator("body").evaluate(() => (document.activeElement as HTMLElement).blur());
   await page.keyboard.press("Alt+Backslash");
-  await expect(page.locator("[data-reader-list]:visible")).toHaveCount(2); // 727 shows one pane: the reader; one of three hid
+  // the focus is in none: the first one that shows both panes
+  await expect(box("728").locator("[data-reader-list]")).toBeHidden();
+  for (const id of ["bare", "columns"]) await expect(box(id).locator("[data-reader-list]"), id).toBeVisible();
+  await expect(box("728").locator("[data-reader-pane]")).toBeVisible();
 });
 
 for (const theme of ["dark", "light"] as const)
@@ -290,4 +293,238 @@ test("unset: no toggle, no id, and the keys do nothing", async ({ page }) => {
   await expect(nav(page)).toBeVisible();
   await expect(page.locator("[data-pane-toggle]")).toHaveCount(0);
   for (const pane of [list(page), nav(page)]) expect(await pane.getAttribute("id")).toBeNull();
+});
+
+test("the props and the subNav change while a record is open: nothing the app draws mounts again", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/panes/dyn`);
+  await hydrated(page);
+  const names = ["title", "actions", "tabs", "intro", "reader"];
+  for (const n of names) await page.getByTestId(n).click();
+  await page.getByLabel("Trả lời").fill("Nửa câu trả lời");
+  /** Marks nodes the layouts draw themselves, also while hidden: they must be the same nodes after. */
+  const PARTS = ["[data-reader-header] > button", "[data-page-subnav-trigger]", "[data-semi=PageTitle]", "textarea"];
+  const mark = () => page.evaluate((parts) => parts.forEach((p) => ((document.querySelector(p) as unknown as { m?: boolean }).m = true)), PARTS);
+  const marked = () => page.evaluate((parts) => parts.filter((p) => !(document.querySelector(p) as unknown as { m?: boolean } | null)?.m), PARTS);
+  const kept = async (at: string) => {
+    for (const n of names) if (await page.getByTestId(n).count()) expect(await page.getByTestId(n).textContent(), `${at} ${n}`).toBe("1");
+    await expect(page.getByLabel("Trả lời"), at).toHaveValue("Nửa câu trả lời");
+  };
+  const prop = page.getByRole("button", { name: "Đổi prop" });
+  const sub = page.getByRole("button", { name: "Đổi menu phụ" });
+  await mark();
+  for (const on of [true, false, true]) {
+    await prop.click();
+    await expect(toggle(page, "list")).toHaveCount(on ? 1 : 0);
+    await expect(toggle(page, "subnav")).toHaveCount(on ? 1 : 0);
+    await kept(`prop ${on}`);
+    expect(await marked(), `prop ${on}`).toEqual([]);
+  }
+  for (const gone of [true, false]) {
+    await sub.click();
+    await expect(nav(page)).toHaveCount(gone ? 0 : 1);
+    await expect(toggle(page, "subnav")).toHaveCount(gone ? 0 : 1);
+    await kept(`subNav ${gone}`);
+  }
+  // without a title the toggle has a row of its own; the sheet trigger stays
+  await page.getByRole("button", { name: "Đổi tiêu đề" }).click();
+  await page.evaluate(() => ((document.querySelector("[data-page-subnav-trigger]") as unknown as { m?: boolean }).m = true));
+  for (const on of [false, true]) {
+    await prop.click();
+    await expect(toggle(page, "subnav")).toHaveCount(on ? 1 : 0);
+    expect(await page.evaluate(() => (document.querySelector("[data-page-subnav-trigger]") as unknown as { m?: boolean }).m)).toBe(true);
+    await kept(`no title ${on}`);
+  }
+});
+
+test("several layouts: the one that holds the focus takes the key, the first visible one only when none does", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(`${BASE}/panes/layers`);
+  await hydrated(page);
+  await expect(page.locator('[data-box="b"] [data-pane-toggle] button').last()).toHaveAttribute("title", /\\/);
+  const hiddenOnes = () => page.evaluate(() => [...document.querySelectorAll("[data-box]")].filter((b) => !b.querySelector("[data-reader-list]")!.getClientRects().length).map((b) => b.getAttribute("data-box")).join());
+  const base = await hiddenOnes();
+  expect(base).toBe("narrow");
+  for (const [from, box] of [["Dòng b", "b"], ["Trong b", "b"], ["Trong a", "a"], ["Trong listbox", "listbox"]] as const) {
+    await page.getByRole("button", { name: from }).focus();
+    await page.keyboard.press("Alt+Backslash");
+    await expect(page.locator(`[data-box="${box}"] [data-reader-list]`), from).toBeHidden();
+    expect((await hiddenOnes()).split(",").sort(), from).toEqual([box, "narrow"].sort());
+    await page.keyboard.press("Alt+Backslash");
+    expect(await hiddenOnes(), from).toBe(base);
+  }
+  // focus in a layout that cannot hide its list: no other layout's list hides
+  for (const from of ["Trong narrow", "Trong off"]) {
+    await page.getByRole("button", { name: from }).focus();
+    await page.keyboard.press("Alt+Backslash");
+    expect(await hiddenOnes(), from).toBe(base);
+  }
+  await page.getByRole("button", { name: "Mở chi tiết" }).focus();
+  await page.keyboard.press("Alt+Backslash");
+  await expect(page.locator('[data-box="a"] [data-reader-list]')).toBeHidden();
+  expect(await hiddenOnes()).toBe("a,narrow");
+});
+
+test("layers: a list drawn as a listbox and a layout inside a dialog keep their key; a menu, a popup list and a dialog elsewhere take it away", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(`${BASE}/panes/layers`);
+  await hydrated(page);
+  const listOf = (box: string) => page.locator(`[data-box="${box}"] [data-reader-list]`);
+  const toggleOf = (box: string) => page.locator(`[data-box="${box}"] [data-pane-toggle] button:visible`);
+  await expect(toggleOf("listbox")).toHaveAttribute("title", /\\/);
+  // from inside the list drawn as a listbox: it hides, focus goes to the toggle
+  await page.getByRole("option", { name: "Thư đầu" }).focus();
+  await page.keyboard.press("Alt+Backslash");
+  await expect(listOf("listbox")).toBeHidden();
+  await expect(toggleOf("listbox")).toBeFocused();
+  await page.keyboard.press("Alt+Backslash");
+  await expect(listOf("listbox")).toBeVisible();
+  // a menu opened from the pane, a popup listbox inside the pane
+  await page.getByRole("button", { name: "Lọc" }).click();
+  await expect(page.getByRole("menuitem")).toBeFocused();
+  await page.keyboard.press("Alt+Backslash");
+  await expect(listOf("listbox")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("option", { name: "Mới nhất" }).focus();
+  await page.keyboard.press("Alt+Backslash");
+  await expect(listOf("listbox")).toBeVisible();
+  for (const [open, box] of [["Mở hộp thoại", "modal"], ["Mở chi tiết", "detail"]] as const) {
+    await page.getByRole("button", { name: open }).click();
+    await expect(toggleOf(box)).toHaveAttribute("title", /\\/);
+    for (const from of [page.getByRole("button", { name: `Dòng ${box}` }), page.getByRole("button", { name: `Trong ${box}` })]) {
+      await from.focus();
+      await page.keyboard.press("Alt+Backslash");
+      await expect(listOf(box), box).toBeHidden();
+      await page.keyboard.press("Alt+Backslash");
+      await expect(listOf(box), box).toBeVisible();
+    }
+    // focus in the dialog, outside its layout: its own layout, never one behind it
+    await page.getByRole("dialog").getByRole("button", { name: "Đóng", exact: true }).first().focus();
+    await page.keyboard.press("Alt+Backslash");
+    await expect(listOf(box), box).toBeHidden();
+    await expect(listOf("a"), box).toBeVisible();
+    await page.keyboard.press("Alt+Backslash");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+});
+
+test("an open modal dialog elsewhere keeps the key, also when the key lands on the page behind it", async ({ page }) => {
+  await open(page, `${BASE}/panes?open=m-1`);
+  const press = (code: string) => page.evaluate((code) => document.body.dispatchEvent(new KeyboardEvent("keydown", { code, altKey: true, bubbles: true, cancelable: true })), code);
+  await page.getByRole("button", { name: "Mở hộp thoại" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await press("Backslash");
+  await press("BracketLeft");
+  await page.waitForTimeout(100);
+  await expect(list(page)).toBeVisible();
+  await expect(nav(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await press("Backslash");
+  await expect(list(page)).toBeHidden();
+});
+
+test("hidden by the key, focus moves to the toggle only from inside the pane", async ({ page }) => {
+  await open(page, `${BASE}/panes?open=m-1`);
+  await list(page).getByRole("button").nth(1).focus();
+  await page.keyboard.press("Alt+Backslash");
+  await expect(toggle(page, "list")).toBeFocused();
+  await nav(page).getByRole("button").first().focus();
+  await page.keyboard.press("Alt+BracketLeft");
+  await expect(toggle(page, "subnav")).toBeFocused();
+  await page.keyboard.press("Alt+BracketLeft");
+  const other = page.getByRole("button", { name: "Mở khung nổi" });
+  await other.focus();
+  await page.keyboard.press("Alt+BracketLeft");
+  await expect(nav(page)).toBeHidden();
+  await expect(other).toBeFocused();
+});
+
+test("storage blocked: both toggles work for the visit, no error", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    // the pane's own keys only: the test is about this component, not the theme's storage
+    for (const name of ["getItem", "setItem"] as const) {
+      const real = Storage.prototype[name] as (...a: string[]) => unknown;
+      Object.defineProperty(Storage.prototype, name, {
+        value(this: Storage, ...a: string[]) {
+          if (a[0].startsWith("semi:pane:")) throw new DOMException("blocked", "SecurityError");
+          return real.apply(this, a);
+        },
+      });
+    }
+  });
+  await open(page, `${BASE}/panes/remember?open=m-1`);
+  for (const [kind, pane, key] of [["list", list(page), "Alt+Backslash"], ["subnav", nav(page), "Alt+BracketLeft"]] as const) {
+    await page.keyboard.press(key);
+    await expect(pane).toBeHidden();
+    await toggle(page, kind).click();
+    await expect(pane).toBeVisible();
+  }
+  await expect(page.getByTestId("log")).toHaveText("HS");
+  expect(errors).toEqual([]);
+});
+
+test("a resize that hides the focused control hands focus to what took its place, and never takes it from elsewhere", async ({ page }) => {
+  await open(page, `${BASE}/panes?open=m-1`);
+  const resize = (width: number) => page.setViewportSize({ width, height: 900 });
+  const trigger = page.locator("[data-page-subnav-trigger] button");
+  const back = page.getByRole("button", { name: "Về danh sách" });
+  await toggle(page, "list").focus();
+  await resize(700);
+  await expect(back).toBeFocused();
+  await resize(1440);
+  await expect(toggle(page, "list")).toBeFocused();
+  await toggle(page, "subnav").focus();
+  await resize(1000);
+  await expect(trigger).toBeFocused();
+  await resize(1440);
+  await expect(toggle(page, "subnav")).toBeFocused();
+  // elsewhere, or nowhere: nothing moves
+  const field = page.getByLabel("Trả lời nhanh");
+  await field.focus();
+  await resize(700);
+  await expect(field).toBeFocused();
+  await toggle(page, "list").count();
+  await resize(1440);
+  await toggle(page, "list").focus();
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await resize(700);
+  await page.waitForTimeout(150);
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+});
+
+test("a hidden sub-nav that is stacked: a link focused there hands focus to the toggle when the window gets wide, and back", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 900 });
+  await page.goto(`${BASE}/panes/server`);
+  await hydrated(page);
+  await nav(page).getByRole("link").nth(1).focus();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(nav(page)).toBeHidden();
+  await expect(toggle(page, "subnav")).toBeFocused();
+  await page.setViewportSize({ width: 700, height: 900 });
+  await expect(nav(page).getByRole("link").first()).toBeFocused();
+});
+
+test("a hard load of ?open= leaves the focus alone, with and without a remembered hidden list; opening a row still moves it", async ({ page }) => {
+  const atBody = () => page.evaluate(() => document.activeElement === document.body);
+  await open(page, `${BASE}/panes/remember?open=m-2`);
+  expect(await atBody()).toBe(true);
+  await page.keyboard.press("Alt+Backslash");
+  await expect(list(page)).toBeHidden();
+  await open(page, `${BASE}/panes/remember?open=m-2`);
+  await expect(list(page)).toBeHidden();
+  await page.waitForTimeout(150);
+  expect(await atBody()).toBe(true);
+  // Safari does not focus a clicked button: the click alone counts
+  await open(page, `${BASE}/panes/remember`);
+  await page.evaluate(() => {
+    const row = [...document.querySelectorAll<HTMLElement>("[data-reader-list] button")][1];
+    row.click();
+  });
+  await expect(list(page)).toBeHidden();
+  await expect(page.locator("[data-reader-focus]")).toBeFocused();
 });

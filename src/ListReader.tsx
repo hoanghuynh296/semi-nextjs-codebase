@@ -19,7 +19,7 @@ import { Menu, type MenuItem } from "./Overlay";
 import { useRecordCrumb } from "./RouteHeader";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { useSemiLocale } from "./locale";
-import { PaneToggle, usePaneHide } from "./paneHide";
+import { PaneToggle, usePaneHide, visibleToggle } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
 import { CARD } from "../styles/surfaces";
 import { cn } from "../styles/utils";
@@ -112,14 +112,15 @@ export function ReaderHeader({
         className,
       )}
     >
-      {/* one slot for both: a slot of its own would change the ids (useId) of every header without a toggle */}
+      {/* one slot for both: a slot of its own would change the ids (useId) of every header without a toggle. A fragment
+          either way, Back first in it: the button stays mounted when the toggle comes or goes. */}
       {ctx.paneToggle ? (
         <>
           {back}
           {ctx.paneToggle}
         </>
       ) : (
-        back
+        <>{back}</>
       )}
       {/* flex-wrap + a minimum of 70% of the row for the heading itself plus 28px for its expand toggle (#196): the
           title keeps most of the row and the actions wrap under it when they do not fit */}
@@ -259,6 +260,8 @@ export function ListReaderLayout({
   const listRef = useRef<HTMLElement>(null);
   /** The row that opened the reader (or was focused last), to give focus back when the list returns. */
   const lastRow = useRef<HTMLElement | null>(null);
+  /** The person has been in the list: an opening comes from there (Safari does not focus a clicked button). */
+  const listTouched = useRef(false);
   const pane = usePaneHide("list", hideList, listRef);
   // nothing open: the list always shows (an empty reader alone would be a dead end)
   const listHidden = pane.hidden && open;
@@ -288,7 +291,10 @@ export function ListReaderLayout({
     const lost = (pane: HTMLElement | null) =>
       !active || active === document.body || !active.isConnected || Boolean(pane?.contains(active));
     const hidden = (el: HTMLElement | null) => !!el && el.getClientRects().length === 0;
-    if (open && hidden(listRef.current) && lost(listRef.current)) {
+    // a hard load of ?open= with a remembered hidden list: nothing was in the list, so the focus stays where it is, as
+    // without the choice (narrow, the reader takes the focus as without hideList)
+    const onLoad = listHidden && !listTouched.current && Boolean(visibleToggle("list", listRef.current));
+    if (open && !onLoad && hidden(listRef.current) && lost(listRef.current)) {
       const pane = readerRef.current;
       const target = pane?.querySelector<HTMLElement>("[data-reader-focus]") ?? pane;
       if (target === pane && pane && !pane.hasAttribute("tabindex")) pane.tabIndex = -1;
@@ -304,6 +310,7 @@ export function ListReaderLayout({
 
   const split = SPLIT[listWidth];
   const paneToggle = pane.enabled && open ? <PaneToggle kind="list" pane={pane} className={cn(split.toggle, "shrink-0 -ml-1.5")} /> : undefined;
+  const readerNode = <React.Fragment key="reader">{reader}</React.Fragment>;
   return (
     <ReaderContext.Provider value={{ onClose, backHidden: split.back, openKey, paneToggle }}>
       {/* the container: its width (not the viewport) decides side by side or one pane */}
@@ -312,8 +319,13 @@ export function ListReaderLayout({
           <section
             ref={listRef}
             id={pane.id}
+            onClick={() => {
+              listTouched.current = true;
+            }}
             onFocus={(e) => {
-              if (e.target !== e.currentTarget) lastRow.current = e.target as HTMLElement;
+              if (e.target === e.currentTarget) return;
+              lastRow.current = e.target as HTMLElement;
+              listTouched.current = true;
             }}
             aria-label={listLabel ?? t.listLabel}
             data-reader-list=""
@@ -339,14 +351,17 @@ export function ListReaderLayout({
             )}
           >
             {open ? (
+              // the reader keeps its key with and without the toggle's row: it stays mounted when hideList changes
               paneToggle ? (
-                <>
-                  {/* a reader without ReaderHeader: the toggle gets a row of its own */}
-                  <div className={cn(split.toggle, "sticky top-0 z-sticky shrink-0 bg-app px-4 py-2 group-has-[[data-reader-header]]/reader-pane:!hidden")}>{paneToggle}</div>
-                  {reader}
-                </>
+                [
+                  // a reader without ReaderHeader: the toggle gets a row of its own
+                  <div key="toggle" className={cn(split.toggle, "sticky top-0 z-sticky shrink-0 bg-app px-4 py-2 group-has-[[data-reader-header]]/reader-pane:!hidden")}>
+                    {paneToggle}
+                  </div>,
+                  readerNode,
+                ]
               ) : (
-                reader
+                readerNode
               )
             ) : (
               <div data-reader-empty="" className="flex-1 flex items-center justify-center p-6">
