@@ -206,7 +206,18 @@ test("one look: a style / palette left from before 1.0 is an audit issue, founda
   // The product's density / type scale stay a choice of the app.
   execFileSync("node", [LOOK, "--cwd", root, "--density", "compact"], { stdio: "pipe" });
   assert.match(readFileSync(join(web, "app/layout.tsx"), "utf8"), /<html data-density="compact"/);
-  assert.match(execFileSync("node", [LOOK, "--cwd", root], { encoding: "utf8" }), /density compact, type scale even/);
+  assert.match(execFileSync("node", [LOOK, "--cwd", root], { encoding: "utf8" }), /density compact, type scale even, text size không đặt/);
+  // The text size is opt-in and needs an @semi/ui that has it.
+  const before = readFileSync(join(web, "app/layout.tsx"), "utf8");
+  assert.throws(() => execFileSync("node", [LOOK, "--cwd", root, "--text-size", "dense"], { stdio: "pipe" }), /1\.5\.0/);
+  assert.equal(readFileSync(join(web, "app/layout.tsx"), "utf8"), before);
+  const tokens = join(web, "node_modules", "@semi", "ui", "tokens");
+  mkdirSync(tokens, { recursive: true });
+  writeFileSync(join(tokens, "tokens.css"), '[data-text-size="dense"] {}\n');
+  execFileSync("node", [LOOK, "--cwd", root, "--text-size", "dense"], { stdio: "pipe" });
+  assert.match(readFileSync(join(web, "app/layout.tsx"), "utf8"), /<html data-density="compact" data-text-size="dense"/);
+  execFileSync("node", [LOOK, "--cwd", root, "--text-size", "none"], { stdio: "pipe" });
+  assert.equal(readFileSync(join(web, "app/layout.tsx"), "utf8"), before);
   rmSync(root, { recursive: true });
 });
 

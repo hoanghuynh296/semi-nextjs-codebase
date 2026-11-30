@@ -163,7 +163,7 @@ function guideMd(t) {
   if (Object.keys(v.examples).length) out.push(`\n| Chỗ | Ví dụ |\n|---|---|\n${exampleRows(v.examples)}`);
   out.push("");
   out.push("## Bố cục\n");
-  out.push("Mật độ và cỡ chữ không phải của thương hiệu: mỗi sản phẩm tự chọn (dashboard thường gọn, web bán hàng thường thoáng và chữ tương phản), khi tạo app bằng `/semi-new-app`.\n");
+  out.push("Mật độ, thang chữ và cỡ chữ không phải của thương hiệu: mỗi sản phẩm tự chọn (dashboard thường gọn, web bán hàng thường thoáng và chữ tương phản), khi tạo app bằng `/semi-new-app`.\n");
   out.push("**Tránh giao diện chung chung** (thứ mọi sản phẩm làm bằng AI đều có):\n");
   out.push(bullets(GENERIC_UI_VI));
   out.push("");
@@ -252,7 +252,7 @@ function agentsMd({ tokens: t }) {
       : []),
     ...(g.imagery ? ["", `**Imagery** — ${g.imagery}`] : []),
     "",
-    "**Density and type scale** are this product's own choice (`data-density`, `data-type-scale` on `<html>`, mirrored in `semi-lint.json`), not the brand's. Big numbers: `<KpiCard featured>`.",
+    "**Density, type scale and text size** are this product's own choice (`data-density`, `data-type-scale`, `data-text-size` on `<html>`, mirrored in `semi-lint.json`), not the brand's. Big numbers: `<KpiCard featured>`.",
     "",
     "**Avoid the generic AI look**",
     ...GENERIC_UI.map((r) => `- ${r}`),

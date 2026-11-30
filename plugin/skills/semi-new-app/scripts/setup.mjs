@@ -492,29 +492,48 @@ export function clearLegacyLook(appDir) {
 
 export const DENSITIES = ["compact", "regular", "airy"];
 export const TYPE_SCALES = ["even", "contrast"];
+/** The product's text size (opt-in, @semi/ui 1.5.0+); "none" takes it off again. */
+export const TEXT_SIZES = ["dense", "standard"];
+
+/** Whether the installed @semi/ui has the text size (its tokens.css knows the attribute). */
+export function knowsTextSize(appDir) {
+  for (let dir = appDir; ; dir = dirname(dir)) {
+    const css = join(dir, "node_modules", "@semi", "ui", "tokens", "tokens.css"); // hoisted in a workspace
+    if (existsSync(css)) return readFileSync(css, "utf8").includes("[data-text-size=");
+    if (dir === dirname(dir)) return false;
+  }
+}
 
 /**
- * The product's density and type scale (not the brand's: a brand has a dense dashboard and a roomy store):
- * "density" / "typeScale" in semi-lint.json and data-density / data-type-scale on <html>. regular / even = no attribute.
+ * The product's density, type scale and text size (not the brand's: a brand has a dense dashboard and a roomy store):
+ * "density" / "typeScale" / "textSize" in semi-lint.json and data-density / data-type-scale / data-text-size on <html>.
+ * regular / even / none = no attribute. The text size is written only when it is passed: nothing else turns it on or off.
  */
-export function wireProductLook(appDir, { density, typeScale } = {}) {
+export function wireProductLook(appDir, { density, typeScale, textSize } = {}) {
   if (density && !DENSITIES.includes(density)) return { ok: false, message: `--density ${density}: chọn ${DENSITIES.join(", ")}` };
   if (typeScale && !TYPE_SCALES.includes(typeScale)) return { ok: false, message: `--type-scale ${typeScale}: chọn ${TYPE_SCALES.join(", ")}` };
+  if (textSize && textSize !== "none" && !TEXT_SIZES.includes(textSize)) return { ok: false, message: `--text-size ${textSize}: chọn ${TEXT_SIZES.join(", ")}, none` };
+  const layout = findRootLayout(appDir);
+  const src = layout ? readFileSync(join(appDir, layout), "utf8") : "";
+  const html = findHtmlTag(src);
+  const literalSize = /\s+data-text-size=(?:["'][^"']*["']|\{\s*["'][^"']*["']\s*\})/g;
+  if (textSize && html && /\sdata-text-size(?=[\s=/>])/.test(html.tag.replace(literalSize, "")))
+    return { ok: false, layout, message: `${layout}: data-text-size của <html> do code tính, sửa bằng tay (chưa đổi gì)` };
   const cfgPath = join(appDir, "semi-lint.json");
   const cfg = existsSync(cfgPath) ? JSON.parse(readFileSync(cfgPath, "utf8")) : {};
   const set = (k, v, def) => (v && v !== def ? (cfg[k] = v) : delete cfg[k]);
   if (density) set("density", density, "regular");
   if (typeScale) set("typeScale", typeScale, "even");
+  if (textSize) set("textSize", textSize, "none");
   writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
-  const layout = findRootLayout(appDir);
-  const src = layout ? readFileSync(join(appDir, layout), "utf8") : "";
-  const html = findHtmlTag(src);
-  const attrs = [cfg.density ? `data-density="${cfg.density}"` : "", cfg.typeScale ? `data-type-scale="${cfg.typeScale}"` : ""].filter(Boolean).join(" ");
+  const size = textSize && textSize !== "none" ? `data-text-size="${textSize}"` : "";
+  const attrs = [cfg.density ? `data-density="${cfg.density}"` : "", cfg.typeScale ? `data-type-scale="${cfg.typeScale}"` : "", size].filter(Boolean).join(" ");
   if (!html) return { ok: false, layout, message: `không thấy thẻ <html> trong ${layout || "app/layout.tsx"}: thêm ${attrs || "(không cần thuộc tính)"} bằng tay` };
   let tag = html.tag.replace(/\s+data-(?:density|type-scale)=["'][\w-]*["']/g, "");
+  if (textSize) tag = tag.replace(literalSize, "");
   if (attrs) tag = tag.replace(/^<html\b/, `<html ${attrs}`);
   writeFileSync(join(appDir, layout), replaceHtmlTag(src, html, tag));
-  return { ok: true, layout, message: `${layout} ← <html ${attrs || "(mật độ vừa, cỡ chữ đều)"}>, semi-lint.json ← density ${cfg.density ?? "regular"}, typeScale ${cfg.typeScale ?? "even"}` };
+  return { ok: true, layout, message: `${layout} ← <html ${attrs || "(mật độ vừa, thang chữ đều)"}>, semi-lint.json ← density ${cfg.density ?? "regular"}, typeScale ${cfg.typeScale ?? "even"}, textSize ${cfg.textSize ?? "không đặt"}` };
 }
 
 /** next/font code for fonts: { importLine, decls, classNames } (classNames is a template-literal fragment). */

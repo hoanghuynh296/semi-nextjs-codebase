@@ -20,6 +20,7 @@ import {
   wireBrand,
   wireSemiLintConfig,
   wireProductLook,
+  knowsTextSize,
 } from "./setup.mjs";
 
 function parseArgs(argv) {
@@ -32,6 +33,7 @@ function parseArgs(argv) {
     brand: null,
     density: null,
     typeScale: null,
+    textSize: null,
     kind: "app",
     theme: null,
   };
@@ -46,18 +48,22 @@ function parseArgs(argv) {
     else if (a === "--brand" && argv[i + 1]) opts.brand = argv[++i];
     else if (a === "--density" && argv[i + 1]) opts.density = argv[++i];
     else if (a === "--type-scale" && argv[i + 1]) opts.typeScale = argv[++i];
+    else if (a === "--text-size" && argv[i + 1]) opts.textSize = argv[++i];
     else if (a === "--kind" && argv[i + 1]) opts.kind = argv[++i];
     else if (a === "--theme" && argv[i + 1]) opts.theme = argv[++i];
   }
   return opts;
 }
 
-/** What kind of product it is: its usual density / type scale, default theme and first screen. */
+/**
+ * What kind of product it is: its usual density / type scale / text size, default theme and first screen. Text size: dense
+ * (the product default, C-025) where people work on lists and forms; standard where they read and buy on a phone.
+ */
 const KINDS = {
-  tool: { density: "compact", typeScale: null, theme: "system", frame: "shell" }, // used all day: dashboard, management
-  app: { density: null, typeScale: null, theme: "system", frame: "shell" }, // an everyday app
-  store: { density: "airy", typeScale: null, theme: "light", frame: "site" }, // a shop, consumer web
-  landing: { density: "airy", typeScale: "contrast", theme: "light", frame: "site" }, // marketing, introduction
+  tool: { density: "compact", typeScale: null, textSize: "dense", theme: "system", frame: "shell" }, // used all day: dashboard, management
+  app: { density: null, typeScale: null, textSize: "dense", theme: "system", frame: "shell" }, // an everyday app
+  store: { density: "airy", typeScale: null, textSize: "standard", theme: "light", frame: "site" }, // a shop, consumer web
+  landing: { density: "airy", typeScale: "contrast", textSize: "standard", theme: "light", frame: "site" }, // marketing, introduction
 };
 const THEMES = ["light", "dark", "system"];
 
@@ -317,9 +323,14 @@ if (opts.theme && !THEMES.includes(opts.theme)) {
   console.error(`--theme ${opts.theme}: chọn ${THEMES.join(", ")}`);
   process.exit(2);
 }
-// The kind of product sets the usual density, type scale and theme; explicit flags win.
+if (opts.textSize && !["dense", "standard", "none"].includes(opts.textSize)) {
+  console.error(`--text-size ${opts.textSize}: chọn dense, standard, none`);
+  process.exit(2);
+}
+// The kind of product sets the usual density, type scale, text size and theme; explicit flags win.
 opts.density ??= KINDS[opts.kind].density;
 opts.typeScale ??= KINDS[opts.kind].typeScale;
+opts.textSize ??= KINDS[opts.kind].textSize;
 opts.theme ??= KINDS[opts.kind].theme;
 const cnaTag = opts.nextVersion && opts.nextVersion !== "keep" ? opts.nextVersion : "latest";
 console.log(`Scaffolding new Next.js (${cnaTag}) + Tailwind project in ${webDir}...`);
@@ -388,8 +399,13 @@ writeNewProjectStarter(webDir, {
   theme: opts.theme,
   brandPkg,
 });
-if (opts.density || opts.typeScale) {
-  const look = wireProductLook(webDir, { density: opts.density, typeScale: opts.typeScale });
+// A brand kit may pin an older @semi/ui: an attribute it does not know would change the app later, on an upgrade.
+if (opts.textSize !== "none" && !knowsTextSize(webDir)) {
+  console.log(`@semi/ui v${installedVersion} chưa có cỡ chữ (data-text-size, từ 1.5.0): bỏ qua ${opts.textSize}`);
+  opts.textSize = "none";
+}
+if (opts.density || opts.typeScale || opts.textSize) {
+  const look = wireProductLook(webDir, { density: opts.density, typeScale: opts.typeScale, textSize: opts.textSize });
   console.log(look.message);
   if (!look.ok) process.exit(2);
 }
@@ -401,4 +417,4 @@ const failed = [
   runTool(pm, ["run", "build"], { cwd: webDir }),
 ].some((r) => r.status !== 0);
 if (failed) process.exit(1);
-console.log(`\nNew Semi app (@semi/ui v${installedVersion}${brandKit ? `, brand ${brandKit.name}` : ""}, ${opts.kind}, theme ${opts.theme}) created and verified in ${webDir}`);
+console.log(`\nNew Semi app (@semi/ui v${installedVersion}${brandKit ? `, brand ${brandKit.name}` : ""}, ${opts.kind}, theme ${opts.theme}, text size ${opts.textSize}) created and verified in ${webDir}`);

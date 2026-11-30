@@ -204,6 +204,27 @@ test("product look: density and type scale live in the tokens, per element, and 
   assert.equal(wireProductLook(dir, { density: "regular" }).ok, true); // back to the default: attribute and key go
   assert.doesNotMatch(readFileSync(join(dir, "app/layout.tsx"), "utf8"), /data-density/);
   assert.equal(wireProductLook(dir, { density: "tight" }).ok, false);
+  // the text size (#249): opt-in, written only when it is passed, "none" takes it off
+  const layout = () => readFileSync(join(dir, "app/layout.tsx"), "utf8");
+  const cfg = () => JSON.parse(readFileSync(join(dir, "semi-lint.json"), "utf8"));
+  assert.doesNotMatch(layout(), /data-text-size/);
+  assert.equal(wireProductLook(dir, { textSize: "dense" }).ok, true);
+  assert.match(layout(), /<html data-type-scale="contrast" data-text-size="dense" lang="vi">/);
+  assert.equal(cfg().textSize, "dense");
+  wireProductLook(dir, { density: "compact" }); // another choice leaves it alone
+  assert.match(layout(), /<html data-density="compact" data-type-scale="contrast" data-text-size="dense" lang="vi">/);
+  wireProductLook(dir, { textSize: "standard" });
+  assert.equal((layout().match(/data-text-size/g) ?? []).length, 1);
+  assert.equal(wireProductLook(dir, { textSize: "big" }).ok, false);
+  assert.equal(cfg().textSize, "standard");
+  wireProductLook(dir, { textSize: "none" });
+  assert.doesNotMatch(layout(), /data-text-size/);
+  assert.ok(!("textSize" in cfg()));
+  const own = '<html data-text-size={size} lang="vi">\n'; // computed by the app: its own business, never doubled
+  writeFileSync(join(dir, "app/layout.tsx"), own);
+  assert.equal(wireProductLook(dir, { textSize: "dense" }).ok, false);
+  assert.equal(layout(), own);
+  assert.ok(!("textSize" in cfg()));
   rmSync(dir, { recursive: true });
 });
 
