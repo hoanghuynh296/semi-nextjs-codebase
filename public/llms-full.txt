@@ -108,7 +108,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Subpage toolbar](./components/subpage-toolbar/) ([markdown](./docs/components/subpage-toolbar.md)): The sticky row with a page's filters on the left and search, refresh and the icon-only primary action on the right: under the page title, or with the title on the same row (title). RefreshButton spins while its promise runs. Components: SubpageToolbar, RefreshButton.
 - [Tabs](./components/tabs/) ([markdown](./docs/components/tabs.md)): Switch between panels of content inside a card or dialog with underline tabs, icons and counts. Components: Tabs.
 - [Text tabs](./components/text-tabs/) ([markdown](./docs/components/text-tabs.md)): Big display tabs (`font-display text-tab-xl`, 24px below sm / 28px from sm, weight 400) for 2–4 top-level views of a discovery or reading page: every tab in strong text colour, inactive at opacity 0.2 (raised on hover in 150ms), active with a 2px brand underline at 6px offset under the word only. Components: TextTabs.
-- [Workspace layout](./components/workspace-layout/) ([markdown](./docs/components/workspace-layout.md)): Page type “workspace” (L12): a control panel on the left (segmented tabs, back + tool name, sections with a text-overline label and a counter like “3/8”, drop zones, steppers, a message box) with the main action pinned at its bottom, and the result on the right. Phones stack the panel above the result with the action at the bottom of the screen. Components: WorkspaceLayout, WorkspaceHeader, WorkspaceSection.
+- [Workspace layout](./components/workspace-layout/) ([markdown](./docs/components/workspace-layout.md)): Page type “workspace” (L12): a control panel on the left (segmented tabs, back + tool name, sections with a text-overline label and a counter like “3/8”, drop zones, steppers, a message box) with the main action pinned at its bottom, and the result on the right. Narrower than 832px of its own width (a phone, or a narrow pane of a wide window) the panel stacks above the result with the action at the bottom of the screen. Components: WorkspaceLayout, WorkspaceHeader, WorkspaceSection.
 
 ### Data display
 
@@ -928,14 +928,23 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 ## 4f. Workspace pages
 
 A tool where people set inputs and see what they produce (a quote request and its comparison, a generator, an import
-with a preview) is a `WorkspaceLayout`: a `bg-panel-3 rounded-panel` control panel on the left (`lg:w-[380px]`, sticky,
-scrolls inside) and the result on the right. Top of the panel: the tool's parts as a full-width `ToggleGroup`, then
+with a preview) is a `WorkspaceLayout`: a `bg-panel-3 rounded-panel` control panel on the left (380px, sticky,
+scrolls inside) and the result on the right, side by side from **832px of the layout's own width** (panel + 16px gap + a
+result of at least 436px; a container query, not the window: the shell's menu, a `SubNav` or a narrow pane count;
+1.5.0+, before: from a 1024px window). Top of the panel: the tool's parts as a full-width `ToggleGroup`, then
 `WorkspaceHeader` (round back link named by where it goes, the tool name as the page `h1`, one muted line). Then
 `WorkspaceSection`s (a `text-overline` label, a counter "3/8", a small text action); inside, cards of lines with a
 `Stepper`, a `DropZone`, a `HintTextarea`. The **main action** is pinned to the panel's bottom (one primary
-`fullWidth`, a secondary beside it at most). Below `lg` the panel stacks above the result and its action stays at the
+`fullWidth`, a secondary beside it at most). Narrower than that, the panel stacks above the result and its action stays at the
 bottom of the screen while the panel is in view (above MobileTabBar: AppShell sets `--semi-bottom-bar` in tabs mode;
-never put the layout in an `overflow-*` box). Headings in the result start at `h2`.
+never put the layout in an `overflow-*` box). (The threshold is 52rem: with a root font size under 16px the result
+gets less.) The width inside the outer box's padding counts (850px with `p-4` is 818px: stacked).
+`className` is the outer box's: size, placement, gap. In a parent that shrinks to fit (`items-center`,
+`mx-auto` in a flex column, `w-fit`) the layout takes the room there is, also with short content (a neighbour in a row
+moves to the far end, in a `flex-wrap` row to the next line); limit it with `max-w-*`. In a flex row give the neighbour
+`shrink-0` and a width: one that may shrink keeps its text's width and the layout gives way; stack the row (`flex-col`)
+where that leaves too little. No display class (`flex`, `grid-cols-*`) in `className`: the two regions sit two boxes further in. Lay out the result by its own width
+(`@container`), not by window classes. Headings in the result start at `h2`.
 
 ## 4g. Motion (#151)
 
@@ -12586,7 +12595,7 @@ export default function TextTabsLinked() {
 
 # Workspace layout
 
-Page type “workspace” (L12): a control panel on the left (segmented tabs, back + tool name, sections with a text-overline label and a counter like “3/8”, drop zones, steppers, a message box) with the main action pinned at its bottom, and the result on the right. Phones stack the panel above the result with the action at the bottom of the screen.
+Page type “workspace” (L12): a control panel on the left (segmented tabs, back + tool name, sections with a text-overline label and a counter like “3/8”, drop zones, steppers, a message box) with the main action pinned at its bottom, and the result on the right. Narrower than 832px of its own width (a phone, or a narrow pane of a wide window) the panel stacks above the result with the action at the bottom of the screen.
 
 ## When to use
 
@@ -12611,7 +12620,7 @@ import { WorkspaceLayout, WorkspaceHeader, WorkspaceSection } from "@semi/ui";
 
 ### Quote request
 
-Tabs, back + name, sections with counters, steppers, a drop zone, a message with @ and / hints; the comparison on the right. Below lg the panel stacks on top and its action stays at the bottom of the screen (not inside this docs frame, which scrolls sideways: sticky needs a page that scrolls vertically).
+Tabs, back + name, sections with counters, steppers, a drop zone, a message with @ and / hints; the comparison on the right. Below 832px of layout width the panel stacks on top and its action stays at the bottom of the screen (not inside this docs frame, which scrolls sideways: sticky needs a page that scrolls vertically).
 
 ```tsx
 import { useState } from "react";
@@ -12868,12 +12877,12 @@ export default function WorkspaceReadOnly() {
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `header` | `React.ReactNode` |  | Top of the panel: a `WorkspaceHeader` (back + tool name), segmented tabs above it when the tool has parts. |
-| `panel` * | `React.ReactNode` |  | The controls: `WorkspaceSection`s. Scrolls inside the panel on `lg+`. |
+| `panel` * | `React.ReactNode` |  | The controls: `WorkspaceSection`s. Scrolls inside the panel side by side (from 832px of layout width, 1.5.0+; before: `lg`). |
 | `action` | `React.ReactNode` |  | Optional main action (one primary `Button` or `SplitButton` with `fullWidth`, a secondary beside it at most). Pinned to the panel's bottom; omit for a read-only viewer so no pinned bar is rendered. |
 | `result` * | `React.ReactNode` |  | What the controls produce: a preview, a comparison, a list. Its headings start at h2 (the tool name is the h1). |
 | `panelLabel` | `string` |  | Name of the panel region (default "Bảng điều khiển"). |
 | `resultLabel` | `string` |  | Name of the result region (default "Kết quả"). |
-| `className` | `string` |  |  |
+| `className` | `string` |  | Classes of the outer box, whose width inside its padding decides side by side or stacked: size, placement, gap. In a parent that shrinks to fit it takes the room there is, beside a neighbour too: limit it with `max-w-*`. Not a grid or flex of yours: the two regions are two boxes further in. |
 
 ### WorkspaceHeader
 
@@ -12909,7 +12918,8 @@ A section of the workspace panel: a `text-overline` label, a counter ("3/8") and
 
 ## Notes
 
-- The panel is 380px wide on lg+, sticky under the top of the scrolling area, and scrolls inside; the result scrolls with the page. On phones the action sticks at `bottom: var(--semi-bottom-bar, 0px)`: AppShell sets it to the tab bar's height in tabs mode, so the action sits above MobileTabBar.
+- Side by side from 832px of the layout's own width (380px panel + 16px gap + a result of at least 436px): a container query, so the shell's menu, a SubNav or a narrow pane count, not the window (1.5.0+; before: from a 1024px window). The threshold is 52rem, so with a root font size under 16px the result gets less than 436px. The width inside the outer box's padding counts: an 850px box with `p-4` (818px) is stacked. `className` is the outer box's: size, placement and gap, no display class (the two regions sit two boxes further in); `items-*` aligns the regions where they are stacked. In a parent that shrinks to fit the layout takes the room there is, also with short content: a neighbour in a flex row moves to the far end, and in a `flex-wrap` row to the next line; limit the layout with `max-w-*`. A neighbour that may shrink keeps its text's width and the layout gives way, so in a flex row give the neighbour `shrink-0` and a width, and stack the row (`flex-col`) where that leaves too little. Lay out the result by its own width too (`@container` + `@min-…:` classes) instead of `md:` / `lg:`.
+- The panel is 380px wide side by side, sticky under the top of the scrolling area, and scrolls inside; the result scrolls with the page. On phones the action sticks at `bottom: var(--semi-bottom-bar, 0px)`: AppShell sets it to the tab bar's height in tabs mode, so the action sits above MobileTabBar.
 - One primary in the action bar (`fullWidth` on `Button` or `SplitButton`), a secondary beside it at most (Lưu nháp). Omit `action` for a read-only viewer. Section labels are the only uppercase text (text-overline, written in sentence case in code).
 - Record as WorkspaceLayout vs DetailOverlay: use WorkspaceLayout when a stored record has its own route and a large live result (e.g. a quote comparison matrix); use DetailOverlay for a quick look from a list. Keep inputs and context in the panel and move history/activity below the main result so phone panels stay short.
 - Do not put WorkspaceLayout inside an overflow-x-auto / overflow-hidden box: that box becomes the sticky container and the phone action no longer stays on screen.
@@ -16006,7 +16016,7 @@ A record's detail panel (a `DetailOverlay`, a side panel, a detail page): title 
 
 Whole-page placeholder (Suspense fallbacks, route `loading.tsx`): title row + the shape of the content.
 `cards` (default) = a grid of cards, `list` = a toolbar and table rows, `detail` = a header card and two panels,
-`workspace` = a 380px `bg-panel-3` control panel with a bottom action bar beside a result table (stacked below `lg`).
+`workspace` = a 380px `bg-panel-3` control panel with a bottom action bar beside a result table (stacked below 832px of its own width, as `WorkspaceLayout`; 1.5.0+, before: below `lg`).
 Pick the shape the real page has, so nothing jumps when the data arrives (§13b).
 `inShell` drops the full-viewport height, background and padding: use it in a route `loading.tsx` (the shell and its
 content slot already give those). Without it the skeleton is a whole page, for a Suspense fallback outside the shell.

@@ -2,16 +2,22 @@
 
 // Page type "workspace" (#94 L12, docs/DESIGN_SYSTEM.md §4): a control panel on the left (segmented tabs, back + tool
 // name, sections with a text-overline label and a counter, drop zones, steppers) with the main action pinned at its
-// bottom, and the result on the right. Phones stack the panel above the result; the action stays at the bottom of the
-// screen while the panel is in view.
+// bottom, and the result on the right. Where the layout itself is narrower than 832px (a container query, #250: a phone,
+// a tablet, or a narrow pane of a wide window) the panel stacks above the result; the action then stays at the bottom of
+// the screen while the panel is in view.
 //   <WorkspaceLayout header={<WorkspaceHeader backHref="/requests" title="YC-014" />} panel={…} action={…} result={…} />
 import React, { useId } from "react";
 import Link from "next/link";
 import { Icon } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING } from "../styles/utils";
+import { WORKSPACE_BOX, WORKSPACE_ROOM } from "./workspaceBox";
 import { WRAP_TOUCH } from "./wrapTouch";
 
+// Side by side from 52rem (832px at a 16px root) of the layout's own width: the 380px panel + a 16px gap + the result.
+// The threshold follows the root font size and the panel does not, so the result keeps its 436px at a root of 16px or
+// more. The regions take `gap` and `align-items` from the outer box, so those classes in `className` keep working.
+// PageSkeleton shape="workspace" switches at the same width.
 export function WorkspaceLayout({
   header,
   panel,
@@ -23,7 +29,7 @@ export function WorkspaceLayout({
 }: {
   /** Top of the panel: a `WorkspaceHeader` (back + tool name), segmented tabs above it when the tool has parts. */
   header?: React.ReactNode;
-  /** The controls: `WorkspaceSection`s. Scrolls inside the panel on `lg+`. */
+  /** The controls: `WorkspaceSection`s. Scrolls inside the panel side by side (from 832px of layout width, 1.5.0+; before: `lg`). */
   panel: React.ReactNode;
   /** Optional main action (one primary `Button` or `SplitButton` with `fullWidth`, a secondary beside it at most). Pinned to the panel's bottom; omit for a read-only viewer so no pinned bar is rendered. */
   action?: React.ReactNode;
@@ -33,29 +39,48 @@ export function WorkspaceLayout({
   panelLabel?: string;
   /** Name of the result region (default "Kết quả"). */
   resultLabel?: string;
+  /** Classes of the outer box, whose width inside its padding decides side by side or stacked: size, placement, gap. In a parent that shrinks to fit it takes the room there is, beside a neighbour too: limit it with `max-w-*`. Not a grid or flex of yours: the two regions are two boxes further in. */
   className?: string;
 }) {
   const t = useSemiLocale();
   return (
-    <div data-semi="WorkspaceLayout" data-page-type="workspace" className={cn("flex flex-col lg:flex-row lg:items-start gap-group", className)}>
-      <section
-        aria-label={panelLabel ?? t.workspacePanel}
-        className="lg:w-[380px] shrink-0 flex flex-col bg-panel-3 rounded-panel lg:sticky lg:top-4 lg:max-h-[calc(100dvh-3rem)] min-h-0"
-      >
-        {header && <div className="px-4 pt-4 pb-2 shrink-0">{header}</div>}
-        <div className={cn("lg:flex-1 min-h-0 lg:overflow-y-auto lg:overscroll-contain px-4 pb-4 flex flex-col gap-section", !header && "pt-4")}>{panel}</div>
-        {action !== undefined && action !== null && action !== false && (
-          <div
-            data-workspace-action=""
-            className="sticky bottom-[var(--semi-bottom-bar,0px)] z-sticky shrink-0 p-4 pb-[var(--semi-bottom-pad,max(1rem,env(safe-area-inset-bottom)))] lg:pb-4 border-t border-divider bg-panel-3 rounded-b-panel"
+    <div
+      data-semi="WorkspaceLayout"
+      data-page-type="workspace"
+      className={cn(WORKSPACE_ROOM, "min-w-0 gap-group", className)}
+    >
+      <div className={cn(WORKSPACE_BOX, "gap-[inherit] [align-items:inherit]")}>
+        <div
+          data-workspace-panes=""
+          className="w-full flex-1 min-w-0 flex flex-col gap-[inherit] [align-items:inherit] @min-[52rem]/workspace:flex-row @min-[52rem]/workspace:items-start"
+        >
+          <section
+            aria-label={panelLabel ?? t.workspacePanel}
+            className="@min-[52rem]/workspace:w-[380px] shrink-0 flex flex-col bg-panel-3 rounded-panel @min-[52rem]/workspace:sticky @min-[52rem]/workspace:top-4 @min-[52rem]/workspace:max-h-[calc(100dvh-3rem)] min-h-0"
           >
-            {action}
-          </div>
-        )}
-      </section>
-      <section aria-label={resultLabel ?? t.workspaceResult} className="flex-1 min-w-0 flex flex-col gap-section">
-        {result}
-      </section>
+            {header && <div className="px-4 pt-4 pb-2 shrink-0">{header}</div>}
+            <div
+              className={cn(
+                "@min-[52rem]/workspace:flex-1 min-h-0 @min-[52rem]/workspace:overflow-y-auto @min-[52rem]/workspace:overscroll-contain px-4 pb-4 flex flex-col gap-section",
+                !header && "pt-4",
+              )}
+            >
+              {panel}
+            </div>
+            {action !== undefined && action !== null && action !== false && (
+              <div
+                data-workspace-action=""
+                className="sticky bottom-[var(--semi-bottom-bar,0px)] z-sticky shrink-0 p-4 pb-[var(--semi-bottom-pad,max(1rem,env(safe-area-inset-bottom)))] @min-[52rem]/workspace:pb-4 border-t border-divider bg-panel-3 rounded-b-panel"
+              >
+                {action}
+              </div>
+            )}
+          </section>
+          <section aria-label={resultLabel ?? t.workspaceResult} className="flex-1 min-w-0 flex flex-col gap-section">
+            {result}
+          </section>
+        </div>
+      </div>
     </div>
   );
 }
