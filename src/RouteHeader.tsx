@@ -144,7 +144,7 @@ function SlotSkeleton() {
 function Trail({ crumbs, className, label, hidden, large }: { crumbs: RouteCrumb[]; className?: string; label: string; hidden?: boolean; large?: LargeTitleState }) {
   const on = !!large && large.text !== null;
   const collapsed = on && large.collapsed;
-  const fade = on && "motion-safe:transition-opacity duration-150";
+  const fade = on && "motion-safe:transition-opacity motion-safe:duration-150";
   const body = (
     <ol className={cn("flex flex-nowrap items-center gap-1 min-w-0 text-control font-normal text-muted", on && "group/trail w-full")}>
       {crumbs.map((c, i) => {
@@ -162,7 +162,7 @@ function Trail({ crumbs, className, label, hidden, large }: { crumbs: RouteCrumb
             className={cn(
               "flex items-center gap-1 min-w-0",
               last ? "shrink" : "shrink-[4] max-sm:hidden",
-              on && last && "flex-1 min-h-full @min-[28rem]/route-left:relative",
+              on && last && "flex-1 @min-[28rem]/route-left:relative",
               !last && fade,
               !last && collapsed && "@max-[28rem]/route-left:opacity-0 group-focus-within/trail:opacity-100! @max-[28rem]/route-left:pointer-events-none",
             )}
@@ -181,7 +181,7 @@ function Trail({ crumbs, className, label, hidden, large }: { crumbs: RouteCrumb
               </span>
             )}
             {!last && <Icon name="chevron" size="sm" className="semi-touch:-mx-px shrink-0" />}
-            {on && last && <BarTitle text={large.text!} shown={collapsed} className="absolute -inset-y-2 left-0 right-0 group-focus-within/trail:@max-[28rem]/route-left:opacity-0!" />}
+            {on && last && <BarTitle text={large.text!} shown={collapsed} className="absolute top-1/2 -translate-y-1/2 left-0 right-0 group-focus-within/trail:@max-[28rem]/route-left:opacity-0!" />}
           </li>
         );
       })}
@@ -246,7 +246,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
       {/* Three slots, always in the DOM (#192). Left and right share the space beside a centre that has content, so the
           centre stays in the middle; with an empty centre the right group takes only its own width. The right group is
           justified to the end either way, so its right edge never moves. */}
-      <div data-route-slot="left" className={cn("relative flex-[1_1_0%] min-w-0 flex items-center overflow-hidden", large.text !== null && "@container/route-left self-stretch")}>
+      <div data-route-slot="left" className={cn("relative flex-[1_1_0%] min-w-0 flex items-center", large.text !== null ? "@container/route-left overflow-x-clip" : "overflow-hidden")}>
         {left !== undefined ? (
           <>
             {left}
@@ -256,7 +256,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
         ) : (
 
           <>
-            <Trail key={key} crumbs={crumbs} label={t.breadcrumb} large={large} className={cn("min-w-0", large.text !== null && "flex-1 self-stretch flex items-center", animate && "animate-crumb-in")} />
+            <Trail key={key} crumbs={crumbs} label={t.breadcrumb} large={large} className={cn("min-w-0", large.text !== null && "flex-1", animate && "animate-crumb-in")} />
             {leaving && <Trail key={`out-${leaving.key}`} crumbs={leaving.crumbs} label={t.breadcrumb} hidden className="semi-crumb-out absolute inset-y-0 left-0 flex items-center pointer-events-none" />}
           </>
         )}

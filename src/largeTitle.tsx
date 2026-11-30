@@ -164,7 +164,7 @@ export function BarTitle({ text, shown, className }: { text: string; shown: bool
       data-bar-title=""
       data-shown={shown ? "" : undefined}
       className={cn(
-        "flex items-center min-w-0 text-lead font-medium text-strong pointer-events-none motion-safe:transition-opacity duration-150",
+        "flex items-center min-w-0 text-lead font-medium text-strong pointer-events-none motion-safe:transition-opacity motion-safe:duration-150",
         shown ? "opacity-100" : "opacity-0",
         className,
       )}

@@ -17,7 +17,7 @@ for (const [width, height] of [[390, 844], [820, 1180]] as const)
       test(`collapses and comes back: ${width}, ${frame}, ${scheme}`, async ({ browser, baseURL }) => {
         const context = await browser.newContext({ baseURL, viewport: { width, height }, hasTouch: true, isMobile: true });
         const page = await context.newPage();
-        await page.addInitScript((t) => localStorage.setItem("theme", t), scheme);
+        await page.addInitScript((t) => localStorage.setItem("semi-theme", t), scheme);
         await open(page, `frame=${frame}&title=long`);
         const header = page.locator("[data-semi=RouteHeader]");
         const h1 = page.getByRole("heading", { level: 1 });
