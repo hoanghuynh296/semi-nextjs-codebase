@@ -25,11 +25,24 @@ export function useClampToggle<T extends HTMLElement>(resetKey: string | number 
       if (!el) setCut(false);
       return;
     }
-    const check = () => setCut(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+    const fonts = document.fonts;
+    const check = () => {
+      // not in the fallback font: the toggle would come and go
+      if (fonts?.status === "loading") return;
+      setCut(el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+    };
     check();
     const ro = new ResizeObserver(check);
     ro.observe(el);
-    return () => ro.disconnect();
+    // a node title or a font that changes inside the same clamped box resizes nothing
+    const mo = new MutationObserver(check);
+    mo.observe(el, { childList: true, characterData: true, subtree: true });
+    fonts?.addEventListener?.("loadingdone", check);
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+      fonts?.removeEventListener?.("loadingdone", check);
+    };
   }, [el, expanded, resetKey]);
   return { ref, cut: cut || expanded, expanded, toggle: () => setExpanded((v) => !v) };
 }

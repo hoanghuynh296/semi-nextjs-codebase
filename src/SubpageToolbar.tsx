@@ -13,7 +13,7 @@ import { SearchInput } from "./SearchInput";
 import { RefreshButton } from "./RefreshButton";
 import { BTN_ICON, BTN_INVERSE, BTN_SUBTLE } from "../styles/buttons";
 import { STICKY_TOOLBAR } from "../styles/surfaces";
-import { PAGE_TITLE_TEXT } from "./pageTitleText";
+import { WorkTitle } from "./workTitle";
 import { Menu, type MenuItem } from "./Overlay";
 import { Drawer } from "./Drawer";
 import { FilterChip } from "./FilterChipRow";
@@ -50,7 +50,8 @@ export function SubpageToolbar({
   /**
    * The page title, on the same row as the filters and actions (the page then has no PageTitle). A string becomes
    * the page's h1 in PageTitle type; pass a `TextTabs` for sibling views. Leave it out to keep the title on its own
-   * row above (PageTitle + SubpageToolbar). On narrow screens the filters and actions wrap below the title.
+   * row above (PageTitle + SubpageToolbar). A long string takes up to two lines; a longer one is clamped, with a
+   * toggle that shows it in full. On narrow screens the filters and actions wrap below the title.
    */
   title?: React.ReactNode;
   /** Filter controls on the left (SegmentedControl, Chip, CustomSelect). */
@@ -115,7 +116,7 @@ export function SubpageToolbar({
     >
       {title &&
         (typeof title === "string" ? (
-          <h1 className={`min-w-0 max-w-full shrink ${PAGE_TITLE_TEXT}`}>{title}</h1>
+          <WorkTitle title={title} sticky className="max-w-full shrink" />
         ) : (
           // Custom title nodes (such as TextTabs) keep their own bottom margin on a row of their own; on the toolbar row the row spaces them.
           <div className="min-w-0 max-w-full shrink *:!mb-0">{title}</div>

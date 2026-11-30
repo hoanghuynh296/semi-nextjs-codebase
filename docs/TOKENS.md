@@ -184,8 +184,8 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
   44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too. The `semi-touch:`
   variant (base.css) is this condition: touch, inside a text size. Nothing set: every size, height and area as before.
 - **Fit** under a text size, on touch: a label that truncates on one line takes a second one (nav labels, section heads and
-  the nav's main action, `Item`, `KpiCard` label and delta, `PageTitle`, `WorkspaceHeader`, `MediaCard`, `FileDrop`, `FileTree`,
-  `PhoneFilterBar`, `ToolCall`, `TaskList`, `Sources`); `FilterChipRow` and `VIEWPORT_TOOLBAR` wrap; `DetailOverlay`'s header stays one row on a tablet.
+  the nav's main action, `Item`, `KpiCard` label and delta, `WorkspaceHeader`, `MediaCard`, `FileDrop`, `FileTree`,
+  `PhoneFilterBar`, `ToolCall`, `TaskList`, `Sources`; `PageTitle` takes it at every size); `FilterChipRow` and `VIEWPORT_TOOLBAR` wrap; `DetailOverlay`'s header stays one row on a tablet.
   Still one line: the route header's trail and its banner from `md`, the product name, filter chips. On every width
   Semi's own truncating labels get 0.12em at their top (class `semi-marks`, internal), so a stacked Vietnamese capital is not cut. An app's own
   `truncate` / `line-clamp-*` box is left alone (a padding and a negative margin as a pair would fight its own `mt-*`, `py-*` or `space-y-*`):

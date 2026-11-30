@@ -60,6 +60,21 @@ export default function PageTitleActions() {
 }
 ```
 
+### A long title: two lines, then the toggle
+
+```tsx
+import { PageTitle } from "@semi/ui";
+
+export default function PageTitleLong() {
+  // built from user data: two lines at most, then the toggle shows the rest (no prop)
+  return (
+    <div className="max-w-[358px]">
+      <PageTitle title="Hợp đồng cung cấp vật liệu và bảo trì máy in quý bốn năm 2026 cho chuỗi cửa hàng Phú Lợi" />
+    </div>
+  );
+}
+```
+
 ### Reading page (44 / 500 display)
 
 ```tsx
@@ -77,7 +92,8 @@ export default function PageTitleReading() {
 ### PageTitle
 
 The page's heading (`h1`). By default (`variant="work"`) it is 18 / 400 in the UI sans on the same row as `actions`
-(wrapping only when the row runs out of room). Pass `variant="reading"` on a one-column reading page for the 44 / 500
+(wrapping only when the row runs out of room). A long title takes up to two lines; a longer one is clamped, with a
+toggle beside it that shows it in full. Pass `variant="reading"` on a one-column reading page for the 44 / 500
 display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the spacing below this row.
 
 | Prop | Type | Default | Description |
@@ -90,10 +106,12 @@ display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the 
 ## Accessibility
 
 - PageTitle is the page h1; its actions follow it in the reading and tab order.
+- The toggle of a clamped title is a button after the heading (aria-expanded, aria-controls the h1, 44px on touch): the heading's name is always the whole text.
 
 ## Notes
 
 - No subtitle under the title. Title-row actions are one `inverse` button (or `primary` when it is the page's commit action) with icon and text, optionally a RefreshButton before it; more actions go in a ⋯ Menu. Filters never go on the title row: they belong in the StickyContextBar or SubpageToolbar under it.
+- A long work title wraps to two lines (1.5.0); a longer one is clamped, with the toggle of Modal and Drawer titles beside it (rendered after mount, only while the title is cut). No prop turns it off: never truncate a page title yourself. A reading title shows every line.
 - Actions stay on the same row as the title and wrap only when out of width.
 - A page whose SubpageToolbar carries the actions leaves `actions` out.
 
