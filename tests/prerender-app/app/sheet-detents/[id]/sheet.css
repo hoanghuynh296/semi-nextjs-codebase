@@ -1,0 +1,7 @@
+/* Semi's styles for this route only (the rest of the prerender app is unstyled on purpose): the scroll edge, wrapping
+   titles and dialog sizing are CSS behaviour, so they need the real utilities and tokens. */
+@import "tailwindcss";
+@import "../../../../../tokens/tokens.css";
+@import "../../../../../styles/base.css";
+@source "../../../../../src";
+@source "../../../../../styles";

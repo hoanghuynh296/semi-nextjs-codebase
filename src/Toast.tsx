@@ -8,6 +8,7 @@ import React, { Suspense, useEffect, useRef, useSyncExternalStore } from "react"
 import { usePathname } from "next/navigation";
 import { Spinner } from "./Button";
 import { Icon, type IconName } from "./Icon";
+import { keepUsable } from "./inertBehind";
 import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING } from "../styles/utils";
 
@@ -284,6 +285,7 @@ function RouteWatcher() {
 export function ToastHost({ label, durationScale = 1, hotkey = "Alt+T" }: ToastHostProps = {}) {
   const t = useSemiLocale();
   const region = useRef<HTMLElement>(null);
+  useEffect(() => keepUsable(region.current), []);
   // the hotkey moves keyboard focus to the newest toast's action (it then stays open: focus pauses the timer), so a keyboard user can reach Hoàn tác in time
   useEffect(() => {
     if (hotkey === false) return;

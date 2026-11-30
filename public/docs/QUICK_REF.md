@@ -49,7 +49,7 @@ dots / bars `bg-*-solid` · backdrop `bg-overlay` · floating layers `shadow-ove
 layers `z-sticky` < `z-drawer` < `z-modal` < `z-dialog` < `z-sheet` < `z-popover` < `z-toast` < `z-tooltip` (no `z-[9999]`).
 
 **A11y & strings:** icon-only controls need `aria-label` · forms use `Field` (label / hint / error wired) · dialogs are
-`Modal` / `Drawer` / `confirmDialog` (focus trap, Escape, focus return) · keep `FOCUS_RING` on custom controls · a
+`Modal` / `Drawer` / `confirmDialog` (focus trap, Escape, focus return); a phone sheet with resting heights is `Drawer side="bottom" detents` (1.5.0+) · keep `FOCUS_RING` on custom controls · a
 control drawn under 24px gets `HIT_AREA` · UI text in shared components comes from `useSemiLocale()`
 (`<SemiLocaleProvider locale={en}>`). Checked on the rendered page in both themes by `npx semi a11y <url>` (§18):
 `contrast`, `edge`, `name`, `focus-ring`, `target-size`, `img-alt`, `lang`, `zoom-lock`, + axe-core when installed.

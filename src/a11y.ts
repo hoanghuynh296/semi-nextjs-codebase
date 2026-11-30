@@ -4,7 +4,8 @@
 // to the opener on close, the page behind does not scroll, Escape closes.
 import type React from "react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { dialogStack, isTopDialog } from "./dialogStack";
+import { dialogStack, isTopDialog, notifyDialogs } from "./dialogStack";
+import { refreshInert } from "./inertBehind";
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),[contenteditable="true"]';
@@ -154,8 +155,11 @@ export function useFocusTrap(
   ref: RefObject<HTMLElement | null>,
   active: boolean,
   onEscape?: () => void,
-  { autoFocusFirstField = false }: { autoFocusFirstField?: boolean } = {},
+  { autoFocusFirstField = false, modal = true }: { autoFocusFirstField?: boolean; modal?: boolean } = {},
 ) {
+  // not modal (a sheet that leaves the page usable): no trap, Escape only from inside, focus is not taken back
+  const modalRef = useRef(modal);
+  modalRef.current = modal;
   const escRef = useRef(onEscape);
   escRef.current = onEscape;
 
@@ -170,6 +174,7 @@ export function useFocusTrap(
     const root = ref.current;
     if (!root) return;
     const opener = document.activeElement as HTMLElement | null;
+    refreshInert(root);
     const items = () => [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
     const activeEl = document.activeElement;
     const alreadyInField =
@@ -195,19 +200,21 @@ export function useFocusTrap(
       first.focus({ preventScroll: true });
     }
     let last: HTMLElement = first;
-    const entry = { root };
+    const entry = { root, modal: () => modalRef.current };
     dialogStack.push(entry);
+    notifyDialogs();
     const isTop = () => isTopDialog(root);
 
     // Escape in the bubble phase: a layer inside that handled it (stopPropagation / preventDefault) wins
     const onEscape = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.isComposing || e.keyCode === 229 || !isTop() || e.defaultPrevented || !escRef.current) return;
+      if (!modalRef.current && !root.contains(document.activeElement)) return;
       e.preventDefault();
       escRef.current();
     };
     // Tab in the capture phase, so a widget that stops its own key events cannot let focus out
     const onTab = (e: KeyboardEvent) => {
-      if (e.key !== "Tab" || !isTop() || inFloatingLayer(document.activeElement)) return;
+      if (e.key !== "Tab" || !modalRef.current || !isTop() || inFloatingLayer(document.activeElement)) return;
       const list = items();
       if (!list.length) {
         e.preventDefault();
@@ -225,7 +232,7 @@ export function useFocusTrap(
     };
     // focus that leaves the dialog (Tab out of a floating layer, a click on the page behind) comes back to where it was
     const onFocusIn = (e: FocusEvent) => {
-      if (!isTop()) return;
+      if (!isTop() || !modalRef.current) return;
       const el = e.target as HTMLElement;
       if (root.contains(el)) {
         last = el;
@@ -243,19 +250,29 @@ export function useFocusTrap(
       document.removeEventListener("keydown", onTab, true);
       document.removeEventListener("focusin", onFocusIn);
       dialogStack.splice(dialogStack.indexOf(entry), 1);
+      notifyDialogs();
+      refreshInert();
+      const at = document.activeElement;
+      if (!modalRef.current && at && at !== document.body && !root.contains(at)) return; // the user is in the page
       if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
     };
   }, [active, ref, autoFocusFirstField]);
+
+  useEffect(() => {
+    if (active) notifyDialogs();
+  }, [active, modal]);
 }
 
-/** Everything a modal-like surface needs: focus trap, scroll lock, Escape, and an id for aria-labelledby. */
+/** Everything a modal-like surface needs: focus trap, scroll lock, Escape, and an id for aria-labelledby. `modal: false`
+ * (it may change while open) leaves the page usable: no trap and no lock, Escape only from inside, and closing gives
+ * focus back only when it was inside. */
 export function useDialog(
   ref: RefObject<HTMLElement | null>,
   open: boolean,
   onClose?: () => void,
-  options?: { autoFocusFirstField?: boolean },
+  options?: { autoFocusFirstField?: boolean; modal?: boolean },
 ) {
   useFocusTrap(ref, open, onClose, options);
-  useScrollLock(open);
+  useScrollLock(open && options?.modal !== false);
   return { titleId: useId() };
 }

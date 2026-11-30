@@ -17,6 +17,11 @@
   dialog {
     margin: auto;
   }
+  /* A Drawer with detents: the grabber's 44px lie over the title's first line, a link or control there comes first (#247). */
+  :where([data-sheet-head] :is(a[href], button, input, select, textarea, summary, label, [role="button"]):not([data-sheet-grabber])) {
+    position: relative;
+    z-index: 1;
+  }
   /* iOS Safari zooms the page into a focused field under 16px and never zooms back (#61): a bare field of an app gets
      the size Semi's own fields use below `sm`. Utility classes (text-ui, sm:text-ui) still win above it. */
   @media (max-width: 639.98px) {

@@ -575,7 +575,8 @@ Semi wires T1's motion tokens (`TOKENS.md` "Motion": `--motion-hover`, `--motion
 - **Media card hover:** `MediaCard` scales its media to 1.05 in 300ms ease-out (`--motion-slide`) on devices that hover.
 - **Tooltip & disclosure:** `Tooltip` enters with `animate-tooltip-in` (200ms, opacity + scale 0.96 → 1); `Accordion`
   and `Collapsible` open in 300ms ease-out (`--motion-disclosure`) and close in 300ms ease-in
-  (`--motion-disclosure-close`); `PillTabs` / `SegmentedControl` slide in 300ms (`transition-slide`).
+  (`--motion-disclosure-close`); `PillTabs` / `SegmentedControl` slide in 300ms (`transition-slide`). A bottom sheet with
+  `detents` opens, closes and settles on the same tokens (§14).
 - **Reduced motion (`prefers-reduced-motion: reduce`):** opacity only (no translate, no scale, no slide, no press
   scale: `PRESS` is `motion-safe:`); skeleton pulse stops.
 - **Shell stillness:** the shell (nav, frame, route header bar, content card) never animates, remounts or moves on a
@@ -893,6 +894,26 @@ focus in it while its buttons are disabled; focus goes back to the pressed butto
 `busy`, or after 10 seconds at most: then Escape, the backdrop and an X call `onClose` again and the locale's `stillWorking` is
 announced, so an action that never settles cannot trap the user. Closing does not cancel the action; report its result with a toast. Phones can use a bottom sheet for pickers and filter panels.
 
+**Bottom sheet detents** (#247, 1.5.0+, opt-in): `Drawer side="bottom" detents={["medium", "large"]}` rests at half the
+screen or nearly all of it below `sm`; from `sm` up (tablets too) and without the prop nothing changes. The grabber is a
+button (96×44, locale `expandSheet`, `aria-expanded`): click, Enter or Space toggles, ArrowUp / ArrowDown raise and lower.
+The grabber and the head drag (not the X or the title's toggle): the sheet follows the finger, settles on the nearest
+height, a flick goes one step, below the lowest it closes; the content only scrolls. `detent` / `defaultDetent` /
+`onDetentChange` control it; one detent alone is a fixed height. Escape closes from any detent; Back closes when `open` is
+in the URL (`useDetailParam`). A modal sheet makes the page behind `inert` (excepted: `ToastHost`, visually hidden (1px) live
+regions, floating layers, the dialogs on top with their backdrops, and nodes put on `body` after the sheet rendered, such
+as a widget of its content; any other live region, a chat's log say, is content). A node of the app that was on the page
+before and must stay usable over a modal sheet takes the attribute `data-semi-floating`: it is not inert, and focus in it
+counts as inside every Semi dialog, so Escape still closes and Tab there is its own. What the app sets on `inert` meanwhile
+is kept when the sheet closes; what it clears stays inert until then.
+Focus comes in when a sheet turns modal, unless another dialog on top has it. On a screen too short for 20rem, medium
+leaves 5rem of the large height, so the two always differ. A link or control in the title comes before the grabber. `nonModalAtMedium` is the only way to leave the page usable, and only at medium: no backdrop, trap, lock or
+`inert`; over another modal dialog it stays modal. `--semi-sheet-inset` on the root is then the covered height: the page's
+scroller takes it as end padding and `scroll-padding`. With the on-screen keyboard a sheet whose field has focus takes the
+space left and goes back afterwards (no `onDetentChange`). It opens and closes with `motion-disclosure` /
+`motion-disclosure-close` and settles with `motion-slide`; reduced motion fades and settles at once. Never a hand-made
+draggable sheet.
+
 **Feature intro** (`FeatureIntro`, L14, #106): the first visit of a new or reworked feature gets one small dialog: a
 16:9 visual, a title, one line, dots, "Bỏ qua" and "Tiếp" / "Bắt đầu" (a bottom sheet on phones). It shows once per user
 per `id`: "seen" lives in a store (`localIntroStore`, localStorage, by default; pass `store` to keep it on the account),
@@ -1033,7 +1054,7 @@ and is listed in `semi-lint.json` → `skip.inline-svg-path`.
 | `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap) |
 | `NumberInput` (+ `NumPadPopup`, `useCoarsePointer`) | every number field (app numpad on touch screens) |
 | `SidePanel`, `SidePanelToggle`, `RefreshButton` | tool-app left panel, icon-only reload action |
-| Hooks (`Field.tsx`, `a11y.ts`, `floating.ts`) | `useField` (a custom control reads its `Field`: id, `aria-describedby`, invalid), `useDialog` (focus trap + scroll lock + Escape for a modal-like surface; built on `useFocusTrap` and `useScrollLock`), `focusFirstField(root)` (focuses the first field only on `(hover: hover) and (pointer: fine)` unless focus already sits in a field; `Modal` and `Drawer` run it on open by default, `autoFocusFirstField={false}` opts out), `useBackdropClose` (a backdrop that wraps its panel closes only on a click that starts and ends on it), `useAnchoredPosition` (fixed menu / tooltip next to its trigger, flips above, never clipped), `useCoarsePointer`, `useTheme` |
+| Hooks (`Field.tsx`, `a11y.ts`, `floating.ts`) | `useField` (a custom control reads its `Field`: id, `aria-describedby`, invalid), `useDialog` (focus trap + scroll lock + Escape for a modal-like surface; built on `useFocusTrap` and `useScrollLock`; `modal: false`, 1.5.0+, leaves the page usable: no trap, no lock, Escape only from inside), `focusFirstField(root)` (focuses the first field only on `(hover: hover) and (pointer: fine)` unless focus already sits in a field; `Modal` and `Drawer` run it on open by default, `autoFocusFirstField={false}` opts out), `useBackdropClose` (a backdrop that wraps its panel closes only on a click that starts and ends on it), `useAnchoredPosition` (fixed menu / tooltip next to its trigger, flips above, never clipped), `useCoarsePointer`, `useTheme` |
 | `@semi/ui/styles` → `surfaces.ts` | `SHELL_*`, `CARD`, `PRESSABLE` (an app's own clickable tile or row on a link: hover fill, the same fill pressed, focus ring, no shrink; §4g), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN` / `ICON_BTN_DANGER`, `STATUS_PILL`, `STATUS_DOT`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`, `FORM_PAGE`, `FORM_ACTIONS`, `FORM_ACTIONS_STICKY` |
 | `buttons.ts` | `BTN_PRIMARY`, `BTN_SECONDARY`, `BTN_OUTLINE`, `BTN_DANGER`, `BTN_DANGER_SUBTLE`, `BTN_ICON`, `BTN_LG`, `BTN_PILL`, `MODAL_BTN_*` (incl. `MODAL_BTN_OUTLINE`, `MODAL_BTN_DANGER_SUBTLE`) |
 | `appChrome.ts` | `HEADER_ICON_*`, `headerPrimary`, `HEADER_PILL`, `VIEWPORT_*` |
@@ -1076,7 +1097,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Something waits for the user (unread, to approve); a new item | `CountBadge` (brand fill, 99+; `tone="neutral"` for a plain count) or Button `badge`; `NewTag` ("Mới": brand at 18%, AA-picked text) |
 | Persistent message in a page | `Alert` (tone, title, action, `onDismiss`) |
 | Save / Cancel under a form; losing typed work; field errors | `FormActions`, `useUnsavedGuard`, `useFormValidation` + `FormErrorSummary` (§9b) |
-| Secondary task beside the page | `Drawer` (right / left / bottom / top sheet) |
+| Secondary task beside the page | `Drawer` (right / left / bottom / top sheet; `detents` on a bottom sheet for phones, 1.5.0+, §14) |
 | Sections of one page (5+, or with icons); 2–5 filter values with counts; 2–4 top-level views; sections of one record | `PillTabs` (5+ sections / icons) · `SegmentedControl` (2–5 filter values with counts) · big `TextTabs` (2–4 top-level views as the page heading, display face + brand underline) · `Tabs` (underline, sections of one record inside a card) · `useTabParam` (`?tab=` in the URL) (§4h) |
 | Top row of a detail / settings page | `MinimalHeader` (`Breadcrumb` left, one link + one primary right) |
 | Title row of a list page (title + create action + refresh) | `PageTitle actions` above the `StickyContextBar` (block `list-page`) |
@@ -1132,7 +1153,8 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   raises opacity, keyboard `:focus-visible` restores full opacity).
 - Keyboard: every control is reachable and shows `FOCUS_RING` (`focus-visible` only); dialogs (`Modal`, `Drawer`,
   `confirmDialog`, `NumPadPopup`) trap focus, close on Escape and return focus to the opener (`useDialog`), in the
-  commit that sets `open`, whether a click, a timer or a fetch set it; menus, tabs and comboboxes follow the WAI-ARIA keyboard patterns.
+  commit that sets `open`, whether a click, a timer or a fetch set it (a `Drawer` with `nonModalAtMedium` at medium is the
+  one that does not trap, §14); menus, tabs and comboboxes follow the WAI-ARIA keyboard patterns.
 - Layers in a dialog: a select list, popover, menu, date picker or tooltip open inside a dialog gets Escape first
   (one Escape closes the layer, the next the dialog). A custom layer does the same by handling Escape in its own
   `onKeyDown` with `preventDefault()` (or `stopPropagation()`); the trap ignores a handled key. Layers portaled to

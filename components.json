@@ -1396,6 +1396,11 @@
         "footer",
         "autoFocusFirstField",
         "className",
+        "detents",
+        "detent",
+        "defaultDetent",
+        "onDetentChange",
+        "nonModalAtMedium",
         "children"
       ],
       "doc": "docs/components/drawer.md"
@@ -3336,7 +3341,7 @@
       "kind": "hook",
       "module": "src/a11y.ts",
       "client": true,
-      "summary": "Everything a modal-like surface needs: focus trap, scroll lock, Escape, and an id for aria-labelledby."
+      "summary": "Everything a modal-like surface needs: focus trap, scroll lock, Escape, and an id for aria-labelledby. `modal: false` (it may change while open) leaves the page usable: no trap and no lock, Escape only from inside, and closing gives focus back only when it was inside."
     },
     {
       "name": "useAnchoredPosition",
