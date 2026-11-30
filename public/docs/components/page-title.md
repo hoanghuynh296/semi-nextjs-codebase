@@ -98,7 +98,7 @@ display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the 
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `title` * | `React.ReactNode` |  | A work title that is plain text takes two lines at most: a string, a number, fragments of them, and `b`, `strong`, `em`, `i`, `mark`, `span`, `time` without a class or style around them. Any other title (a component such as `Badge`, an element with a class or style, a block, a picture, `br`) keeps one line, cut when it does not fit. |
+| `title` * | `React.ReactNode` |  | A work title that is plain text takes two lines at most: a string, a number, fragments of them, and `b`, `strong`, `em`, `i`, `mark`, `span`, `time` without a class or style around them. Any other title (a component such as `Badge`, an element with a class or style, a block, a picture, `br`) is cut on one line (two on touch under a text size). |
 | `actions` | `React.ReactNode` |  | The page's own action at the right end of the title row: one `<Button variant="inverse">` (or `primary` when it is the page's one commit action) with an icon and text, optionally a `RefreshButton` or `•••` `Menu` before it. Leave it out on a page whose `SubpageToolbar` carries the actions. |
 | `variant` | `'work' \| 'reading'` | `"work"` | `"work"` (default): 18 / 400 UI sans (`text-figure`), for lists, workspaces and two-column pages. `"reading"`: 44 / 500 display face (`text-title-xl`, lh 1.2, −0.01em), for one-column reading pages only. |
 | `className` | `string` | `""` |  |
@@ -111,7 +111,7 @@ display title (`text-title-xl`). Inside `<Page title={…}>`, `<Page>` owns the 
 ## Notes
 
 - No subtitle under the title. Title-row actions are one `inverse` button (or `primary` when it is the page's commit action) with icon and text, optionally a RefreshButton before it; more actions go in a ⋯ Menu. Filters never go on the title row: they belong in the StickyContextBar or SubpageToolbar under it.
-- A long work title wraps to two lines (1.5.0); a longer one is clamped, with the toggle of Modal and Drawer titles beside it (rendered after mount, only while the title is cut). No prop turns it off: never truncate a page title yourself. The two lines are for plain text: a string, a number, fragments of them, and b / strong / em / i / mark / span / time without a class or style. Any other title (a component such as a Badge, an element with a className or style, a block, a picture, br) keeps one line, cut when it does not fit, without a toggle: pass a long title as a string or plain text. A reading title shows every line.
+- A long work title wraps to two lines (1.5.0); a longer one is clamped, with the toggle of Modal and Drawer titles beside it (rendered after mount, only while the title is cut). No prop turns it off: never truncate a page title yourself. The two lines are for plain text: a string, a number, fragments of them, and b / strong / em / i / mark / span / time without a class or style. Any other title (a component such as a Badge, an element with a className or style, a block, a picture, br) is cut on one line (two on touch under a text size), without a toggle: pass a long title as a string or plain text. A reading title shows every line.
 - Actions stay on the same row as the title and wrap only when out of width.
 - A page whose SubpageToolbar carries the actions leaves `actions` out.
 

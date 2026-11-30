@@ -1,8 +1,8 @@
 "use client";
 
 // Internal (not exported from index): the h1 of a work page, shared by PageTitle and SubpageToolbar (#242). A long title of
-// plain text takes a second line; past two the toggle of Modal and Drawer titles shows it in full. Any other title keeps
-// one line, cut, as on 1.4. Decided from the React children, so the server HTML is final. Not used by DetailOverlay,
+// plain text takes a second line; past two the toggle of Modal and Drawer titles shows it in full. Any other title is cut on
+// one line as on 1.4 (two on touch under a text size, #262). Decided from the React children, so the server HTML is final. Not used by DetailOverlay,
 // ReaderHeader or AppHeader: their titles have rows and rules of their own.
 import React, { useId } from "react";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
@@ -32,20 +32,18 @@ type WorkTitleProps = {
   sticky?: boolean;
   /** Layout of the heading in its parent (with the toggle, when it is plain text). */
   className?: string;
-  /** More of it, for plain text only. */
-  textClassName?: string;
 };
 
 export function WorkTitle(props: WorkTitleProps) {
   return isPlainText(props.title) ? <TextTitle {...props} /> : <h1 className={cn(props.className, PAGE_TITLE_LINE)}>{props.title}</h1>;
 }
 
-function TextTitle({ title, sticky = false, className, textClassName }: WorkTitleProps) {
+function TextTitle({ title, sticky = false, className }: WorkTitleProps) {
   const id = useId();
   const clamp = useClampToggle<HTMLHeadingElement>(typeof title === "string" ? title : null, measure);
   const scrolls = sticky && clamp.expanded;
   return (
-    <div data-work-title="" className={cn("flex items-start gap-1 min-w-0", className, textClassName)}>
+    <div data-work-title="" className={cn("flex items-start gap-1 min-w-0", className)}>
       <h1
         ref={clamp.ref}
         id={id}

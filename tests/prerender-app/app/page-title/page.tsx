@@ -72,6 +72,8 @@ function Renamed() {
   );
 }
 
+/** The h1 of 73475fb: v1.4.0's classes and, under a text size, #262's. */
+const WAS = "font-sans text-figure font-normal text-strong truncate semi-marks semi-touch:whitespace-normal semi-touch:break-words semi-touch:line-clamp-2";
 /** Titles that are not plain text. */
 const OTHERS: [string, React.ReactNode][] = [
   ["short", <>Đơn SO-1042 <Badge size="sm">Mới</Badge></>],
@@ -134,7 +136,7 @@ export default function PageTitleFixture() {
           </section>
         </div>
       ))}
-      {/* not plain text: beside each, what v1.4.0 drew (f89224f's markup and classes) */}
+      {/* not plain text: beside each, what 73475fb drew (its markup and classes: v1.4.0's, and #262's under a text size) */}
       <style>{".own-row { display: flex; gap: 8px }"}</style>
       {OTHERS.map(([id, title]) => (
         <div key={id}>
@@ -144,7 +146,7 @@ export default function PageTitleFixture() {
           </section>
           <section data-was={`node-${id}`}>
             <div className="mb-7 min-w-0">
-              <h1 className="font-sans text-figure font-normal text-strong truncate">{title}</h1>
+              <h1 className={WAS}>{title}</h1>
             </div>
             <p>Nội dung</p>
           </section>
@@ -154,7 +156,7 @@ export default function PageTitleFixture() {
           </section>
           <section data-was={`node-${id}-actions`}>
             <div className="mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-              <h1 className="min-w-0 flex-1 font-sans text-figure font-normal text-strong truncate">{title}</h1>
+              <h1 className={`min-w-0 semi-touch:min-w-40 flex-1 ${WAS}`}>{title}</h1>
               <div className="flex flex-wrap items-center gap-2 shrink-0 justify-end">{actions}</div>
             </div>
             <p>Nội dung</p>

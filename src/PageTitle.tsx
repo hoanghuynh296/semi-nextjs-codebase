@@ -24,7 +24,7 @@ export function PageTitle({
   /**
    * A work title that is plain text takes two lines at most: a string, a number, fragments of them, and `b`, `strong`,
    * `em`, `i`, `mark`, `span`, `time` without a class or style around them. Any other title (a component such as `Badge`,
-   * an element with a class or style, a block, a picture, `br`) keeps one line, cut when it does not fit.
+   * an element with a class or style, a block, a picture, `br`) is cut on one line (two on touch under a text size).
    */
   title: React.ReactNode;
   /**
@@ -42,7 +42,7 @@ export function PageTitle({
   className?: string;
 }) {
   const heading = (layout?: string) =>
-    variant === "reading" ? <h1 className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1> : <WorkTitle title={title} className={layout} textClassName={actions ? "semi-touch:min-w-40" : undefined} />;
+    variant === "reading" ? <h1 className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1> : <WorkTitle title={title} className={layout} />;
   if (!actions) {
     return (
       <div data-semi="PageTitle" className={cn("mb-7 min-w-0", className)}>
@@ -52,7 +52,7 @@ export function PageTitle({
   }
   return (
     <div data-semi="PageTitle" className={cn("mb-7 min-w-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-2", className)}>
-      {heading("min-w-0 flex-1")}
+      {heading("min-w-0 semi-touch:min-w-40 flex-1")}
       <div className="flex flex-wrap items-center gap-2 shrink-0 justify-end">{actions}</div>
     </div>
   );

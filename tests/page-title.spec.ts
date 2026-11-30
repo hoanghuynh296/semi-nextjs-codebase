@@ -150,8 +150,8 @@ const OTHERS = ["short", "long", "stack", "stack-span", "stack-deep", "row", "ro
 const PLAIN = ["fragment", "short", "span", "nested", "time", "number"];
 
 /** A title row's elements and lines of text: markup, where each is, whether it is cut, every computed style of the h1. */
-const drawing = (section: Locator) =>
-  section.evaluate((el) => {
+const drawing = (section: Locator, noSizeClasses = false) =>
+  section.evaluate((el, noSizeClasses) => {
     const row = el.firstElementChild!;
     const top = row.getBoundingClientRect();
     const place = (r: DOMRect) => [r.x - top.x, r.y - top.y, r.width, r.height].map((n) => Math.round(n * 100) / 100).join(" ");
@@ -168,13 +168,13 @@ const drawing = (section: Locator) =>
       const s = getComputedStyle(e);
       const layout = [s.display, s.whiteSpace, s.overflow, s.textOverflow, s.webkitLineClamp, s.paddingTop, s.marginTop].join(" ");
       // class names in any order; data-semi and ids are not drawn
-      out.push(`${e.tagName} .${[...e.classList].sort().join(".")} ${place(e.getBoundingClientRect())} client ${e.clientWidth} ${e.clientHeight} scroll ${e.scrollWidth} ${e.scrollHeight} ${layout}`);
+      out.push(`${e.tagName} .${[...e.classList].filter((c) => !noSizeClasses || !c.startsWith("semi-")).sort().join(".")} ${place(e.getBoundingClientRect())} client ${e.clientWidth} ${e.clientHeight} scroll ${e.scrollWidth} ${e.scrollHeight} ${layout}`);
       if (e.tagName === "H1") out.push([...s].map((p) => `${p}: ${s.getPropertyValue(p)}`).join("; "));
       e.childNodes.forEach(walk);
     };
     walk(row);
     return out;
-  });
+  }, noSizeClasses);
 
 for (const [w, h, touch] of [
   [390, 844, true],
@@ -183,24 +183,30 @@ for (const [w, h, touch] of [
   [1440, 900, false],
 ] as const)
   for (const size of ["", "dense", "standard"]) {
-    test(`a title that is not plain text is drawn as on v1.4.0: one line, no clamp, no toggle · ${w} · ${size || "unset"} (#242)`, async ({ browser }) => {
+    test(`a title that is not plain text is drawn as on 73475fb, v1.4.0 when nothing is set: no toggle · ${w} · ${size || "unset"} (#242)`, async ({ browser }) => {
       const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await open(page, size);
       await page.evaluate(() => document.fonts.ready);
-      // under a text size Semi's own labels have room for stacked marks (#262)
-      await page.evaluate(() => document.querySelectorAll("[data-was] h1").forEach((h1) => h1.classList.add("semi-marks")));
       for (const id of OTHERS.flatMap((o) => [`node-${o}`, `node-${o}-actions`])) {
         const now = section(page, id);
-        expect(await drawing(now), id).toEqual(await drawing(page.locator(`[data-was="${id}"]`)));
+        const was = page.locator(`[data-was="${id}"]`);
+        expect(await drawing(now), id).toEqual(await drawing(was));
+        if (!size) {
+          // without the text-size classes of #262: v1.4.0's own
+          await was.locator("h1").evaluate((h1) => h1.classList.remove(...[...h1.classList].filter((c) => c.startsWith("semi-"))));
+          expect(await drawing(now, true), id).toEqual(await drawing(was, true));
+        }
         await expect(now.locator("[data-title-toggle], [data-work-title]"), id).toHaveCount(0);
       }
-      // a long one is cut on its line, with an ellipsis
-      const cut = await section(page, "node-nowrap").locator("h1").evaluate((el) => [getComputedStyle(el).textOverflow, getComputedStyle(el).whiteSpace]);
-      expect(cut).toEqual(["ellipsis", "nowrap"]);
-      const one = (await section(page, "title-short").locator("h1").boundingBox())!.height;
-      for (const id of ["long", "row", "rowtext", "inlinestyle", "block", "inline", "nowrap"])
-        expect((await section(page, `node-${id}`).locator("h1").boundingBox())!.height, id).toBeLessThan(one * 1.3);
+      // a long one is cut on its line, with an ellipsis; two lines on touch under a text size
+      if (!size || !touch) {
+        const cut = await section(page, "node-nowrap").locator("h1").evaluate((el) => [getComputedStyle(el).textOverflow, getComputedStyle(el).whiteSpace]);
+        expect(cut).toEqual(["ellipsis", "nowrap"]);
+        const one = (await section(page, "title-short").locator("h1").boundingBox())!.height;
+        for (const id of ["long", "row", "rowtext", "inlinestyle", "block", "inline", "nowrap"])
+          expect((await section(page, `node-${id}`).locator("h1").boundingBox())!.height, id).toBeLessThan(one * 1.3);
+      } else expect(await lines(section(page, "node-block").locator("h1"))).toBe(2);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.close();
     });
