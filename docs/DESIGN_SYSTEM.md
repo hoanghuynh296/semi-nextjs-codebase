@@ -1369,7 +1369,8 @@ catches and what it must not:
 - **Hand-made layers (`custom-overlay`, `custom-spinner`):** `fixed inset-0 bg-overlay|bg-black` → `Modal`, `Drawer`,
   `confirmDialog`, `Sheet`; `animate-spin` borders → `Spinner` (a spinning `<Icon>` is fine).
 - **Escape hatches:** `p-[13px]`, `gap-[7px]`, `z-[9999]`, `bg-panel/[0.05]`, `bg-[var(--semi-…)]`
-  (`arbitrary-value`; widths, heights, grid templates, `env()` safe areas and viewport units stay allowed);
+  (`arbitrary-value`; widths, heights, grid templates, `env()` safe areas and viewport units stay allowed;
+  the one spacing exception is the pair `pt-[0.12em] -mt-[0.12em]` in one class string, not in `@apply`: `docs/TOKENS.md` "Text size");
   `shadow-sm…2xl` (`tw-shadow`); `uppercase` (`text-case`); `leading-*` other than `leading-tight` / `leading-none`
   (`leading-override`); colours, type or radii in `style={{}}` (`inline-style-value`; data colours are a per-file skip)
   or in a stylesheet (`css-raw-value`).
