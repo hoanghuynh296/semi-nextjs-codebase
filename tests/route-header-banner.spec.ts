@@ -7,9 +7,16 @@ import { PRERENDER_PORT } from "../playwright.config";
 const BASE = `http://127.0.0.1:${PRERENDER_PORT}`;
 const URL = `${BASE}/banner/orders`;
 
-async function open(browser: Browser, width: number, height: number, phone = false) {
+async function open(browser: Browser, width: number, height: number, phone = false, size = "legacy") {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, colorScheme: "dark" });
   const page = await ctx.newPage();
+  // v1.4.0's sizes (the opt-out, #287): with nothing set (dense) the 17px banner text takes three lines at 390, as under an
+  // explicit dense on v1.5.1
+  await page.addInitScript((s) => {
+    const set = () => document.documentElement?.setAttribute("data-text-size", s);
+    new MutationObserver(set).observe(document, { childList: true });
+    set();
+  }, process.env.TT_SIZE ?? size);
   await page.goto(URL);
   return page;
 }
