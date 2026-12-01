@@ -1,5 +1,6 @@
-// The product's text size (data-text-size, #249): nothing set = the sizes of v1.4.0; dense / standard = the issue's
-// table at phone, tablet, touch laptop width and desktop; density, type scale, wrappers, overlays.
+// The product's text size (data-text-size, #249): nothing set on <html> = dense (#287), data-text-size="legacy" on <html>
+// = the sizes of v1.4.0; dense / standard = the issue's table at phone, tablet, touch laptop width and desktop; density,
+// type scale, wrappers, overlays.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
@@ -34,8 +35,9 @@ function same(key: string, now: unknown) {
   expect(now).toEqual(baseline()[key]);
 }
 
-/** Every density × type scale, on <html> and (tokens only) on a wrapper, with no text size. */
-async function unset(browser: Browser, entry: Entry) {
+const LEGACY = { "data-text-size": "legacy" };
+/** Every density × type scale, on <html> and (tokens only) on a wrapper, under the opt-out on <html> (v1.4.0). */
+async function optOut(browser: Browser, entry: Entry) {
   const sheet = await typeCss(ROOT, entry);
   const out: Record<string, Record<string, string>> = {};
   for (const v of VIEWPORTS)
@@ -44,18 +46,19 @@ async function unset(browser: Browser, entry: Entry) {
         for (const scale of SCALES)
           for (const on of entry === "tokens" ? ["html", "wrapper"] : ["html"]) {
             const a = set({ "data-density": density, "data-type-scale": scale });
-            await render(page, sheet, on === "html" ? a : {}, on === "html" ? [] : [a]);
+            await render(page, sheet, on === "html" ? { ...LEGACY, ...a } : LEGACY, on === "html" ? [] : [a]);
             (out[v[0]] ??= {})[`${on} ${density || "-"} ${scale || "-"}`] = row(entry === "tokens" ? await sizes(page) : await allSizes(page));
           }
     });
   return out;
 }
 
-// The fixture was measured on v1.4.0 (f89224f), before the text size existed. From a checkout of it (with node_modules):
+// The fixture was measured on v1.4.0 (f89224f), before the text size existed, with nothing set. From a checkout of it
+// (with node_modules), where the opt-out is an unknown value that does nothing:
 //   SEMI_TYPE_ROOT=<checkout> SEMI_TYPE_WRITE=1 npx playwright test tests/text-size.spec.ts -g v1.4.0 --workers=1
 for (const entry of ENTRIES)
-  test(`text size · nothing set (${entry}.css): every type utility, bare field and text computes to its v1.4.0 size, in every density and type scale`, async ({ browser }) => {
-    const now = await unset(browser, entry);
+  test(`text size · the opt-out on <html> (${entry}.css): every type utility, bare field and text computes to its v1.4.0 size, in every density and type scale, below sm too`, async ({ browser }) => {
+    const now = await optOut(browser, entry);
     expect(Object.values(now).map((v) => Object.keys(v).length)).toEqual(VIEWPORTS.map(() => DENSITIES.length * SCALES.length * (entry === "tokens" ? 2 : 1)));
     same(entry, now);
   });
@@ -147,6 +150,81 @@ for (const entry of ["base", "scoped"] as const)
       sameControls151(`${entry} ${id}`, await measureConstants(browser, entry, placed(id)));
     });
 
+// ---------- Dense by default (#287): nothing set is v1.5.1's dense, the opt-out v1.4.0's ----------
+
+/** <html> that sets no text size, with density / scale where v1.5.1's `dense` layout had them. */
+const unsetHtml =
+  (value?: string): Layout =>
+  (place, rest) => {
+    const a = value === undefined ? {} : { "data-text-size": value };
+    return place === "html" ? [{ ...a, ...rest }, []] : place === "wrapper" ? [a, [{ "data-text-size": "dense", ...rest }]] : [a, [rest]];
+  };
+for (const entry of ENTRIES)
+  test(`text size · nothing set (${entry}.css): every size as dense on v1.5.1, on <html>, around a wrapper and with a dense wrapper, in every density and type scale`, async ({ browser }) => {
+    same151(`${entry} dense`, await measure(browser, entry, unsetHtml()));
+  });
+for (const entry of ENTRIES)
+  test(`text size · an unknown, empty or wrongly cased value on <html> (${entry}.css) is dense as on v1.5.1`, async ({ browser }) => {
+    for (const value of ["today", "", "Dense", "undefined"]) same151(`${entry} dense`, await measure(browser, entry, (place, rest) => (place === "wrapper" ? null : unsetHtml(value)(place, rest))));
+  });
+for (const entry of ENTRIES)
+  for (const id of ["dense", "standard"])
+    test(`text size · a ${id} wrapper (${entry}.css) inside an unset <html> and inside the opt-out switches its subtree as on v1.5.1`, async ({ browser }) => {
+      for (const html of [{}, LEGACY, { "data-text-size": "Legacy" }])
+        same151(`${entry} ${id}`, await measure(browser, entry, (place, rest) => (place === "wrapper" ? [html, [{ "data-text-size": id, ...rest }]] : null)));
+    });
+for (const entry of ENTRIES)
+  test(`text size · under the opt-out (${entry}.css), a wrapper with the opt-out, an unknown value or density alone keeps v1.4.0; under an unset <html> a wrapper opt-out does nothing`, async ({ browser }) => {
+    const sheet = await typeCss(ROOT, entry);
+    const pick = entry === "tokens" ? sizes : allSizes;
+    for (const v of VIEWPORTS)
+      await at(browser, v, async (page) => {
+        await render(page, sheet, LEGACY);
+        const legacy = await pick(page);
+        await render(page, sheet, {});
+        const dense = await pick(page);
+        expect(legacy, v[0]).not.toEqual(dense);
+        for (const wrapper of [LEGACY, { "data-text-size": "today" }, { "data-text-size": "" }]) {
+          await render(page, sheet, LEGACY, [wrapper]);
+          expect(await pick(page), `${v[0]} legacy > ${JSON.stringify(wrapper)}`).toEqual(legacy);
+          await render(page, sheet, {}, [wrapper]);
+          expect(await pick(page), `${v[0]} unset > ${JSON.stringify(wrapper)}`).toEqual(dense);
+        }
+      });
+  });
+for (const entry of ENTRIES)
+  test(`text size · an app's own later :root and [data-theme] rules of a --text-* or icon variable still win over the default (${entry}.css)`, async ({ browser }) => {
+    for (const [app, sel] of [
+      [":root { --text-ui: 19px; --text-ui--line-height: 1.5; --text-hero: 41px; --semi-icon-md: 30px; }", ""],
+      ['[data-theme] { --text-ui: 19px; --text-ui--line-height: 1.5; --text-hero: 41px; --semi-icon-md: 30px; }', "theme"],
+    ]) {
+      const sheet = (await typeCss(ROOT, entry, "", "icon-md")) + app;
+      for (const v of VIEWPORTS)
+        await at(browser, v, async (page) => {
+          const theme = sel ? { "data-theme": "dark" } : {};
+          const read = async (html: Record<string, string>) => {
+            await render(page, sheet, { ...theme, ...html });
+            await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", '<svg class="icon-md" id="i"></svg>'));
+            return [await sizes(page), await page.locator("#i").evaluate((el) => el.getBoundingClientRect().width)] as const;
+          };
+          const [got, icon] = await read({});
+          expect([got["text-ui"], got["text-hero"][0], icon], `${v[0]} ${sel}`).toEqual([[19, 28.5], 41, 30]);
+          // with a density or a type scale: what the app's rule did under an explicit dense on v1.5.1
+          for (const html of [{}, { "data-type-scale": "contrast" }, { "data-density": "compact" }])
+            expect(await read(html), `${v[0]} ${sel} ${JSON.stringify(html)}`).toEqual(await read({ ...html, "data-text-size": "dense" }));
+        });
+    }
+  });
+for (const entry of ["base", "scoped"] as const)
+  test(`text size · nothing set (${entry}.css): every class constant (buttons, fields, hit areas) as dense on v1.5.1; under the opt-out a dense or standard wrapper as on v1.5.1`, async ({ browser }) => {
+    sameControls151(`${entry} dense`, await measureConstants(browser, entry, unsetHtml()));
+    for (const id of ["dense", "standard"]) {
+      const now = await measureConstants(browser, entry, (place, rest) => (place === "wrapper" ? [LEGACY, [{ "data-text-size": id, ...rest }]] : null));
+      const then = fixture(CONTROL_V151)[`${entry} ${id}`] as Record<string, Record<string, string>>;
+      for (const [name, rows] of Object.entries(now)) for (const [k, got] of Object.entries(rows)) expect.soft(got, `${entry} ${id} ${name} ${k}`).toBe(then[name][k]);
+    }
+  });
+
 // text-label is not a Semi size (removed in 1.0): whatever an app does with the name stays the app's.
 const APP_LABEL: [string, string][] = [
   ["theme size", "@theme { --text-label: 13px; --text-label--line-height: 1.2; }"],
@@ -156,19 +234,21 @@ const APP_LABEL: [string, string][] = [
   ["leftover class, defined nowhere", ""],
 ];
 for (const entry of ["base", "scoped"] as const)
-  test(`text size · an app's own text-label is as on v1.4.0 (${entry}.css), with nothing set and under a text size`, async ({ browser }) => {
+  test(`text size · an app's own text-label is as on v1.4.0 (${entry}.css), under the opt-out, with nothing set and under a text size`, async ({ browser }) => {
     const out: Record<string, Record<string, string>> = {};
     for (const [name, app] of APP_LABEL) {
       const sheet = await typeCss(ROOT, entry, app, "text-label");
       for (const v of VIEWPORTS.slice(0, 4))
         await at(browser, v, async (page) => {
-          for (const size of ["", "dense", "standard"]) {
+          // the fixture's "-" (nothing set on v1.4.0) is the opt-out now; nothing set is dense (#287)
+          for (const size of ["legacy", "dense", "standard", ""]) {
             await render(page, sheet, set({ "data-text-size": size }));
             const label = await page.locator('[data-cls="text-label"]').evaluate((el) => {
               const s = getComputedStyle(el);
               return `${s.fontSize}/${s.lineHeight} ${s.color}`;
             });
-            (out[name] ??= {})[`${v[0]} ${size || "-"}`] = label;
+            if (size) (out[name] ??= {})[`${v[0]} ${size === "legacy" ? "-" : size}`] = label;
+            else expect(label, `${name} ${v[0]} unset`).toBe(out[name][`${v[0]} dense`]);
           }
         });
     }
@@ -177,16 +257,19 @@ for (const entry of ["base", "scoped"] as const)
     same(`text-label ${entry}`, out);
   });
 
-test("text size · an unknown value and an empty one change nothing; text-control is text-chrome until a text size is set", async ({ browser }) => {
+test("text size · under the opt-out text-control is text-chrome; nothing set, an unknown value and an empty one on <html> are dense", async ({ browser }) => {
   for (const v of VIEWPORTS)
     await at(browser, v, async (page) => {
-      await render(page, css, {});
+      await render(page, css, LEGACY);
       const plain = await sizes(page);
       expect(plain["text-control"]).toEqual([12, 18]);
       expect(plain["text-control"]).toEqual(plain["text-chrome"]);
-      for (const value of ["today", "", "Dense"]) {
-        await render(page, css, { "data-text-size": value });
-        expect(await sizes(page), value).toEqual(plain);
+      await render(page, css, { "data-text-size": "dense" });
+      const dense = await sizes(page);
+      expect(dense, v[0]).toEqual(want("dense", isTouch(v)));
+      for (const value of [undefined, "today", "", "Dense", "LEGACY", "legacy "]) {
+        await render(page, css, value === undefined ? {} : { "data-text-size": value });
+        expect(await sizes(page), `${v[0]} ${value}`).toEqual(dense);
       }
     });
 });
@@ -267,8 +350,9 @@ test("text size · rem: the sizes follow the browser's font size (WCAG 1.4.4)", 
   });
 });
 
-test("text size · portaled overlays follow <html>, never a wrapper around their trigger", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+test("text size · portaled overlays follow <html> (nothing set: dense; the opt-out: v1.4.0), never a wrapper around their trigger", async ({ page }) => {
+  // a touch width, where dense (15), standard (17) and the opt-out (14) differ
+  await page.setViewportSize({ width: 820, height: 1180 });
   const size = (l: ReturnType<Page["locator"]>) => l.evaluate((el) => getComputedStyle(el).getPropertyValue("--text-ui").trim());
   const readAll = async () => {
     await page.goto("/components/modal/");
@@ -280,21 +364,28 @@ test("text size · portaled overlays follow <html>, never a wrapper around their
     await expect(dialog).toBeVisible();
     return dialog;
   };
-  await readAll();
-  // a wrapper: its own content changes, the dialog it opens does not
-  await page.evaluate(() => document.querySelector("[data-example] [data-density-view]")!.setAttribute("data-text-size", "standard"));
-  expect(await size(page.locator("[data-example] [data-density-view]").first())).toMatch(/^0?\.9375rem$/);
-  let dialog = await openModal();
-  expect(await dialog.evaluate((el) => !el.closest("[data-text-size]"))).toBe(true);
-  expect(await size(dialog)).toMatch(/^0?\.875rem$/);
+  // a wrapper: its own content changes, the dialog it opens does not; under an unset <html> and under the opt-out
+  for (const [html, rem] of [
+    [null, /^0?\.9375rem$/],
+    ["legacy", /^0?\.875rem$/],
+  ] as const) {
+    await readAll();
+    await page.evaluate((h) => (h ? document.documentElement.setAttribute("data-text-size", h) : document.documentElement.removeAttribute("data-text-size")), html);
+    await page.evaluate(() => document.querySelector("[data-example] [data-density-view]")!.setAttribute("data-text-size", "standard"));
+    expect(await size(page.locator("[data-example] [data-density-view]").first())).toMatch(/^1\.0625rem$/);
+    const dialog = await openModal();
+    expect(await dialog.evaluate((el) => !el.closest("[data-text-size]:not(html)"))).toBe(true);
+    expect(await size(dialog), `${html}`).toMatch(rem);
+  }
   // <html>: the dialog too
   await readAll();
   await page.evaluate(() => document.documentElement.setAttribute("data-text-size", "standard"));
-  dialog = await openModal();
-  expect(await size(dialog)).toMatch(/^0?\.9375rem$/);
+  const dialog = await openModal();
+  expect(await size(dialog)).toMatch(/^1\.0625rem$/);
 });
 
-test("text size · the docs page: its three columns measure today, dense and standard, with no page overflow", async ({ browser }) => {
+// The page's first column sets no text size, so since #287 it measures dense (its text is #289's).
+test("text size · the docs page: its three columns measure nothing set (dense), dense and standard, with no page overflow", async ({ browser }) => {
   for (const v of VIEWPORTS.slice(0, 4))
     await at(browser, v, async (page) => {
       await page.goto("/foundations/text-size/");
@@ -306,7 +397,7 @@ test("text size · the docs page: its three columns measure today, dense and sta
       );
       const fonts = (s: Sizes) => Object.fromEntries(Object.entries(s).map(([k, [f]]) => [k, f]));
       expect(columns).toHaveLength(3);
-      expect(columns[0]["text-ui"]).toBe(14);
+      expect(columns[0]).toEqual(fonts(want("dense", isTouch(v))));
       expect(columns[1]).toEqual(fonts(want("dense", isTouch(v))));
       expect(columns[2]).toEqual(fonts(want("standard", isTouch(v))));
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), v[0]).toBe(0);
@@ -337,9 +428,11 @@ test("text size · the docs page: its icon columns draw what its icon table says
         })),
       );
       const touch = isTouch(v);
-      expect(drawn, v[0]).toEqual([ICONS.map((r) => [r[0], r[1], 1.75]), ICONS.map((r) => [r[0], touch ? r[3] : r[2], r[5]]), ICONS.map((r) => [r[0], touch ? r[4] : r[2], r[5]])]);
+      // the first column sets no text size: dense since #287 (the opt-out's is the table's first column)
+      const dense = ICONS.map((r) => [r[0], touch ? r[3] : r[2], r[5]]);
+      expect(drawn, v[0]).toEqual([dense, dense, ICONS.map((r) => [r[0], touch ? r[4] : r[2], r[5]])]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), v[0]).toBe(0);
-      for (const size of ["", "dense", "standard"]) {
+      for (const size of ["", "legacy", "dense", "standard"]) {
         await page.goto("/components/icon/");
         await page.evaluate((id) => (id ? document.documentElement.setAttribute("data-text-size", id) : document.documentElement.removeAttribute("data-text-size")), size);
         const spill = await page.locator("[data-example-preview]").evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length);
@@ -348,7 +441,7 @@ test("text size · the docs page: its icon columns draw what its icon table says
     });
 });
 
-test("text size · dense and standard also apply through base.css and the scoped entry", async ({ browser }) => {
+test("text size · nothing set, dense and standard also apply through base.css and the scoped entry", async ({ browser }) => {
   for (const entry of ["base", "scoped"] as const) {
     const sheet = await typeCss(ROOT, entry);
     for (const v of VIEWPORTS)
@@ -357,6 +450,8 @@ test("text size · dense and standard also apply through base.css and the scoped
           await render(page, sheet, { "data-text-size": id });
           expect(await sizes(page), `${entry} ${v[0]} ${id}`).toEqual(want(id, isTouch(v)));
         }
+        await render(page, sheet, {});
+        expect(await sizes(page), `${entry} ${v[0]} unset`).toEqual(want("dense", isTouch(v)));
       });
   }
 });
@@ -366,14 +461,14 @@ test("text size · dense and standard also apply through base.css and the scoped
 const CONTROL_BASELINE = join(process.cwd(), "tests/fixtures/control-sizes-1.4.0.json");
 // The fixture is measured on v1.4.0 (f89224f) with this code, as the type sizes above:
 //   SEMI_TYPE_ROOT=<checkout> SEMI_TYPE_WRITE=1 npx playwright test tests/text-size.spec.ts -g "class constant" --workers=1
-test("text size · nothing set: every class constant (buttons, fields, hit areas) computes to its v1.4.0 size, height and target, in every density", async ({ browser }) => {
+test("text size · the opt-out on <html>: every class constant (buttons, fields, hit areas) computes to its v1.4.0 size, height and target, in every density", async ({ browser }) => {
   const all = await constants(ROOT);
   const sheet = await classCss(ROOT, Object.values(all));
   const now: Record<string, Record<string, string>> = {};
   for (const v of VIEWPORTS)
     await at(browser, v, async (page) => {
       for (const density of ["", "compact"]) {
-        await renderConstants(page, sheet, all, set({ "data-density": density }));
+        await renderConstants(page, sheet, all, set({ "data-density": density, "data-text-size": "legacy" }));
         for (const [name, value] of Object.entries(await constantSizes(page))) (now[name] ??= {})[`${v[0]} ${density || "-"}`] = value;
       }
     });
@@ -384,7 +479,7 @@ test("text size · nothing set: every class constant (buttons, fields, hit areas
 });
 
 for (const entry of ["base", "scoped"] as const)
-  test(`text size · dense and standard (${entry}.css): buttons, icon buttons and fields are at least 44px and typed text is 17 on every touch width, also compact; nothing grows on desktop`, async ({ browser }) => {
+  test(`text size · nothing set, dense and standard (${entry}.css): buttons, icon buttons and fields are at least 44px and typed text is 17 on every touch width, also compact; nothing grows on desktop`, async ({ browser }) => {
     const all = await constants();
     const sheet = await classCss(process.cwd(), [...Object.values(all), "block", "h-control"], entry);
     const targets = Object.keys(all).filter((n) => /^(buttonClass .*|MODAL_BTN_\w+|BTN_HIT|HEADER_ICON_BTN|MODAL_CLOSE|FIELD_INPUT|ICON_BTN|ICON_BTN_DANGER|VIEWPORT_TOOL|VIEWPORT_PILL_BTN|VIEWPORT_ROUND_BTN)$/.test(n));
@@ -392,11 +487,11 @@ for (const entry of ["base", "scoped"] as const)
     const num = (s: string, re: RegExp) => parseFloat(re.exec(s)![1]);
     for (const v of VIEWPORTS)
       await at(browser, v, async (page) => {
-        for (const size of ["dense", "standard"])
+        for (const size of ["", "dense", "standard"])
           for (const density of ["", "compact"]) {
             await renderConstants(page, sheet, all, set({ "data-text-size": size, "data-density": density }));
             const got = await constantSizes(page);
-            const where = `${v[0]} ${size} ${density}`;
+            const where = `${v[0]} ${size || "unset"} ${density}`;
             for (const n of targets) {
               const h = num(got[n], / h ([\d.]+)/);
               if (isTouch(v)) expect.soft(h, `${where} ${n}: ${got[n]}`).toBeGreaterThanOrEqual(44);
@@ -406,17 +501,17 @@ for (const entry of ["base", "scoped"] as const)
             for (const n of ["FIELD_INPUT", "FIELD_TEXTAREA"]) expect.soft(got[n].split(" ")[0], `${where} ${n}`).toBe(typed);
             if (isTouch(v)) expect.soft(got.HIT_AREA, where).toContain("::before 44×44");
           }
-        // a kit's larger control, a nested theme and a text size on a wrapper
-        await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body><div data-text-size="dense" style="--semi-spacing-control: 50px"><i class="block h-control" id="kit"></i><div data-theme="light"><i class="block h-control" id="theme"></i><i class="block" style="height: var(--spacing-control)" id="var"></i></div></div><i class="block h-control" id="out"></i></body></html>`);
+        // a kit's larger control, a nested theme and a text size on a wrapper (under the opt-out)
+        await page.setContent(`<!doctype html><html data-text-size="legacy"><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body><div data-text-size="dense" style="--semi-spacing-control: 50px"><i class="block h-control" id="kit"></i><div data-theme="light"><i class="block h-control" id="theme"></i><i class="block" style="height: var(--spacing-control)" id="var"></i></div></div><i class="block h-control" id="out"></i></body></html>`);
         const height = (id: string) => page.locator(`#${id}`).evaluate((el) => parseFloat(getComputedStyle(el).height));
         expect([await height("kit"), await height("theme"), await height("var"), await height("out")], v[0]).toEqual(isTouch(v) ? [50, 44, 44, 34] : [50, 34, 34, 34]);
       });
   });
 
-test("text size · docs: pressed chrome and the MobileTabBar take the table's sizes; with nothing set they are as before", async ({ browser }) => {
+test("text size · docs: pressed chrome and the MobileTabBar take the table's sizes, also with nothing set; under the opt-out they are as on v1.4.0", async ({ browser }) => {
   const font = (page: Page, sel: string) => page.locator(`main [data-example] ${sel}`).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   const CASES: [string, string, (touch: boolean) => [number, number]][] = [
-    // [docs page, selector, device → [nothing set, under a text size]]
+    // [docs page, selector, device → [the opt-out, under a text size]]
     ["segmented-control", '[role="radio"]', (t) => [12, t ? 15 : 13]],
     ["pill-tabs", '[role="tab"]', (t) => [12, t ? 15 : 13]],
   ];
@@ -425,8 +520,10 @@ test("text size · docs: pressed chrome and the MobileTabBar take the table's si
       for (const [doc, sel, want] of CASES) {
         await page.goto(`/components/${doc}/`);
         await page.waitForLoadState("networkidle");
-        const [unset, sized] = want(isTouch(v));
-        expect(await font(page, sel), `${v[0]} ${doc} unset`).toBe(unset);
+        const [legacy, sized] = want(isTouch(v));
+        expect(await font(page, sel), `${v[0]} ${doc} unset`).toBe(sized);
+        await page.evaluate(() => document.documentElement.setAttribute("data-text-size", "legacy"));
+        expect(await font(page, sel), `${v[0]} ${doc} legacy`).toBe(legacy);
         for (const size of ["dense", "standard"]) {
           await page.evaluate((s) => document.documentElement.setAttribute("data-text-size", s), size);
           expect(await font(page, sel), `${v[0]} ${doc} ${size}`).toBe(sized);
@@ -437,7 +534,9 @@ test("text size · docs: pressed chrome and the MobileTabBar take the table's si
       await page.waitForLoadState("networkidle");
       const label = page.locator('[data-semi="MobileTabBar"] span.text-chrome').first();
       const read = () => label.evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).lineHeight, getComputedStyle(el).fontWeight, el.scrollHeight <= el.clientHeight]);
-      expect(await read()).toEqual(["12px", "18px", "500", true]);
+      expect(await read(), "unset").toEqual(["11px", "16.5px", "500", true]);
+      await page.evaluate(() => document.documentElement.setAttribute("data-text-size", "legacy"));
+      expect(await read(), "legacy").toEqual(["12px", "18px", "500", true]);
       for (const size of ["dense", "standard"]) {
         await page.evaluate((s) => document.documentElement.setAttribute("data-text-size", s), size);
         expect(await read(), size).toEqual(["11px", "16.5px", "500", true]);
@@ -447,12 +546,12 @@ test("text size · docs: pressed chrome and the MobileTabBar take the table's si
 
 // ---------- Fit (PR 3a): stacked marks, second lines, one-row headers ----------
 
-test("text size · Semi's truncating box does not cut a stacked Vietnamese capital, and the text does not move; nothing set, the box is as before", async ({ browser }) => {
+test("text size · Semi's truncating box does not cut a stacked Vietnamese capital, and the text does not move; under the opt-out the box is as on v1.4.0", async ({ browser }) => {
   for (const entry of ["base", "scoped"] as const) {
     const sheet = await typeCss(ROOT, entry, "", "truncate line-clamp-2");
     for (const v of VIEWPORTS.slice(0, 4))
       await at(browser, v, async (page) => {
-        for (const size of ["", "dense", "standard"])
+        for (const size of ["legacy", "", "dense", "standard"])
           for (const clip of ["truncate semi-marks", "line-clamp-2 semi-marks"]) {
             await page.setContent(`<!doctype html><html${size ? ` data-text-size="${size}"` : ""}><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body style="font-family:sans-serif;padding:20px">${["text-ui", "text-lead", "text-figure", "text-section", "text-control", "text-chrome"].map((c) => `<div style="display:flex;flex-direction:column"><p class="${c}" style="background:none"><span>ẪỔẶ</span></p><p class="${c} ${clip}"><span>ẪỔẶ</span></p><p class="${c}"><span>ẪỔẶ</span></p></div>`).join("")}</body></html>`);
             const rows = await page.evaluate(() =>
@@ -466,7 +565,7 @@ test("text size · Semi's truncating box does not cut a stacked Vietnamese capit
             for (const r of rows) {
               const where = `${entry} ${v[0]} ${size || "unset"} ${clip} ${r.cls}`;
               expect.soft(Math.abs(r.move), where).toBeLessThan(0.6);
-              if (size) expect.soft(r.pad / r.font, where).toBeGreaterThan(0.11);
+              if (size !== "legacy") expect.soft(r.pad / r.font, where).toBeGreaterThan(0.11);
               else expect.soft(r.pad, where).toBe(0);
             }
           }
@@ -487,7 +586,7 @@ test("text size · a truncating box with a margin, padding or space-y utility ke
     const sheet = await typeCss(process.cwd(), entry, "", `truncate line-clamp-2 -mt-1 ${all} ${kpi}`);
     for (const v of VIEWPORTS.slice(0, 4))
       await at(browser, v, async (page) => {
-        for (const size of ["", "dense", "standard"]) {
+        for (const size of ["legacy", "", "dense", "standard"]) {
           const box = (parent: string, cls: string) => `<div class="${parent}" data-box><p class="text-ui">A</p><p class="text-ui ${cls}"><span>ẪỔẶ</span></p><p class="text-ui">B</p></div>`;
           const pairs = [
             ...["truncate", "line-clamp-2"].flatMap((clip) => COMBOS.flatMap(([p, c]) => ["text-ui", "text-section"].map((t) => [box(p, `${t} ${c}`), box(p, `${t} ${c} ${clip}`)]))),
@@ -525,7 +624,7 @@ const REWRITTEN: [string, string, string][] = [
 ];
 const key = (cls: string[]) => [...cls].sort().join(" ");
 for (const entry of ["base", "scoped"] as const)
-  test(`text size · nothing set: the components' labels, rows and controls compute to what their v1.4.0 classes do, in every density · ${entry} styles`, async ({ browser }) => {
+  test(`text size · the opt-out on <html>: the components' labels, rows and controls compute to what their v1.4.0 classes do, in every density · ${entry} styles`, async ({ browser }) => {
     const words = (s: string) => s.replace(/\$\{[^}]*(\}|$)/g, " ").split(/\s+/).filter(Boolean);
     const wrap = /"([^"]+)"/.exec(readFileSync(join(process.cwd(), "src/wrapTouch.ts"), "utf8"))![1];
     const now: Record<string, Map<string, string>> = {};
@@ -552,7 +651,7 @@ for (const entry of ["base", "scoped"] as const)
       await at(browser, v, async (page) => {
         for (const density of ["", "compact"]) {
           const el = (c: string) => `<div style="position:relative;display:flex;flex-direction:column;width:200px"><p class="${c.replaceAll('"', "&quot;")}">ẪỔ dài hơn một dòng ở đây</p></div>`;
-          await page.setContent(`<!doctype html><html${density ? ` data-density="${density}"` : ""}><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body>${rows.map(([, a, b]) => `<section>${el(a)}${el(b)}</section>`).join("")}</body></html>`);
+          await page.setContent(`<!doctype html><html data-text-size="legacy"${density ? ` data-density="${density}"` : ""}><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body>${rows.map(([, a, b]) => `<section>${el(a)}${el(b)}</section>`).join("")}</body></html>`);
           const diff = await page.evaluate(() =>
             [...document.querySelectorAll("section")].map((s) => {
               const [a, b] = [...s.querySelectorAll("p")];
