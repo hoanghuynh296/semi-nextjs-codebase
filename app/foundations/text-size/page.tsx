@@ -10,11 +10,11 @@ import { FOUNDATIONS } from "../../../site/foundations.generated";
 
 export const metadata: Metadata = {
   title: "Text size — Semi Design System",
-  description: "The type scale and the icon sizes today and under data-text-size dense / standard, on desktop and on touch.",
+  description: "The type scale and the icon sizes under data-text-size dense (the default from 1.6.0), standard and legacy (the v1.4.0 sizes), on desktop and on touch.",
 };
 
 const COLUMNS = [
-  { id: undefined, title: "Hôm nay", note: "không đặt gì" },
+  { id: undefined, title: "Không đặt gì", note: "= dense, mặc định từ 1.6.0" },
   { id: "dense", title: "dense", note: 'data-text-size="dense"' },
   { id: "standard", title: "standard", note: 'data-text-size="standard"' },
 ];
@@ -28,7 +28,9 @@ export default function TextSizePage() {
         <PageTitle title="Cỡ chữ của sản phẩm" />
         <p className="text-ui text-muted max-w-3xl">
           <code className="text-body">data-text-size</code> trên <code className="text-body">&lt;html&gt;</code> (và <code className="text-body">&quot;textSize&quot;</code> trong{" "}
-          <code className="text-body">semi-lint.json</code>): <code className="text-body">dense</code> hoặc <code className="text-body">standard</code>. Không đặt gì thì mọi cỡ chữ và icon giữ nguyên. Cảm ứng là{" "}
+          <code className="text-body">semi-lint.json</code>): <code className="text-body">dense</code> hoặc <code className="text-body">standard</code>. Từ 1.6.0 không đặt gì là{" "}
+          <code className="text-body">dense</code>; muốn giữ cỡ 1.4.0 thì đặt <code className="text-body">legacy</code>, chỉ trên <code className="text-body">&lt;html&gt;</code> server
+          render (đặt sau khi tải thì trang hiện dense trước). Cảm ứng là{" "}
           <code className="text-body">{touch}</code>. Về{" "}
           <Link href="/foundations/" className={`text-strong underline underline-offset-2 rounded-chip ${FOCUS_RING}`}>
             Foundations
@@ -46,7 +48,7 @@ export default function TextSizePage() {
           <THead>
             <TR>
               <TH>Token</TH>
-              <TH>Hôm nay</TH>
+              <TH>legacy (1.4.0)</TH>
               <TH>Desktop</TH>
               <TH>Cảm ứng, dense</TH>
               <TH>Cảm ứng, standard</TH>
@@ -110,7 +112,7 @@ export default function TextSizePage() {
           <THead>
             <TR>
               <TH>Vai trò</TH>
-              <TH>Hôm nay</TH>
+              <TH>legacy (1.4.0)</TH>
               <TH>Desktop</TH>
               <TH>Cảm ứng, dense</TH>
               <TH>Cảm ứng, standard</TH>
@@ -151,7 +153,7 @@ export default function TextSizePage() {
         </div>
         <p className="text-ui text-muted max-w-3xl">
           Icon theo chữ đứng cạnh: <code className="text-body">&lt;Icon size&gt;</code> nhận vai trò, không viết <code className="text-body">w-* h-*</code> hay <code className="text-body">strokeWidth</code>. Nút chỉ có icon trên một thanh là{" "}
-          <code className="text-body">lg</code>, thao tác trong nội dung là <code className="text-body">md</code>. Hôm nay (không đặt gì) nét luôn là 1.75; khi có cỡ chữ, mật độ không đổi cỡ icon.
+          <code className="text-body">lg</code>, thao tác trong nội dung là <code className="text-body">md</code>. Dưới <code className="text-body">legacy</code> nét luôn là 1.75; khi có cỡ chữ (không đặt gì cũng vậy), mật độ không đổi cỡ icon.
         </p>
       </section>
     </>

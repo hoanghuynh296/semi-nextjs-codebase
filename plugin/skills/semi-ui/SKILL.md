@@ -150,16 +150,18 @@ a product still chooses: density, type scale and text size (the product's, not t
 `--type-scale even|contrast`; it sets `"density"` / `"typeScale"` in `semi-lint.json` and `data-density` /
 `data-type-scale` on `<html>`. Never change paddings or text sizes by hand for this.
 
-**Text size** (`@semi/ui` 1.5.0+, opt-in; `docs/TOKENS.md` "Text size"): "chữ to hơn" for the whole product ("chữ trên
-điện thoại nhỏ quá") is the same script with `--text-size dense|standard` (`none` goes back to the sizes without one). It sets
-`"textSize"` and `data-text-size` on `<html>`. Take `dense` unless the user wants larger content or the product is read on a
-phone (a store, a landing page): `standard`. Nothing set changes nothing; never switch it on in an existing app unasked.
-Under it fields are 17px and controls 44px on touch, labels take a second line, and Semi's rows grow: check every page at 390, 820
+**Text size** (`@semi/ui` 1.5.0+; `docs/TOKENS.md` "Text size"): from 1.6.0 an app that sets nothing is `dense`. "chữ to
+hơn" for the whole product ("chữ trên điện thoại nhỏ quá") is the same script with `--text-size standard`; "giữ cỡ chữ cũ"
+(the v1.4.0 sizes) is `--text-size legacy`; back to the default: `--text-size dense`. It sets `"textSize"` and
+`data-text-size` on `<html>` (the opt-out works only there, in the server-rendered tag; set after mount the app shows dense
+first). Take `dense` unless the user wants larger content or the product is read on a phone (a store, a landing page):
+`standard`. Never change an existing app's text size unasked; on 1.5.x nothing set is still the v1.4.0 sizes.
+Under a text size fields are 17px and controls 44px on touch, labels take a second line, and Semi's rows grow: check every page at 390, 820
 (touch) and 1440. In the app's own code: chrome you press (a nav item, a toolbar button, a tab, a segment, a small chip) is
 `text-control` (1.5.0+), never a form label (`text-ui`); meta stays `text-chrome` (`text-chrome-pressed` and `text-control-place` warn);
 icons take their role (1.5.0+): `<Icon size="md">` beside `text-ui`, `md-control` beside `text-control`, `sm` for a chevron, a close or a meta
 icon, `lg` alone in a button of a bar, `md` for an icon-only action in the content, never `w-* h-*` or `strokeWidth` (`icon-size`
-warns; a size that was not its role's: `icon-unset-<n>` keeps it while no text size is set);
+warns; a size that was not its role's: `icon-unset-<n>` keeps it under `legacy`);
 the app's own `truncate` / `line-clamp-*` box cuts the top mark of a stacked capital (Ẫ, Ổ): give it
 `pt-[0.12em] -mt-[0.12em]` and no other top margin or padding (the pair passes the lint from 1.5.1, in one class string, not in
 `@apply`). An app's own `text-control` / `--color-control` must be renamed first.

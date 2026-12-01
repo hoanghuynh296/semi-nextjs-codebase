@@ -135,6 +135,8 @@ and `text-tone-*` are one fixed palette for every brand. Their text (light: the 
 ## Type scale
 
 `text-*` sizes carry their line height (and, where noted, weight and tracking); `leading-*` / `font-*` override.
+The table gives the sizes under `data-text-size="legacy"`: the v1.4.0 sizes, which every app got with nothing set before
+1.6.0. From 1.6.0 an app that sets nothing gets the dense text size (Text size, below), which changes most of them.
 
 | Utility | Size | Use |
 |---|---|---|
@@ -146,21 +148,21 @@ and `text-tone-*` are one fixed palette for every brand. Their text (light: the 
 | `text-lead` | 15 · lh 24 | lead text, card titles |
 | `text-input` | 16 · lh 24 | text you type in, below `sm` only (`max-sm:text-input`): iOS zooms into a field under 16px |
 | `text-ui` | **14 · lh 22, the content size** (13 compact) | list and table rows, form labels and help text, field values and placeholders, buttons, menu items, dialog text, body and reading copy |
-| `text-control` | 12 · lh 18 (1.5.0+; the same as `text-chrome` until the app sets a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a small chip, a breadcrumb link; never a form label. Semi's own pressed chrome uses it (list below); its filter chips and `Chip` are content (`text-ui`) |
+| `text-control` | 12 · lh 18 (1.5.0+; the same as `text-chrome` under `legacy`, 13 / 15 under a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a small chip, a breadcrumb link; never a form label. Semi's own pressed chrome uses it (list below); its filter chips and `Chip` are content (`text-ui`) |
 | `text-chrome` | **12 · lh 18, the meta size** | group-label rows, meta (timestamps, counts, hints, captions), kbd and the "/" hint, tooltips, status pills and badges |
 | `text-tag` | 10 · 500 · +0.02em | tags, chips |
 | `text-badge` | 10 · 700 · lh 1 | count badges only |
 | `text-overline` | 11 · 600 · +0.1em · uppercase | section labels |
 | `text-nav-label` | 10 · 500 · normal tracking · uppercase · `text-faint` | AppShell nav and `SubNav` group labels |
 
-Two sizes for UI text with nothing set (C-011, #155): **content is 14px, only the chrome around it is 12px**
+Two sizes for UI text under `legacy` (C-011, #155): **content is 14px, only the chrome around it is 12px**
 (`text-control` where it is pressed, `text-chrome` for the rest). 12px suits the frame around the
 work (nav, breadcrumb, toolbars, meta), but dense content at 12px reads poorly, Vietnamese diacritics most of all.
 `text-ui` keeps its pre-1.0 name and size (14px), so apps' content text does not change; `text-chrome` is new. When
 unsure, it is content: `text-ui`. (The 14px size is not called `text-body`: that is the body text colour, and one
 Tailwind `text-*` name cannot be both a size and a colour.)
 
-Which Semi piece uses which: **`text-control`** (12/18 until a text size is set): the AppShell nav items, sub-items,
+Which Semi piece uses which: **`text-control`** (12/18 under `legacy`): the AppShell nav items, sub-items,
 rail labels, product name, CTA under the main action, and the phone drawer's section rows and bottom row; SubNav items, both breadcrumbs, the
 MinimalHeader link, `BTN_SM` / `BTN_XS` / `BTN_PILL`, `headerPrimary`, PillTabs, SegmentedControl, ThemeSwitcher, the
 Menubar, the model picker chips. **`text-chrome`**: the drawer's plain section labels, Kbd and SearchPill's "/" hint,
@@ -186,15 +188,20 @@ Density and type scale (`data-density`, `data-type-scale` on `<html>`): compact 
 14; the contrast type scale raises figure 22, section 24, tab-xl 32, title-xl 52, hero 44 (hero and tab-xl still step
 down below sm).
 
-### Text size (`data-text-size`, opt-in, #249)
+### Text size (`data-text-size`, #249; dense by default from 1.6.0, #287)
 
-Apps may use it from v1.5.0. A product picks its text size the way it picks its density: `data-text-size="dense"` or `"standard"` on `<html>`,
-mirrored as `"textSize"` in `semi-lint.json`. `/semi-new-app` sets `dense` for a tool or an app and `standard` for a store or a landing page; an existing app
-asks for it ("chữ to hơn": `look.mjs --text-size dense|standard|none`), `dense` unless its content should be larger. **Nothing set = the sizes above, unchanged.** There is no third value: an
-unknown or empty one does nothing. Values are size / line height in px, shipped in `rem`; a missing line height keeps
-the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a tablet both ways, a narrow window.
+A product picks its text size the way it picks its density: `data-text-size="dense"` or `"standard"` on `<html>`,
+mirrored as `"textSize"` in `semi-lint.json`. **Nothing set = `dense`** (from v1.6.0; on 1.5.x nothing set was the v1.4.0
+sizes). An unknown, empty or computed `undefined` value on `<html>` is dense too (the `text-size` lint warns). **To keep
+the v1.4.0 sizes, set `data-text-size="legacy"` on `<html>`** and `"textSize": "legacy"` in `semi-lint.json` (one
+command: `look.mjs --text-size legacy`; `/semi-sync` prints it). The opt-out works on `<html>` only, and only in the
+server-rendered `<html>`: set after mount (`setAttribute`, `dataset`, an effect) the app shows dense first, then jumps.
+`/semi-new-app` writes `dense` for a tool or an app and `standard` for a store or a landing page; an existing app asks for
+a change ("chữ to hơn": `look.mjs --text-size dense|standard|legacy`), `dense` unless its content should be larger.
+Values are size / line height in px, shipped in `rem`; a missing line height keeps the token's own ratio. Touch is
+`(width < 64rem), (pointer: coarse)`: a phone, a tablet both ways, a narrow window.
 
-| Utility | Nothing set | Desktop (both) | Touch, `dense` | Touch, `standard` |
+| Utility | `legacy` (v1.4.0) | Desktop (both) | Touch, `dense` | Touch, `standard` |
 |---|---|---|---|---|
 | `text-ui` | 14/22 | 15/22 | 15/20 | 17/22 |
 | `text-section` | 20 | 20 | 20/25 | 22/28 |
@@ -211,18 +218,21 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
 | `text-badge` | 10 | 11 | 11 | 11 |
 
 - **Compact density** under a text size: on desktop `text-ui` 14/22, `text-lead` 15/24 and `text-input` 14/22; on touch
-  it changes no size (`text-ui` 15 dense, 17 standard). Its spacing stays compact. Without a text size compact is 13 / 14.
+  it changes no size (`text-ui` 15 dense, 17 standard). Its spacing stays compact. Under `legacy` compact is 13 / 14.
 - **The contrast type scale** keeps its headings and their line heights (figure 22, section 24, tab-xl 32, title-xl 52,
   hero 44), never under the table: below sm hero is 34/41 and tab-xl 28/34 (not 32 / 24).
-- **On a wrapper** it works in any nesting with `data-density` and `data-type-scale`; the nearest text size wins. Like
+- **On a wrapper** `dense` / `standard` work in any nesting with `data-density` and `data-type-scale`, under a `legacy`
+  `<html>` too; the nearest text size wins. `legacy` on a wrapper does nothing (a lint warning). Like
   density, it changes what the `text-*` utilities resolve to inside: text that inherits its size from outside (no
   `text-*` class of its own) stays.
 - **Portaled overlays follow `<html>`, not the wrapper.** Dialogs, drawers, menus, popovers, selects, tooltips and toasts
   mount in `<body>`, so a wrapper around their trigger does not reach them (the same as density and type scale). Set a
   product's size on `<html>`; a wrapper is for a preview or an embedded region.
-- **Lint:** `text-size` (an unknown value, or `<html>` and `semi-lint.json` that differ), `text-control-place`
-  (`text-control` on an element nobody presses) and, in an app with a `"textSize"`, `text-chrome-pressed` (`text-chrome` on an element people press) and `icon-size` (a hand-written size on an `<Icon>`), all warnings. Density's `type-mix` counts `text-control` and `text-chrome`
-  as one size under a text size.
+- **Lint:** `text-size` (an unknown value, a computed value with an `undefined` / `null` branch, `legacy` on a wrapper, or
+  `<html>` and `semi-lint.json` that differ), `text-control-place` (`text-control` on an element nobody presses) and,
+  unless the app set `legacy`, `text-chrome-pressed` (`text-chrome` on an element people press) and `icon-size` (a
+  hand-written size on an `<Icon>`), all warnings. With `legacy` the lint says what it said on 1.5.1. Density's `type-mix`
+  counts `text-control` and `text-chrome` as one size under a text size.
 
 - **Components** under a text size, on touch: chrome you press (nav items, SubNav, compact buttons, tabs, segments,
   breadcrumb) is `text-control`; `MobileTabBar` labels are 11; a field you type in is `text-input` (17) on every touch
@@ -230,7 +240,7 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
   44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too; a table row in
   compact density as well (`h-11-touch`, internal: the cell's `h-11` with that floor, an app's taller `h-*` wins; an app with
   two Tailwind builds whose later sheet compiles its own `h-11` keeps the old row). The `semi-touch:`
-  variant (base.css) is this condition: touch, inside a text size. Nothing set: every size, height and area as before.
+  variant (base.css) is this condition: touch, inside a text size (nothing set included). `legacy`: every size, height and area as in v1.4.0.
 - **Fit** under a text size, on touch: a label that truncates on one line takes a second one (nav labels, section heads and
   the nav's main action, `Item`, `KpiCard` label and delta, `WorkspaceHeader`, `MediaCard`, `FileDrop`, `FileTree`,
   `PhoneFilterBar`, `ToolCall`, `TaskList`, `Sources`; `PageTitle` takes it at every size); `FilterChipRow` and `VIEWPORT_TOOLBAR` wrap; `DetailOverlay`'s header stays one row on a tablet.
@@ -239,8 +249,11 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
   `truncate` / `line-clamp-*` box is left alone (a padding and a negative margin as a pair would fight its own `mt-*`, `py-*` or `space-y-*`):
   its first line can cut the top mark (1px at 17/22, 2 at 20/25, 4 at 34/41); `pt-[0.12em] -mt-[0.12em]` on it, with no other top margin or padding, gives the same room.
   The lint accepts exactly this pair, written in one class string (not in `@apply`); it does not check the box's other classes.
-- **An app that turns it on:** set both `<html>` and `semi-lint.json`, move its own pressed chrome to `text-control` (the warnings name the places), rename its
-  own `text-control` / `--color-control` if it has one, and look at its pages at 390, 820 (touch), 1180 (touch) and 1440.
+- **An app that upgrades to 1.6.0 with nothing set** gets dense: look at its pages at 390, 820 (touch), 1180 (touch) and
+  1440, move its own pressed chrome to `text-control` (the warnings name the places), rename its own `text-control` /
+  `--color-control` / `--text-chrome` if it has one, size its icons by role, give its own `truncate` boxes the
+  `pt-[0.12em] -mt-[0.12em]` pair, and check every computed `data-text-size` (an `undefined` branch is now dense). Not
+  ready: `legacy` on `<html>` and in `semi-lint.json` keeps the v1.4.0 look and lint until it is.
 
 Values: `tokens/tokens.json` "product.textSize"; every size side by side: the docs site's Foundations › Text size page.
 
@@ -251,10 +264,10 @@ Removed sizes and their 1.0 names (the `1.0.0-foundation` migration rewrites the
 ### Icon sizes (`icon-xs` … `icon-xl`, #248, 1.5.0+)
 
 An icon is sized by the text beside it (Apple's rule). `<Icon size="…">` takes a role; the same class on an `<svg>` of your
-own does the same. With no text size every role draws what it drew before (its own size, or the call site's) with stroke
-1.75. Under `data-text-size`, in px, stroke in the 24 box:
+own does the same. Under `legacy` every role draws what it drew before (its own size, or the call site's) with stroke
+1.75. Under a text size (nothing set included), in px, stroke in the 24 box:
 
-| Role | For | No text size | Desktop | Touch, dense | Touch, standard | Stroke |
+| Role | For | `legacy` | Desktop | Touch, dense | Touch, standard | Stroke |
 |---|---|---|---|---|---|---|
 | `icon-xs` | in a tag, a badge, a check | 12 | 12 | 12 | 12 | 1.75 |
 | `icon-sm` | chevron, close, in-field, meta, a 24px button | 14 | 15 | 16 | 16 | 1.6 |
@@ -263,14 +276,14 @@ own does the same. With no text size every role draws what it drew before (its o
 | `icon-lg` | icon-only bar button, tab bar | 20 | 20 | 24 | 28 | 1.4 |
 | `icon-xl` | empty state, number pad | 24 | 24 | 28 | 28 | 1.75 |
 
-- Density never changes these sizes under a text size (without one a role follows the density unit, as `w-4` does).
+- Density never changes these sizes under a text size (under `legacy` a role follows the density unit, as `w-4` does).
 - A `w-*` / `h-*` / `size-*` / `stroke-*` class or a `strokeWidth` on the icon wins over the role. `<Icon>` without `size` and
   class stays 16px. `IconTile`, avatars, logos and app icons passed as nodes keep their size.
 - An icon-only button: in a toolbar, a header or another bar `lg`; in the content (a card's `⋯`, a message's copy) `md`, or
   `md-control` in a 28px button; a chevron or a close stays `sm`. `CardActions` is `md`; `Button iconOnly` is a bar's button
   (`lg`; `md-control` at `sm`, `sm` at `xs` / `pill`).
-- `icon-unset-<n>` is the size (in spacing units) while no text size is set, for an icon whose size was not its role's.
-- In an app with a `"textSize"`, semi-lint's `icon-size` warns on an `<Icon>` with a hand-written size (DESIGN_SYSTEM.md, the lint list).
+- `icon-unset-<n>` is the size (in spacing units) under `legacy`, for an icon whose size was not its role's.
+- Unless the app set `legacy`, semi-lint's `icon-size` warns on an `<Icon>` with a hand-written size (DESIGN_SYSTEM.md, the lint list).
 - Every role side by side: the docs site's Foundations › Text size page.
 - Values: `tokens/tokens.json` "icon"; a text size publishes them as `--semi-icon-<role>` and `--semi-icon-<role>-stroke`.
 
