@@ -322,7 +322,7 @@ function marksPair(src, { value, start, end, open }) {
   const template = src[open] === "`";
   // As long as `value` plus one character before it: an escape is a "\\", a `${}` that touches an edge is a "$".
   const text = (template && src[start - 1] === "}" ? "$" : " ") + src.slice(start, end).replace(/\\[^]?/g, "\\") + (template && src[end] === "$" ? "$" : " ");
-  const halves = [...text.matchAll(/(?<=\s)(?:pt|-mt)-\[0\.12em\](?=\s)/g)];
+  const halves = [...text.matchAll(/(?<=[ \t\n\r\f])(?:pt|-mt)-\[0\.12em\](?=[ \t\n\r\f])/g)];
   return new Set(new Set(halves.map((m) => m[0])).size === 2 ? halves.map((m) => m.index - 1) : []);
 }
 

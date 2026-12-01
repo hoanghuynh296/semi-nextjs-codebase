@@ -71,6 +71,11 @@ test("3: both halves with a variant or !, or with an escape inside, are no pair"
   for (const src of [`"p\\t-[0.12em] ${MT}"`, `"${PT} -mt-[\\0.12em]"`, `"${PT} truncate\\\n${MT}"`]) assert.deepEqual(found(src), [PT, MT], src);
 });
 
+test("3: a no-break space does not separate two classes in HTML: no pair", () => {
+  for (const src of [`"truncate ${PT}\u00a0${MT}"`, `"truncate\u00a0${PT} ${MT}"`, `"${PT} ${MT}\u00a0truncate"`]) assert.deepEqual(found(src), [PT, MT], src);
+  for (const ws of ["\t", "\r\n", "\f"]) assert.deepEqual(found(`\`${PT}${ws}${MT}\``), [], JSON.stringify(ws));
+});
+
 test("4: the pair excuses only itself", () => {
   const src = `\n<p className="p-[13px] ${PT} bg-white gap-[7px] ${MT} text-[13px] rounded-lg">x</p>`;
   assert.deepEqual(analyse(src), [
