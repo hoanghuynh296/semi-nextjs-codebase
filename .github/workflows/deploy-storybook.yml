@@ -1,10 +1,12 @@
 name: Deploy Semi Storybook to GitHub Pages
 
-# main: every merge is checked and published (labelled "· main" until it is released).
-# release: the tagged commit is published without the label, so the live docs match what apps install.
-# One deploy per release (#229): a push to main whose version is not released yet, or whose commit is the tagged
-# release commit, is skipped (`plan`); the `release: published` run publishes that commit. Jobs: plan -> build ->
-# ui (6 shards) -> deploy, so a failed deploy (or one shard) is re-run alone from the Actions page.
+# Deploy on release only (#286). The public docs change when a version is released, so they never show
+# components that no app can install yet.
+# - push to main: build, `npm run check` and the 6 browser shards run (main stays verified after every merge); no deploy.
+# - release published: the tagged commit is built, checked and deployed.
+# - workflow_dispatch: deploys only when it runs on a release tag (re-run a failed deploy: pick the tag as the ref);
+#   on a branch it builds and tests, no deploy.
+# Jobs: build -> ui (6 shards) -> deploy, so a failed deploy (or one shard) is re-run alone from the Actions page.
 on:
   push:
     branches:
@@ -18,45 +20,13 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
-
 env:
   # The site is built once with the GitHub Pages path; the browser checks run on that same build
   # (scripts/serve-static.mjs serves requests under this prefix), so what is tested is what is deployed.
   NEXT_PUBLIC_BASE_PATH: /semi-nextjs-codebase
 
 jobs:
-  # A push to main that a release run will publish needs no deploy of its own (one deploy per release).
-  plan:
-    runs-on: ubuntu-latest
-    outputs:
-      deploy: ${{ steps.plan.outputs.deploy }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Is this run the one that publishes this commit?
-        id: plan
-        run: |
-          v=$(node -p "require('./package.json').version")
-          tagged=$(git ls-remote --tags origin "refs/tags/v$v" "refs/tags/v$v^{}" | cut -f1)
-          deploy=true
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            if [ -z "$tagged" ]; then
-              echo "v$v is not released yet: the release run publishes it, no deploy for this push"
-              deploy=false
-            elif echo "$tagged" | grep -qx "$GITHUB_SHA"; then
-              echo "This commit is the v$v release: the release run publishes it, no deploy for this push"
-              deploy=false
-            fi
-          fi
-          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
-
   build:
-    needs: plan
-    if: needs.plan.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -76,18 +46,9 @@ jobs:
       - name: Run verification checks
         run: npm run check
 
-      - name: Release or main
+      - name: Read the version
         id: version
-        run: |
-          v=$(node -p "require('./package.json').version")
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-          tagged=$(git ls-remote --tags origin "refs/tags/v$v" "refs/tags/v$v^{}" | cut -f1)
-          if [ "$GITHUB_EVENT_NAME" = "release" ] || echo "$tagged" | grep -qx "$GITHUB_SHA"; then
-            echo "Release v$v"
-          else
-            echo "main: not the v$v release commit, the site says \"· main\""
-            echo "NEXT_PUBLIC_SEMI_UNRELEASED=1" >> "$GITHUB_ENV"
-          fi
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Build the site (GitHub Pages path) and the sample brand book
         run: npx next build && npm run build:brand-book
@@ -151,8 +112,14 @@ jobs:
       - name: "Browser checks on that build (contrast AA both themes, axe, theme, keyboard), shard ${{ matrix.shard }}/6"
         run: npm run test:ui -- --shard=${{ matrix.shard }}/6
 
+  # Only a release, or a manual run on a release tag (v*), publishes. A push to main and a manual run on a branch stop after `ui`.
   deploy:
     needs: [build, ui]
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v'))
+    # One deploy at a time; a queued release deploy is never replaced (no workflow-level group: push runs must not queue it out).
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages

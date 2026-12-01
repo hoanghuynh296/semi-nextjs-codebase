@@ -9,8 +9,8 @@
 > Docs: [hoanghuynh296.github.io/semi-nextjs-codebase](https://hoanghuynh296.github.io/semi-nextjs-codebase/) · cho
 > agent: [`llms.txt`](https://hoanghuynh296.github.io/semi-nextjs-codebase/llms.txt) · **bắt đầu từ
 > [docs/BRANDS.md](docs/BRANDS.md)**.
-> Trang docs build lại mỗi lần merge vào main (ghi "· main" ở chân menu khi có thay đổi chưa phát hành) và mỗi lần
-> release (bỏ nhãn đó, khớp đúng bản app cài theo tag). Badge "Docs deploy" đỏ nghĩa là trang đang đứng ở bản trước.
+> Trang docs chỉ deploy khi release một phiên bản (khớp đúng bản app cài theo tag). Merge vào main vẫn build và chạy
+> test nhưng không deploy. Badge "Docs deploy" đỏ nghĩa là trang đang đứng ở bản trước.
 
 ## 4 lệnh, mỗi lệnh một chỗ
 
