@@ -1267,6 +1267,10 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   focused option in view), so an app needs no wrapper. A labelled
   `Checkbox`, `RadioGroup` option or `Switch` is one `<label>` row: a tap anywhere on it toggles, and on a touch
   phone it gets 12px above and below (at least 44px tall); a box or switch without a visible label keeps `HIT_AREA`.
+  Inside a text size (dense, the default, and standard) on touch a `Checkbox` without a label takes 24 × 24px of the
+  layout (4px around the 16px box, WCAG 2.5.8), so a list row with 10px above and below (`py-2.5`) is 44px from the next
+  and the 44px areas of two select boxes never overlap; a 44px `Breadcrumb` link drops the `semi-marks` pair there, so it
+  sits on the row of the "…" button (#294).
   `Chip` (34px) is not grown here: its look is the Magnific parity issue (#190). `tests/touch-targets.spec.ts` covers
   one of each at 390 × 844 (touch), the dense rows (one row, no overlap, no page overflow), a tap on a label row, and
   the drawn sizes at 1440.

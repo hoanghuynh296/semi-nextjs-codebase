@@ -643,12 +643,6 @@ const optOut = (page: Page, size = "legacy") =>
     new MutationObserver(set).observe(document, { childList: true });
     set();
   }, process.env.TT_SIZE ?? size);
-/**
- * #294: with nothing set (dense) a tap near an edge of these 44px boxes misses them at 390 touch, and the breadcrumb takes
- * two rows. FilterChipRow chip is not pinned: it lands in CI and misses only on some machines. Pinned: the unset runs fail when a fault gets worse or is fixed (then drop it here).
- */
-const DENSE_MISSES = ["Checkbox without label (HIT_AREA)"];
-const DENSE_ROWS: Record<string, number> = { breadcrumb: 2 };
 
 test("mouse 1440: the drawn size of every control stays (#186)", async ({ page }) => {
   await optOut(page);
@@ -716,8 +710,7 @@ for (const size of ["legacy", ""])
       }
       const box = await hitBox(page.locator("main").locator(sel).first());
       expect.soft(Math.min(box.w, box.h), name).toBeGreaterThanOrEqual(44);
-      const miss = !size && DENSE_MISSES.includes(name); // #294
-      expect.soft(box.lands, `${name}: a tap near each edge of the 44px box ${miss ? "misses it (#294)" : "lands on it"}`).toBe(!miss);
+      expect.soft(box.lands, `${name}: a tap near each edge of the 44px box lands on it`).toBe(true);
     }
     await page.close();
   });
@@ -751,7 +744,7 @@ for (const size of ["legacy", ""])
       };
     }, item);
     expect(res.count, doc).toBeGreaterThan(2);
-    expect({ ...res, count: 0 }, doc).toEqual({ count: 0, rows: (!size && DENSE_ROWS[doc]) || 1, minH: 44, overlap: false, scrolls, pageOverflow: 0 }); // #294
+    expect({ ...res, count: 0 }, doc).toEqual({ count: 0, rows: 1, minH: 44, overlap: false, scrolls, pageOverflow: 0 });
   }
   await page.close();
 });
