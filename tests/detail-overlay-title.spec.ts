@@ -294,7 +294,7 @@ test("hidden with a class while collapsed, shown at the top: at rest", async ({ 
   await collapse(p);
   const root = p.locator("[data-semi=DetailOverlay]");
   await root.evaluate((el) => { el.style.display = "none"; });
-  await expect(copy(p)).toHaveCount(0);
+  await expect(root.locator("[data-bar-title]")).toHaveCount(0); // by the heading's size: it did not intersect before either
   await root.evaluate((el) => { el.style.display = ""; });
   await expect(head(p)).toBeVisible();
   await scrollTo(p, 0);
