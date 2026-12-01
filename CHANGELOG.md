@@ -6,12 +6,11 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `semi-design` 
 
 ### Fixed
 - **`RouteHeaderBanner` below `md` keeps to two lines on a touch phone** (#292). Under a text size (dense, the default since #287, and standard) the inline row's 13px text could take a third line on touch (`semi-touch:line-clamp-3`): at 390px the row grew from 44px to 62px. It is cut with … after the second line at every text size again, as the prop docs say; the opt-out (`legacy`) is unchanged. A longer message is cut sooner on a phone: keep `text` to one short sentence.
+- **`PhoneFilterBar`: entering selection mode no longer moves the list on a phone under a text size** (#296, #149). Under dense (the default) or standard on touch, a label of the bar may take two lines (#249), making the row 47.97px (dense) or 52px (standard); the selection bar that replaced it was 44px, so the list moved up 3.97px or 8px. The selection bar now keeps the row's height. Legacy and mouse widths: unchanged (44px both ways).
+- **Large title: the collapsed bar copy's box is centred in the bar under a text size** (#295). Under dense (the default from 1.6.0) and standard its box sat 1.02px high, in `RouteHeader` and `DetailOverlay`: the room `semi-marks` gives above the line (0.12em, for stacked Vietnamese marks) now has a match below it. The text itself does not move (it was centred already); the box, which clips the line, is now symmetric and gives descenders the same room. Legacy is unchanged.
 
 ### Changed (docs site)
 - The Pages workflow **deploys on a release only** (#286). A merge into `main` is still built and tested (`npm run check`, 6 browser shards) but no longer published, so the live docs never show components no app can install yet. A manual run deploys only on a release tag. The "@semi/ui vX · main" label is gone (`NEXT_PUBLIC_SEMI_UNRELEASED` and its code in `SiteShell` are removed).
-
-### Fixed
-- **Large title: the collapsed bar copy's box is centred in the bar under a text size** (#295). Under dense (the default from 1.6.0) and standard its box sat 1.02px high, in `RouteHeader` and `DetailOverlay`: the room `semi-marks` gives above the line (0.12em, for stacked Vietnamese marks) now has a match below it. The text itself does not move (it was centred already); the box, which clips the line, is now symmetric and gives descenders the same room. Legacy is unchanged.
 
 ## 1.5.1 - 2026-12-01
 

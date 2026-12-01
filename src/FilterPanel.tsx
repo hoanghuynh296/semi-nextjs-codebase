@@ -24,7 +24,7 @@ const SEG =
 /**
  * The filter controls of a phone list page in one row: an optional type menu (the page's views), "Bộ lọc" with the
  * active count (opens FilterPanel), optional `sort` menu, optional `selection` ("Chọn" → replaces the row at the same
- * `h-11` height with `"n đã chọn"`, •••, one bulk button and `"Xong"`), and optional settings. Show below `md` in place
+ * height, `h-11` or the taller row a two-line label makes on touch under a text size, with `"n đã chọn"`, •••, one bulk button and `"Xong"`), and optional settings. Show below `md` in place
  * of `FilterChipRow` (`md:hidden` / `max-md:hidden`).
  */
 export function PhoneFilterBar({
@@ -59,7 +59,23 @@ export function PhoneFilterBar({
   const enterRef = useRef<HTMLButtonElement>(null);
   const exitRef = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<"enter" | "exit" | null>(null);
+  const idleRef = useRef<HTMLDivElement>(null);
+  // the idle row's height: under a text size on touch its labels may take two lines (#249), and the selection bar that
+  // replaces it keeps that height, so the list below does not move (#149, #296)
+  const idleHeight = useRef<number | undefined>(undefined);
   const selecting = Boolean(selection && (selection.active || selection.selected.length > 0));
+
+  useEffect(() => {
+    const el = idleRef.current;
+    if (selecting || !el) return;
+    const update = () => {
+      idleHeight.current = el.getBoundingClientRect().height || undefined;
+    };
+    update();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [selecting]);
 
   useEffect(() => {
     if (pendingFocus.current === "exit" && selecting) {
@@ -79,6 +95,7 @@ export function PhoneFilterBar({
         data-selection-bar=""
         role="region"
         aria-label={t.bulkActions}
+        style={idleHeight.current ? { minHeight: idleHeight.current } : undefined}
         className={cn("h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1.5 px-2.5 semi-touch:gap-1 semi-touch:pr-1 rounded-full bg-tint min-w-0", className)}
       >
         <span role="status" aria-live="polite" aria-atomic="true" className={cn("text-ui font-semibold text-strong tabular-nums truncate semi-marks pl-1 mr-auto", WRAP_TOUCH)}>
@@ -123,7 +140,7 @@ export function PhoneFilterBar({
   // beside a type the sort is its icon alone, in a segment as wide as before
   const iconSort = Boolean(typeItems && typeLabel);
   return (
-    <div data-semi="PhoneFilterBar" data-filter-row="" className={cn("h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider", className)}>
+    <div ref={idleRef} data-semi="PhoneFilterBar" data-filter-row="" className={cn("h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider", className)}>
       {typeItems && typeLabel && (
         <div className="flex-1 min-w-0 flex">
           <Menu
