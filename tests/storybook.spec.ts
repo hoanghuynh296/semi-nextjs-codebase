@@ -2826,10 +2826,10 @@ for (const size of ["legacy", ""] as const)
   await phoneChon.scrollIntoViewIfNeeded();
   const phoneTopBefore = (await firstItem.boundingBox())!.y;
   await phoneChon.click();
-  // nothing set (dense): the first row moves 3.97px, as under an explicit dense on v1.5.1, a fault of its own (pinned: fails
-  // when it gets worse or is fixed)
+  // #296: with nothing set (dense) the first row moves 3.97px, as under an explicit dense on v1.5.1 (pinned: fails when it
+  // gets worse or is fixed)
   if (size) expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore)).toBeLessThanOrEqual(0.5);
-  else expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore), "dense selection shift").toBeCloseTo(3.97, 1);
+  else expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore), "#296").toBeCloseTo(3.97, 1);
   await pex.getByRole("checkbox").filter({ visible: true }).first().click();
   await expect(pex.locator("[data-selection-bar]").getByRole("status").filter({ visible: true })).toHaveText("1 đã chọn");
   await phone.close();
