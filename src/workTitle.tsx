@@ -4,18 +4,22 @@
 // plain text takes a second line; past two the toggle of Modal and Drawer titles shows it in full. Any other title is cut on
 // one line as on 1.4 (two on touch under a text size, #262). Decided from the React children, so the server HTML is final. Not used by DetailOverlay,
 // ReaderHeader or AppHeader: their titles have rows and rules of their own.
-import React, { useId } from "react";
+import React, { useCallback, useId } from "react";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
+import { useLargeTitle } from "./largeTitle";
 import { isPlainText } from "./buttonText";
-import { PAGE_TITLE_LINE, PAGE_TITLE_TEXT } from "./pageTitleText";
+import { LARGE_TITLE_TEXT, PAGE_TITLE_LINE, PAGE_TITLE_TEXT } from "./pageTitleText";
 import { cn } from "../styles/utils";
 
 /**
  * Whether the text has more than its two lines, as if the toggle were not there: the toggle takes 28px, so a title that
  * fits again only without it would keep it. Put back before the frame is drawn; nothing here changes what the answer
- * is read from, so the observers settle.
+ * is read from, so the observers settle. The row keeps its height meanwhile: what is under it does not move, or scroll
+ * anchoring would scroll a page that is further down.
  */
 function measure(h1: HTMLElement): boolean {
+  const row = h1.parentElement!;
+  row.style.height = getComputedStyle(row).height;
   const toggle = h1.nextElementSibling as HTMLElement | null;
   if (toggle) toggle.style.position = "absolute"; // out of the row, still focused
   const shown = h1.clientHeight;
@@ -23,6 +27,7 @@ function measure(h1: HTMLElement): boolean {
   const all = h1.clientHeight;
   h1.style.webkitLineClamp = "";
   if (toggle) toggle.style.position = "";
+  row.style.height = "";
   return all > shown + 1;
 }
 
@@ -32,26 +37,46 @@ type WorkTitleProps = {
   sticky?: boolean;
   /** Layout of the heading in its parent (with the toggle, when it is plain text). */
   className?: string;
+  /** Large on touch, three lines at most, collapsing into the bar (#246). */
+  large?: boolean;
+  /** The bar's text when the heading's own is not it. */
+  barTitle?: string;
 };
 
 export function WorkTitle(props: WorkTitleProps) {
-  return isPlainText(props.title) ? <TextTitle {...props} /> : <h1 className={cn(props.className, PAGE_TITLE_LINE)}>{props.title}</h1>;
+  return isPlainText(props.title) ? <TextTitle {...props} /> : <NodeTitle {...props} />;
 }
 
-function TextTitle({ title, sticky = false, className }: WorkTitleProps) {
+function NodeTitle({ title, className, large = false, barTitle }: WorkTitleProps) {
+  const ref = useLargeTitle(large, barTitle);
+  return <h1 ref={ref} className={cn(className, PAGE_TITLE_LINE, large && LARGE_TITLE_TEXT)}>{title}</h1>;
+}
+
+function TextTitle({ title, sticky = false, className, large = false, barTitle }: WorkTitleProps) {
   const id = useId();
   const clamp = useClampToggle<HTMLHeadingElement>(typeof title === "string" ? title : null, measure);
+  const clampRef = clamp.ref;
+  const largeRef = useLargeTitle(large, barTitle);
+  const ref = useCallback(
+    (el: HTMLHeadingElement | null) => {
+      clampRef(el);
+      return largeRef(el); // without its clean-up (not large) React calls this again with null
+    },
+    [clampRef, largeRef],
+  );
   const scrolls = sticky && clamp.expanded;
   return (
     <div data-work-title="" className={cn("flex items-start gap-1 min-w-0", className)}>
       <h1
-        ref={clamp.ref}
+        ref={ref}
         id={id}
         tabIndex={scrolls ? 0 : undefined}
         className={cn(
           "min-w-0 flex-auto",
           PAGE_TITLE_TEXT,
           clamp.expanded ? "semi-marks" : "line-clamp-2 text-ellipsis semi-marks",
+          large && LARGE_TITLE_TEXT,
+          large && !clamp.expanded && "semi-large:line-clamp-3",
           scrolls && "max-h-[40dvh] overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus rounded-control",
         )}
       >

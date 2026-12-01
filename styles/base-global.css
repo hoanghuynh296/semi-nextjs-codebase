@@ -15,6 +15,12 @@
     }
   }
 }
+/* `semi-large:` (#246): the same touch width, with or without a text size (the large page title, an opt-in). */
+@custom-variant semi-large {
+  @media (width < 64rem), (pointer: coarse) {
+    @slot;
+  }
+}
 /* Touch spacing (#250): with a coarse pointer from 640px, icon-only controls that stand next to each other are 44px from
    centre to centre and each takes the taps of 44 × 44px around its centre; the drawn size stays. The gap is 12px (32 to
    36px controls), 16px (28px) or 24px (24px and less); in compact density what 44px needs. Nothing inside a text size.
@@ -298,6 +304,11 @@
 }
 [data-sticky-bar][data-stuck] {
   box-shadow: var(--shadow-card);
+}
+/* Under a sticky RouteHeader in the document scroller (#246) the frame sets --semi-bar-top, the header's height, in its
+   style attribute. A Page fixed does not scroll under it. */
+[style*="--semi-bar-top:"] [data-sticky-bar]:not([data-page-fixed] *) {
+  top: var(--semi-bar-top);
 }
 @media (min-width: 768px) {
   [data-sticky-host] > [data-shell-container] {

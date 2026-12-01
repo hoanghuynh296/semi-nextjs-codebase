@@ -1,0 +1,7 @@
+/* Semi's styles for these routes only: the title's size, the bar's slots and what the sticky bar clears are CSS. */
+@import "tailwindcss";
+@import "../../../../tokens/tokens.css";
+@import "../../../../styles/base.css";
+@source "../../../../src";
+@source "../../../../styles";
+@source "./";
