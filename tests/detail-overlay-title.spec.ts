@@ -312,8 +312,10 @@ test("hidden with a class while collapsed, shown at the top: at rest", async ({ 
 test("a content that scrolls on its own, and one too short to scroll, keep the title at rest", async ({ page: p }) => {
   await open(p, "own");
   await p.locator("[data-own]").evaluate((el) => void (el.scrollTop = 800));
+  await shift(p); // two frames: the observer has answered
   await state(p, "rest");
   await open(p, "few");
+  await shift(p);
   await state(p, "rest");
   expect(await dialog(p).locator("[data-detail-scroll]").evaluate((el) => el.parentElement!.scrollHeight - el.parentElement!.clientHeight)).toBe(0);
 });
@@ -351,6 +353,33 @@ test("n / N: under 400px only for screen readers, with the option only", async (
     expect((await n.boundingBox())!.width > 20, `${width} ${mode}`).toBe(visible);
     await expect(n.locator(".sr-only")).toHaveText(/^Mục /);
     expect(await n.evaluate((el) => !!el.closest("[aria-hidden]"))).toBe(false);
+  }
+});
+
+test("a node title laid out as flex or grid with one long word stays in the column; other titles break where they did", async ({ page: p }) => {
+  for (const width of [320, 390, 820]) {
+    await p.setViewportSize({ width, height: 844 });
+    for (const mode of ["flex", "grid"]) {
+      await open(p, mode);
+      expect.soft(await sideways(p), `${mode} ${width}`).toBe(0);
+      await expect.soft(dialog(p).locator("[data-detail-large-title] h2").getByText("Gấp")).toBeInViewport({ ratio: 1 });
+    }
+    // Vietnamese title and subtitle, a plain title beside a Badge, one unbroken URL: every line as with break-words
+    for (const mode of ["long", "huge", "node", "word"]) {
+      await open(p, mode);
+      const [now, breakWords] = await dialog(p).locator("[data-detail-large-title]").evaluate((el: HTMLElement) => {
+        const lines = () => {
+          const texts = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), out: string[] = [];
+          for (let n; (n = texts.nextNode()); ) { const r = document.createRange(); r.selectNodeContents(n); for (const b of r.getClientRects()) out.push([b.x, b.y, b.width, b.height].join(" ")); }
+          return out;
+        };
+        const a = lines();
+        el.style.overflowWrap = "break-word";
+        return [a, lines()];
+      });
+      expect(now.length).toBeGreaterThan(1);
+      expect(now, `${mode} ${width}`).toEqual(breakWords);
+    }
   }
 });
 

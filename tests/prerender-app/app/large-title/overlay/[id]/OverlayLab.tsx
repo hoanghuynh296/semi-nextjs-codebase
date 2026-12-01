@@ -36,8 +36,11 @@ export function OverlayLab({ id }: { id: string }) {
   const [body, setBody] = useState<HTMLElement | null>(null);
   useEffect(() => setBody(document.body), []);
   const node = <><span data-node="">Đơn hàng</span> <Badge tone="amber">12 chờ duyệt</Badge></>;
-  const kind = is("mix") ? ["short", "long", "node"][at] : words.find((w) => ["long", "word", "huge", "node"].includes(w)) ?? "short";
-  const title = kind === "long" ? LONG : kind === "word" ? WORD : kind === "huge" ? Array(12).fill(LONG).join(". ") : kind === "node" ? node : `Đơn DH-${1041 + at}`;
+  const kind = is("mix") ? ["short", "long", "node"][at] : words.find((w) => ["long", "word", "huge", "node", "flex", "grid"].includes(w)) ?? "short";
+  const title = kind === "long" ? LONG : kind === "word" ? WORD : kind === "huge" ? Array(12).fill(LONG).join(". ") : kind === "node" ? node
+    : kind === "flex" ? <span className="flex items-center gap-2">nguyen.thi.minh.an.khach.si@cuahang.example <Badge tone="amber">Gấp</Badge></span>
+    : kind === "grid" ? <span className="grid grid-cols-[auto_auto] gap-2">{"Gi\u1ea5y".repeat(14)} <Badge tone="amber">Gấp</Badge></span>
+    : `Đơn DH-${1041 + at}`;
   const list = is("nested") ? (
     <Page title="Trang bên trong" largeTitle><Rows /></Page>
   ) : is("own") ? (

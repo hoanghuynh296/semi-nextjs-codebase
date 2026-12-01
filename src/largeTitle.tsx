@@ -57,13 +57,13 @@ export function useLargeTitleOn(enabled: boolean) {
   const subscribe = useCallback(
     (fn: () => void) => {
       if (!enabled) return () => {};
-      const mq = window.matchMedia(LARGE_TITLE_QUERY);
-      mq.addEventListener("change", fn);
-      return () => mq.removeEventListener("change", fn);
+      const mq = window.matchMedia?.(LARGE_TITLE_QUERY); // not in jsdom
+      mq?.addEventListener("change", fn);
+      return () => mq?.removeEventListener("change", fn);
     },
     [enabled],
   );
-  return useSyncExternalStore(subscribe, () => enabled && window.matchMedia(LARGE_TITLE_QUERY).matches, () => false);
+  return useSyncExternalStore(subscribe, () => enabled && !!window.matchMedia?.(LARGE_TITLE_QUERY).matches, () => false);
 }
 
 /** The bar's side: what to draw, and the ref of the bar's element. `own`: a store that is not the scope's. */
@@ -99,7 +99,8 @@ export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleS
     (el: HTMLElement | null) => {
       if (!enabled || !store || !el) return;
       const owner = {};
-      const mq = window.matchMedia(LARGE_TITLE_QUERY);
+      const mq = window.matchMedia?.(LARGE_TITLE_QUERY);
+      if (!mq) return;
       let io: IntersectionObserver | null = null;
       let cover = 0;
       let collapsed = false;

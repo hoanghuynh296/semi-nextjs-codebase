@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { Badge, DetailOverlay, Item, ItemGroup, useDetailParam } from "@semi/ui";
 
 const LEADS = [
@@ -13,6 +14,16 @@ export default function DetailOverlayLarge() {
   const { openId, open, show, close } = useDetailParam("lead");
   const index = LEADS.findIndex((l) => l.id === openId);
   const lead = index >= 0 ? LEADS[index] : null;
+  // memoised: a new node on a render would scroll the content to its top
+  const title = useMemo(
+    () =>
+      lead && (
+        <>
+          {lead.name} {lead.hot && <Badge tone="amber">Gấp</Badge>}
+        </>
+      ),
+    [lead],
+  );
   return (
     <>
       <ItemGroup label="Khách tiềm năng">
@@ -24,13 +35,7 @@ export default function DetailOverlayLarge() {
         largeTitle
         open={lead !== null}
         onClose={close}
-        title={
-          lead && (
-            <>
-              {lead.name} {lead.hot && <Badge tone="amber">Gấp</Badge>}
-            </>
-          )
-        }
+        title={title}
         label={lead?.name}
         barTitle={lead?.name}
         subtitle={lead?.area}
