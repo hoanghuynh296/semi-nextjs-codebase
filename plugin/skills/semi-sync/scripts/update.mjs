@@ -23,6 +23,7 @@ import {
   runLocal,
   satisfies,
   wireAgentsMd,
+  textSizeDefaultNote,
   wireBrand,
 } from "../../semi-new-app/scripts/setup.mjs";
 import { changelogBetween, cmpVersion, runMigrations } from "./migrate.mjs";
@@ -127,6 +128,11 @@ for (const appDir of apps) {
   // Since 1.0 Semi has one look: a style left in semi-lint.json (the 1.0.0 migration removes data-style) is ignored.
   const look = readLookState(appDir);
   if (look.legacyStyle) console.log(`${name}: semi-lint.json / <html> còn style "${look.legacyStyle}" (Semi 1.0 bỏ qua; /semi-check foundation xoá).`);
+
+  // Crossing 1.6.0: an app that sets no text size changes from the 1.4.0 sizes to dense. Say so, and give the one
+  // command that keeps the old sizes (data-text-size="legacy" on <html> + "textSize": "legacy" in semi-lint.json).
+  const textSizeNote = textSizeDefaultNote(appDir, from, look.layout);
+  if (textSizeNote) console.log(`${name}: ${textSizeNote}`);
 
   // Re-wire the brand (brand.css import, rules block) and say which fonts the layout still needs (the brand kit's, or
   // the one look's: Geist, font-display falls back to it).

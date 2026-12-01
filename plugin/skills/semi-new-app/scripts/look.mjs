@@ -3,13 +3,15 @@
 // type scale and text size of every app that uses @semi/ui. Since 1.0 Semi has one look (no styles); a leftover data-style is ignored.
 // Zero external deps.
 //   node look.mjs --cwd <root>                                                       list each app's density / type scale / text size
-//   node look.mjs --cwd <root> --density compact|regular|airy --type-scale even|contrast --text-size dense|standard|none [--only dir]
+//   node look.mjs --cwd <root> --density compact|regular|airy --type-scale even|contrast --text-size dense|standard|legacy [--only dir]
 //                                                       set them (data-density, data-type-scale, data-text-size on <html>; not the
-//                                                       brand's). Only what is passed changes; the text size is opt-in (@semi/ui 1.5.0+)
+//                                                       brand's). Only what is passed changes. Text size (@semi/ui 1.5.0+): from 1.6.0 nothing set
+//                                                       is dense and legacy (or none) keeps the v1.4.0 sizes; on 1.5.x legacy
+//                                                       / none write no attribute (there that is the 1.4.0 sizes)
 import { readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { discoverFrontendApps } from "../../semi-check/scripts/audit.mjs";
-import { knowsTextSize, readLookState, wireProductLook } from "./setup.mjs";
+import { readLookState, supportedTextSize, TEXT_SIZES, textSizeLabel, wireProductLook } from "./setup.mjs";
 
 const argv = process.argv.slice(2);
 let root = process.cwd();
@@ -26,6 +28,10 @@ for (let i = 0; i < argv.length; i++) {
   else if (argv[i] === "--to" && argv[i + 1]) (++i, console.warn("--to: bỏ qua (từ 1.0 Semi chỉ có một diện mạo, không còn style)"));
 }
 root = resolve(root);
+if (textSize && textSize !== "none" && !TEXT_SIZES.includes(textSize)) {
+  console.error(`--text-size ${textSize}: chọn ${TEXT_SIZES.join(", ")} (legacy = none: cỡ 1.4.0)`);
+  process.exit(2);
+}
 const onlyAbs = only ? resolve(root, only) : null;
 
 const apps = discoverFrontendApps(root).filter((dir) => {
@@ -42,12 +48,13 @@ let exitCode = 0;
 for (const dir of apps) {
   const name = relative(root, dir) || ".";
   if (density || typeScale || textSize) {
-    if (textSize && textSize !== "none" && !knowsTextSize(dir)) {
+    const size = supportedTextSize(dir, textSize);
+    if (size === "none" && !["none", "legacy"].includes(textSize)) {
       console.error(`${name}: @semi/ui đang cài chưa có cỡ chữ (data-text-size, từ 1.5.0): /semi-sync trước`);
       exitCode = 1;
       continue;
     }
-    const r = wireProductLook(dir, { density, typeScale, textSize });
+    const r = wireProductLook(dir, { density, typeScale, textSize: size });
     console.log(`${name}: ${r.message}`);
     if (!r.ok) exitCode = 1;
     continue;
@@ -57,7 +64,7 @@ for (const dir of apps) {
     cfg = JSON.parse(readFileSync(join(dir, "semi-lint.json"), "utf8"));
   } catch {}
   const st = readLookState(dir);
-  console.log(`${name}: density ${cfg.density ?? "regular"}, type scale ${cfg.typeScale ?? "even"}, text size ${cfg.textSize ?? "không đặt"}`);
+  console.log(`${name}: density ${cfg.density ?? "regular"}, type scale ${cfg.typeScale ?? "even"}, text size ${textSizeLabel(dir, cfg.textSize)}`);
   if (st.legacyStyle) console.log(`  còn style "${st.legacyStyle}" từ trước 1.0 (Semi bỏ qua; /semi-sync hoặc /semi-check xoá)`);
 }
 if ((density || typeScale || textSize) && !exitCode) console.log(`\nChụp lại các trang đã chụp trước đó (cả hai theme) để so.`);
