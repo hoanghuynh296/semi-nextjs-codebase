@@ -228,7 +228,8 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
   breadcrumb) is `text-control`; `MobileTabBar` labels are 11; a field you type in is `text-input` (17) on every touch
   width, a bare `input` / `textarea` / `select` too; `h-control`, `h-field`, buttons, rows and options are at least
   44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too; a table row in
-  compact density as well (`h-11-touch`, internal: the cell's `h-11` with that floor, an app's taller `h-*` wins). The `semi-touch:`
+  compact density as well (`h-11-touch`, internal: the cell's `h-11` with that floor, an app's taller `h-*` wins; an app with
+  two Tailwind builds whose later sheet compiles its own `h-11` keeps the old row). The `semi-touch:`
   variant (base.css) is this condition: touch, inside a text size. Nothing set: every size, height and area as before.
 - **Fit** under a text size, on touch: a label that truncates on one line takes a second one (nav labels, section heads and
   the nav's main action, `Item`, `KpiCard` label and delta, `WorkspaceHeader`, `MediaCard`, `FileDrop`, `FileTree`,

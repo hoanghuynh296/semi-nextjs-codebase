@@ -3,6 +3,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { densityAudit } from "../lint/density.mjs";
 import { PRERENDER_PORT } from "../playwright.config";
+import { classCss } from "./text-sizes";
 
 const URL = `http://127.0.0.1:${PRERENDER_PORT}/table-touch`;
 const SIZES = ["", "dense", "standard"];
@@ -61,7 +62,10 @@ for (const view of VIEWS) {
   });
 }
 
-/** Distance of each header text to the top and the bottom line of its cell (the line itself is not room). */
+/**
+ * Distance of each header text to the top and the bottom of its cell, without the part of the border line inside the
+ * cell box: half of it in a collapsed table.
+ */
 const headers = (page: Page, scope: string) =>
   page.locator(`${scope} thead th[data-col]`).evaluateAll((ths) =>
     ths.map((th) => {
@@ -71,10 +75,13 @@ const headers = (page: Page, scope: string) =>
       const t = range.getBoundingClientRect();
       const c = th.getBoundingClientRect();
       const s = getComputedStyle(th);
-      return { sortable: th.hasAttribute("aria-sort"), text: text.textContent, top: t.top - c.top, bottom: c.bottom - t.bottom - parseFloat(s.borderBottomWidth), height: c.height };
+      const line = parseFloat(s.borderBottomWidth) / (s.borderCollapse === "collapse" ? 2 : 1);
+      return { sortable: th.hasAttribute("aria-sort"), text: text.textContent, top: t.top - c.top, bottom: c.bottom - t.bottom - line, height: c.height };
     }),
   );
 
+// 375 touch passes on 1.5.0 too (the button is 44px tall there, so the cell has no baseline gap): it only holds that state.
+// The mouse widths are the ones that fail there.
 for (const view of [[375, true], [375, false], [1280, false]] as [number, boolean][]) {
   const [width, touch] = view;
   test(`sortable header text at ${width}${touch ? " touch" : ""} is in the middle of its cell, like a plain header's (#280)`, async ({ browser }) => {
@@ -99,3 +106,59 @@ for (const view of [[375, true], [375, false], [1280, false]] as [number, boolea
     await page.close();
   });
 }
+
+// What text-align does to a sortable header in 1.5.0: the button is inline content of its cell.
+test("the sort button follows the text-align of its cell: right to left, and an app's centred header (#280)", async ({ browser }) => {
+  const page = await open(browser, [1280, false], URL);
+  const edges = () =>
+    page.getByTestId("click").locator("thead th[aria-sort]").evaluateAll((ths) =>
+      ths.map((th) => {
+        const [c, b, s] = [th.getBoundingClientRect(), th.querySelector("button")!.getBoundingClientRect(), getComputedStyle(th)];
+        return { col: (th as HTMLElement).dataset.col, left: b.left - c.left - parseFloat(s.paddingLeft), right: c.right - parseFloat(s.paddingRight) - b.right };
+      }),
+    );
+  for (const dir of ["ltr", "rtl"])
+    for (const align of ["", "center", "start", "end"]) {
+      await page.evaluate(([dir, align]) => {
+        document.documentElement.dir = dir;
+        for (const th of document.querySelectorAll<HTMLElement>("thead th")) th.style.textAlign = align;
+      }, [dir, align]);
+      const found = await edges();
+      expect(found.map((e) => e.col)).toEqual(["name", "score"]);
+      for (const { col, left, right } of found) {
+        const at = `${dir} ${align || "own align"} ${col}: ${left} / ${right}`;
+        expect(left + right, `${at}: room to move`).toBeGreaterThan(20);
+        if (align === "center") expect.soft(Math.abs(left - right), at).toBeLessThan(0.5);
+        // TH's own alignment is physical: left, and right for a number
+        else if (align ? (align === "start") === (dir === "ltr") : col === "name") expect.soft(Math.abs(left), at).toBeLessThan(0.5);
+        else expect.soft(Math.abs(right), at).toBeLessThan(0.5);
+      }
+    }
+  await page.close();
+});
+
+// The order Tailwind gives `h-11-touch` decides which of a cell's heights wins: after h-11 (and h-10), before the rest.
+for (const entry of ["base", "scoped"] as const)
+  test(`h-11-touch comes right after h-11 and before every height that beat it (${entry} entry)`, async ({ browser }) => {
+    const all = ["h-10", "h-11", "h-11-touch", "h-12", "h-control"];
+    const css = await classCss(process.cwd(), all, entry);
+    const at = all.map((c) => css.search(new RegExp(`\\.${c} \\{`)));
+    expect(at.every((i) => i >= 0), `${all} at ${at}`).toBe(true);
+    expect([...at].sort((a, b) => a - b), `${all} at ${at}`).toEqual(at);
+
+    const page = await browser.newPage({ viewport: { width: 375, height: 900 }, hasTouch: true, isMobile: true });
+    const heights = async (html: string) => {
+      const cells = ["", "h-10", "h-12", "h-control"].map((own) => `<div class="h-11 h-11-touch ${own}"></div>`).join("");
+      await page.setContent(`<!doctype html><html ${html}><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body>${cells}<div class="h-control"></div></body></html>`);
+      return page.locator("body > div").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height * 10) / 10));
+    };
+    for (const html of ["", 'data-density="compact"', 'data-text-size="dense" data-density="compact"', 'data-text-size="dense" data-density="airy"']) {
+      const unit = html.includes("compact") ? 3.6 : html.includes("airy") ? 4.6 : 4;
+      const row = Math.round(Math.max(11 * unit, html.includes("text-size") ? 44 : 0) * 10) / 10;
+      const [own, h10, h12, control, plainControl] = await heights(html);
+      expect.soft([own, h10, h12, control], html).toEqual([row, row, Math.round(120 * unit) / 10, plainControl]);
+      // else the two heights are the same and the order shows nothing
+      if (!html) expect(plainControl).not.toBe(row);
+    }
+    await page.close();
+  });
