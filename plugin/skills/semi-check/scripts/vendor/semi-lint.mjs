@@ -780,6 +780,8 @@ export function textSizeHits(src, cfg, name = "") {
     const expr = braced(code, m.index + m[0].length - 1);
     if (!/(?<![\w$.])(?:undefined|null)(?![\w$])/.test(expr.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '""'))) continue;
     const onHtml = enclosingTag(code, m.index)?.name === "html";
+    // on a wrapper of an app that opted out, that branch is the opt-out's, as on v1.5.1: nothing to tell
+    if (!onHtml && textSizeOf(cfg) === TEXT_SIZE_OPT_OUT) continue;
     out.push(["text-size", lineOf(code, m.index), `data-text-size={${expr.trim().slice(0, 60)}} has an undefined / null branch: ${onHtml ? `on <html> that is ${TEXT_SIZE_DEFAULT} (the default), not the v1.4.0 sizes; write "${TEXT_SIZE_OPT_OUT}" there to keep them` : `on a wrapper that is <html>'s text size (${TEXT_SIZE_DEFAULT} unless <html> has "${TEXT_SIZE_OPT_OUT}")`}`]);
   }
   // text-control on an element that is never pressed

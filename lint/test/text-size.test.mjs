@@ -164,6 +164,7 @@ test("text-size: <html> and semi-lint.json say the same (nothing on either side 
     [html(" {...look}"), { textSize: "dense" }],
     [`<div data-text-size="standard" />`, { textSize: "dense" }], // a wrapper
     [`<div data-text-size="dense" />`, { textSize: "legacy" }], // a wrapper inside the opt-out switches its subtree
+    [`<div data-text-size={on ? "dense" : undefined} />`, { textSize: "legacy" }], // a computed wrapper in an opted-out app: that branch is the opt-out, as on v1.5.1
     [`// <html data-text-size="dense">\n`, {}],
     [`// <div data-text-size="legacy" />\n`, {}],
     [html(' data-text-size="dense"'), { textSize: "dense", density: "compact" }],
@@ -188,6 +189,7 @@ test("text-size: <html> and semi-lint.json say the same (nothing on either side 
     [html(" data-text-size={look.size ?? null}"), {}, /has an undefined \/ null branch: on <html> that is dense/],
     [`<div data-text-size={on ? "dense" : undefined} />`, {}, /has an undefined \/ null branch: on a wrapper that is <html>'s text size \(dense unless <html> has "legacy"\)/],
     [`<section\n  data-text-size={cfg.textSize || null}\n/>`, { textSize: "standard" }, /undefined \/ null branch/],
+    [html(' data-text-size={wide ? "standard" : undefined}'), { textSize: "legacy" }, /on <html> that is dense/], // <html> of an opted-out app: still dense
   ];
   for (const [code, cfg, message] of FAIL) {
     const hits = warn(code, { cfg });
@@ -502,11 +504,16 @@ const LINT_151 = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures/tex
 const rules = (r) => r.warnings.map((w) => `${w.rule} ${w.file}:${w.line}`);
 test("text size (#287): an app with the opt-out gets exactly v1.5.1's output for an app that set nothing; an app that sets nothing gets dense's rules", () => {
   assert.deepEqual(lintSample(scan, ' data-text-size="legacy"', { textSize: "legacy" }), LINT_151.unset);
+  // the one new warning outside the opt-out: the computed wrapper's undefined branch (it was 1.4.0 there, it is dense now)
+  const branch = (r) => r.warnings.filter((w) => w.rule === "text-size" && /undefined \/ null branch/.test(w.message)).map((w) => `${w.file}:${w.line}`);
+  const others = (r) => rules({ warnings: r.warnings.filter((w) => !(w.rule === "text-size" && /undefined \/ null branch/.test(w.message))) });
   for (const [attr, cfg] of [["", {}], ['data-text-size="dense"', {}], ["", { textSize: "dense" }], [' data-text-size="dense"', { textSize: "dense" }]]) {
     const now = lintSample(scan, attr && ` ${attr.trim()}`, cfg);
-    assert.deepEqual(rules(now), rules(LINT_151.dense), `${attr} ${JSON.stringify(cfg)}`);
+    assert.deepEqual(others(now), rules(LINT_151.dense), `${attr} ${JSON.stringify(cfg)}`);
+    assert.deepEqual(branch(now), ["app/page.tsx:17"]);
     assert.deepEqual([now.hard, now.counts], [LINT_151.dense.hard, LINT_151.dense.counts]);
   }
-  assert.deepEqual(rules(lintSample(scan, ' data-text-size="standard"', { textSize: "standard" })), rules(LINT_151.standard));
+  const standard = lintSample(scan, ' data-text-size="standard"', { textSize: "standard" });
+  assert.deepEqual([others(standard), branch(standard)], [rules(LINT_151.standard), ["app/page.tsx:17"]]);
   assert.ok(rules(LINT_151.dense).filter((r) => /^(?:icon-size|text-chrome-pressed) /.test(r)).length >= 4);
 });

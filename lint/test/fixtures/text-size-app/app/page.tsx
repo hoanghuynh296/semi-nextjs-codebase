@@ -14,6 +14,7 @@ export default function Page({ on }: { on: boolean }) {
         <Icon name="check" className="size-5" />
       </div>
       <div data-text-size="standard" className={on ? "text-ui" : "text-chrome"} />
+      <section data-text-size={on ? "standard" : undefined} />
     </main>
   );
 }
