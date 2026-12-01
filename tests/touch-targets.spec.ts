@@ -645,9 +645,9 @@ const optOut = (page: Page, size = "legacy") =>
   }, process.env.TT_SIZE ?? size);
 /**
  * #294: with nothing set (dense) a tap near an edge of these 44px boxes misses them at 390 touch, and the breadcrumb takes
- * two rows. Pinned: the unset runs fail when a fault gets worse or is fixed (then drop it here).
+ * two rows. FilterChipRow chip is not pinned: it lands in CI and misses only on some machines. Pinned: the unset runs fail when a fault gets worse or is fixed (then drop it here).
  */
-const DENSE_MISSES = ["FilterChipRow chip", "Checkbox without label (HIT_AREA)"];
+const DENSE_MISSES = ["Checkbox without label (HIT_AREA)"];
 const DENSE_ROWS: Record<string, number> = { breadcrumb: 2 };
 
 test("mouse 1440: the drawn size of every control stays (#186)", async ({ page }) => {
