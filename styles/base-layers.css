@@ -43,7 +43,10 @@
    (Ẫ, Ổ) reaches up to 0.11em above its line, and a truncating box cut it. The box gets that room at its top; the negative
    margin keeps the text in place. The two are a pair, and a margin or padding utility replaces one half and moves the text:
    so this is a class of its own, not every `truncate` of an app, and an element that has it has no mt / my / m, pt / py / p
-   or space-y parent. One that needs a top margin subtracts `var(--semi-marks, 0px)` from it. */
+   or space-y parent. One that needs a top margin subtracts `var(--semi-marks, 0px)` from it. The one exception (#294): a box
+   that is 44px tall on touch (`semi-touch:min-h-(--semi-touch-target)`, Breadcrumb's LINK_HIT) drops both halves there
+   (`semi-touch:pt-0 semi-touch:mt-0`, never one alone): its centred text has room for marks, and the pair would lift the
+   box above its row. lint/test/text-size.test.mjs checks it. */
 @layer components {
   :where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"]) :where(.semi-marks) {
     --semi-marks: 0.12em;

@@ -22,7 +22,7 @@
   "a11y": [
     "A real <input type=\"checkbox\">: Space toggles, label clicks toggle, description is linked.",
     "Without a visible label (row selection) give aria-label or aria-labelledby (label wins); in development a checkbox with no name logs a warning.",
-    "On touch screens (any coarse pointer) the hit area is 44 × 44 px around the box; the visible size does not change. Inside a text size on touch a box without a label takes 24 × 24 px of the layout, so a list of select boxes needs 10px above and below each row (py-2.5) to keep their 44px areas apart."
+    "On touch screens (any coarse pointer) the hit area is 44 × 44 px around the box; the visible size does not change. Inside a text size, on touch or in a window under 64rem, a box without a label takes 24 × 24 px of the layout, so a list of select boxes needs 10px or more above and below each row (py-2.5) to keep their 44px areas apart; a py-2 list still overlaps."
   ],
   "examples": [
     {
