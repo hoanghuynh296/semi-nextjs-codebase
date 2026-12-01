@@ -107,7 +107,7 @@ status region; it is in place when it appears (after mount), so screen readers a
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `id` * | `string` |  | One id per announcement ("ai-assistant-2026"): closed once per id. |
-| `text` * | `React.ReactNode` |  | One short sentence. One line in the header (cut with …), up to two lines in the row below `md`. |
+| `text` * | `React.ReactNode` |  | One short sentence. One line in the header (cut with …), up to two lines in the row below `md` (cut with … after the second line, on a touch phone too). |
 | `sub` | `React.ReactNode` |  | Optional date or sub text after the text, muted ("Từ 01/12"). |
 | `tag` | `React.ReactNode` |  | The tag before the text (a Badge); default "Mới" (locale `newBadge`); `null` drops it. |
 | `tagTone` | `SemanticTone` | `"blue"` | The tag's tone (default `blue`). |
