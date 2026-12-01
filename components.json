@@ -1343,6 +1343,8 @@
         "onNext",
         "onCopyLink",
         "label",
+        "largeTitle",
+        "barTitle",
         "children",
         "side",
         "related"
