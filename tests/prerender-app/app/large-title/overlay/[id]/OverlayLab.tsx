@@ -18,8 +18,8 @@ const LONG = "Đơn hàng của khách sỉ chờ duyệt giá và xác nhận l
 const WORD = "https://cuahang.example/don-hang/khach-si/mien-trung-va-tay-nguyen/dh-1042-giao-truoc-tet-nguyen-dan";
 const TOTAL = 3;
 
-function Rows({ n = 40 }: { n?: number }) {
-  return <ItemGroup label="Đơn hàng">{Array.from({ length: n }, (_, i) => <Item key={i} title={`Đơn ${2041 + i}`} onClick={() => {}} />)}</ItemGroup>;
+function Rows({ n = 40, label = "Đơn hàng" }: { n?: number; label?: string }) {
+  return <ItemGroup label={label}>{Array.from({ length: n }, (_, i) => <Item key={i} title={`Đơn ${2041 + i}`} onClick={() => {}} />)}</ItemGroup>;
 }
 
 export function OverlayLab({ id }: { id: string }) {
@@ -69,7 +69,7 @@ export function OverlayLab({ id }: { id: string }) {
           onPrev={!is("alone") && at > 0 ? () => setAt(at - 1) : undefined}
           onNext={!is("alone") && at < TOTAL - 1 ? () => setAt(at + 1) : undefined}
           onCopyLink={is("alone") ? undefined : () => {}}
-          side={is("side") ? <><Button variant="primary">Giao hàng</Button><Rows n={30} /></> : undefined}
+          side={is("side") ? <><Button variant="primary">Giao hàng</Button><Rows n={30} label="Việc cần làm" /></> : undefined}
           related={is("footer") ? <footer className="flex gap-2"><Button>Huỷ</Button><Button variant="primary">Duyệt</Button></footer> : undefined}
         >
           <div className="flex flex-wrap gap-2">

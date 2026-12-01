@@ -55,6 +55,12 @@ const tree = async (p: Page) => {
   return nodes.filter((n) => !n.ignored && n.role?.value === "heading" && n.properties?.some((x) => x.name === "level" && x.value.value === 1)).map((n) => n.name?.value);
 };
 
+test("measuring a cut title leaves no style attribute on its row", async ({ page: p }) => {
+  await go(p, "doc-huge");
+  await expect(p.locator("[data-work-title] [data-title-toggle]")).toBeVisible(); // it was measured, and is cut
+  expect(await p.locator("[data-work-title]").evaluate((el) => el.hasAttribute("style"))).toBe(false);
+});
+
 for (const [name, viewport] of Object.entries(SIZES))
   for (const frame of ["shell", "doc"])
     for (const size of [null, "dense", "standard"])
