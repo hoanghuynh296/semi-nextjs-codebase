@@ -18,6 +18,7 @@ import type { SortDef } from "./SearchPill";
 import { cn } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
 
+const ROW = "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider";
 const SEG =
   "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:py-1 flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
 
@@ -59,23 +60,7 @@ export function PhoneFilterBar({
   const enterRef = useRef<HTMLButtonElement>(null);
   const exitRef = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<"enter" | "exit" | null>(null);
-  const idleRef = useRef<HTMLDivElement>(null);
-  // the idle row's height: under a text size on touch its labels may take two lines (#249), and the selection bar that
-  // replaces it keeps that height, so the list below does not move (#149, #296)
-  const idleHeight = useRef<number | undefined>(undefined);
   const selecting = Boolean(selection && (selection.active || selection.selected.length > 0));
-
-  useEffect(() => {
-    const el = idleRef.current;
-    if (selecting || !el) return;
-    const update = () => {
-      idleHeight.current = el.getBoundingClientRect().height || undefined;
-    };
-    update();
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-    ro?.observe(el);
-    return () => ro?.disconnect();
-  }, [selecting]);
 
   useEffect(() => {
     if (pendingFocus.current === "exit" && selecting) {
@@ -87,60 +72,20 @@ export function PhoneFilterBar({
     }
   }, [selecting]);
 
-  if (selecting && selection) {
-    const moreItems = typeof selection.moreActions === "function" ? selection.moreActions(selection.selected) : selection.moreActions;
-    return (
-      <div data-semi="PhoneFilterBar"
-        data-filter-row=""
-        data-selection-bar=""
-        role="region"
-        aria-label={t.bulkActions}
-        style={idleHeight.current ? { minHeight: idleHeight.current } : undefined}
-        className={cn("h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1.5 px-2.5 semi-touch:gap-1 semi-touch:pr-1 rounded-full bg-tint min-w-0", className)}
-      >
-        <span role="status" aria-live="polite" aria-atomic="true" className={cn("text-ui font-semibold text-strong tabular-nums truncate semi-marks pl-1 mr-auto", WRAP_TOUCH)}>
-          {t.nSelected(selection.selected.length)}
-        </span>
-        {moreItems && moreItems.length > 0 && (
-          <Menu
-            label={t.moreActions}
-            items={moreItems}
-            trigger={
-              <Button variant="subtle" size="sm" iconOnly icon="more" className={BAR_ICON} aria-label={t.moreActions} disabled={selection.selected.length === 0} />
-            }
-          />
-        )}
-        {selection.primaryAction && (
-          <Button
-            variant={selection.primaryAction.variant ?? "inverse"}
-            size="sm"
-            icon={selection.primaryAction.icon}
-            disabled={selection.primaryAction.disabled || selection.selected.length === 0}
-            onClick={() => selection.primaryAction!.onClick(selection.selected)}
-          >
-            {selection.primaryAction.label}
-          </Button>
-        )}
-        <Button
-          ref={exitRef}
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            pendingFocus.current = "enter";
-            selection.onExit();
-          }}
-        >
-          {t.selectDone}
-        </Button>
-      </div>
-    );
-  }
-
   const currentSort = sort?.options.find((o) => o.value === sort.value);
   // beside a type the sort is its icon alone, in a segment as wide as before
   const iconSort = Boolean(typeItems && typeLabel);
-  return (
-    <div ref={idleRef} data-semi="PhoneFilterBar" data-filter-row="" className={cn("h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider", className)}>
+  // the views · Bộ lọc · sort · Chọn row; while selecting it stays, invisible and inert, in the cell under the selection
+  // bar: the cell takes the taller of the two, so swapping them never moves the list (#149). Under a text size on touch
+  // a label of the row may take two lines (#249) and make it taller than the bar (#296).
+  const idleRow = (hidden: boolean) => (
+    <div
+      data-semi={hidden ? undefined : "PhoneFilterBar"}
+      data-filter-row={hidden ? undefined : ""}
+      aria-hidden={hidden || undefined}
+      inert={hidden || undefined}
+      className={cn(ROW, hidden ? "invisible [grid-area:1/1]" : className)}
+    >
       {typeItems && typeLabel && (
         <div className="flex-1 min-w-0 flex">
           <Menu
@@ -210,6 +155,53 @@ export function PhoneFilterBar({
       )}
     </div>
   );
+
+  if (selecting && selection) {
+    const moreItems = typeof selection.moreActions === "function" ? selection.moreActions(selection.selected) : selection.moreActions;
+    return (
+      <div data-semi="PhoneFilterBar" data-filter-row="" data-selection-bar="" role="region" aria-label={t.bulkActions} className={cn("grid min-w-0", className)}>
+        {idleRow(true)}
+        <div className="[grid-area:1/1] min-h-11 semi-touch:min-h-(--semi-touch-target) flex items-center gap-1.5 px-2.5 semi-touch:gap-1 semi-touch:pr-1 rounded-full bg-tint min-w-0">
+          <span role="status" aria-live="polite" aria-atomic="true" className={cn("text-ui font-semibold text-strong tabular-nums truncate semi-marks pl-1 mr-auto", WRAP_TOUCH)}>
+            {t.nSelected(selection.selected.length)}
+          </span>
+          {moreItems && moreItems.length > 0 && (
+            <Menu
+              label={t.moreActions}
+              items={moreItems}
+              trigger={
+                <Button variant="subtle" size="sm" iconOnly icon="more" className={BAR_ICON} aria-label={t.moreActions} disabled={selection.selected.length === 0} />
+              }
+            />
+          )}
+          {selection.primaryAction && (
+            <Button
+              variant={selection.primaryAction.variant ?? "inverse"}
+              size="sm"
+              icon={selection.primaryAction.icon}
+              disabled={selection.primaryAction.disabled || selection.selected.length === 0}
+              onClick={() => selection.primaryAction!.onClick(selection.selected)}
+            >
+              {selection.primaryAction.label}
+            </Button>
+          )}
+          <Button
+            ref={exitRef}
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              pendingFocus.current = "enter";
+              selection.onExit();
+            }}
+          >
+            {t.selectDone}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return idleRow(false);
 }
 
 /**
