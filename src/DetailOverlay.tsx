@@ -309,7 +309,7 @@ export function DetailOverlay({
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_360px]">
           <div data-detail-scroll className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 flex flex-col gap-6 min-w-0">
             {large && (
-              <div data-detail-large-title="" className="min-w-0 break-words">
+              <div data-detail-large-title="" className="break-words">
                 <h2 ref={largeRef} id={titleId} className="text-tab-xl font-normal text-strong">
                   {title}
                 </h2>

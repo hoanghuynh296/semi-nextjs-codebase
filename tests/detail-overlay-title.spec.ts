@@ -93,12 +93,15 @@ for (const [name, viewport] of Object.entries(SIZES))
         const at = await h2(p).evaluate((el) => ({ size: getComputedStyle(el).fontSize, weight: getComputedStyle(el).fontWeight, whole: el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth }));
         expect(at).toEqual({ size: size ? "28px" : viewport.width < 640 ? "24px" : "28px", weight: "400", whole: true });
         expect(await dialog(p).locator("[data-title-toggle]").count()).toBe(0);
+        const sub = dialog(p).getByText(/^Khách sỉ/).first();
+        if (mode === "nosub" || mode === "alone") await expect(sub).toHaveCount(0);
+        else expect(await sub.evaluate((el) => [el.parentElement!.hasAttribute("data-detail-large-title"), el.scrollWidth <= el.clientWidth, getComputedStyle(el).whiteSpace])).toEqual([true, true, "normal"]);
         expect(await sideways(p)).toBe(0);
         const rest = await boxes(p);
         const box = (await h2(p).boundingBox())!;
         const top = row.y + row.height;
         await p.evaluate(() => void ((window as unknown as { shift: number }).shift = 0));
-        for (const [y, want] of [[box.y - top + box.height / 2, "rest"], [box.y - top + box.height + 4, "bar"], [0, "rest"]] as const) {
+        for (const [y, want] of [[box.y - top + box.height / 2, "rest"], [box.y - top + box.height - 4, "bar"], [0, "rest"]] as const) {
           await scrollTo(p, y);
           await state(p, want);
           expect(await boxes(p), `${mode} ${want}`).toEqual(rest);
@@ -106,9 +109,9 @@ for (const [name, viewport] of Object.entries(SIZES))
           if (want !== "bar") continue;
           const bar = await copy(p).evaluate((el) => {
             const s = getComputedStyle(el), t = el.firstElementChild!.getBoundingClientRect(), r = el.getBoundingClientRect();
-            return { text: el.textContent, hidden: el.getAttribute("aria-hidden"), size: s.fontSize, weight: s.fontWeight, duration: s.transitionDuration, inside: t.left >= r.left && t.right <= r.right + 0.5, one: t.height < 30, room: r.width - 8, after: document.querySelector("[data-detail-nav]")!.getBoundingClientRect().left - r.right };
+            return { text: el.textContent, hidden: el.getAttribute("aria-hidden"), size: s.fontSize, weight: s.fontWeight, duration: s.transitionDuration, inside: t.left >= r.left && t.right <= r.right + 0.5, one: t.height < 30, room: r.width - 8, from: t.left - document.querySelector("[data-detail-header] > button")!.getBoundingClientRect().right, after: document.querySelector("[data-detail-nav]")!.getBoundingClientRect().left - r.right };
           });
-          expect(bar).toMatchObject({ hidden: "true", weight: "500", size: size ? "17px" : "15px", duration: "0.15s", inside: true, one: true });
+          expect(bar).toMatchObject({ hidden: "true", weight: "500", size: size ? "17px" : "15px", duration: "0.15s", inside: true, one: true, from: 12 });
           expect(words(bar.text)).toBe(title);
           expect(bar.room).toBeGreaterThan(viewport.width < 400 ? 200 : 400);
           expect(bar.after).toBeGreaterThanOrEqual(7.9);
