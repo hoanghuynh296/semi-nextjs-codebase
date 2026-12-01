@@ -52,9 +52,24 @@ export const LargeTitleContext = createContext<LargeTitleStore | null>(null);
 const noSub = () => () => {};
 const none = () => null;
 
-/** The bar's side: what to draw, and the ref of the bar's element. */
-export function useLargeTitleBar() {
-  const store = useContext(LargeTitleContext);
+/** Whether `semi-large:` holds, for what differs in the DOM (DetailOverlay, which has no server HTML: false there). */
+export function useLargeTitleOn(enabled: boolean) {
+  const subscribe = useCallback(
+    (fn: () => void) => {
+      if (!enabled) return () => {};
+      const mq = window.matchMedia(LARGE_TITLE_QUERY);
+      mq.addEventListener("change", fn);
+      return () => mq.removeEventListener("change", fn);
+    },
+    [enabled],
+  );
+  return useSyncExternalStore(subscribe, () => enabled && window.matchMedia(LARGE_TITLE_QUERY).matches, () => false);
+}
+
+/** The bar's side: what to draw, and the ref of the bar's element. `own`: a store that is not the scope's. */
+export function useLargeTitleBar(own?: LargeTitleStore) {
+  const scope = useContext(LargeTitleContext);
+  const store = own ?? scope;
   return { large: useSyncExternalStore<LargeTitleState>(store?.subscribe ?? noSub, store?.get ?? none, none), barRef: store?.setBar };
 }
 
@@ -64,10 +79,11 @@ export const repeatsTitle = (label: string, large: LargeTitleState) => !!large &
 
 /**
  * The page's side: a ref for the one heading, which is watched and reported to the bar. `text` is the bar's copy;
- * without it the heading's own text. On desktop nothing is observed and nothing is reported.
+ * without it the heading's own text. On desktop nothing is observed and nothing is reported. `own`: as above.
  */
-export function useLargeTitle(enabled: boolean, text?: string) {
-  const store = useContext(LargeTitleContext);
+export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleStore) {
+  const scope = useContext(LargeTitleContext);
+  const store = own ?? scope;
   const label = useRef(text);
   const report = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {

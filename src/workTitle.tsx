@@ -28,6 +28,7 @@ function measure(h1: HTMLElement): boolean {
   h1.style.webkitLineClamp = "";
   if (toggle) toggle.style.position = "";
   row.style.height = "";
+  if (!row.getAttribute("style")) row.removeAttribute("style");
   return all > shown + 1;
 }
 

@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef,
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { useDialog } from "./a11y";
+import { BarTitle, LargeTitleStore, useLargeTitle, useLargeTitleBar, useLargeTitleOn } from "./largeTitle";
 import { currentSearch, navigationApi, patchSearch, subscribeUrl } from "./urlState";
 import { useSemiLocale } from "./locale";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
@@ -107,6 +108,12 @@ export function useDetailParam(key = "open"): DetailParamState {
 const NAV =
   "w-9 h-9 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full bg-tint text-strong hover:bg-tint-hover flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
+/** The header's copy of a large title (a component of its own: only it renders when the title collapses). */
+function DetailBarTitle({ store }: { store: LargeTitleStore }) {
+  const { large } = useLargeTitleBar(store);
+  return large && <BarTitle large={large} className="flex-1 px-1" />;
+}
+
 export function DetailOverlay({
   open,
   onClose,
@@ -118,6 +125,8 @@ export function DetailOverlay({
   onNext,
   onCopyLink,
   label,
+  largeTitle = false,
+  barTitle,
   children,
   side,
   related,
@@ -140,6 +149,16 @@ export function DetailOverlay({
   onCopyLink?: () => void;
   /** Accessible name of the dialog when `title` is not plain text. */
   label?: string;
+  /**
+   * On touch (under 1024px, or a coarse pointer at any width) the title and subtitle are whole on top of the content, the
+   * title large (`text-tab-xl`), and the header, one row there, shows the title on one line once it has scrolled away
+   * (1.5.0+). The header's copy is hidden from assistive technology: the `h2` stays the one heading and names the dialog.
+   * Under 400px "n / N" is for screen readers only, so the title has the room. Elsewhere nothing changes.
+   * @default false
+   */
+  largeTitle?: boolean;
+  /** The text in the header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). */
+  barTitle?: string;
   /** The item itself. */
   children: React.ReactNode;
   /** The action panel: a SplitButton, a row of icon buttons, a ⋯ Menu, then facts. Right column from `lg`, below the content before. */
@@ -158,6 +177,10 @@ export function DetailOverlay({
   // collapsed again for another item or a new opening
   const clamp = useClampToggle<HTMLHeadingElement>(`${shown}:${index ?? ""}:${typeof title === "string" ? title : ""}`);
   useDialog(ref, shown, onClose);
+  // the overlay's own bar: not the scope of the page behind, and not one for a title inside `children`
+  const [store] = useState(() => new LargeTitleStore());
+  const large = useLargeTitleOn(largeTitle);
+  const largeRef = useLargeTitle(large, barTitle, store);
 
   // the list keeps its scroll: remember it on open, put it back if anything moved it while the overlay was up
   useLayoutEffect(() => {
@@ -229,30 +252,34 @@ export function DetailOverlay({
         className="relative w-full max-w-[1240px] flex flex-col bg-panel-3 sm:rounded-panel shadow-overlay overflow-hidden"
       >
         {/* One row (56px) while the title keeps 60% of it; in a narrow dialog the counter and ‹ › wrap to a row under
-            the title, which then may take up to 3 lines (#188) */}
-        <div data-detail-header="" className="@container/detail-header flex flex-wrap items-center gap-2 min-h-14 py-1 px-3 sm:px-4 border-b border-divider shrink-0">
+            the title, which then may take up to 3 lines (#188). A large title (#246): one row, the copy has what is left */}
+        <div ref={store.setBar} data-detail-header="" className="@container/detail-header flex flex-wrap items-center gap-2 min-h-14 py-1 px-3 sm:px-4 border-b border-divider shrink-0">
           <button type="button" onClick={onClose} aria-label={t.close} title={`${t.close} (Esc)`} className={NAV}>
             <Icon name="close" size="sm" className="icon-unset-4" />
           </button>
-          <div data-detail-title="" className="flex-1 min-w-[calc(60%+2.25rem)] semi-touch:@min-[40rem]/detail-header:min-w-[50%] px-1">
-            <div className="flex items-end gap-1 min-w-0">
-              <h2
-                ref={clamp.ref}
-                id={titleId}
-                title={typeof title === "string" ? title : undefined}
-                className={cn(
-                  "flex-1 min-w-0 text-ui font-medium text-strong",
-                  clamp.expanded
-                    ? "whitespace-normal break-words"
-                    : "truncate semi-marks @max-[36rem]/detail-header:whitespace-normal @max-[36rem]/detail-header:break-words @max-[36rem]/detail-header:line-clamp-3",
-                )}
-              >
-                {title}
-              </h2>
-              {clamp.cut && <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={titleId} />}
+          {large ? (
+            <DetailBarTitle store={store} />
+          ) : (
+            <div data-detail-title="" className="flex-1 min-w-[calc(60%+2.25rem)] semi-touch:@min-[40rem]/detail-header:min-w-[50%] px-1">
+              <div className="flex items-end gap-1 min-w-0">
+                <h2
+                  ref={clamp.ref}
+                  id={titleId}
+                  title={typeof title === "string" ? title : undefined}
+                  className={cn(
+                    "flex-1 min-w-0 text-ui font-medium text-strong",
+                    clamp.expanded
+                      ? "whitespace-normal break-words"
+                      : "truncate semi-marks @max-[36rem]/detail-header:whitespace-normal @max-[36rem]/detail-header:break-words @max-[36rem]/detail-header:line-clamp-3",
+                  )}
+                >
+                  {title}
+                </h2>
+                {clamp.cut && <ClampToggle expanded={clamp.expanded} onToggle={clamp.toggle} controls={titleId} />}
+              </div>
+              {subtitle && <div className="text-ui text-muted truncate semi-marks">{subtitle}</div>}
             </div>
-            {subtitle && <div className="text-ui text-muted truncate semi-marks">{subtitle}</div>}
-          </div>
+          )}
           <div data-detail-nav="" className="semi-touch-row-lg ml-auto shrink-0 flex items-center gap-2">
             {onCopyLink && (
               <button type="button" onClick={onCopyLink} aria-label={t.copyLink} title={t.copyLink} className={cn(NAV, "max-sm:hidden")}>
@@ -260,7 +287,7 @@ export function DetailOverlay({
               </button>
             )}
             {counted && (
-              <span className="text-chrome text-muted tabular-nums px-1">
+              <span className={cn("text-chrome text-muted tabular-nums px-1", large && "max-[25rem]:sr-only")}>
                 <span aria-hidden>
                   {index + 1} / {total}
                 </span>
@@ -281,6 +308,14 @@ export function DetailOverlay({
         </div>
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_360px]">
           <div data-detail-scroll className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 flex flex-col gap-6 min-w-0">
+            {large && (
+              <div data-detail-large-title="" className="min-w-0 break-words">
+                <h2 ref={largeRef} id={titleId} className="text-tab-xl font-normal text-strong">
+                  {title}
+                </h2>
+                {subtitle && <div className="mt-1 text-ui text-muted">{subtitle}</div>}
+              </div>
+            )}
             {children}
             {related}
           </div>

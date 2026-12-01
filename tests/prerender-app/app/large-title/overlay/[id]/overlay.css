@@ -1,0 +1,10 @@
+/* An app's own rules below its utilities (the -css modes). */
+@layer base {
+  [data-overlay-css] ~ [data-semi="DetailOverlay"] h2 { letter-spacing: 1px; }
+  [data-overlay-css] ~ [data-semi="DetailOverlay"] [data-detail-header] { column-gap: 3px; }
+}
+@layer components {
+  [data-overlay-css] ~ [data-semi="DetailOverlay"] [data-detail-title] { max-width: 70%; text-transform: uppercase; }
+  [data-overlay-css] ~ [data-semi="DetailOverlay"] [data-detail-nav] > span { position: relative; width: 70px; }
+  [data-overlay-css] ~ [data-semi="DetailOverlay"] [data-detail-scroll] { padding-top: 30px; row-gap: 11px; }
+}
