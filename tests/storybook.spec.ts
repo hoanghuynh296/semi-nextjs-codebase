@@ -105,8 +105,20 @@ const optOut = (page: Page, path?: string) =>
         new MutationObserver(set).observe(document, { childList: true });
         set();
       }, process.env.TT_SIZE ?? "legacy");
-/** Pages whose phone check fails with nothing set, as under an explicit dense on v1.5.1: a finding of #287, not a baseline. */
+/** Pages whose phone check fails with nothing set, as under an explicit dense on v1.5.1: #293, not a baseline. */
 const OPT_OUT_PATHS = ["/components/hint-textarea/"];
+
+// #293: with nothing set (dense) HintTextarea's field at 375 has no visible edge for the a11y audit. Pinned: this fails when
+// it gets worse or is fixed (then drop the path from OPT_OUT_PATHS)
+test("fits a phone screen · /components/hint-textarea/, nothing set: the one a11y hit is its field's edge (#293)", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  await open(page, "/components/hint-textarea/", "light");
+  expect(await page.evaluate(() => document.documentElement.hasAttribute("data-text-size"))).toBe(false);
+  expect(await phoneOverflow(page)).toEqual([]);
+  expect(await page.evaluate(densityAudit, { scope: "main" })).toEqual([]);
+  expect(await a11yHits(page), "#293").toEqual([expect.stringMatching(/^edge: no visible edge "Nhập trả lời… gõ \/ để chèn ghi chú nhanh"/)]);
+  await page.close();
+});
 
 function phoneOverflow(page: Page) {
   return page.evaluate(() => {

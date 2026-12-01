@@ -637,12 +637,18 @@ for (const [label, opts, min] of [
  * The opt-out (data-text-size="legacy") on <html> of every page `page` opens, before it paints: the hit areas of #186 / #187
  * are what an app gets outside a text size, as on v1.4.0 (#287). TT_SIZE (debug only) measures another value.
  */
-const optOut = (page: Page) =>
+const optOut = (page: Page, size = "legacy") =>
   page.addInitScript((s) => {
-    const set = () => document.documentElement?.setAttribute("data-text-size", s);
+    const set = () => s && document.documentElement?.setAttribute("data-text-size", s);
     new MutationObserver(set).observe(document, { childList: true });
     set();
-  }, process.env.TT_SIZE ?? "legacy");
+  }, process.env.TT_SIZE ?? size);
+/**
+ * #294: with nothing set (dense) a tap near an edge of these 44px boxes misses them at 390 touch, and the breadcrumb takes
+ * two rows. Pinned: the unset runs fail when a fault gets worse or is fixed (then drop it here).
+ */
+const DENSE_MISSES = ["FilterChipRow chip", "Checkbox without label (HIT_AREA)"];
+const DENSE_ROWS: Record<string, number> = { breadcrumb: 2 };
 
 test("mouse 1440: the drawn size of every control stays (#186)", async ({ page }) => {
   await optOut(page);
@@ -697,26 +703,29 @@ const SELECTION: [string, string, string, [number, number]][] = [
   ["chip", '[data-example="chip/toggle"] [data-density-view] button[aria-pressed="false"]', "Chip (off)", [63, 34]],
 ];
 
-test("touch phone 390x844: selection controls have a 44 × 44 hit area and a tap near each edge lands on them (#187)", async ({ browser }) => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await optOut(page);
-  let at = "";
-  for (const [doc, sel, name] of SELECTION) {
-    if (doc !== at) {
-      await page.goto(`/components/${doc}/`);
-      await hydrated(page);
-      at = doc;
+for (const size of ["legacy", ""])
+  test(`touch phone 390x844, ${size || "nothing set"}: selection controls have a 44 × 44 hit area and a tap near each edge lands on them (#187${size ? "" : ", #294"})`, async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await optOut(page, size);
+    let at = "";
+    for (const [doc, sel, name] of SELECTION) {
+      if (doc !== at) {
+        await page.goto(`/components/${doc}/`);
+        await hydrated(page);
+        at = doc;
+      }
+      const box = await hitBox(page.locator("main").locator(sel).first());
+      expect.soft(Math.min(box.w, box.h), name).toBeGreaterThanOrEqual(44);
+      const miss = !size && DENSE_MISSES.includes(name); // #294
+      expect.soft(box.lands, `${name}: a tap near each edge of the 44px box ${miss ? "misses it (#294)" : "lands on it"}`).toBe(!miss);
     }
-    const box = await hitBox(page.locator("main").locator(sel).first());
-    expect.soft(Math.min(box.w, box.h), name).toBeGreaterThanOrEqual(44);
-    expect.soft(box.lands, `${name}: a tap near each edge of the 44px box lands on it`).toBe(true);
-  }
-  await page.close();
-});
+    await page.close();
+  });
 
-test("touch phone: dense selection rows grow on one row, never overlap, and scroll sideways inside the page (#187)", async ({ browser }) => {
+for (const size of ["legacy", ""])
+  test(`touch phone, ${size || "nothing set"}: dense selection rows grow on one row, never overlap, and scroll sideways inside the page (#187${size ? "" : ", #294"})`, async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await optOut(page);
+  await optOut(page, size);
   for (const [doc, ex, item, scrolls] of [
     ["segmented-control", "overflow", '[role="radio"]', true],
     ["pill-tabs", "sections", '[role="tab"]', true],
@@ -742,7 +751,7 @@ test("touch phone: dense selection rows grow on one row, never overlap, and scro
       };
     }, item);
     expect(res.count, doc).toBeGreaterThan(2);
-    expect({ ...res, count: 0 }, doc).toEqual({ count: 0, rows: 1, minH: 44, overlap: false, scrolls, pageOverflow: 0 });
+    expect({ ...res, count: 0 }, doc).toEqual({ count: 0, rows: (!size && DENSE_ROWS[doc]) || 1, minH: 44, overlap: false, scrolls, pageOverflow: 0 }); // #294
   }
   await page.close();
 });

@@ -13,7 +13,7 @@ async function open(browser: Browser, width: number, height: number, phone = fal
   // v1.4.0's sizes (the opt-out, #287): with nothing set (dense) the 17px banner text takes three lines at 390, as under an
   // explicit dense on v1.5.1
   await page.addInitScript((s) => {
-    const set = () => document.documentElement?.setAttribute("data-text-size", s);
+    const set = () => s && document.documentElement?.setAttribute("data-text-size", s);
     new MutationObserver(set).observe(document, { childList: true });
     set();
   }, process.env.TT_SIZE ?? size);
@@ -127,6 +127,18 @@ test("RouteHeaderBanner text truncates first (#192): at 1024 the banner's text i
   expect(after.slots).toEqual([true, true, true]);
   expect(after.right).toBe(before.right);
   expect(after.avatarRight).toBe(before.avatarRight);
+  await page.context().close();
+});
+
+// #292: with nothing set (dense) the banner's message takes three lines on a 390 phone. Pinned: this fails when it gets worse
+// or is fixed (then the test below runs with nothing set too)
+test("RouteHeaderBanner below md · 390px, nothing set: the message takes three lines (#292)", async ({ browser }) => {
+  const page = await open(browser, 390, 844, true, "");
+  const row = page.locator('[data-route-banner="inline"]');
+  await expect(row).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.hasAttribute("data-text-size"))).toBe(false);
+  const lines = await row.locator("p").evaluate((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)));
+  expect(lines, "#292").toBe(3);
   await page.context().close();
 });
 

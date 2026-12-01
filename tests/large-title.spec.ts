@@ -427,8 +427,10 @@ for (const frame of ["shell", "doc"])
           return { left: r.left - s.left, right: r.right - s.right, off: Math.abs((t.top + t.bottom) / 2 - (s.top + s.bottom) / 2), text: t.width };
         });
         expect(at).toMatchObject({ left: 0, right: 0 });
-        // nothing set (dense, #287): the 17/22 copy sits 1.02px off the slot's centre at 390, as under an explicit dense on v1.5.1
-        expect(at.off).toBeLessThanOrEqual(size ? 1 : 1.02);
+        // #295: with nothing set (dense) the 17/22 copy sits 1.016px (65/64) off the slot's centre at every width, as under an
+        // explicit dense on v1.5.1. Pinned: this fails when it gets worse or is fixed (then expect <= 1 here too)
+        if (size) expect(at.off).toBeLessThanOrEqual(1);
+        else expect(at.off, "#295").toBeCloseTo(1.015625, 3);
         expect(at.text).toBeGreaterThan(mode === "nocrumb" ? 50 : 150);
         expect(await overflow(p)).toBe(0);
         await scrollTo(p, 0);
