@@ -259,9 +259,16 @@ test("StrictMode, the prop turned off and on, a new barTitle, a render of the ap
   await act(p, "bar");
   await expect(copy(p)).toHaveText("Tên ngắn");
   await state(p, "bar");
+  await head(p).evaluate((el) => {
+    const w = window as unknown as { changes: number };
+    w.changes = 0;
+    new MutationObserver((l) => void (w.changes += l.length)).observe(el, { subtree: true, childList: true, attributes: true, characterData: true });
+  });
   await act(p, "tick");
   await expect(p.locator("[data-do=tick]")).toContainText("1");
+  await shift(p); // two frames: the observer has answered
   await state(p, "bar");
+  expect(await p.evaluate(() => (window as unknown as { changes: number }).changes)).toBe(0);
   await act(p, "large");
   await expect(copy(p)).toHaveCount(0);
   await expect(dialog(p).locator("h2")).toHaveCount(1);
