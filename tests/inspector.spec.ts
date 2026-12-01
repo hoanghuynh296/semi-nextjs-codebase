@@ -118,7 +118,7 @@ test("the docs site's own menus and tooltips are never inspected", async ({ page
 test("keyboard: Alt+↓ shows the focused piece, Alt+↑ walks up the chain, Enter opens its page", async ({ page }) => {
   await page.goto("/components/button-group/");
   await hydrated(page);
-  const button = await centred(page.locator('[data-example="button-group/basic"] [data-example-preview] button', { hasText: "Hôm nay" }));
+  const button = await centred(page.locator('[data-example="button-group/basic"] [data-example-preview] button', { hasText: "Hôm nay" })); // focus() would scroll a button cut by the card's edge, and that scroll (after Alt+↓) hides the card
   await button.focus();
   await page.keyboard.press("Alt+ArrowDown");
   await expect(card(page)).toBeVisible();
@@ -164,7 +164,7 @@ test("the header toggle and the I key turn it off, and the choice is remembered"
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await page.locator("body").press("i");
   await expect(toggle).toHaveAttribute("aria-checked", "false");
-  const button = await centred(page.locator('[data-example="button-group/basic"] [data-example-preview] button', { hasText: "Hôm nay" }));
+  const button = page.locator('[data-example="button-group/basic"] [data-example-preview] button', { hasText: "Hôm nay" });
   await button.hover();
   await page.waitForTimeout(600);
   await expect(card(page)).toHaveCount(0);

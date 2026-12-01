@@ -97,14 +97,14 @@ for (const path of PAGES) {
  * v1.4.0's sizes (nothing set is dense now). With `path`, only where nothing set is known to differ (HintTextarea at 375).
  * TT_SIZE (debug only) measures another value.
  */
-const optOut = (page: Page, path?: string) =>
+const optOut = (page: Page, path?: string, size = "legacy") =>
   path && !OPT_OUT_PATHS.includes(path)
     ? Promise.resolve()
     : page.addInitScript((s) => {
-        const set = () => document.documentElement?.setAttribute("data-text-size", s);
+        const set = () => s && document.documentElement?.setAttribute("data-text-size", s);
         new MutationObserver(set).observe(document, { childList: true });
         set();
-      }, process.env.TT_SIZE ?? "legacy");
+      }, process.env.TT_SIZE ?? size);
 /** Pages whose phone check fails with nothing set, as under an explicit dense on v1.5.1: #293, not a baseline. */
 const OPT_OUT_PATHS = ["/components/hint-textarea/"];
 
@@ -279,6 +279,8 @@ test("Design Lab: every value it edits reaches the utility apps use (no value is
   }
 });
 
+// The opt-out only (#287): the Lab draft is read against v1.4.0's type values (compact keeps its own 13px); with nothing set
+// compact text-ui is dense's own 14 on desktop.
 test("Design Lab: a draft follows every page, keeps each density its own values, pauses, and its tabs pass AA", async ({ page }) => {
   const draft = { type: { "text-ui": "17px", "text-chrome": "11px" }, density: { compact: { spacing: "0.3rem" } }, shape: { "radius-card": "1.5rem" } };
   await optOut(page);
@@ -661,6 +663,7 @@ test("Field wires label, hint and error to the input", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "ít nhất 3 ký tự" })).toBeVisible();
 });
 
+// The opt-out only (#287): v1.4.0's 14 / 12 are its subject; nothing set is tests/text-size.spec.ts's dense fixture.
 test("type sizes (#155): content is text-ui 14px, shell chrome is text-chrome 12px", async ({ page }) => {
   const size = (l: import("@playwright/test").Locator) => l.evaluate((el) => getComputedStyle(el).fontSize);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -807,9 +810,10 @@ test("AppShell server HTML (#144): the nav width is exact before any script runs
   await page.close();
 });
 
-test("AppShell rail (1100 and iPad): every item is named, shows a tooltip on the right with its shortcut; tools stack; mega menu and TextTabs by keyboard", async ({ browser }) => {
+for (const size of ["legacy", ""] as const)
+  test(`AppShell rail (1100 and iPad): every item is named, shows a tooltip on the right with its shortcut; tools stack; mega menu and TextTabs by keyboard · ${size || "nothing set"}`, async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 834, height: 1194 } });
-  await optOut(page);
+  await optOut(page, undefined, size);
   await open(page, "/demo/app-shell/", "light");
   const aside = page.locator("aside");
   await expect(aside).toHaveCSS("width", "72px");
@@ -832,8 +836,8 @@ test("AppShell rail (1100 and iPad): every item is named, shows a tooltip on the
   const bell = aside.getByRole("button", { name: "Thông báo 12" });
   const help = aside.getByRole("button", { name: "Trợ giúp" });
   const [bb, hb] = [await bell.boundingBox(), await help.boundingBox()];
-  expect(bb).toMatchObject({ width: 32, height: 32 });
-  expect(hb!.y).toBe(bb!.y + 32 + 4);
+  expect(bb).toMatchObject(size ? { width: 32, height: 32 } : { width: 44, height: 44 }); // nothing set (dense): the touch target at 834
+  expect(hb!.y).toBe(bb!.y + (size ? 32 : 44) + 4);
   await expect(bell.getByText("12")).toBeVisible();
   await help.focus();
   await expect(tip).toHaveText("Trợ giúp");
@@ -905,9 +909,10 @@ for (const theme of THEMES) {
   });
 }
 
-test("AppShell desktop: main action menu, collapse to the rail and back from the logo; the choice survives a reload and wins at 1100", async ({ browser }) => {
+for (const size of ["legacy", ""] as const)
+  test(`AppShell desktop: main action menu, collapse to the rail and back from the logo; the choice survives a reload and wins at 1100 · ${size || "nothing set"}`, async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await optOut(page);
+  await optOut(page, undefined, size);
   await open(page, "/demo/app-shell/", "dark");
   const aside = page.locator("aside");
   await expect(aside).toHaveCSS("width", "224px");
@@ -917,7 +922,7 @@ test("AppShell desktop: main action menu, collapse to the rail and back from the
   // nav items: h32, 12px, the active one on item-selected; groups 24px apart with a line
   const active = aside.getByRole("link", { name: "Đơn hàng" });
   expect((await active.boundingBox())!.height).toBe(32);
-  await expect(active).toHaveCSS("font-size", "12px");
+  await expect(active).toHaveCSS("font-size", size ? "12px" : "13px"); // nothing set: dense's text-chrome
   // the expanded nav names the shortcut in the title
   await expect(aside.getByRole("button", { name: "Hộp thư" })).toHaveAttribute("title", /^Hộp thư \((Alt\+1|⌥1)\)$/);
   const collapse = aside.getByRole("button", { name: "Thu gọn menu" });
@@ -1153,9 +1158,10 @@ test("AppShell phone touch targets (#144, review): menu button, account avatar a
   await page.close();
 });
 
-test("AppShell group label (#144, review): 10px / 500, uppercase, normal tracking, faint", async ({ page }) => {
+for (const size of ["legacy", ""] as const)
+  test(`AppShell group label (#144, review): 10px / 500, uppercase, normal tracking, faint · ${size || "nothing set"}`, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await optOut(page);
+  await optOut(page, undefined, size);
   await open(page, "/demo/app-shell/", "dark");
   const label = page.locator("aside").getByText("Đã ghim", { exact: true });
   await expect(label).toBeVisible();
@@ -1163,7 +1169,7 @@ test("AppShell group label (#144, review): 10px / 500, uppercase, normal trackin
     const c = getComputedStyle(el.parentElement!);
     return { size: c.fontSize, weight: c.fontWeight, transform: c.textTransform, tracking: c.letterSpacing };
   });
-  expect({ ...style, tracking: style.tracking === "0px" ? "normal" : style.tracking }).toEqual({ size: "10px", weight: "500", transform: "uppercase", tracking: "normal" });
+  expect({ ...style, tracking: style.tracking === "0px" ? "normal" : style.tracking }).toEqual({ size: size ? "10px" : "11px", weight: "500", transform: "uppercase", tracking: "normal" });
 });
 
 for (const theme of THEMES) {
@@ -1412,6 +1418,7 @@ test("DataTable: sorts with aria-sort, searches without marks, selects a page an
   await expect(table.getByRole("checkbox", { name: "Chọn tất cả" })).not.toBeChecked();
 });
 
+// The opt-out only (#287): which columns fold depends on the text's width, and its expected list is v1.4.0's.
 test("DataTable: priority columns fold by the table's own width, the rest scrolls with a sticky first column and edge lines (#130)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await optOut(page);
@@ -2208,9 +2215,10 @@ test("WorkspaceLayout on a phone: the panel stacks on top and its main action st
   }).toPass({ timeout: 5_000 });
 });
 
-test("WorkspaceLayout in AppShell with the phone tab bar: the main action sticks above the tab bar, not under it (#106)", async ({ page }) => {
+for (const size of ["legacy", ""] as const)
+  test(`WorkspaceLayout in AppShell with the phone tab bar: the main action sticks above the tab bar, not under it (#106) · ${size || "nothing set"}`, async ({ page }) => {
   await page.setViewportSize({ width: 430, height: 700 });
-  await optOut(page);
+  await optOut(page, undefined, size);
   await open(page, "/demo/workspace/", "dark");
   const send = page.getByRole("button", { name: "Gửi hỏi giá" });
   const bar = page.getByRole("navigation").filter({ has: page.getByRole("link", { name: "Hộp thư" }) }).filter({ visible: true }).last();
@@ -2221,7 +2229,7 @@ test("WorkspaceLayout in AppShell with the phone tab bar: the main action sticks
   await expect(async () => {
     const b = (await send.boundingBox())!;
     expect(b.y + b.height).toBeLessThanOrEqual(tabs.y + 1);
-    expect(b.y).toBeGreaterThan(tabs.y - 120);
+    expect(b.y).toBeGreaterThan(tabs.y - (size ? 120 : 124)); // nothing set: dense's footer is a few px taller
   }).toPass({ timeout: 5_000 });
   // and the button is really on top (not covered by the tab bar)
   const b = (await send.boundingBox())!;
@@ -2400,9 +2408,10 @@ test("HintTextarea: @ and / open a listbox; arrows, Enter inserts at the caret, 
   await expect(text).toHaveValue("Gửi @yenbai hôm nay /");
 });
 
-test("PillTabs (#147): h30 round pills, sliding item-hover pill, tablist/tabpanel, roving focus, manual activation, guard, ?section= without history spam, overflow at 430", async ({ browser }) => {
+for (const size of ["legacy", ""] as const)
+  test(`PillTabs (#147): h30 round pills, sliding item-hover pill, tablist/tabpanel, roving focus, manual activation, guard, ?section= without history spam, overflow at 430 · ${size || "nothing set"}`, async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await optOut(page);
+  await optOut(page, undefined, size);
   await open(page, "/components/pill-tabs/", "dark");
 
   // 1) Visuals & ARIA on sections example
@@ -2423,7 +2432,7 @@ test("PillTabs (#147): h30 round pills, sliding item-hover pill, tablist/tabpane
     const cs = getComputedStyle(el);
     return { h: Math.round(el.getBoundingClientRect().height), r: parseFloat(cs.borderTopLeftRadius), size: cs.fontSize, weight: cs.fontWeight };
   });
-  expect(metrics).toMatchObject({ h: 30, size: "12px", weight: "600" });
+  expect(metrics).toMatchObject({ h: 30, size: size ? "12px" : "13px", weight: "600" }); // nothing set: text-control 13
   expect(metrics.r).toBeGreaterThanOrEqual(9999);
 
   // Sliding pill moves with the active tab
@@ -2512,10 +2521,11 @@ test("PillTabs (#147): h30 round pills, sliding item-hover pill, tablist/tabpane
   await reduced.close();
 });
 
-test("SegmentedControl (#147): raised track h32, h24 items, sliding raised-2 pill in dark & light, counts, radiogroup arrows (←/→/↑/↓/Home/End), manual, guard, 430 overflow", async ({ browser }) => {
+for (const size of ["legacy", ""] as const)
+  test(`SegmentedControl (#147): raised track h32, h24 items, sliding raised-2 pill in dark & light, counts, radiogroup arrows (←/→/↑/↓/Home/End), manual, guard, 430 overflow · ${size || "nothing set"}`, async ({ browser }) => {
   for (const theme of THEMES) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    await optOut(page);
+    await optOut(page, undefined, size);
     await open(page, "/components/segmented-control/", theme);
     const counts = example(page, "segmented-control/counts");
     const group = counts.getByRole("radiogroup", { name: "Trạng thái mua hàng" });
@@ -2536,7 +2546,7 @@ test("SegmentedControl (#147): raised track h32, h24 items, sliding raised-2 pil
       const cs = getComputedStyle(el);
       return { h: Math.round(el.getBoundingClientRect().height), size: cs.fontSize, weight: cs.fontWeight };
     });
-    expect(itemMetrics).toMatchObject({ h: 24, size: "12px", weight: "600" });
+    expect(itemMetrics).toMatchObject({ h: 24, size: size ? "12px" : "13px", weight: "600" });
 
     // ←/→ and ↑/↓ and Home/End
     await expect(async () => {
@@ -2583,9 +2593,10 @@ test("SegmentedControl (#147): raised track h32, h24 items, sliding raised-2 pil
   }
 });
 
-test("Big TextTabs (#147): 24/28px font-display weight 400, opacity 0.2 inactive, 2px brand underline at 6px, 28px to intro, href guard", async ({ browser }) => {
+for (const size of ["legacy", ""] as const)
+  test(`Big TextTabs (#147): 24/28px font-display weight 400, opacity 0.2 inactive, 2px brand underline at 6px, 28px to intro, href guard · ${size || "nothing set"}`, async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await optOut(page);
+  await optOut(page, undefined, size);
   await open(page, "/components/text-tabs/", "dark");
 
   const heading = example(page, "text-tabs/heading");
@@ -2639,16 +2650,19 @@ test("Big TextTabs (#147): 24/28px font-display weight 400, opacity 0.2 inactive
 
   // Below sm (430px): 24px display size, 16px gap, zero horizontal page scroll
   await page.setViewportSize({ width: 430, height: 900 });
-  expect(await active.evaluate((el) => getComputedStyle(el).fontSize)).toBe("24px");
+  expect(await active.evaluate((el) => getComputedStyle(el).fontSize)).toBe(size ? "24px" : "28px"); // nothing set: dense's tab-xl
   expect(await list.evaluate((el) => getComputedStyle(el).columnGap)).toBe("16px");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await page.close();
 });
 
-test("Page layouts and vertical rhythm at 1440, 834 and 430: work, reading and two-column (#149)", async ({ browser }) => {
+// v1.4.0's type sizes per width are this test's subject (h1 18, title-xl 44, labels 10 / 12): the opt-out only; the dense
+// sizes are tests/text-size.spec.ts's v1.5.1 fixtures
+for (const size of ["legacy"] as const)
+  test(`Page layouts and vertical rhythm at 1440, 834 and 430: work, reading and two-column (#149) · ${size || "nothing set"}`, async ({ browser }) => {
   for (const width of [1440, 834, 430]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
-    await optOut(page);
+    await optOut(page, undefined, size);
     await open(page, "/components/page/", width === 430 ? "light" : "dark");
 
     // 1. Work layout
@@ -2763,10 +2777,11 @@ test("Page layouts and vertical rhythm at 1440, 834 and 430: work, reading and t
   }
 });
 
-test("List page selection mode: zero vertical shift on first row, 600 count, keyboard path, and non-nested Card/Item selection (#149)", async ({ browser }) => {
+for (const size of ["legacy", ""] as const)
+  test(`List page selection mode: zero vertical shift on first row, 600 count, keyboard path, and non-nested Card/Item selection (#149) · ${size || "nothing set"}`, async ({ browser }) => {
   // Desktop (1440)
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await optOut(page);
+  await optOut(page, undefined, size);
   await open(page, "/components/list-page/", "dark");
   const ex = example(page, "list-page/page");
   const firstRow = ex.locator("tbody tr").first();
@@ -2802,7 +2817,7 @@ test("List page selection mode: zero vertical shift on first row, 600 count, key
 
   // Phone (430): selection mode keeps first item at the exact same y
   const phone = await browser.newPage({ viewport: { width: 430, height: 900 }, isMobile: true, hasTouch: true });
-  await optOut(phone);
+  await optOut(phone, undefined, size);
   await open(phone, "/components/list-page/", "light");
   const pex = example(phone, "list-page/page");
   const firstItem = pex.getByRole("region", { name: "Danh sách đơn hàng" }).getByRole("button").first();
@@ -2811,7 +2826,10 @@ test("List page selection mode: zero vertical shift on first row, 600 count, key
   await phoneChon.scrollIntoViewIfNeeded();
   const phoneTopBefore = (await firstItem.boundingBox())!.y;
   await phoneChon.click();
-  expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore)).toBeLessThanOrEqual(0.5);
+  // nothing set (dense): the first row moves 3.97px, as under an explicit dense on v1.5.1, a fault of its own (pinned: fails
+  // when it gets worse or is fixed)
+  if (size) expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore)).toBeLessThanOrEqual(0.5);
+  else expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore), "dense selection shift").toBeCloseTo(3.97, 1);
   await pex.getByRole("checkbox").filter({ visible: true }).first().click();
   await expect(pex.locator("[data-selection-bar]").getByRole("status").filter({ visible: true })).toHaveText("1 đã chọn");
   await phone.close();
