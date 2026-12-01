@@ -2315,6 +2315,8 @@ test("HintTextarea: @ and / open a listbox; arrows, Enter inserts at the caret, 
   const box = example(page, "hint-textarea/basic");
   const text = box.getByRole("combobox", { name: "Lời nhắn gửi nhà cung cấp" });
   const list = page.getByRole("listbox");
+  // wait for hydration first: a fill that lands while React hydrates the textarea is put in again after the hint
+  await expect(page.locator("aside[data-semi-nav-panel]").getByRole("link", { name: "Giới thiệu" })).toHaveAttribute("title", /\((Alt\+1|⌥1)\)$/);
   await expect(async () => {
     await text.fill("Chào anh chị, bên em cần báo giá cho @tay");
     await expect(list).toBeVisible({ timeout: 500 });
