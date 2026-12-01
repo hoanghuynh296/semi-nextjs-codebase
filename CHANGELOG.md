@@ -4,6 +4,26 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `semi-design` 
 
 ## Unreleased
 
+## 1.5.1 - 2026-12-01
+
+**Summary.** Patch (#282, #283). `semi-lint` accepts the 1.5.0 advice `pt-[0.12em] -mt-[0.12em]` when both classes stand in one class string. Every row of `Table` / `DataTable` reaches 44px on touch under a text size in compact density (39.6px before), and the text of a sortable header sits in the middle of its cell. Nothing else changes: no new prop, no renamed or removed export, no new token.
+
+**What apps must do.** Run `/semi-sync` as usual (no migration script). Nothing is required to keep working; check by hand what applies:
+1. **The `pt-[0.12em] -mt-[0.12em]` pair passes the lint (#282).** The fix 1.5.0 gave for an app's own `truncate` / `line-clamp-*` text under a text size is no longer an `arbitrary-value` finding when both classes are in one class string (`className="truncate pt-[0.12em] -mt-[0.12em]"`, one string of a `cn()`). Still findings: one half alone, a variant (`md:`), `!`, another value, unit or side, the two halves in two strings of one `cn()`, and the pair in `@apply` in a CSS file. The lint does not check that the box truncates or has no other top margin or padding. An app with the pair already recorded in `semi-lint-baseline.json`: nothing breaks; run `npx semi-lint --update-baseline` to lower the count (until then two other new `arbitrary-value` hits in that file pass).
+2. **Table rows on touch (#279).** With `data-text-size="dense"` or `"standard"`, on a coarse pointer or a window under 64rem, every body row of `Table` / `DataTable` is at least 44px in compact density (39.6px in 1.5.0), clickable or not. Nothing set, regular and airy density, and a mouse at 64rem and wider: every row as in 1.5.0. A cell's own `h-*` class still wins (`TABLE_CELL` takes `h-11-touch` beside `h-11`). Look at a compact table under a text size on a phone: it is 4.4px taller per row. Two limits: an app with two Tailwind builds whose later sheet compiles its own `h-11` keeps the 39.6px row; an app that copied the `TABLE_CELL` string instead of importing it does not get the fix, and one that passes the raw `TABLE_CELL` through tailwind-merge or `.replace("h-11", ...)` keeps `h-11-touch` and must drop it too.
+3. **Sortable header (#280).** The text of a sortable `DataTable` header (a numeric one sat 1.5px to 1.8px high in compact density at 1280 with a mouse) is in the middle of its cell, as a plain header's is. The sort button is still `inline-flex`; it follows the cell's `text-align` as in 1.5.0 (centred, RTL). Header heights are unchanged.
+4. **Brand kits** need no rebuild: nothing in `brand/`, `scripts/` or `tokens/tokens.json` differs from 1.5.0 (`git diff v1.5.0`); `tokens.css` differs by its version stamp only.
+
+**Verified.** @@VERIFIED@@
+
+**UNVERIFIED:** a real iPhone, iPad or Android phone (the row height and header text were measured in emulated touch only); Safari and Firefox; the sentence about two Tailwind builds (cascade reasoning in #283, not run); `--update-baseline` lowering a recorded pair (stated in #282, not run here); the lists of #282 and #283 (the 24-test `marks-pair` file against 1.5.0's lint, the differential fuzz of 400,000 sources, the red proofs and 1,728 sort-button readings are their authors' reports); a header whose font differs from the system font (distances up to 1.0px with Semi's font per #283).
+
+### Fixed
+
+- **`arbitrary-value` accepts `pt-[0.12em] -mt-[0.12em]` as a pair in one class string** (#281, #282): the fix `docs/TOKENS.md` "Text size" gives for an app's own truncated text.
+- **`Table` / `DataTable` rows are at least 44px on touch under a text size in compact density** (#279, #283), 39.6px before; a cell's own `h-*` still wins.
+- **`DataTable`: the text of a sortable header is in the middle of its cell** (#280, #283), as a plain header's is; a numeric one sat 1.5px to 1.8px high.
+
 ## 1.5.0 - 2026-12-01
 
 **Summary.** Group "touch and text size" (24 merged PRs, #253 to #277). A product can opt in to a larger, Apple-scale text size (`data-text-size="dense" | "standard"`) with 44px controls and fields, a second line instead of a cut label, and icons that follow it; nothing set keeps every size of 1.4.0. Pages get a large title that collapses into the top bar (`largeTitle`), a bottom `Drawer` with detents, panes people can hide (`hideList`, `hideSubNav`), and a `WorkspaceLayout` that switches by its own width. On a touch screen icon-only neighbours are 44px apart. Semi follows the system "increase contrast" setting. New: `Modal` `alertdialog` / `busy`, `Pagination disabled`, `SearchInput` search on Enter, `DataTable` `colSpan`, `RadioGroup` in a `Field`, locked `Item` rows, Avatar `xl` / `2xl`, 6 icons, and `semi-gate` that reads any workflow.
