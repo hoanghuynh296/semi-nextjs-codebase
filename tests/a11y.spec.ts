@@ -144,6 +144,15 @@ for (const zoom of [0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
   });
 }
 
+test("a11y · edge: a data-field-frame wrapper is the field's edge however tall the rows under the field; an unmarked one is not (#293)", async ({ page }) => {
+  // A HintTextarea at 375: the frame's border draws the edge, a 3-line hint row under the textarea makes it 80px taller.
+  const framed = (attr: string, border = "#767676") =>
+    `<div ${attr} style="border:1px solid ${border}"><textarea aria-label="Trả lời" rows="3" style="display:block;width:100%;border:0;outline:none;background:transparent"></textarea><p style="height:80px;margin:0">Gõ @ để nhắc</p></div>`;
+  expect(await edges(page, framed("data-field-frame"), 1)).toEqual([]);
+  expect(await edges(page, framed(""), 1)).toEqual(["no visible edge"]);
+  expect(await edges(page, framed("data-field-frame", "#eee"), 1)).toEqual([expect.stringMatching(/^quiet edge|^edge 1\.\d\d:1/)]);
+});
+
 test("a11y · edge: reading a width keeps the field's own inline zoom", async ({ page }) => {
   expect(await edges(page, `<label>Ghi chú <input class="quiet" style="zoom: 1.2 !important; color: red;"></label>`, 1.1)).toEqual([]);
   const style = await page.locator("input").evaluate((e: HTMLElement) => [e.style.getPropertyValue("zoom"), e.style.getPropertyPriority("zoom"), e.style.color]);

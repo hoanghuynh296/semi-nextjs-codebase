@@ -213,14 +213,16 @@ export function a11yAudit(opts) {
       // A combobox whose list is open below it (a command palette) is told apart by that list.
       if (el.getAttribute("aria-expanded") === "true") continue;
       const r = el.getBoundingClientRect();
-      // The frame that draws the field: the field itself, or a wrapper hugging it (an input group, a composer).
+      // The frame that draws the field: the field itself, or a wrapper hugging it (an input group, a composer). A
+      // wrapper marked data-field-frame says it is that frame, however tall the rows inside it under the field (a
+      // HintTextarea's hint row wraps to 3 lines at 375px, #293); it is still judged by what it draws.
       let best = 1;
       let framed = false;
       const frames = [];
       for (let f = el, i = 0; f && i < 4; f = f.parentElement, i++) {
         const fr = f.getBoundingClientRect();
         const inset = Math.min(r.left - fr.left, fr.right - r.right, r.top - fr.top, fr.bottom - r.bottom);
-        if (f !== el && (inset > 10 || fr.height > r.height + 64)) break;
+        if (f !== el && (inset > 10 || (fr.height > r.height + 64 && !f.hasAttribute("data-field-frame")))) break;
         frames.push(f);
         const s = getComputedStyle(f);
         const under = bgOf(f.parentElement);
