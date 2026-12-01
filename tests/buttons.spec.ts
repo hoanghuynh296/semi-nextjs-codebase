@@ -166,8 +166,15 @@ test("Button sizes lg / pill and danger variants: drawn sizes with a mouse, soli
   expect(Math.round((await lg.boundingBox())!.height)).toBe(40);
   expect(Math.round((await md.boundingBox())!.height)).toBe(34);
   expect(Math.round((await pill.boundingBox())!.height)).toBe(24);
-  expect(await lg.evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight, getComputedStyle(el).borderTopLeftRadius])).toEqual(["14px", "500", "8px"]);
-  expect(await pill.evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight])).toEqual(["12px", "500"]);
+  // nothing set is dense (#287): lg takes text-ui (15 on desktop), pill text-control (13); the opt-out keeps v1.4.0's 14 / 12.
+  // The heights do not change.
+  for (const [size, font, small] of [[null, "15px", "13px"], ["legacy", "14px", "12px"]] as const) {
+    await page.evaluate((s) => (s ? document.documentElement.setAttribute("data-text-size", s) : document.documentElement.removeAttribute("data-text-size")), size);
+    expect(Math.round((await lg.boundingBox())!.height), `${size}`).toBe(40);
+    expect(await lg.evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight, getComputedStyle(el).borderTopLeftRadius]), `${size}`).toEqual([font, "500", "8px"]);
+    expect(await pill.evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight]), `${size}`).toEqual([small, "500"]);
+  }
+  await page.evaluate(() => document.documentElement.removeAttribute("data-text-size"));
   expect(await pill.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(12);
 
   const variants = page.locator('[data-example="button/variants"]');
@@ -214,8 +221,8 @@ test("Button lg and pill on a touch phone: at least 44 × 44px (#189)", async ({
 
 // The badge of a button with text follows the text at its full width, in every variant; over an icon child, a label that is
 // hidden at some width or drawn by a component, and an icon-only button it stays on the corner (tests/prerender-app/app/text-fit).
-test("Button badge: in the row and unsqueezed after text, on the corner over anything else, with nothing set and under a text size (#249)", async ({ browser }) => {
-  for (const [width, size] of [[1440, ""], [390, ""], [390, "standard"]] as const) {
+test("Button badge: in the row and unsqueezed after text, on the corner over anything else, with nothing set (dense), under the opt-out and under a text size (#249)", async ({ browser }) => {
+  for (const [width, size] of [[1440, ""], [390, ""], [390, "legacy"], [390, "standard"]] as const) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: "light" });
     await page.goto(`http://127.0.0.1:${PRERENDER_PORT}/text-fit`);
     await page.evaluate((s) => s && document.documentElement.setAttribute("data-text-size", s), size);

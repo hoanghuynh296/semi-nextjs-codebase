@@ -27,7 +27,7 @@
 //     "keep": { "tables": "reports need dense tables" }, // /semi-check structural checks the team chose to keep
 //                                                     // (reason string = whole app, array = path prefixes)
 //     "brand": "@3dnoobs/brand",                   // the app's brand kit (docs/BRANDS.md): turns on brand-override
-//     "density": "compact", "typeScale": "contrast", "textSize": "dense" // the product's look (DESIGN_SYSTEM.md §19), = <html data-density / data-type-scale / data-text-size>
+//     "density": "compact", "typeScale": "contrast", "textSize": "dense" // the product's look (DESIGN_SYSTEM.md §19), = <html data-density / data-type-scale / data-text-size> (no textSize = dense; "legacy" = the v1.4.0 sizes)
 //   }
 // A rule that the Semi docs add and that can be grepped belongs here too (change it in the semi repo, not per app).
 import { spawnSync } from "node:child_process";
@@ -363,11 +363,11 @@ export const WARN = [
     "Headings (h1–h6 and title / section / display text utilities) use weight 400 or 500 (never font-semibold / font-bold; big TextTabs use weight 400). 600 is only for overlines, 'n đã chọn' and emphasised labels; 700 only in count badges.",
   ],
   // Text size (#249): warnings first.
-  ["text-size", "The product's text size is data-text-size=\"dense\" or \"standard\" on <html>, mirrored as \"textSize\" in semi-lint.json (docs/TOKENS.md, Text size); nothing set keeps today's sizes."],
+  ["text-size", "The product's text size is data-text-size=\"dense\" or \"standard\" on <html>, mirrored as \"textSize\" in semi-lint.json (docs/TOKENS.md, Text size); nothing set is dense, and \"legacy\" on <html> (and in semi-lint.json) keeps the v1.4.0 sizes."],
   ["text-control-place", "text-control is for chrome you press (a nav item, a toolbar button, a tab, a segment, a chip): content (a form label, help text, a row, a paragraph) is text-ui, meta that is not pressed (a time, a count, a hint) is text-chrome."],
-  ["text-chrome-pressed", "This app has a text size (\"textSize\" in semi-lint.json), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (1.5.0+, 15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."],
+  ["text-chrome-pressed", "This app has a text size (dense unless \"textSize\" in semi-lint.json says otherwise; \"legacy\" turns this off), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (1.5.0+, 15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."],
   // Icon sizes (#248): stays a warning, also in a major release.
-  ["icon-size", "This app has a text size (\"textSize\" in semi-lint.json): an icon is sized by its role, so it follows the text beside it (1.5.0+, docs/TOKENS.md Icon sizes). Replace the w-* / h-* / size-* class by <Icon size>: xs in a tag or a check · sm chevron, close, in-field, meta · md beside text-ui (nav, button, menu) · md-control beside text-control · lg alone in a bar's button, tab bar (an icon-only action in the content is md) · xl empty state. A hand-written size on purpose: // semi-lint-allow icon-size: <reason>."],
+  ["icon-size", "This app has a text size (dense unless \"textSize\" in semi-lint.json says otherwise; \"legacy\" turns this off): an icon is sized by its role, so it follows the text beside it (1.5.0+, docs/TOKENS.md Icon sizes). Replace the w-* / h-* / size-* class by <Icon size>: xs in a tag or a check · sm chevron, close, in-field, meta · md beside text-ui (nav, button, menu) · md-control beside text-control · lg alone in a bar's button, tab bar (an icon-only action in the content is md) · xl empty state. A hand-written size on purpose: // semi-lint-allow icon-size: <reason>."],
 ];
 /** Hard rules that read a whole JSX tag: [id, message]. */
 export const TAG_HARD = [["card-hover-actions-touch", "<CardActions> needs a label (\"Thao tác với <tên>\"): on a touch screen the ⋯ is the only control, and the label is its name."]];
@@ -723,14 +723,35 @@ function removedClassReplacement(utility) {
 
 /** The product's text sizes (tokens.json product.textSize). */
 export const TEXT_SIZES = ["dense", "standard"];
-const TEXT_SIZE_LIST = TEXT_SIZES.map((v) => `"${v}"`).join(" or ");
-/** A textSize of semi-lint.json that Semi does not have (the attribute would do nothing): a message, or null. */
+/** What an app gets with no data-text-size on <html>, no "textSize" in semi-lint.json, or a value Semi does not have (product.textSize.$default, #287). */
+export const TEXT_SIZE_DEFAULT = "dense";
+/** The value on <html> (and in semi-lint.json) that keeps the v1.4.0 sizes (product.textSize.$optOut). On a wrapper it does nothing. */
+export const TEXT_SIZE_OPT_OUT = "legacy";
+const TEXT_SIZE_VALUES = [...TEXT_SIZES, TEXT_SIZE_OPT_OUT];
+const TEXT_SIZE_LIST = TEXT_SIZE_VALUES.map((v, i) => `${i === TEXT_SIZE_VALUES.length - 1 ? "or " : ""}"${v}"`).join(", ");
+/** The text size an app's semi-lint.json stands for: "dense", "standard" or the opt-out (nothing or an unknown value = the default). */
+export const textSizeOf = (cfg) => (TEXT_SIZE_VALUES.includes(cfg.textSize) ? cfg.textSize : TEXT_SIZE_DEFAULT);
+/** A textSize of semi-lint.json that Semi does not have (it counts as the default): a message, or null. */
 export const textSizeConfigHit = (cfg) =>
-  cfg.textSize === undefined || TEXT_SIZES.includes(cfg.textSize) ? null : `"textSize": ${JSON.stringify(cfg.textSize)} is not ${TEXT_SIZE_LIST}: leave it out to keep today's sizes`;
+  cfg.textSize === undefined || TEXT_SIZE_VALUES.includes(cfg.textSize)
+    ? null
+    : `"textSize": ${JSON.stringify(cfg.textSize)} is not ${TEXT_SIZE_LIST}: it now means ${TEXT_SIZE_DEFAULT} (the default); "${TEXT_SIZE_OPT_OUT}" keeps the v1.4.0 sizes`;
+/** The JSX expression of an attribute whose `{` is at `open`: its text up to the matching `}`. */
+const braced = (code, open) => {
+  for (let i = open, depth = 0; i < code.length; i++) {
+    if (code[i] === "{") depth++;
+    else if (code[i] === "}" && --depth === 0) return code.slice(open + 1, i);
+  }
+  return code.slice(open + 1);
+};
 
 /** The root layout of a Next app: app/layout.tsx, app/(group)/layout.tsx, src/app/[locale]/layout.tsx. An <html> anywhere else (an email or print template, a route handler) is not the product's page. */
 const ROOT_LAYOUT = /(?:^|\/)app\/(?:[^/]+\/)*layout\.(?:tsx|jsx|ts|js)$/;
-/** Warnings [rule, line, message] of data-text-size in one source: an unknown value, and a layout (`name`: the file) whose <html> does not say what semi-lint.json says. */
+/**
+ * Warnings [rule, line, message] of data-text-size in one source: an unknown value, a computed value with an undefined /
+ * null branch (dense now, not v1.4.0), the opt-out on a wrapper, and a layout (`name`: the file) whose <html> does not say
+ * what semi-lint.json says. The pressed-chrome and icon rules run unless semi-lint.json opts out.
+ */
 export function textSizeHits(src, cfg, name = "") {
   const out = [];
   const code = src.split(/\r?\n/).map((r) => (isComment(r) ? "" : r)).join("\n");
@@ -741,22 +762,37 @@ export function textSizeHits(src, cfg, name = "") {
     const has = /\sdata-text-size(?=[\s=/>])/.test(tag);
     const value = /\sdata-text-size=(?:\{\s*)?["']([^"']*)["']/.exec(tag)?.[1];
     if (has && value === undefined) continue;
-    if (value !== undefined && !TEXT_SIZES.includes(value)) continue; // the unknown value is reported below
-    const want = TEXT_SIZES.includes(cfg.textSize) ? cfg.textSize : undefined;
-    if (value !== want)
-      out.push(["text-size", lineOf(code, m.index), `<html> has ${value ? `data-text-size="${value}"` : "no data-text-size"} but semi-lint.json has ${want ? `"textSize": "${want}"` : 'no "textSize"'}: set both the same`]);
+    if (value !== undefined && !TEXT_SIZE_VALUES.includes(value)) continue; // the unknown value is reported below
+    // nothing on <html> and no "textSize" are both the default: an app that says neither, or says it on one side only, agrees
+    const [is, want] = [value ?? TEXT_SIZE_DEFAULT, textSizeOf(cfg)];
+    if (is !== want)
+      out.push(["text-size", lineOf(code, m.index), `<html> has ${value ? `data-text-size="${value}"` : `no data-text-size (${TEXT_SIZE_DEFAULT})`} but semi-lint.json has ${cfg.textSize !== undefined ? `"textSize": "${cfg.textSize}"` : `no "textSize" (${TEXT_SIZE_DEFAULT})`}: set both the same`]);
   }
-  for (const m of code.matchAll(/\bdata-text-size=(?:\{\s*)?(["'])([^"'{}]*)\1/g))
-    if (!TEXT_SIZES.includes(m[2])) out.push(["text-size", lineOf(code, m.index), `data-text-size="${m[2]}" is not ${TEXT_SIZE_LIST}: it does nothing`]);
+  for (const m of code.matchAll(/\bdata-text-size=(?:\{\s*)?(["'])([^"'{}]*)\1/g)) {
+    const onHtml = enclosingTag(code, m.index)?.name === "html";
+    if (!TEXT_SIZE_VALUES.includes(m[2]))
+      out.push(["text-size", lineOf(code, m.index), `data-text-size="${m[2]}" is not ${TEXT_SIZE_LIST}: ${onHtml ? `on <html> it means ${TEXT_SIZE_DEFAULT} (the default)` : "on a wrapper it does nothing"}`]);
+    else if (m[2] === TEXT_SIZE_OPT_OUT && !onHtml)
+      out.push(["text-size", lineOf(code, m.index), `data-text-size="${TEXT_SIZE_OPT_OUT}" works on <html> only: on a wrapper it does nothing (its subtree keeps <html>'s text size)`]);
+  }
+  // a computed value that may be undefined or null: that branch is the default now (on a wrapper, <html>'s), not v1.4.0
+  for (const m of code.matchAll(/\bdata-text-size=\{/g)) {
+    const expr = braced(code, m.index + m[0].length - 1);
+    if (!/(?<![\w$.])(?:undefined|null)(?![\w$])/.test(expr.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '""'))) continue;
+    const onHtml = enclosingTag(code, m.index)?.name === "html";
+    // on a wrapper of an app that opted out, that branch is the opt-out's, as on v1.5.1: nothing to tell
+    if (!onHtml && textSizeOf(cfg) === TEXT_SIZE_OPT_OUT) continue;
+    out.push(["text-size", lineOf(code, m.index), `data-text-size={${expr.trim().slice(0, 60)}} has an undefined / null branch: ${onHtml ? `on <html> that is ${TEXT_SIZE_DEFAULT} (the default), not the v1.4.0 sizes; write "${TEXT_SIZE_OPT_OUT}" there to keep them` : `on a wrapper that is <html>'s text size (${TEXT_SIZE_DEFAULT} unless <html> has "${TEXT_SIZE_OPT_OUT}")`}`]);
+  }
   // text-control on an element that is never pressed
   for (const m of code.matchAll(/(?<![\w-])text-control(?![\w-])/g)) {
     const host = enclosingTag(code, m.index);
     if (host && NEVER_PRESSED.test(host.name) && !/\s(?:onClick|href|tabIndex)=|\srole=/.test(host.text)) out.push(["text-control-place", lineOf(code, m.index)]);
   }
-  // text-chrome on an element people press. Only in an app with a text size: without one the two are the same 12 / 18.
+  // text-chrome on an element people press. Only in an app with a text size (every app but the opt-out): under the opt-out the two are the same 12 / 18.
   // Not seen, on purpose: a class constant, an element pressed only through onClick (a row, a box, an app's own component: its
   // text is mostly content), a spread className, a text size set only on a wrapper, a text-control in another string of the same cn().
-  if (TEXT_SIZES.includes(cfg.textSize)) {
+  if (textSizeOf(cfg) !== TEXT_SIZE_OPT_OUT) {
     for (const m of code.matchAll(/(?<![\w-])text-chrome(?![\w-])/g)) {
       const host = enclosingTag(code, m.index);
       if (!host || !isPressed(host)) continue;

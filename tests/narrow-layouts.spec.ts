@@ -242,7 +242,8 @@ for (const size of [SIZES[0], SIZES[2]]) {
     const header = page.locator("[data-reader-pane] [data-reader-header]");
     const title = header.locator("h2");
     await expect(title).toBeVisible();
-    expect((await title.boundingBox())!.height).toBeLessThanOrEqual(3 * 24 + 1);
+    // three lines of its own line height (v1.4.0's 24px, or dense's since #287), whatever its room for marks above them
+    expect(await title.evaluate((el) => Math.round((el.getBoundingClientRect().height - parseFloat(getComputedStyle(el).paddingTop)) / parseFloat(getComputedStyle(el).lineHeight)))).toBeLessThanOrEqual(3);
     await expandByKeyboard(page, title, header.getByRole("button", { name: "Xem đủ tiêu đề" }));
     await page.context().close();
   });

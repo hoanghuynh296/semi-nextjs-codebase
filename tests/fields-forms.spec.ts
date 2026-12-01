@@ -290,15 +290,16 @@ test("Avatar sizes: sm/md/lg as before, xl 64 and 2xl 96 with initials 3/8 of th
       for (const [k, v] of Object.entries(o)) if (v) document.documentElement.setAttribute(k, v);
     }, a);
 
-  // As before the new sizes (measured on 1826a7d): 40 / 32 / 24px with 14/22, 12/18 and 12/18 text, no inner element.
-  await set({});
+  // As before the new sizes (measured on 1826a7d, nothing set then; the opt-out now, #287): 40 / 32 / 24px with 14/22,
+  // 12/18 and 12/18 text, no inner element.
+  await set({ "data-text-size": "legacy" });
   const plain = await read();
   expect(plain.sizes.slice(2).map((r) => [r.w, r.h, r.font, Math.round(parseFloat(r.line))])).toEqual([[40, 40, 14, 22], [32, 32, 12, 18], [24, 24, 12, 18]]);
   await expect(example(page, "avatar/sizes").getByRole("img", { name: "Semi Team" }).locator("*")).toHaveCount(0);
 
   for (const density of ["", "compact", "regular", "airy"])
     for (const scale of ["", "even", "contrast"])
-      for (const text of ["", "dense", "standard"])
+      for (const text of ["legacy", "", "dense", "standard"])
         for (const width of [1440, 390]) {
           await page.setViewportSize({ width, height: 900 });
           await set({ "data-density": density, "data-type-scale": scale, "data-text-size": text });

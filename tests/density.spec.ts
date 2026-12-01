@@ -6,9 +6,9 @@ import { densityAudit } from "../lint/density.mjs";
 const ACCENT = "rgb(0, 174, 66)";
 const BOX = "border:1px solid #ccc;border-radius:8px;width:320px;";
 
-async function audit(page: Page, body: string) {
+async function audit(page: Page, body: string, root = "") {
   await page.setContent(
-    `<html style="--color-primary:${ACCENT}"><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main>${body}</main></body></html>`,
+    `<html style="--color-primary:${ACCENT};${/style="([^"]*)"/.exec(root)?.[1] ?? ""}"${root.replace(/\s*style="[^"]*"/, "")}><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main>${body}</main></body></html>`,
   );
   return (await page.evaluate(densityAudit, { scope: "main" })).map((h) => h.rule);
 }
@@ -103,7 +103,7 @@ test("density · lengths follow the density unit: compact allows less, airy asks
   expect(await page.evaluate(densityAudit, { scope: "main" })).toEqual([expect.objectContaining({ rule: "tight-box" })]);
 });
 
-test("density · type-mix: under a text size text-control and text-chrome are one step; nothing set changes nothing", async ({ page }) => {
+test("density · type-mix: under a text size (nothing set on <html> = dense, #287) text-control and text-chrome are one step; the opt-out changes nothing", async ({ page }) => {
   const box = (label: number, extra = "") => `<div style="${BOX}padding:16px"${extra}>${[20, 16, 15, label, 12].map((s) => `<div style="font-size:${s}px">Aa ${s}</div>`).join("")}</div>`;
   const vars = (label: number, chrome: number, ui: number) => ` data-text-size="dense" style="--text-control:${label}px;--text-chrome:${chrome}px;--text-ui:${ui}px"`;
   expect(await audit(page, box(13))).toEqual(["type-mix"]); // five sizes, no text size
@@ -113,4 +113,10 @@ test("density · type-mix: under a text size text-control and text-chrome are on
   expect(await audit(page, `<div${vars(13, 12, 15)}>${box(14)}</div>`)).toEqual(["type-mix"]); // a fifth size that is not the label
   // touch dense: the label is the content size, so it stays a step of its own (it is already counted as text-ui)
   expect(await audit(page, `<div${vars(15, 13, 15)}>${box(13)}</div>`)).toEqual(["type-mix"]);
+  // on <html>: nothing set is dense, the opt-out is one size as on v1.4.0 (a dense wrapper inside it still counts)
+  const sheet = ' style="--text-control:13px;--text-chrome:12px;--text-ui:15px"';
+  expect(await audit(page, box(13), sheet)).toEqual([]);
+  expect(await audit(page, box(13), ` data-text-size="today"${sheet}`)).toEqual([]);
+  expect(await audit(page, box(13), ` data-text-size="legacy"${sheet}`)).toEqual(["type-mix"]);
+  expect(await audit(page, `<div${vars(13, 12, 15)}>${box(13)}</div>`, ' data-text-size="legacy"')).toEqual([]);
 });

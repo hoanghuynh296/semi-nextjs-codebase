@@ -9,6 +9,25 @@ export const toRem = (key, v) => (/^text-[a-z-]+$/.test(key) && /^\d+(\.\d+)?px$
 
 /** The product's text sizes (tokens.json product.textSize): ["dense", "standard"]. */
 export const textSizeIds = (tokens) => Object.keys(tokens.product.textSize).filter((k) => !k.startsWith("$"));
+/** The text size of an app whose <html> sets none, or a value that is none of textSizeIds (product.textSize.$default). */
+export const textSizeDefault = (tokens) => tokens.product.textSize.$default;
+/** The value on <html> that keeps v1.4.0's sizes and behaviour (product.textSize.$optOut). On a wrapper it does nothing. */
+export const textSizeOptOut = (tokens) => tokens.product.textSize.$optOut;
+/**
+ * <html> under the default text size, `except` the values (besides the opt-out) that are not it: one class of
+ * specificity, as [data-text-size="dense"] (#287), so an app's own later :root rule still wins and density, type scale
+ * and the step-down below sm (same specificity, earlier) do not.
+ */
+export const defaultRoot = (tokens, except = []) => `:root:where(:not(${[textSizeOptOut(tokens), ...except].map((v) => `[data-text-size="${v}"]`).join(", ")}))`;
+/**
+ * Where a text size is on, as one selector list for :where() (no specificity): `self` the element itself, `inside` its
+ * descendants, or both. <html> without the opt-out counts as the default text size.
+ */
+export function textSizeScopes(tokens, { self = true, inside = true } = {}) {
+  const root = `:root:not([data-text-size="${textSizeOptOut(tokens)}"])`;
+  const on = [root, ...textSizeIds(tokens).map((id) => `[data-text-size="${id}"]`)];
+  return [...(self ? on : []), ...(inside ? on.map((s) => `${s} *`) : [])].join(", ");
+}
 
 /** "15px/22px" → { size: 15, line: 22 }; "16px" → { size: 16, line: null } (the token keeps its own line height). */
 const parseSize = (v) => {
@@ -46,18 +65,23 @@ export function textSizeContrast(tokens, id, belowSm) {
   );
 }
 
-/** A shape token's value where it is used: the control sizes are never under the touch target (44px) a text size publishes on touch (nothing set: 0px, so the token itself). */
+/** A shape token's value where it is used: the control sizes are never under the touch target (44px) a text size publishes on touch (under the opt-out: 0px, so the token itself). */
 export const shapeValue = (tokens, key) => (tokens.product.textSize.$target.raises.includes(key) ? `max(var(--semi-${key}), var(--semi-touch-target, 0rem))` : `var(--semi-${key})`);
 
 /**
- * CSS of the product's text size (data-text-size, #249). Every selector needs the attribute, so with nothing set no rule
- * applies. Density, type scale and text size may sit on <html> or on any wrapper, in any nesting: a text size publishes
+ * CSS of the product's text size (data-text-size, #249). <html> that sets nothing, or a value that is not a text size,
+ * gets the default one (#287); only the opt-out on <html> keeps every rule off, as v1.4.0 did. Density, type scale and text size may sit on <html> or on any wrapper, in any nesting: a text size publishes
  * the sizes each combination takes as --semi-<token>-<compact|contrast|even>, and the combination's rules (one more
  * attribute, so they win over a lone [data-density] / [data-type-scale]) read the nearest text size's.
  */
 export function textSizeCss(tokens) {
   const ids = textSizeIds(tokens);
-  const any = `:is(${ids.map((id) => `[data-text-size="${id}"]`).join(", ")})`;
+  const def = textSizeDefault(tokens);
+  if (!ids.includes(def)) throw new Error(`product.textSize.$default: "${def}" is not one of ${ids.join(", ")}`);
+  if (ids.includes(textSizeOptOut(tokens))) throw new Error(`product.textSize.$optOut: "${textSizeOptOut(tokens)}" is a text size`);
+  // a text size on any element, or <html> without the opt-out (the default); each value's own rule takes <html> too when it is the default
+  const any = `:is(${[...ids.map((id) => `[data-text-size="${id}"]`), defaultRoot(tokens)].join(", ")})`;
+  const one = (id) => (id === def ? `:is([data-text-size="${id}"], ${defaultRoot(tokens, ids.filter((x) => x !== def))})` : `[data-text-size="${id}"]`);
   const both = (attr) => [`${any}${attr}`, `${any} ${attr}`, `${attr} ${any}`].join(",\n");
   const rem = (px) => `${+(px / 16).toFixed(4)}rem`;
   const own = (k) => tokens.type[`${k}--line-height`];
@@ -74,14 +98,14 @@ export function textSizeCss(tokens) {
   const perId = (of, pad) => {
     const all = ids.map((id) => of(id));
     const shared = all[0].filter((l) => all.every((x) => x.includes(l)));
-    return rule(any, shared, pad) + ids.map((id, i) => rule(`[data-text-size="${id}"]`, all[i].filter((l) => !shared.includes(l)), pad)).join("");
+    return rule(any, shared, pad) + ids.map((id, i) => rule(one(id), all[i].filter((l) => !shared.includes(l)), pad)).join("");
   };
   const compactKeys = Object.keys(tokens.product.textSize.$compact.desktop);
   const contrastKeys = Object.keys(tokens.product.typeScale.contrast.sizes);
   const belowKeys = Object.keys(tokens.type).filter((k) => tokens.type[k].below?.sm);
   const icons = (id, device) => iconRoles(tokens).flatMap((k) => [`--semi-${k}: ${rem(iconSize(tokens, k, id, device))};`, ...(device === "desktop" ? [`--semi-${k}-stroke: ${tokens.icon[k].stroke};`] : [])]);
   const pick = (table, keys) => Object.fromEntries(keys.map((k) => [k, table[k]]));
-  let css = `/* Product: text size (data-text-size="${ids.join("|")}", opt-in): ${ids.map((id) => `${id} = ${tokens.product.textSize[id].note}`).join(" · ")} */\n`;
+  let css = `/* Product: text size (data-text-size="${ids.join("|")}"; nothing set or an unknown value on <html> = ${def}, "${textSizeOptOut(tokens)}" on <html> = v1.4.0): ${ids.map((id) => `${id} = ${tokens.product.textSize[id].note}`).join(" · ")} */\n`;
   css += perId((id) => [...decls(textSizeTable(tokens, id, "desktop")), ...decls(textSizeCompact(tokens, id, "desktop"), { suffix: "compact", lines: true }), ...icons(id, "desktop")], "");
   css += rule(both('[data-density="compact"]'), read(compactKeys, "compact"));
   css += `@media ${tokens.product.textSize.$touch} {\n`;
@@ -114,20 +138,20 @@ export const iconSize = (tokens, role, id, device) => {
   return parseFloat(typeof v === "object" ? v[id] : v);
 };
 /**
- * The icon utilities (#248). Only a text size sets --semi-icon-<role>, so without one the role is the size the icon had
- * before: the role's own, or the call site's (icon-unset-*). The stroke also needs the text size: without it the svg's
- * stroke-width attribute counts. One class of specificity and Tailwind's order of size-*: a w-*, h-*, size-* or stroke-*
+ * The icon utilities (#248). Only a text size sets --semi-icon-<role>, so under the opt-out the role is the size the icon
+ * had on v1.4.0: the role's own, or the call site's (icon-unset-*). The stroke also needs the text size: under the opt-out
+ * the svg's stroke-width attribute counts. One class of specificity and Tailwind's order of size-*: a w-*, h-*, size-* or stroke-*
  * next to it wins.
  */
 export function iconUtilities(tokens) {
-  const inside = textSizeIds(tokens).flatMap((id) => [`[data-text-size="${id}"]`, `[data-text-size="${id}"] *`]).join(", ");
+  const inside = textSizeScopes(tokens);
   return (
     iconRoles(tokens)
       .map((k) => {
         const box = `var(--semi-${k}, var(--semi-icon-unset, --spacing(${tokens.icon[k].unset})))`;
         return `/* ${tokens.icon[k].note} */\n@utility ${k} {\n  --tw-sort: size;\n  width: ${box};\n  height: ${box};\n  &:where(${inside}) {\n    stroke-width: var(--semi-icon-stroke, var(--semi-${k}-stroke));\n  }\n}\n\n`;
       })
-      .join("") + `/* The size of one icon while no text size is set, when it is not its role's (icon-unset-4 = 16px) */\n@utility icon-unset-* {\n  --semi-icon-unset: --spacing(--value(number));\n}\n\n`
+      .join("") + `/* The size of one icon under the text size opt-out, when it is not its role's (icon-unset-4 = 16px) */\n@utility icon-unset-* {\n  --semi-icon-unset: --spacing(--value(number));\n}\n\n`
   );
 }
 

@@ -278,8 +278,9 @@ const LG = 1024;
 /** A nav row (and the brand, the main action) on a touch width under a text size: 44px tall, and 44px wide in the rail (6px past each side of its 32px box). Its ::before lies over the row's in-flow content, so a control in the row is lifted above it (`semi-touch:relative`). */
 // a label the rail hides: on touch WRAP_TOUCH wraps it (and draws it as a -webkit-box), so the rail takes both back
 const RAIL_SR_ONLY = "@max-[120px]/nav:sr-only semi-touch:@max-[120px]/nav:whitespace-nowrap semi-touch:@max-[120px]/nav:block";
-// Under a text size the rail centres its icons: they no longer fill the 16px between the paddings (nothing set: as before)
-const RAIL_CENTER = "in-[[data-text-size=dense],[data-text-size=standard]]:@max-[120px]/nav:justify-center";
+// Under a text size (nothing set on <html>: the default one) the rail centres its icons: they no longer fill the 16px
+// between the paddings (under the opt-out on <html>: as on v1.4.0)
+const RAIL_CENTER = "in-[:root:not([data-text-size=legacy]),[data-text-size=dense],[data-text-size=standard]]:@max-[120px]/nav:justify-center";
 const NAV_HIT = "semi-touch:relative semi-touch:h-(--semi-touch-target) semi-touch:before:absolute semi-touch:before:inset-y-0 semi-touch:before:-inset-x-[6px]";
 
 const isAction = (a: unknown): a is ShellAction => !!a && typeof a === "object" && !React.isValidElement(a) && typeof (a as ShellAction).label === "string";

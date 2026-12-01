@@ -1150,8 +1150,8 @@
   }
 }
 
-/* Product: text size (data-text-size="dense|standard", opt-in): dense = Tools and dashboards: content 15 on every device · standard = Consumer, store, reading: content 15 on desktop, 17 on touch */
-:is([data-text-size="dense"], [data-text-size="standard"]) {
+/* Product: text size (data-text-size="dense|standard"; nothing set or an unknown value on <html> = dense, "legacy" on <html> = v1.4.0): dense = Tools and dashboards: content 15 on every device · standard = Consumer, store, reading: content 15 on desktop, 17 on touch */
+:is([data-text-size="dense"], [data-text-size="standard"], :root:where(:not([data-text-size="legacy"]))) {
   --text-ui: 0.9375rem;
   --text-ui--line-height: calc(22 / 15);
   --text-lead: 1rem;
@@ -1184,9 +1184,9 @@
   --semi-icon-xl: 1.5rem;
   --semi-icon-xl-stroke: 1.75;
 }
-:is([data-text-size="dense"], [data-text-size="standard"])[data-density="compact"],
-:is([data-text-size="dense"], [data-text-size="standard"]) [data-density="compact"],
-[data-density="compact"] :is([data-text-size="dense"], [data-text-size="standard"]) {
+:is([data-text-size="dense"], [data-text-size="standard"], :root:where(:not([data-text-size="legacy"])))[data-density="compact"],
+:is([data-text-size="dense"], [data-text-size="standard"], :root:where(:not([data-text-size="legacy"]))) [data-density="compact"],
+[data-density="compact"] :is([data-text-size="dense"], [data-text-size="standard"], :root:where(:not([data-text-size="legacy"]))) {
   --text-ui: var(--semi-text-ui-compact);
   --text-ui--line-height: var(--semi-text-ui-compact--line-height);
   --text-lead: var(--semi-text-lead-compact);
@@ -1195,12 +1195,12 @@
   --text-input--line-height: var(--semi-text-input-compact--line-height);
 }
 @media (width < 64rem), (pointer: coarse) {
-  :is([data-text-size="dense"], [data-text-size="standard"]) {
+  :is([data-text-size="dense"], [data-text-size="standard"], :root:where(:not([data-text-size="legacy"]))) {
     --semi-touch-target: 2.75rem;
     --spacing-control: max(var(--semi-spacing-control), var(--semi-touch-target, 0rem));
     --spacing-field: max(var(--semi-spacing-field), var(--semi-touch-target, 0rem));
   }
-  :is([data-text-size="dense"], [data-text-size="standard"]) {
+  :is([data-text-size="dense"], [data-text-size="standard"], :root:where(:not([data-text-size="legacy"]))) {
     --text-hero: 2.125rem;
     --text-hero--line-height: calc(41 / 34);
     --text-title-xl: 2.125rem;
@@ -1245,7 +1245,7 @@
     --semi-icon-md-control: 1.25rem;
     --semi-icon-xl: 1.75rem;
   }
-  [data-text-size="dense"] {
+  :is([data-text-size="dense"], :root:where(:not([data-text-size="legacy"], [data-text-size="standard"]))) {
     --text-ui: 0.9375rem;
     --text-ui--line-height: calc(20 / 15);
     --text-section: 1.25rem;
@@ -1265,9 +1265,9 @@
     --semi-icon-md: 1.375rem;
     --semi-icon-lg: 1.75rem;
   }
-  :is([data-text-size="dense"], [data-text-size="standard"])[data-type-scale="contrast"],
-  :is([data-text-size="dense"], [data-text-size="standard"]) [data-type-scale="contrast"],
-  [data-type-scale="contrast"] :is([data-text-size="dense"], [data-text-size="standard"]) {
+  :is([data-text-size="dense"], [data-text-size="standard"], :root:where(:not([data-text-size="legacy"])))[data-type-scale="contrast"],
+  :is([data-text-size="dense"], [data-text-size="standard"], :root:where(:not([data-text-size="legacy"]))) [data-type-scale="contrast"],
+  [data-type-scale="contrast"] :is([data-text-size="dense"], [data-text-size="standard"], :root:where(:not([data-text-size="legacy"]))) {
     --text-figure: var(--semi-text-figure-contrast);
     --text-figure--line-height: var(--semi-text-figure-contrast--line-height);
     --text-section: var(--semi-text-section-contrast);
@@ -1281,13 +1281,13 @@
   }
 }
 @media (width < 40rem) {
-  :is([data-text-size="dense"], [data-text-size="standard"]) {
+  :is([data-text-size="dense"], [data-text-size="standard"], :root:where(:not([data-text-size="legacy"]))) {
     --semi-text-hero-contrast: 2.125rem;
     --semi-text-hero-contrast--line-height: calc(41 / 34);
     --semi-text-tab-xl-contrast: 1.75rem;
     --semi-text-tab-xl-contrast--line-height: calc(34 / 28);
   }
-  :is([data-text-size="dense"], [data-text-size="standard"]) [data-type-scale]:not([data-type-scale="contrast"]) {
+  :is([data-text-size="dense"], [data-text-size="standard"], :root:where(:not([data-text-size="legacy"]))) [data-type-scale]:not([data-type-scale="contrast"]) {
     --text-hero: var(--semi-text-hero-even);
     --text-tab-xl: var(--semi-text-tab-xl-even);
   }
@@ -1298,7 +1298,7 @@
   --tw-sort: size;
   width: var(--semi-icon-xs, var(--semi-icon-unset, --spacing(3)));
   height: var(--semi-icon-xs, var(--semi-icon-unset, --spacing(3)));
-  &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+  &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
     stroke-width: var(--semi-icon-stroke, var(--semi-icon-xs-stroke));
   }
 }
@@ -1308,7 +1308,7 @@
   --tw-sort: size;
   width: var(--semi-icon-sm, var(--semi-icon-unset, --spacing(3.5)));
   height: var(--semi-icon-sm, var(--semi-icon-unset, --spacing(3.5)));
-  &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+  &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
     stroke-width: var(--semi-icon-stroke, var(--semi-icon-sm-stroke));
   }
 }
@@ -1318,7 +1318,7 @@
   --tw-sort: size;
   width: var(--semi-icon-md, var(--semi-icon-unset, --spacing(4)));
   height: var(--semi-icon-md, var(--semi-icon-unset, --spacing(4)));
-  &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+  &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
     stroke-width: var(--semi-icon-stroke, var(--semi-icon-md-stroke));
   }
 }
@@ -1328,7 +1328,7 @@
   --tw-sort: size;
   width: var(--semi-icon-md-control, var(--semi-icon-unset, --spacing(4)));
   height: var(--semi-icon-md-control, var(--semi-icon-unset, --spacing(4)));
-  &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+  &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
     stroke-width: var(--semi-icon-stroke, var(--semi-icon-md-control-stroke));
   }
 }
@@ -1338,7 +1338,7 @@
   --tw-sort: size;
   width: var(--semi-icon-lg, var(--semi-icon-unset, --spacing(5)));
   height: var(--semi-icon-lg, var(--semi-icon-unset, --spacing(5)));
-  &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+  &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
     stroke-width: var(--semi-icon-stroke, var(--semi-icon-lg-stroke));
   }
 }
@@ -1348,12 +1348,12 @@
   --tw-sort: size;
   width: var(--semi-icon-xl, var(--semi-icon-unset, --spacing(6)));
   height: var(--semi-icon-xl, var(--semi-icon-unset, --spacing(6)));
-  &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+  &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
     stroke-width: var(--semi-icon-stroke, var(--semi-icon-xl-stroke));
   }
 }
 
-/* The size of one icon while no text size is set, when it is not its role's (icon-unset-4 = 16px) */
+/* The size of one icon under the text size opt-out, when it is not its role's (icon-unset-4 = 16px) */
 @utility icon-unset-* {
   --semi-icon-unset: --spacing(--value(number));
 }

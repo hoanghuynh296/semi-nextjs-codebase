@@ -11,6 +11,15 @@ async function hydrated(page: Page) {
 }
 
 const card = (page: Page) => page.locator("[data-inspector-card]");
+/**
+ * Scrolls `el` to the middle of its scroller and lets the scroll events pass: a scroll hides the card, and hover() or
+ * focus() scroll an element that is cut at the bottom of the shell's card (with nothing set the page is dense and longer, #287).
+ */
+async function centred(el: ReturnType<Page["locator"]>) {
+  await el.evaluate((n) => n.scrollIntoView({ block: "center" }));
+  await el.page().evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  return el;
+}
 
 /** Moves the pointer by hand onto `target` inside the card and rests there until the card takes clicks. */
 async function reachCard(page: Page, target: ReturnType<Page["locator"]>) {
@@ -25,7 +34,7 @@ const overlaps = (a: { x: number; y: number; width: number; height: number }, b:
 test("hover a Button in an example shows its name; clicking it opens /components/button/", async ({ page }) => {
   await page.goto("/components/button-group/");
   await hydrated(page);
-  const button = page.locator('[data-example="button-group/basic"] [data-example-preview] button', { hasText: "Hôm nay" });
+  const button = await centred(page.locator('[data-example="button-group/basic"] [data-example-preview] button', { hasText: "Hôm nay" }));
   await expect(button).toHaveAttribute("data-semi", "Button");
   await button.hover();
   await expect(card(page)).toBeVisible();
@@ -109,7 +118,7 @@ test("the docs site's own menus and tooltips are never inspected", async ({ page
 test("keyboard: Alt+↓ shows the focused piece, Alt+↑ walks up the chain, Enter opens its page", async ({ page }) => {
   await page.goto("/components/button-group/");
   await hydrated(page);
-  const button = page.locator('[data-example="button-group/basic"] [data-example-preview] button', { hasText: "Hôm nay" });
+  const button = await centred(page.locator('[data-example="button-group/basic"] [data-example-preview] button', { hasText: "Hôm nay" })); // focus() would scroll a button cut by the card's edge, and that scroll (after Alt+↓) hides the card
   await button.focus();
   await page.keyboard.press("Alt+ArrowDown");
   await expect(card(page)).toBeVisible();
@@ -135,7 +144,7 @@ test("keyboard: Alt+↓ shows the focused piece, Alt+↑ walks up the chain, Ent
 test("typing and scrolling hide the card", async ({ page }) => {
   await page.goto("/components/button-group/");
   await hydrated(page);
-  const button = page.locator('[data-example="button-group/basic"] [data-example-preview] button', { hasText: "Hôm nay" });
+  const button = await centred(page.locator('[data-example="button-group/basic"] [data-example-preview] button', { hasText: "Hôm nay" }));
   await button.hover();
   await expect(card(page)).toBeVisible();
   await page.keyboard.press("a");

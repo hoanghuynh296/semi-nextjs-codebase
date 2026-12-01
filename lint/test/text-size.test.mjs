@@ -1,13 +1,15 @@
 // node --test lint/test — the product's text size (data-text-size, #249): the tokens, the generated CSS, semi-lint's
-// warnings. The computed sizes (nothing set = v1.4.0; the table per device) are in tests/text-size.spec.ts.
+// warnings. The computed sizes (nothing set = dense, #287; "legacy" on <html> = v1.4.0; the table per device) are in
+// tests/text-size.spec.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { iconRoles, iconUtilities, textSizeCompact, textSizeContrast, textSizeCss, textSizeIds, textSizeTable } from "../../scripts/token-css.mjs";
-import { BRAND_ICONS, HARD, iconSizeLines, RATCHET, scan, TEXT_SIZES, WARN } from "../semi-lint.mjs";
+import { iconRoles, iconUtilities, textSizeCompact, textSizeContrast, textSizeCss, textSizeDefault, textSizeIds, textSizeOptOut, textSizeScopes, textSizeTable } from "../../scripts/token-css.mjs";
+import { BRAND_ICONS, HARD, iconSizeLines, RATCHET, scan, TEXT_SIZE_DEFAULT, TEXT_SIZE_OPT_OUT, TEXT_SIZES, WARN } from "../semi-lint.mjs";
+import { lintSample } from "./text-size-app.mjs";
 
 const root = join(import.meta.dirname, "../..");
 const tokens = JSON.parse(readFileSync(join(root, "tokens/tokens.json"), "utf8"));
@@ -43,14 +45,30 @@ test("text size: compact is 14 / 15 on desktop and the plain table on touch; con
   }
 });
 
-test("text size: opt-in. Every selector it adds needs the attribute, and nothing else in tokens.css mentions it", () => {
+test("text size: dense by default (#287). Every selector it adds needs the attribute or <html> without the opt-out, at one class of specificity, after density, type scale and the step-down below sm; nothing else in tokens.css mentions it", () => {
+  assert.equal(textSizeDefault(tokens), "dense");
+  assert.equal(textSizeOptOut(tokens), "legacy");
   const block = textSizeCss(tokens);
   assert.ok(css.includes(block));
   assert.doesNotMatch(css.replace(block, "").replace(iconUtilities(tokens), "").replace(/\/\*.*?\*\//gs, ""), /data-text-size|--semi-text-[\w-]+-(?:compact|contrast|even)/);
+  // on one element the text size wins over these by order alone (the same one class)
+  const at = (s) => css.indexOf(s);
+  assert.ok(at("/* Product: density") < at("/* Product: type scale") && at("/* Product: type scale") < at("/* Type: below sm") && at("/* Type: below sm") < at(block), "order");
   const selectors = [...block.replace(/\/\*.*?\*\//gs, "").matchAll(/([^{}]+)\{(?=[^{}]*\})/g)].flatMap((m) => m[1].trim().split(/,\n\s*/));
   assert.ok(selectors.length > 8);
-  for (const s of selectors) assert.match(s, /\[data-text-size="(?:dense|standard)"\]/, s);
-  assert.doesNotMatch(block, /\d+px|:root/); // rem only
+  const root = ':root:where(:not([data-text-size="legacy"]))';
+  const any = `:is([data-text-size="dense"], [data-text-size="standard"], ${root})`;
+  const dense = ':is([data-text-size="dense"], :root:where(:not([data-text-size="legacy"], [data-text-size="standard"])))';
+  for (const s of selectors) assert.ok(s.includes(any) || s === dense || s === '[data-text-size="standard"]', s);
+  // the rules that set the sizes are one class: an app's own later :root { --text-ui } wins (the combinations are two, as on v1.5.1)
+  for (const s of [any, dense, '[data-text-size="standard"]']) assert.ok(selectors.includes(s), s);
+  assert.doesNotMatch(block.replace(/:root:where\(:not\([^)]*\)\)/g, ""), /:root|\d+px/); // rem only, and <html> only through :where
+  // a value that is no text size, or the opt-out as one, is a build error
+  for (const [k, v] of [["$default", "big"], ["$optOut", "dense"]]) {
+    const bad = structuredClone(tokens);
+    bad.product.textSize[k] = v;
+    assert.throws(() => textSizeCss(bad), /\$default|\$optOut/);
+  }
 });
 
 test("text size: semi-touch and the bare-field rule are the tokens' touch widths inside a text size, and every 44px class of the components is behind semi-touch", () => {
@@ -58,9 +76,28 @@ test("text size: semi-touch and the bare-field rule are the tokens' touch widths
   const global = readFileSync(join(root, "styles/base-global.css"), "utf8");
   const variant = /@custom-variant semi-touch \{\s*@media ([^{]+) \{\s*&:where\(([^{]+)\) \{/.exec(global);
   assert.equal(variant[1], tokens.product.textSize.$touch);
-  assert.equal(variant[2], ids.map((id) => `[data-text-size="${id}"], [data-text-size="${id}"] *`).join(", "));
+  assert.equal(variant[2], textSizeScopes(tokens));
+  assert.equal(textSizeScopes(tokens), `:root:not([data-text-size="legacy"]), ${ids.map((id) => `[data-text-size="${id}"]`).join(", ")}, :root:not([data-text-size="legacy"]) *, ${ids.map((id) => `[data-text-size="${id}"] *`).join(", ")}`);
   const layers = readFileSync(join(root, "styles/base-layers.css"), "utf8");
-  assert.ok(layers.includes(`@media ${tokens.product.textSize.$touch} {\n    :where(${ids.map((id) => `[data-text-size="${id}"]`).join(", ")}) :is(input`));
+  const self = textSizeScopes(tokens, { inside: false });
+  assert.ok(layers.includes(`@media ${tokens.product.textSize.$touch} {\n    :where(${self}) :is(input`));
+  assert.ok(layers.includes(`:where(${self}) :where(.semi-marks) {`));
+  // every other place that asks "under a text size": <html> without the opt-out counts (#287)
+  const inside = textSizeScopes(tokens, { self: false });
+  assert.ok(global.includes(`:not(:where(${inside})) {`));
+  assert.ok(global.includes(`.semi-touch-actions:where(${inside}) {`));
+  assert.ok(readFileSync(join(root, "src/AppShell.tsx"), "utf8").includes(`"in-[${self.replaceAll('"', "").replaceAll(", ", ",")}]:@max-[120px]/nav:justify-center"`));
+  assert.ok(readFileSync(join(root, "lint/density.mjs"), "utf8").includes(`const TEXT_SIZE = '${self}';`));
+  // nothing in styles/ or src/ asks for a text size without counting <html> that sets none
+  let places = 0;
+  for (const dir of ["src", "styles"])
+    for (const f of readdirSync(join(root, dir)).filter((f) => /\.(?:tsx?|css)$/.test(f)))
+      for (const line of readFileSync(join(root, dir, f), "utf8").replace(/\/\*.*?\*\//gs, "").split("\n")) {
+        if (/^\s*\/\//.test(line) || !/data-text-size="?dense/.test(line)) continue;
+        places++;
+        assert.match(line, /:root:not\(\[data-text-size="?legacy"?\]\)/, `${f}: ${line.trim()}`);
+      }
+  assert.equal(places, 6); // semi-touch, touch spacing, the SubNav gap, bare fields, semi-marks, the AppShell rail
   assert.ok(css.includes("--semi-touch-target: 2.75rem;"));
   let classes = 0;
   for (const dir of ["src", "styles"])
@@ -110,26 +147,49 @@ test("semi-lint: knows the values of tokens.json; its rules are warnings", () =>
   for (const id of ["text-size", "text-control-place", "text-chrome-pressed", "icon-size"]) assert.ok(WARN.some(([w]) => w === id), id);
 });
 
-test("text-size: <html> and semi-lint.json say the same; unknown values; wrappers and dynamic values pass", () => {
+test("text-size: <html> and semi-lint.json say the same (nothing on either side = dense); unknown values; wrappers and dynamic values pass", () => {
   const html = (a) => `export default function L({ children }) {\n  return <html lang="vi"${a}><body>{children}</body></html>;\n}\n`;
+  assert.equal(TEXT_SIZE_DEFAULT, textSizeDefault(tokens));
+  assert.equal(TEXT_SIZE_OPT_OUT, textSizeOptOut(tokens));
   const PASS = [
     [html(""), {}],
     [html(' data-text-size="dense"'), { textSize: "dense" }],
+    [html(' data-text-size="dense"'), {}], // both dense (#287)
+    [html(""), { textSize: "dense" }],
     [html(` data-text-size={"standard"}`), { textSize: "standard" }],
+    [html(' data-text-size="legacy"'), { textSize: "legacy" }], // the opt-out
     [html(" data-text-size={size}"), { textSize: "dense" }],
+    [html(' data-text-size={wide ? "standard" : "dense"}'), {}],
+    [html(' data-text-size={look === "undefined" ? "standard" : "dense"}'), {}], // a string, not a branch
     [html(" {...look}"), { textSize: "dense" }],
     [`<div data-text-size="standard" />`, { textSize: "dense" }], // a wrapper
+    [`<div data-text-size="dense" />`, { textSize: "legacy" }], // a wrapper inside the opt-out switches its subtree
+    [`<div data-text-size={on ? "dense" : undefined} />`, { textSize: "legacy" }], // a computed wrapper in an opted-out app: that branch is the opt-out, as on v1.5.1
     [`// <html data-text-size="dense">\n`, {}],
+    [`// <div data-text-size="legacy" />\n`, {}],
     [html(' data-text-size="dense"'), { textSize: "dense", density: "compact" }],
   ];
   for (const [code, cfg] of PASS) assert.deepEqual(warn(code, { cfg }), [], code);
   const FAIL = [
-    [html(""), { textSize: "dense" }, /no data-text-size.*"textSize": "dense"/],
-    [html(' data-text-size="dense"'), {}, /data-text-size="dense" but semi-lint\.json has no "textSize"/],
+    [html(""), { textSize: "standard" }, /no data-text-size \(dense\).*"textSize": "standard"/],
+    [html(' data-text-size="standard"'), {}, /data-text-size="standard" but semi-lint\.json has no "textSize" \(dense\)/],
     [html(' data-text-size="dense"'), { textSize: "standard" }, /data-text-size="dense".*"textSize": "standard"/],
-    [html(' data-text-size="large"'), {}, /data-text-size="large" is not "dense" or "standard"/],
-    [`<div data-text-size="compact" />`, {}, /does nothing/],
-    [`<p />`, { textSize: "big" }, /"textSize": "big" is not/],
+    [html(' data-text-size="legacy"'), {}, /data-text-size="legacy" but semi-lint\.json has no "textSize" \(dense\)/],
+    [html(""), { textSize: "legacy" }, /no data-text-size \(dense\).*"textSize": "legacy"/],
+    // an unknown value: dense on <html>, nothing on a wrapper
+    [html(' data-text-size="large"'), {}, /data-text-size="large" is not "dense", "standard", or "legacy": on <html> it means dense \(the default\)/],
+    [html(' data-text-size=""'), {}, /data-text-size="" is not .*on <html> it means dense/],
+    [`<div data-text-size="compact" />`, {}, /data-text-size="compact" is not .*on a wrapper it does nothing/],
+    [`<p />`, { textSize: "big" }, /"textSize": "big" is not "dense", "standard", or "legacy": it now means dense \(the default\); "legacy" keeps the v1\.4\.0 sizes/],
+    // the opt-out on a wrapper
+    [`<div data-text-size="legacy" />`, {}, /data-text-size="legacy" works on <html> only: on a wrapper it does nothing/],
+    [`<main data-text-size={"legacy"}>A</main>`, { textSize: "legacy" }, /works on <html> only/],
+    // a computed value with an undefined / null branch
+    [html(' data-text-size={wide ? "standard" : undefined}'), {}, /data-text-size=\{wide \? "standard" : undefined\} has an undefined \/ null branch: on <html> that is dense \(the default\), not the v1\.4\.0 sizes; write "legacy" there/],
+    [html(" data-text-size={look.size ?? null}"), {}, /has an undefined \/ null branch: on <html> that is dense/],
+    [`<div data-text-size={on ? "dense" : undefined} />`, {}, /has an undefined \/ null branch: on a wrapper that is <html>'s text size \(dense unless <html> has "legacy"\)/],
+    [`<section\n  data-text-size={cfg.textSize || null}\n/>`, { textSize: "standard" }, /undefined \/ null branch/],
+    [html(' data-text-size={wide ? "standard" : undefined}'), { textSize: "legacy" }, /on <html> that is dense/], // <html> of an opted-out app: still dense
   ];
   for (const [code, cfg, message] of FAIL) {
     const hits = warn(code, { cfg });
@@ -137,17 +197,17 @@ test("text-size: <html> and semi-lint.json say the same; unknown values; wrapper
     assert.equal(hits[0].rule, "text-size");
     assert.match(hits[0].message, message);
   }
-  assert.deepEqual(warn(html(""), { cfg: { textSize: "dense", disable: ["text-size"] } }), []);
-  assert.deepEqual(warn(`// semi-lint-allow text-size: print layout\n<html>`, { cfg: { textSize: "dense" } }), []);
+  assert.deepEqual(warn(html(""), { cfg: { textSize: "standard", disable: ["text-size"] } }), []);
+  assert.deepEqual(warn(`// semi-lint-allow text-size: print layout\n<html>`, { cfg: { textSize: "standard" } }), []);
 });
 
 test("text-size: only the first <html> of an app layout is compared; email and print templates are not", () => {
   const html = `export default () => <html lang="vi"><body /></html>;\n`;
-  const cfg = { textSize: "dense" };
+  const cfg = { textSize: "standard" };
   for (const file of ["app/layout.tsx", "src/app/layout.jsx", "app/(site)/layout.tsx", "apps/web/app/[locale]/layout.tsx"]) assert.equal(warn(html, { file, cfg }).length, 1, file);
   for (const file of ["emails/OrderEmail.tsx", "emails/layout.tsx", "lib/print/template.tsx", "app/api/invoice/route.tsx", "app/print/page.tsx", "components/app-layout.tsx", "app/mylayout.tsx"]) assert.deepEqual(warn(html, { file, cfg }), [], file);
-  assert.deepEqual(warn(`const PRINT = <html data-text-size="dense" />;\nconst EMAIL = <html />;\n`, { cfg }), []);
-  assert.equal(warn(`const A = <html />;\nconst B = <html data-text-size="dense" />;\n`, { cfg }).length, 1);
+  assert.deepEqual(warn(`const PRINT = <html data-text-size="standard" />;\nconst EMAIL = <html />;\n`, { cfg }), []);
+  assert.equal(warn(`const A = <html />;\nconst B = <html data-text-size="standard" />;\n`, { cfg }).length, 1);
   // an unknown value is told wherever it is
   assert.equal(warn(`<html data-text-size="big" />`, { file: "emails/OrderEmail.tsx", cfg }).length, 1);
 });
@@ -168,7 +228,7 @@ test("text-control: passes where it is pressed; on an element nobody presses it 
   assert.deepEqual(all(`.a { @apply text-control; font-size: var(--text-control); }\n`, "globals.css"), []);
 });
 
-test("text-chrome-pressed: only in an app with a text size, on the className of an element people press", () => {
+test("text-chrome-pressed: in every app but the opt-out (#287), on the className of an element people press", () => {
   const hits = (code, cfg = { textSize: "dense" }, file = "app/page.tsx") => warn(code, { cfg, file });
   const FAIL = [
     `<button className="h-8 text-chrome">Lọc</button>`,
@@ -192,8 +252,10 @@ test("text-chrome-pressed: only in an app with a text size, on the className of 
     `<button\n  type="button"\n  title="text"\n  className={on ? "text-chrome" : "text-ui"}\n>A</button>`,
   ];
   for (const code of FAIL) {
-    for (const textSize of TEXT_SIZES) assert.deepEqual(hits(code, { textSize }).map((h) => h.rule), ["text-chrome-pressed"], code);
-    for (const cfg of [{}, { textSize: "" }, { density: "compact" }]) assert.deepEqual(hits(code, cfg).filter((h) => h.rule !== "text-size"), [], code); // no text size: the two are one size
+    // dense by default (#287): no textSize, an unknown one and density alone are dense too
+    for (const cfg of [...TEXT_SIZES.map((textSize) => ({ textSize })), {}, { textSize: "" }, { textSize: "big" }, { density: "compact" }])
+      assert.deepEqual(hits(code, cfg).filter((h) => h.rule !== "text-size").map((h) => h.rule), ["text-chrome-pressed"], `${code} ${JSON.stringify(cfg)}`);
+    assert.deepEqual(hits(code, { textSize: "legacy" }), [], code); // the opt-out: the two are one size
   }
   const PASS = [
     `<button className="text-control">A</button>`,
@@ -240,12 +302,12 @@ test("text-chrome-pressed, text-control-place and icon-size never fire on Semi's
   assert.ok(files.length > 200, String(files.length));
   const { warnings } = scan(files, { textSize: "dense", disable: ["text-size"] }, root);
   assert.deepEqual(warnings.filter((w) => /^text-/.test(w.rule)), []);
-  // icon-size: what apps copy and install (the brand book of a kit and the docs site have no text size; nothing there is an app's code)
+  // icon-size: what apps copy and install (the brand book of a kit draws icons as a specimen; nothing there is an app's code)
   assert.deepEqual(warnings.filter((w) => w.rule === "icon-size" && !/^brand\/preview\//.test(w.file)).map((w) => `${w.file}:${w.line}`), []);
-  assert.deepEqual(scan(files, { disable: ["text-size"] }, root).warnings.filter((w) => w.rule === "icon-size"), []);
+  assert.deepEqual(scan(files, { textSize: "legacy", disable: ["text-size"] }, root).warnings.filter((w) => w.rule === "icon-size"), []);
 });
 
-test("icon-size: only in an app with a text size, on a size written on Semi's <Icon>", () => {
+test("icon-size: in every app but the opt-out (#287), on a size written on Semi's <Icon>", () => {
   const IMPORT = `import { Icon, type IconName } from "@semi/ui";\n`;
   const raw = (code, cfg = { textSize: "dense" }, file = "app/page.tsx") => warn(code, { cfg, file });
   const hits = (code, cfg) => raw(IMPORT + code, cfg);
@@ -275,8 +337,9 @@ test("icon-size: only in an app with a text size, on a size written on Semi's <I
     `<div className="w-10 h-10" /><Icon name="check" className="w-4 h-4" />`,
   ];
   for (const code of FAIL) {
-    for (const textSize of TEXT_SIZES) assert.deepEqual(hits(code, { textSize }).map((h) => h.rule), ["icon-size"], code);
-    for (const cfg of [{}, { textSize: "" }, { textSize: "big" }, { density: "compact" }]) assert.deepEqual(hits(code, cfg).filter((h) => h.rule !== "text-size"), [], code);
+    for (const cfg of [...TEXT_SIZES.map((textSize) => ({ textSize })), {}, { textSize: "" }, { textSize: "big" }, { density: "compact" }])
+      assert.deepEqual(hits(code, cfg).filter((h) => h.rule !== "text-size").map((h) => h.rule), ["icon-size"], `${code} ${JSON.stringify(cfg)}`);
+    assert.deepEqual(hits(code, { textSize: "legacy" }), [], code); // the opt-out: icons keep their v1.4.0 size
   }
   const PASS = [
     // roles and icons without a size of their own
@@ -433,4 +496,24 @@ test("Icon: without a role its markup is v1.4.0's, whatever the app passes; with
   assert.equal(open({ size: "lg", className: "icon-unset-4 text-muted" }), svg("shrink-0 icon-lg icon-unset-4 text-muted"));
   assert.equal(open({ size: "sm", strokeWidth: 2.5 }), svg("shrink-0 icon-sm", { stroke: 2.5, style: "--semi-icon-stroke:2.5" }));
   assert.equal(open({ className: "icon-md", strokeWidth: 2.5 }), svg("shrink-0 icon-md", { stroke: 2.5, style: "--semi-icon-stroke:2.5" }));
+});
+
+// The sample app's output on v1.5.1 (7f41ec9), recorded with its own semi-lint: `lintSample(scan, attr, cfg)` with
+// "" / {} (unset), dense and standard on both sides.
+const LINT_151 = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures/text-size-app-lint-1.5.1.json"), "utf8"));
+const rules = (r) => r.warnings.map((w) => `${w.rule} ${w.file}:${w.line}`);
+test("text size (#287): an app with the opt-out gets exactly v1.5.1's output for an app that set nothing; an app that sets nothing gets dense's rules", () => {
+  assert.deepEqual(lintSample(scan, ' data-text-size="legacy"', { textSize: "legacy" }), LINT_151.unset);
+  // the one new warning outside the opt-out: the computed wrapper's undefined branch (it was 1.4.0 there, it is dense now)
+  const branch = (r) => r.warnings.filter((w) => w.rule === "text-size" && /undefined \/ null branch/.test(w.message)).map((w) => `${w.file}:${w.line}`);
+  const others = (r) => rules({ warnings: r.warnings.filter((w) => !(w.rule === "text-size" && /undefined \/ null branch/.test(w.message))) });
+  for (const [attr, cfg] of [["", {}], ['data-text-size="dense"', {}], ["", { textSize: "dense" }], [' data-text-size="dense"', { textSize: "dense" }]]) {
+    const now = lintSample(scan, attr && ` ${attr.trim()}`, cfg);
+    assert.deepEqual(others(now), rules(LINT_151.dense), `${attr} ${JSON.stringify(cfg)}`);
+    assert.deepEqual(branch(now), ["app/page.tsx:17"]);
+    assert.deepEqual([now.hard, now.counts], [LINT_151.dense.hard, LINT_151.dense.counts]);
+  }
+  const standard = lintSample(scan, ' data-text-size="standard"', { textSize: "standard" });
+  assert.deepEqual([others(standard), branch(standard)], [rules(LINT_151.standard), ["app/page.tsx:17"]]);
+  assert.ok(rules(LINT_151.dense).filter((r) => /^(?:icon-size|text-chrome-pressed) /.test(r)).length >= 4);
 });

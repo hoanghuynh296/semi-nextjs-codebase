@@ -6,7 +6,8 @@ import { PRERENDER_PORT } from "../playwright.config";
 import { classCss } from "./text-sizes";
 
 const URL = `http://127.0.0.1:${PRERENDER_PORT}/table-touch`;
-const SIZES = ["", "dense", "standard"];
+// "legacy": the opt-out on <html> (v1.4.0 / 1.5.0 rows); "": nothing set, dense since #287
+const SIZES = ["legacy", "", "dense", "standard"];
 /** Rows of 1.5.0: 44px times the density unit. */
 const ROWS: Record<string, number> = { "": 44, regular: 44, compact: 39.6, airy: 50.6 };
 const VIEWS: [number, boolean][] = [[375, true], [820, true], [1280, true], [375, false], [1280, false]];
@@ -38,13 +39,13 @@ const every = async (page: Page, id: string, want: number, at: string) => {
 
 for (const view of VIEWS) {
   const [width, touch] = view;
-  test(`table rows at ${width}${touch ? " touch" : ""}: 44px on touch under a text size, else as in 1.5.0 (#279)`, async ({ browser }) => {
+  test(`table rows at ${width}${touch ? " touch" : ""}: 44px on touch under a text size (also with nothing set), under the opt-out as in 1.5.0 (#279)`, async ({ browser }) => {
     const page = await open(browser, view, URL);
     for (const size of SIZES)
       for (const [density, px] of Object.entries(ROWS)) {
         await set(page, size, density);
         const at = `${size || "no text size"} ${density || "no density"}`;
-        const target = size && (touch || width < 1024) ? 44 : 0;
+        const target = size !== "legacy" && (touch || width < 1024) ? 44 : 0;
         const rows = Math.max(px, target);
         for (const id of ["click", "select", "still", "loading", "own"]) await every(page, id, rows, at);
         // The app's own height on the cell: what beat h-11 before still does, taller or shorter; h-10 never did.
@@ -98,9 +99,9 @@ for (const view of [[375, true], [375, false], [1280, false]] as [number, boolea
         const all = await headers(page, '[data-testid="click"]');
         const plain = all.find((h) => !h.sortable)!;
         for (const h of all) expect.soft(Math.abs(h.top - plain.top), `${at} "${h.text}" beside a plain header`).toBeLessThanOrEqual(0.1);
-        // Nothing set: 36px times the density unit, 44px and half the line where the sort buttons are 44px.
+        // The opt-out: 36px times the density unit, 44px and half the line where the sort buttons are 44px.
         const u = ROWS[density] / 11;
-        if (!size) expect.soft(Math.abs(all[0].height - (touch && width < 640 ? 11 * u + 0.5 : 9 * u)), `${at} header ${all[0].height}`).toBeLessThan(0.1);
+        if (size === "legacy") expect.soft(Math.abs(all[0].height - (touch && width < 640 ? 11 * u + 0.5 : 9 * u)), `${at} header ${all[0].height}`).toBeLessThan(0.1);
       }
     await docs.close();
     await page.close();
@@ -152,13 +153,15 @@ for (const entry of ["base", "scoped"] as const)
       await page.setContent(`<!doctype html><html ${html}><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body>${cells}<div class="h-control"></div></body></html>`);
       return page.locator("body > div").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height * 10) / 10));
     };
-    for (const html of ["", 'data-density="compact"', 'data-text-size="dense" data-density="compact"', 'data-text-size="dense" data-density="airy"']) {
+    const LEGACY = 'data-text-size="legacy"';
+    for (const html of [LEGACY, `${LEGACY} data-density="compact"`, 'data-density="compact"', 'data-text-size="dense" data-density="compact"', 'data-text-size="dense" data-density="airy"']) {
       const unit = html.includes("compact") ? 3.6 : html.includes("airy") ? 4.6 : 4;
-      const row = Math.round(Math.max(11 * unit, html.includes("text-size") ? 44 : 0) * 10) / 10;
+      // under a text size (nothing set is dense, #287) the touch target; under the opt-out h-11
+      const row = Math.round(Math.max(11 * unit, html.includes(LEGACY) ? 0 : 44) * 10) / 10;
       const [own, h10, h12, control, plainControl] = await heights(html);
       expect.soft([own, h10, h12, control], html).toEqual([row, row, Math.round(120 * unit) / 10, plainControl]);
       // else the two heights are the same and the order shows nothing
-      if (!html) expect(plainControl).not.toBe(row);
+      if (html === LEGACY) expect(plainControl).not.toBe(row);
     }
     await page.close();
   });
