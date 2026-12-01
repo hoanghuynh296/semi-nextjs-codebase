@@ -91,9 +91,9 @@ export const classCss = (root: string, classes: string[], entry: "base" | "scope
  * element is 20px wide unless its classes ask for more: a box as wide as its glyph (and so its ::before) is 0.2px wider
  * on Linux than on a Mac.
  */
-export async function renderConstants(page: Page, css: string, all: Record<string, string>, html: Attrs) {
+export async function renderConstants(page: Page, css: string, all: Record<string, string>, html: Attrs, wrappers: Attrs[] = []) {
   const row = ([name, cls]: [string, string]) => `<div style="position:relative;width:600px;height:400px">${/FIELD_(?:INPUT|TEXTAREA|TEXT)/.test(name) ? `<input data-const="${name}" class="${cls}" style="width:20px">` : `<button data-const="${name}" class="${name === "HIT_AREA" ? "relative " : ""}${cls}" style="width:20px">Ẩ</button>`}</div>`;
-  await page.setContent(`<!doctype html><html${attrs(html)}><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body>${Object.entries(all).map(row).join("")}</body></html>`);
+  await page.setContent(`<!doctype html><html${attrs(html)}><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body>${wrappers.reduceRight((body, w) => `<div${attrs(w)}>${body}</div>`, Object.entries(all).map(row).join(""))}</body></html>`);
 }
 /** "font/line min-width×min-height height, ::before w×h" of each: what a text size may change and an unset app may not see. The box width is the test's own, so only its minimum is kept. */
 export const constantSizes = (page: Page): Promise<Record<string, string>> =>

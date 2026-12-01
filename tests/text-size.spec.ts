@@ -60,6 +60,93 @@ for (const entry of ENTRIES)
     same(entry, now);
   });
 
+// ---------- v1.5.1: dense and standard, as they measured before dense became the default (#287) ----------
+
+const V151 = join(process.cwd(), "tests/fixtures/type-sizes-1.5.1.json");
+const CONTROL_V151 = join(process.cwd(), "tests/fixtures/control-sizes-1.5.1.json");
+/** Where a text size and a density / scale sit: both on <html>, both on a wrapper, or the size on <html> and the rest on a wrapper. */
+const PLACES = ["html", "wrapper", "inherit"] as const;
+type Place = (typeof PLACES)[number];
+type Layout = (place: Place, rest: Record<string, string>) => [Record<string, string>, Record<string, string>[]] | null;
+/** The v1.5.1 layout of a text size `id`. */
+const placed =
+  (id: string): Layout =>
+  (place, rest) => {
+    const a = { "data-text-size": id };
+    return place === "html" ? [{ ...a, ...rest }, []] : place === "wrapper" ? [{}, [{ ...a, ...rest }]] : [a, [rest]];
+  };
+const fixture = (file: string): Record<string, unknown> => (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {});
+const full = (got: Sizes) =>
+  Object.entries(got)
+    .map(([c, [f, l]]) => `${c} ${f}/${l}`)
+    .join(" · ");
+/** Every density × type scale at every width, through `entry`, in the places `layout` returns; keyed as in the fixture. */
+async function measure(browser: Browser, entry: Entry, layout: Layout) {
+  const sheet = await typeCss(ROOT, entry);
+  const out: Record<string, Record<string, string>> = {};
+  for (const v of VIEWPORTS)
+    await at(browser, v, async (page) => {
+      for (const density of DENSITIES)
+        for (const scale of SCALES)
+          for (const place of PLACES) {
+            const where = layout(place, set({ "data-density": density, "data-type-scale": scale }));
+            if (!where) continue;
+            await render(page, sheet, ...where);
+            (out[v[0]] ??= {})[`${place} ${density || "-"} ${scale || "-"}`] = full(await allSizes(page));
+          }
+    });
+  return out;
+}
+/** `now` against the v1.5.1 fixture's `key` (only the rows `now` has), or record it (SEMI_TYPE_WRITE on v1.5.1's code). */
+function same151(key: string, now: Record<string, Record<string, string>>) {
+  if (process.env.SEMI_TYPE_WRITE_151) writeFileSync(V151, JSON.stringify({ ...fixture(V151), [key]: now }, null, 1) + "\n");
+  const then = fixture(V151)[key] as typeof now;
+  expect(then, `no ${key} in ${V151}`).toBeTruthy();
+  for (const [v, rows] of Object.entries(now)) for (const [k, got] of Object.entries(rows)) expect.soft(got, `${key} ${v} ${k}`).toBe(then[v][k]);
+}
+
+// The fixture was measured on v1.5.1 (7f41ec9; main at 45ff5be has the same sources), before #287 made dense the default:
+//   SEMI_TYPE_WRITE_151=1 npx playwright test tests/text-size.spec.ts -g "as on v1.5.1" --workers=1
+for (const entry of ENTRIES)
+  for (const id of ["dense", "standard"])
+    test(`text size · ${id} (${entry}.css) on <html>, on a wrapper and around one: every size as on v1.5.1, in every density and type scale`, async ({ browser }) => {
+      const now = await measure(browser, entry, placed(id));
+      expect(Object.values(now).map((v) => Object.keys(v).length)).toEqual(VIEWPORTS.map(() => DENSITIES.length * SCALES.length * PLACES.length));
+      same151(`${entry} ${id}`, now);
+    });
+
+const CONTROL_DENSITIES = ["", "compact"];
+/** Every class constant at every width, with `layout` of the text size; keyed by constant, then "width place density". */
+async function measureConstants(browser: Browser, entry: "base" | "scoped", layout: Layout) {
+  const all = await constants(ROOT);
+  const sheet = await classCss(ROOT, Object.values(all), entry);
+  const now: Record<string, Record<string, string>> = {};
+  for (const v of VIEWPORTS)
+    await at(browser, v, async (page) => {
+      for (const density of CONTROL_DENSITIES)
+        for (const place of PLACES) {
+          const where = layout(place, set({ "data-density": density }));
+          if (!where) continue;
+          await renderConstants(page, sheet, all, ...where);
+          for (const [name, value] of Object.entries(await constantSizes(page))) (now[name] ??= {})[`${v[0]} ${place} ${density || "-"}`] = value;
+        }
+    });
+  return now;
+}
+function sameControls151(key: string, now: Record<string, Record<string, string>>) {
+  if (process.env.SEMI_TYPE_WRITE_151) writeFileSync(CONTROL_V151, JSON.stringify({ ...fixture(CONTROL_V151), [key]: now }, null, 1) + "\n");
+  const then = fixture(CONTROL_V151)[key] as typeof now;
+  expect(then, `no ${key} in ${CONTROL_V151}`).toBeTruthy();
+  expect(Object.keys(then).length).toBeGreaterThan(100);
+  expect(Object.keys(now).sort()).toEqual(Object.keys(then).sort());
+  for (const [name, rows] of Object.entries(now)) for (const [k, got] of Object.entries(rows)) expect.soft(got, `${key} ${name} ${k}`).toBe(then[name][k]);
+}
+for (const entry of ["base", "scoped"] as const)
+  for (const id of ["dense", "standard"])
+    test(`text size · ${id} (${entry}.css): every class constant (buttons, fields, hit areas) as on v1.5.1, on <html>, on a wrapper and around one`, async ({ browser }) => {
+      sameControls151(`${entry} ${id}`, await measureConstants(browser, entry, placed(id)));
+    });
+
 // text-label is not a Semi size (removed in 1.0): whatever an app does with the name stays the app's.
 const APP_LABEL: [string, string][] = [
   ["theme size", "@theme { --text-label: 13px; --text-label--line-height: 1.2; }"],
