@@ -15,6 +15,13 @@
     }
   }
 }
+/* `h-11-touch` (#279): `h-11`, never under the touch target (defined on touch inside a text size only; elsewhere this is
+   `h-11`). A max in one utility, not a `semi-touch:` class: that one comes after every plain class, so it would replace
+   an app's taller `h-*` on the cell. The name matters: Tailwind sorts it right after `h-11`, so each `h-*` that beat
+   `h-11` still wins. */
+@utility h-11-touch {
+  height: max(calc(var(--spacing) * 11), var(--semi-touch-target, 0rem));
+}
 /* `semi-large:` (#246): the same touch width, with or without a text size (the large page title, an opt-in). */
 @custom-variant semi-large {
   @media (width < 64rem), (pointer: coarse) {
