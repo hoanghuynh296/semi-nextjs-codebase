@@ -161,4 +161,5 @@ icons take their role (1.5.0+): `<Icon size="md">` beside `text-ui`, `md-control
 icon, `lg` alone in a button of a bar, `md` for an icon-only action in the content, never `w-* h-*` or `strokeWidth` (`icon-size`
 warns; a size that was not its role's: `icon-unset-<n>` keeps it while no text size is set);
 the app's own `truncate` / `line-clamp-*` box cuts the top mark of a stacked capital (Ẫ, Ổ): give it
-`pt-[0.12em] -mt-[0.12em]` and no other top margin or padding. An app's own `text-control` / `--color-control` must be renamed first.
+`pt-[0.12em] -mt-[0.12em]` and no other top margin or padding (the pair passes the lint from 1.5.1, in one class string, not in
+`@apply`). An app's own `text-control` / `--color-control` must be renamed first.

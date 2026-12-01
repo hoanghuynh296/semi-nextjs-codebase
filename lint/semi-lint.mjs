@@ -203,7 +203,7 @@ export const RATCHET = [
     "A full-screen layer with a backdrop is Modal, Drawer, confirmDialog or Sheet from @semi/ui: they trap focus, close on Escape and lock scroll.",
   ],
   ["custom-spinner", /\banimate-spin\b/g, "Work in progress is <Spinner> (or Button loading, Skeleton, Progress), not a hand-made spinning border."],
-  ["arbitrary-value", null, "No arbitrary spacing, z-index, tracking or opacity (p-[13px], gap-[7px], z-[9999], bg-panel/[0.05], bg-[var(--semi-…)]): use the spacing roles (p-card, gap-stack…), the z-* layers, the token classes. Widths, heights and grid templates may be arbitrary."],
+  ["arbitrary-value", null, "No arbitrary spacing, z-index, tracking or opacity (p-[13px], gap-[7px], z-[9999], bg-panel/[0.05], bg-[var(--semi-…)]): use the spacing roles (p-card, gap-stack…), the z-* layers, the token classes. Widths, heights and grid templates may be arbitrary; so may `pt-[0.12em] -mt-[0.12em]`, only as that pair in one class string (text marks, docs/TOKENS.md)."],
   ["tw-shadow", null, "Flat UI: no shadow-sm…2xl. Cards take shadow-card (a shape token), popovers shadow-overlay, floating controls shadow-float."],
   ["text-case", null, "Labels and buttons are sentence case: no uppercase class."],
   ["leading-override", null, "Every text size carries its line height (1.5 body, 1.25 titles): no leading-* except leading-tight on a multi-line title or leading-none in a one-line control."],
