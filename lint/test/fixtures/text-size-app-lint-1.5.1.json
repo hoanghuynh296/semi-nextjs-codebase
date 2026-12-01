@@ -1,0 +1,218 @@
+{
+ "unset": {
+  "hard": [],
+  "counts": {
+   "no-literal-palette": {},
+   "no-solid-pastel-surfaces": {},
+   "no-fixed-tone-text": {},
+   "accent-state-token": {},
+   "primary-fill": {},
+   "hex-colour-class": {},
+   "literal-colour-value": {},
+   "radius-token": {},
+   "arbitrary-text-size": {
+    "app/page.tsx": 1
+   },
+   "card-padding": {},
+   "all-caps-label": {},
+   "inline-svg-path": {},
+   "thick-stroke": {},
+   "font-mono": {},
+   "narrow-container": {},
+   "loading-text": {},
+   "raw-control": {
+    "app/page.tsx": 2
+   },
+   "foreign-ui": {},
+   "local-primitive": {},
+   "inline-style-value": {},
+   "click-target": {},
+   "focus-hidden": {},
+   "emoji-icon": {},
+   "custom-overlay": {},
+   "custom-spinner": {},
+   "arbitrary-value": {},
+   "tw-shadow": {},
+   "text-case": {},
+   "leading-override": {},
+   "css-raw-value": {},
+   "decorative-icon-tones": {},
+   "app-shell-in-page": {},
+   "shell-gate": {},
+   "shell-nav-href": {},
+   "boot-loader-place": {}
+  },
+  "warnings": [
+   {
+    "file": "app/page.tsx",
+    "line": 10,
+    "rule": "text-control-place",
+    "message": "text-control is for chrome you press (a nav item, a toolbar button, a tab, a segment, a chip): content (a form label, help text, a row, a paragraph) is text-ui, meta that is not pressed (a time, a count, a hint) is text-chrome."
+   }
+  ]
+ },
+ "dense": {
+  "hard": [],
+  "counts": {
+   "no-literal-palette": {},
+   "no-solid-pastel-surfaces": {},
+   "no-fixed-tone-text": {},
+   "accent-state-token": {},
+   "primary-fill": {},
+   "hex-colour-class": {},
+   "literal-colour-value": {},
+   "radius-token": {},
+   "arbitrary-text-size": {
+    "app/page.tsx": 1
+   },
+   "card-padding": {},
+   "all-caps-label": {},
+   "inline-svg-path": {},
+   "thick-stroke": {},
+   "font-mono": {},
+   "narrow-container": {},
+   "loading-text": {},
+   "raw-control": {
+    "app/page.tsx": 2
+   },
+   "foreign-ui": {},
+   "local-primitive": {},
+   "inline-style-value": {},
+   "click-target": {},
+   "focus-hidden": {},
+   "emoji-icon": {},
+   "custom-overlay": {},
+   "custom-spinner": {},
+   "arbitrary-value": {},
+   "tw-shadow": {},
+   "text-case": {},
+   "leading-override": {},
+   "css-raw-value": {},
+   "decorative-icon-tones": {},
+   "app-shell-in-page": {},
+   "shell-gate": {},
+   "shell-nav-href": {},
+   "boot-loader-place": {}
+  },
+  "warnings": [
+   {
+    "file": "app/page.tsx",
+    "line": 10,
+    "rule": "text-control-place",
+    "message": "text-control is for chrome you press (a nav item, a toolbar button, a tab, a segment, a chip): content (a form label, help text, a row, a paragraph) is text-ui, meta that is not pressed (a time, a count, a hint) is text-chrome."
+   },
+   {
+    "file": "app/page.tsx",
+    "line": 7,
+    "rule": "text-chrome-pressed",
+    "message": "This app has a text size (\"textSize\" in semi-lint.json), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (1.5.0+, 15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."
+   },
+   {
+    "file": "app/page.tsx",
+    "line": 8,
+    "rule": "text-chrome-pressed",
+    "message": "This app has a text size (\"textSize\" in semi-lint.json), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (1.5.0+, 15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."
+   },
+   {
+    "file": "app/page.tsx",
+    "line": 13,
+    "rule": "text-chrome-pressed",
+    "message": "This app has a text size (\"textSize\" in semi-lint.json), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (1.5.0+, 15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."
+   },
+   {
+    "file": "app/page.tsx",
+    "line": 9,
+    "rule": "icon-size",
+    "message": "This app has a text size (\"textSize\" in semi-lint.json): an icon is sized by its role, so it follows the text beside it (1.5.0+, docs/TOKENS.md Icon sizes). Replace the w-* / h-* / size-* class by <Icon size>: xs in a tag or a check · sm chevron, close, in-field, meta · md beside text-ui (nav, button, menu) · md-control beside text-control · lg alone in a bar's button, tab bar (an icon-only action in the content is md) · xl empty state. A hand-written size on purpose: // semi-lint-allow icon-size: <reason>."
+   },
+   {
+    "file": "app/page.tsx",
+    "line": 14,
+    "rule": "icon-size",
+    "message": "This app has a text size (\"textSize\" in semi-lint.json): an icon is sized by its role, so it follows the text beside it (1.5.0+, docs/TOKENS.md Icon sizes). Replace the w-* / h-* / size-* class by <Icon size>: xs in a tag or a check · sm chevron, close, in-field, meta · md beside text-ui (nav, button, menu) · md-control beside text-control · lg alone in a bar's button, tab bar (an icon-only action in the content is md) · xl empty state. A hand-written size on purpose: // semi-lint-allow icon-size: <reason>."
+   }
+  ]
+ },
+ "standard": {
+  "hard": [],
+  "counts": {
+   "no-literal-palette": {},
+   "no-solid-pastel-surfaces": {},
+   "no-fixed-tone-text": {},
+   "accent-state-token": {},
+   "primary-fill": {},
+   "hex-colour-class": {},
+   "literal-colour-value": {},
+   "radius-token": {},
+   "arbitrary-text-size": {
+    "app/page.tsx": 1
+   },
+   "card-padding": {},
+   "all-caps-label": {},
+   "inline-svg-path": {},
+   "thick-stroke": {},
+   "font-mono": {},
+   "narrow-container": {},
+   "loading-text": {},
+   "raw-control": {
+    "app/page.tsx": 2
+   },
+   "foreign-ui": {},
+   "local-primitive": {},
+   "inline-style-value": {},
+   "click-target": {},
+   "focus-hidden": {},
+   "emoji-icon": {},
+   "custom-overlay": {},
+   "custom-spinner": {},
+   "arbitrary-value": {},
+   "tw-shadow": {},
+   "text-case": {},
+   "leading-override": {},
+   "css-raw-value": {},
+   "decorative-icon-tones": {},
+   "app-shell-in-page": {},
+   "shell-gate": {},
+   "shell-nav-href": {},
+   "boot-loader-place": {}
+  },
+  "warnings": [
+   {
+    "file": "app/page.tsx",
+    "line": 10,
+    "rule": "text-control-place",
+    "message": "text-control is for chrome you press (a nav item, a toolbar button, a tab, a segment, a chip): content (a form label, help text, a row, a paragraph) is text-ui, meta that is not pressed (a time, a count, a hint) is text-chrome."
+   },
+   {
+    "file": "app/page.tsx",
+    "line": 7,
+    "rule": "text-chrome-pressed",
+    "message": "This app has a text size (\"textSize\" in semi-lint.json), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (1.5.0+, 15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."
+   },
+   {
+    "file": "app/page.tsx",
+    "line": 8,
+    "rule": "text-chrome-pressed",
+    "message": "This app has a text size (\"textSize\" in semi-lint.json), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (1.5.0+, 15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."
+   },
+   {
+    "file": "app/page.tsx",
+    "line": 13,
+    "rule": "text-chrome-pressed",
+    "message": "This app has a text size (\"textSize\" in semi-lint.json), where text-chrome is the meta size (13 on touch): chrome you press (a nav item, a toolbar button, a tab, a segment, a chip) is text-control (1.5.0+, 15); a row, a menu item or a button with a sentence is content, text-ui. A pressed count or time (tabular-nums) stays text-chrome."
+   },
+   {
+    "file": "app/page.tsx",
+    "line": 9,
+    "rule": "icon-size",
+    "message": "This app has a text size (\"textSize\" in semi-lint.json): an icon is sized by its role, so it follows the text beside it (1.5.0+, docs/TOKENS.md Icon sizes). Replace the w-* / h-* / size-* class by <Icon size>: xs in a tag or a check · sm chevron, close, in-field, meta · md beside text-ui (nav, button, menu) · md-control beside text-control · lg alone in a bar's button, tab bar (an icon-only action in the content is md) · xl empty state. A hand-written size on purpose: // semi-lint-allow icon-size: <reason>."
+   },
+   {
+    "file": "app/page.tsx",
+    "line": 14,
+    "rule": "icon-size",
+    "message": "This app has a text size (\"textSize\" in semi-lint.json): an icon is sized by its role, so it follows the text beside it (1.5.0+, docs/TOKENS.md Icon sizes). Replace the w-* / h-* / size-* class by <Icon size>: xs in a tag or a check · sm chevron, close, in-field, meta · md beside text-ui (nav, button, menu) · md-control beside text-control · lg alone in a bar's button, tab bar (an icon-only action in the content is md) · xl empty state. A hand-written size on purpose: // semi-lint-allow icon-size: <reason>."
+   }
+  ]
+ }
+}

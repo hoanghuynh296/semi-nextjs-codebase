@@ -31,9 +31,9 @@
       font-size: var(--text-input);
     }
   }
-  /* Under a text size (data-text-size) on every touch width: an iPad zooms too. */
+  /* Under a text size (data-text-size; nothing set on <html> = the default) on every touch width: an iPad zooms too. */
   @media (width < 64rem), (pointer: coarse) {
-    :where([data-text-size="dense"], [data-text-size="standard"]) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"], [type="hidden"]), textarea, select) {
+    :where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"]) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"], [type="hidden"]), textarea, select) {
       font-size: var(--text-input);
     }
   }
@@ -45,7 +45,7 @@
    so this is a class of its own, not every `truncate` of an app, and an element that has it has no mt / my / m, pt / py / p
    or space-y parent. One that needs a top margin subtracts `var(--semi-marks, 0px)` from it. */
 @layer components {
-  :where([data-text-size="dense"], [data-text-size="standard"]) :where(.semi-marks) {
+  :where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"]) :where(.semi-marks) {
     --semi-marks: 0.12em;
     padding-top: 0.12em;
     margin-top: -0.12em;

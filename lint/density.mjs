@@ -39,8 +39,9 @@ export function densityAudit(opts) {
   const u = probe.getBoundingClientRect().width / 4 || 4;
   const control = probe.getBoundingClientRect().height || 34;
   // Under a product's text size (data-text-size, #249) pressed chrome (text-control) and meta (text-chrome) are two sizes
-  // of the one "caption" step of type-mix; with nothing set they are one size. Per scope: label px → chrome px.
-  const TEXT_SIZE = '[data-text-size="dense"], [data-text-size="standard"]';
+  // of the one "caption" step of type-mix (nothing set on <html> = the default text size, #287); under the opt-out they are
+  // one size. Per scope: label px → chrome px.
+  const TEXT_SIZE = ':root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"]';
   const captions = new Map();
   const caption = (el) => {
     const scope = el.closest(TEXT_SIZE);

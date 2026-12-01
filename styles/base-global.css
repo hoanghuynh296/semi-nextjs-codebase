@@ -6,11 +6,12 @@
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 @custom-variant light (&:where(.light, .light *, [data-theme="light"], [data-theme="light"] *));
 /* `semi-touch:` (#249): a touch width (the touch column of the text size table, tokens.json product.textSize.$touch)
-   inside a text size. Without data-text-size no such class applies, so an app that sets nothing renders as before.
+   inside a text size. <html> that sets nothing is under the default one (#287); under the opt-out
+   (data-text-size="legacy" on <html>) no such class applies outside a dense / standard wrapper, as on v1.4.0.
    `:where` adds no specificity; Tailwind orders it after its own variants (max-sm, pointer-coarse). */
 @custom-variant semi-touch {
   @media (width < 64rem), (pointer: coarse) {
-    &:where([data-text-size="dense"], [data-text-size="dense"] *, [data-text-size="standard"], [data-text-size="standard"] *) {
+    &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
       @slot;
     }
   }
@@ -32,11 +33,11 @@
    centre to centre and each takes the taps of 44 × 44px around its centre; the drawn size stays. The gap is 12px (32 to
    36px controls), 16px (28px) or 24px (24px and less); in compact density what 44px needs. Nothing inside a text size.
    `semi-touch-row` (TOUCH_ROW) marks a row, `semi-icon-btn` an icon-only control, `semi-touch-hit` one that only needs the
-   area. No specificity: a stylesheet of the app wins. A row with a larger gap class keeps it; a hidden or placed control
+   area. Only under the text size opt-out (#287). No specificity: a stylesheet of the app wins. A row with a larger gap class keeps it; a hidden or placed control
    does not count. */
 :where(.semi-bar-actions) { gap: 0.5rem; }
 @media (pointer: coarse) and (width >= 40rem) {
-  :not(:where([data-text-size="dense"] *, [data-text-size="standard"] *)) {
+  :not(:where(:root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *)) {
     /* a text button before a pager (SectionHeader) stays clear of the area of ‹, also in compact */
     &:where(.semi-touch-pager) { gap: max(var(--semi-spacing) * 2, 22px - var(--semi-spacing) * 3.5); }
     &:where(.semi-touch-row:has(> :nth-child(2 of .semi-icon-btn:not([hidden], .hidden, .sm\:hidden, .absolute, .fixed, .sticky, .sm\:absolute, .sm\:fixed, .sm\:sticky)), > .semi-icon-btn + .semi-touch-row > .semi-icon-btn)) {
@@ -80,7 +81,7 @@
   .semi-touch-actions { gap: max(var(--semi-spacing) * 6, 44px - var(--semi-spacing) * 5); }
 }
 @media (width < 64rem), (pointer: coarse) {
-  .semi-touch-actions:where([data-text-size="dense"] *, [data-text-size="standard"] *) { gap: max(var(--semi-spacing) * 6, 44px - var(--semi-spacing) * 5); }
+  .semi-touch-actions:where(:root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) { gap: max(var(--semi-spacing) * 6, 44px - var(--semi-spacing) * 5); }
 }
 /* Hover follows any-hover, not Tailwind's default (hover: hover) (#218): iPadOS reports its primary input as touch even
    with a trackpad or mouse attached, so (hover: hover) gave it no hover at all. any-hover is true when any attached
