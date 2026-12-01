@@ -13,9 +13,6 @@ import { LabHost } from "./LabPreview";
 import { ComponentInspector } from "./inspector/Inspector";
 import { InspectorToggle } from "./inspector/InspectorToggle";
 
-/** Set by the Pages workflow when the site is built from a main commit that is not the tagged release yet. */
-const UNRELEASED = process.env.NEXT_PUBLIC_SEMI_UNRELEASED === "1";
-
 const ICON_COUNT = Object.keys(ICONS).length;
 
 /** Semi's own docs: the shared DocsShell (site/) plus the Semi pages and the style / brand previews. */
@@ -53,9 +50,8 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
         // the route header's right side: the version, then the theme (Light / Dark / System, keeps "system")
         actions={
           <>
-            <span className="hidden sm:inline-flex items-center gap-2 mr-2 text-chrome text-muted tabular-nums" title={UNRELEASED ? "Build từ main: có thay đổi chưa phát hành" : undefined}>
+            <span className="hidden sm:inline-flex items-center gap-2 mr-2 text-chrome text-muted tabular-nums">
               @semi/ui v{pkg.version}
-              {UNRELEASED && " · main"}
               <Badge size="sm">{ICON_COUNT} icon</Badge>
             </span>
             <InspectorToggle />
