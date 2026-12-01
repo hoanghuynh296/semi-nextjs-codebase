@@ -1,4 +1,5 @@
-// Icon sizes by role (#248): nothing set = every icon of the components as on v1.4.0; dense / standard = the issue's
+// Icon sizes by role (#248): the opt-out (data-text-size="legacy" on <html>) = every icon of the components as on
+// v1.4.0; nothing set = dense (#287); dense / standard = the issue's
 // table, on <html> and on a wrapper, in every density; a size or a stroke the app sets wins; icons stay in their button.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,7 +17,7 @@ async function at(browser: Browser, [, width, height, touch]: (typeof VIEWPORTS)
 }
 const html = (attrs: Record<string, string>) => Object.entries(attrs).map(([k, v]) => (v ? ` ${k}="${v}"` : "")).join("");
 
-// ---------- Nothing set: every call site ----------
+// ---------- The opt-out: every call site ----------
 
 /** Every <Icon> and <Spinner> of src with the classes that size it: "AppShell chevron#2" → "icon-sm icon-unset-4" (a choice: "a | b"). */
 function sites(root: string): Record<string, string> {
@@ -39,8 +40,9 @@ function sites(root: string): Record<string, string> {
   return out;
 }
 
-// Measured on v1.4.0 (f89224f) by this same test: SEMI_TYPE_ROOT=<checkout with node_modules> SEMI_TYPE_WRITE=1
-test("icons · nothing set: every icon of the components has its v1.4.0 box and stroke, in every density", async ({ browser }) => {
+// Measured on v1.4.0 (f89224f) by this same test (nothing set there; "legacy" is an unknown value that does nothing):
+// SEMI_TYPE_ROOT=<checkout with node_modules> SEMI_TYPE_WRITE=1
+test("icons · the opt-out on <html>: every icon of the components has its v1.4.0 box and stroke, in every density", async ({ browser }) => {
   const all = sites(ROOT);
   const css = await classCss(ROOT, Object.values(all));
   const now: Record<string, string> = {};
@@ -48,7 +50,7 @@ test("icons · nothing set: every icon of the components has its v1.4.0 box and 
     await at(browser, v, async (page) => {
       for (const density of DENSITIES) {
         const svg = ([key, choices]: [string, string], site: number) => choices.split(" | ").map((c) => `<svg data-site="${site}" data-key="${key}" class="shrink-0 ${c}" stroke-width="1.75" viewBox="0 0 24 24"></svg>`).join("");
-        await page.setContent(`<!doctype html><html${html({ "data-density": density })}><head><style>${css}</style></head><body><div>${Object.entries(all).map(svg).join("")}</div></body></html>`);
+        await page.setContent(`<!doctype html><html${html({ "data-density": density, "data-text-size": "legacy" })}><head><style>${css}</style></head><body><div>${Object.entries(all).map(svg).join("")}</div></body></html>`);
         const drawn = await page.evaluate(() => [...document.querySelectorAll<SVGElement>("svg")].map((e) => [e.dataset.site!, e.dataset.key!, `${+parseFloat(getComputedStyle(e).width).toFixed(2)}x${+parseFloat(getComputedStyle(e).height).toFixed(2)}/${getComputedStyle(e).strokeWidth}`]));
         // a call site that takes one of two roles and draws the same with either counts once
         for (const [i, [site, key, box]] of drawn.entries()) if (!drawn.slice(0, i).some(([s, , b]) => s === site && b === box)) now[key] = [now[key], box].filter(Boolean).join(" ");
@@ -61,6 +63,24 @@ test("icons · nothing set: every icon of the components has its v1.4.0 box and 
   now["Field alert#1"] = now["fieldMessage alert#1"];
   expect(Object.keys(was).filter((k) => !now[k])).toEqual([]);
   expect(Object.fromEntries(Object.entries(now).filter(([k]) => was[k]))).toEqual(was);
+});
+
+test("icons · nothing set: every icon of the components draws as under an explicit dense, in every density (#287)", async ({ browser }) => {
+  const all = sites(ROOT);
+  const css = await classCss(ROOT, Object.values(all));
+  for (const v of [VIEWPORTS[0], VIEWPORTS[2], VIEWPORTS[3]])
+    await at(browser, v, async (page) => {
+      for (const density of DENSITIES) {
+        const read = async (size: string) => {
+          const svg = ([key, choices]: [string, string]) => choices.split(" | ").map((c) => `<svg data-key="${key}" class="shrink-0 ${c}" stroke-width="1.75" viewBox="0 0 24 24"></svg>`).join("");
+          await page.setContent(`<!doctype html><html${html({ "data-density": density, "data-text-size": size })}><head><style>${css}</style></head><body><div>${Object.entries(all).map(svg).join("")}</div></body></html>`);
+          return page.evaluate(() => [...document.querySelectorAll<SVGElement>("svg")].map((e) => `${e.dataset.key} ${getComputedStyle(e).width}x${getComputedStyle(e).height}/${getComputedStyle(e).strokeWidth}`));
+        };
+        const dense = await read("dense");
+        expect(await read(""), `${v[0]} ${density}`).toEqual(dense);
+        expect(await read("legacy"), `${v[0]} ${density}`).not.toEqual(dense);
+      }
+    });
 });
 
 // ---------- Under a text size: the table ----------
@@ -77,7 +97,7 @@ const measure = (page: Page): Promise<Record<string, number[]>> =>
   page.evaluate(() => Object.fromEntries([...document.querySelectorAll<SVGElement>("svg")].map((e) => [e.dataset.k!, [getComputedStyle(e).width, getComputedStyle(e).height, getComputedStyle(e).strokeWidth].map((n) => Math.round(parseFloat(n) * 100) / 100)])));
 
 for (const entry of ["base", "scoped"] as const)
-  test(`icons · dense and standard match the table on <html> and on a wrapper, in every density (${entry}.css)`, async ({ browser }) => {
+  test(`icons · dense and standard match the table on <html> and on a wrapper, in every density; nothing set is dense (${entry}.css)`, async ({ browser }) => {
     const css = await classCss(process.cwd(), [...Object.keys(TABLE), "icon-unset-5"], entry);
     const body = Object.keys(TABLE).map((k) => `<svg data-k="${k}" class="${k} icon-unset-5" stroke-width="1.75"></svg>`).join("");
     for (const v of VIEWPORTS)
@@ -89,21 +109,26 @@ for (const entry of ["base", "scoped"] as const)
               await page.setContent(`<!doctype html><html${on === "html" ? a : ""}><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body><div${on === "wrapper" ? a : ""}>${body}</div></body></html>`);
               expect(await measure(page), `${v[0]} ${id} ${on} ${density}`).toEqual(Object.fromEntries(Object.entries(TABLE).map(([k, t]) => [k, [t[isTouch(v) ? id : "desktop"], t[isTouch(v) ? id : "desktop"], t.stroke]])));
             }
+        for (const density of DENSITIES) {
+          await page.setContent(`<!doctype html><html${html({ "data-density": density })}><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body><div>${body}</div></body></html>`);
+          expect(await measure(page), `${v[0]} unset ${density}`).toEqual(Object.fromEntries(Object.entries(TABLE).map(([k, t]) => [k, [t[isTouch(v) ? "dense" : "desktop"], t[isTouch(v) ? "dense" : "desktop"], t.stroke]])));
+        }
       });
   });
 
 for (const entry of ["base", "scoped"] as const)
-  test(`icons · a size, a stroke or a rule the app sets wins over the role, unset and under a text size; unset the stroke attribute counts (${entry}.css)`, async ({ browser }) => {
+  test(`icons · a size, a stroke or a rule the app sets wins over the role, under the opt-out, nothing set and under a text size; under the opt-out the stroke attribute counts (${entry}.css)`, async ({ browser }) => {
     const css = (await classCss(process.cwd(), ["icon-md", "icon-lg", "icon-unset-5", "w-6", "h-6", "size-7", "w-[18px]", "h-[18px]", "stroke-2", "[stroke-width:1]", "[&_svg]:size-9", "sm:size-8"], entry)) + ".app svg{width:31px;height:31px}";
     const one = (k: string, cls: string, more = "", wrap = "") => `<div class="${wrap}"><svg data-k="${k}" class="${cls}" ${/stroke-width=/.test(more) ? "" : 'stroke-width="1.75"'} ${more}></svg></div>`;
     const body =
       one("role", "shrink-0 icon-md") + one("w h", "icon-md w-6 h-6") + one("size", "icon-md size-7") + one("px", "icon-lg w-[18px] h-[18px]") + one("sm", "icon-md sm:size-8") + one("default", "w-6 h-6") + one("stroke", "icon-md stroke-2") +
       one("stroke px", "icon-md [stroke-width:1]") + one("prop", "icon-md", 'style="--semi-icon-stroke:2.5" stroke-width="2.5"') + one("parent", "icon-md", "", "[&_svg]:size-9") + one("css", "icon-md", "", "app") + one("inline", "icon-md", 'style="width:33px;height:33px"');
     await at(browser, VIEWPORTS[1], async (page) => {
-      for (const id of ["", "dense"]) {
+      for (const id of ["legacy", "", "dense"]) {
         await page.setContent(`<!doctype html><html${html({ "data-text-size": id })}><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body>${body}</body></html>`);
-        const [box, s] = id ? [20, 1.9] : [16, 1.75];
-        expect(await measure(page), id).toEqual({ role: [box, box, s], "w h": [24, 24, s], size: [28, 28, s], px: [18, 18, id ? 1.4 : 1.75], sm: [32, 32, s], default: [24, 24, 1.75], stroke: [box, box, 2], "stroke px": [box, box, 1], prop: [box, box, 2.5], parent: [36, 36, s], css: [31, 31, s], inline: [33, 33, s] });
+        const sized = id !== "legacy";
+        const [box, s] = sized ? [20, 1.9] : [16, 1.75];
+        expect(await measure(page), id).toEqual({ role: [box, box, s], "w h": [24, 24, s], size: [28, 28, s], px: [18, 18, sized ? 1.4 : 1.75], sm: [32, 32, s], default: [24, 24, 1.75], stroke: [box, box, 2], "stroke px": [box, box, 1], prop: [box, box, 2.5], parent: [36, 36, s], css: [31, 31, s], inline: [33, 33, s] });
       }
     });
   });
@@ -188,7 +213,8 @@ test("icons · the served HTML has the final sizes (no JavaScript), and a portal
 
 // ---------- Centred, with room around it ----------
 
-const SIZES = ["", "dense", "standard"];
+// "legacy": the opt-out (v1.4.0); "": nothing set (dense since #287)
+const SIZES = ["legacy", "", "dense", "standard"];
 type Off = { name: string; x: number; y: number };
 /** Every icon-only control and icon tile under `root`: how far its icon's centre is from its own. */
 const centres = (page: Page, root: string): Promise<Off[]> =>
@@ -213,7 +239,7 @@ const centres = (page: Page, root: string): Promise<Off[]> =>
 const off = (all: Off[]) => all.filter((o) => Math.abs(o.x) > 0.5 || Math.abs(o.y) > 0.5).map((o) => `${o.name} ${o.x.toFixed(1)}, ${o.y.toFixed(1)}`);
 
 for (const id of SIZES)
-  test(`icons · ${id || "unset"}: in the nav rail every icon, the logo and "+" are on one centre line, regular and compact`, async ({ browser }) => {
+  test(`icons · ${id || "nothing set"}: in the nav rail every icon, the logo and "+" are on one centre line, regular and compact`, async ({ browser }) => {
     for (const v of VIEWPORTS.slice(1, 4))
       await at(browser, v, async (page) => {
         await page.goto("/demo/app-shell/");
@@ -236,8 +262,8 @@ for (const id of SIZES)
           expect(rail.nav, at).toBeGreaterThan(3);
           expect(rail.right, `${at}: a row with a trailing control`).toBeGreaterThan(0);
           const from = rail.line.map((x) => Math.round((x - rail.centre) * 10) / 10);
-          if (!id && density === "compact") {
-            // nothing set, as on v1.4.0: the 28.8px logo and the nav icons start at the left of the 32px column
+          if (id === "legacy" && density === "compact") {
+            // the opt-out, as on v1.4.0: the 28.8px logo and the nav icons start at the left of the 32px column
             expect([...new Set(from)].map((n) => n + 0).sort((a, b) => a - b), `${at} ${rail.line}`).toEqual([-1.6, 0]);
             continue;
           }
@@ -347,7 +373,7 @@ const ALONE: [string, string, number, string][] = [
   ["card-actions", "main [data-semi=CardActions] button svg", 16, "icon-md"],
   ["code-block", "main [data-semi=CodeBlock] button svg", 14, "icon-md-control"],
 ];
-test("icons · an icon-only button of a bar takes icon-lg, one in the content icon-md; unset both keep their size", async ({ browser }) => {
+test("icons · an icon-only button of a bar takes icon-lg, one in the content icon-md (also with nothing set); under the opt-out both keep their size", async ({ browser }) => {
   for (const v of [VIEWPORTS[1], VIEWPORTS[3]])
     await at(browser, v, async (page) => {
       let found = 0;
@@ -356,8 +382,8 @@ test("icons · an icon-only button of a bar takes icon-lg, one in the content ic
         for (const id of SIZES) {
           await textSize(page, id);
           const widths = await page.locator(selector).evaluateAll((all) => all.filter((e) => e.checkVisibility() && !e.nextSibling && !e.previousSibling).map((e) => Math.round(parseFloat(getComputedStyle(e).width) * 10) / 10));
-          if (!id && widths.length) found++;
-          expect([...new Set(widths)], `${v[0]} ${doc} ${id}`).toEqual(widths.length ? [!id ? unset : TABLE[role][isTouch(v) ? (id as "dense") : "desktop"]] : []);
+          if (id === "legacy" && widths.length) found++;
+          expect([...new Set(widths)], `${v[0]} ${doc} ${id}`).toEqual(widths.length ? [id === "legacy" ? unset : TABLE[role][isTouch(v) ? ((id || "dense") as "dense") : "desktop"]] : []);
         }
       }
       expect(found, "pages that show one").toBe(ALONE.length);

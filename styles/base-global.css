@@ -6,7 +6,7 @@
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 @custom-variant light (&:where(.light, .light *, [data-theme="light"], [data-theme="light"] *));
 /* `semi-touch:` (#249): a touch width (the touch column of the text size table, tokens.json product.textSize.$touch)
-   inside a text size. <html> that sets nothing is under the default one (#287); under the opt-out
+   inside a text size. <html> that sets nothing is under the default one (issue 287); under the opt-out
    (data-text-size="legacy" on <html>) no such class applies outside a dense / standard wrapper, as on v1.4.0.
    `:where` adds no specificity; Tailwind orders it after its own variants (max-sm, pointer-coarse). */
 @custom-variant semi-touch {
@@ -33,7 +33,7 @@
    centre to centre and each takes the taps of 44 × 44px around its centre; the drawn size stays. The gap is 12px (32 to
    36px controls), 16px (28px) or 24px (24px and less); in compact density what 44px needs. Nothing inside a text size.
    `semi-touch-row` (TOUCH_ROW) marks a row, `semi-icon-btn` an icon-only control, `semi-touch-hit` one that only needs the
-   area. Only under the text size opt-out (#287). No specificity: a stylesheet of the app wins. A row with a larger gap class keeps it; a hidden or placed control
+   area. Only under the text size opt-out (issue 287). No specificity: a stylesheet of the app wins. A row with a larger gap class keeps it; a hidden or placed control
    does not count. */
 :where(.semi-bar-actions) { gap: 0.5rem; }
 @media (pointer: coarse) and (width >= 40rem) {

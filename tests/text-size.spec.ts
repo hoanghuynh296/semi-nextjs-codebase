@@ -85,6 +85,7 @@ const full = (got: Sizes) =>
     .join(" · ");
 /** Every density × type scale at every width, through `entry`, in the places `layout` returns; keyed as in the fixture. */
 async function measure(browser: Browser, entry: Entry, layout: Layout) {
+  test.slow(); // every density × scale × width × place, three entries
   const sheet = await typeCss(ROOT, entry);
   const out: Record<string, Record<string, string>> = {};
   for (const v of VIEWPORTS)
@@ -121,6 +122,7 @@ for (const entry of ENTRIES)
 const CONTROL_DENSITIES = ["", "compact"];
 /** Every class constant at every width, with `layout` of the text size; keyed by constant, then "width place density". */
 async function measureConstants(browser: Browser, entry: "base" | "scoped", layout: Layout) {
+  test.setTimeout(Math.max(test.info().timeout, 300_000)); // up to three of these in one test, the scoped entry is slow
   const all = await constants(ROOT);
   const sheet = await classCss(ROOT, Object.values(all), entry);
   const now: Record<string, Record<string, string>> = {};

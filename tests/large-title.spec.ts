@@ -63,7 +63,8 @@ test("measuring a cut title leaves no style attribute on its row", async ({ page
 
 for (const [name, viewport] of Object.entries(SIZES))
   for (const frame of ["shell", "doc"])
-    for (const size of [null, "dense", "standard"])
+    // null: nothing set (dense since #287); "legacy": the opt-out, as v1.4.0
+    for (const size of [null, "legacy", "dense", "standard"])
       test(`${name}, ${frame}, ${size ?? "no text size"}: rest, half, bar, back`, async ({ page: p }) => {
         test.setTimeout(120_000);
         await p.setViewportSize(viewport);
@@ -91,13 +92,13 @@ for (const [name, viewport] of Object.entries(SIZES))
               const slot = el.closest("[data-route-slot]")!.getBoundingClientRect();
               return { text: el.textContent, hidden: el.getAttribute("aria-hidden"), size: s.fontSize, weight: s.fontWeight, duration: s.transitionDuration, inside: r.left >= slot.left - 0.5 && r.right <= slot.right + 0.5, one: r.height < 30, room: slot.right - r.left, whole: getComputedStyle(el.closest("[data-route-slot]")!).overflowY === "visible" || r.height <= slot.height };
             });
-            expect(bar).toMatchObject({ hidden: "true", weight: "500", size: size ? "17px" : "15px", duration: "0.15s", inside: true, one: true, whole: true });
+            expect(bar).toMatchObject({ hidden: "true", weight: "500", size: size !== "legacy" ? "17px" : "15px", duration: "0.15s", inside: true, one: true, whole: true });
             expect(bar.room).toBeGreaterThan(70);
             expect(bar.text!.replace(/\s+/g, " ").trim()).toBe(await h1(p).evaluate((e) => e.textContent!.replace(/\s+/g, " ").trim()));
           }
           expect(await p.evaluate(() => (window as unknown as { shift: number }).shift)).toBe(0);
           const fs = await h1(p).evaluate((e) => getComputedStyle(e).fontSize);
-          expect(fs).toBe(size ? "34px" : viewport.width < 640 ? "32px" : "36px");
+          expect(fs).toBe(size !== "legacy" ? "34px" : viewport.width < 640 ? "32px" : "36px");
           expect(await h1(p).evaluate((e) => getComputedStyle(e).fontWeight)).toBe("400");
         }
       });
@@ -121,9 +122,10 @@ test("desktop with a mouse: nothing of it, the header and the title are those wi
     }
 });
 
+// The sizes these tests read are v1.4.0's: they run under the opt-out (#287); the main loop above covers nothing set.
 test("off: a touch screen draws the page as without the prop", async ({ page: p }) => {
   for (const mode of ["shell-off-long", "doc-off-long"]) {
-    await go(p, mode);
+    await go(p, mode, { size: "legacy" });
     await scrollTo(p, 900);
     await state(p, null);
     await expect(h1(p)).toHaveCSS("font-size", "18px");
@@ -277,7 +279,7 @@ test("a crowded trail keeps its boxes, an own left is not a container", async ({
 });
 
 test("a long title: three lines at rest and the toggle; it opens in full and keeps the keyboard", async ({ page: p }) => {
-  for (const size of [null, "dense"]) {
+  for (const size of [null, "legacy"]) {
     await go(p, "shell-huge", { size });
     await state(p, "rest");
     await expect(h1(p)).toHaveCSS("-webkit-line-clamp", "3");
@@ -319,7 +321,7 @@ test("page actions: beside a short title, under one that does not fit", async ({
 });
 
 test("reading: its own size, and it collapses", async ({ page: p }) => {
-  await go(p, "shell-reading");
+  await go(p, "shell-reading", { size: "legacy" });
   await expect(h1(p)).toHaveCSS("font-weight", "500");
   await expect(h1(p)).toHaveCSS("font-size", "44px");
   await scrollTo(p, 500);
@@ -329,7 +331,7 @@ test("reading: its own size, and it collapses", async ({ page: p }) => {
 });
 
 test("a Page fixed ignores it", async ({ page: p }) => {
-  await go(p, "shell-fixed");
+  await go(p, "shell-fixed", { size: "legacy" });
   await state(p, null);
   await expect(h1(p)).toHaveCSS("font-size", "18px");
 });
@@ -407,10 +409,11 @@ test("a hidden tab: from rest and from collapsed, shown again at either", async 
 
 for (const frame of ["shell", "doc"])
   test(`${frame}: no crumbs, the copy takes the whole left slot`, async ({ page: p }) => {
+    for (const size of ["legacy", null])
     for (const viewport of Object.values(SIZES))
       for (const mode of ["nocrumb", "nocrumb-long"]) {
         await p.setViewportSize(viewport);
-        await go(p, `${frame}-${mode}`);
+        await go(p, `${frame}-${mode}`, { size });
         await state(p, "rest");
         const rest = await boxes(p);
         const head = await header(p).boundingBox();
@@ -424,7 +427,8 @@ for (const frame of ["shell", "doc"])
           return { left: r.left - s.left, right: r.right - s.right, off: Math.abs((t.top + t.bottom) / 2 - (s.top + s.bottom) / 2), text: t.width };
         });
         expect(at).toMatchObject({ left: 0, right: 0 });
-        expect(at.off).toBeLessThanOrEqual(1);
+        // nothing set (dense, #287): the 17/22 copy sits 1.02px off the slot's centre at 390, as under an explicit dense on v1.5.1
+        expect(at.off).toBeLessThanOrEqual(size ? 1 : 1.02);
         expect(at.text).toBeGreaterThan(mode === "nocrumb" ? 50 : 150);
         expect(await overflow(p)).toBe(0);
         await scrollTo(p, 0);
@@ -506,7 +510,7 @@ test("what changes while it is on screen: title, bar text, the prop, the heading
 });
 
 test("a bar that mounts after the page", async ({ page: p }) => {
-  await go(p, "doc-late");
+  await go(p, "doc-late", { size: "legacy" });
   await expect(h1(p)).toHaveCSS("font-size", "32px");
   await p.locator("[data-do=header]").dispatchEvent("click");
   await state(p, "rest");

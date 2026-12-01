@@ -29,7 +29,8 @@ const lines = (h1: Locator) =>
     return Math.round((el.clientHeight - parseFloat(s.paddingTop)) / parseFloat(s.lineHeight));
   });
 
-for (const size of ["", "dense", "standard"])
+// "legacy": the opt-out on <html> (v1.4.0); "": nothing set (dense since #287)
+for (const size of ["legacy", "", "dense", "standard"])
   test(`phone: a title takes two lines, a longer one is clamped with a toggle, a short one is one line · ${size || "unset"} (#242)`, async ({ browser }) => {
     const page = await browser.newPage(PHONE);
     await open(page, size);
@@ -182,8 +183,8 @@ for (const [w, h, touch] of [
   [1180, 820, true],
   [1440, 900, false],
 ] as const)
-  for (const size of ["", "dense", "standard"]) {
-    test(`a title that is not plain text is drawn as on 73475fb, v1.4.0 when nothing is set: no toggle · ${w} · ${size || "unset"} (#242)`, async ({ browser }) => {
+  for (const size of ["legacy", "", "dense", "standard"]) {
+    test(`a title that is not plain text is drawn as on 73475fb, v1.4.0 under the opt-out: no toggle · ${w} · ${size || "unset"} (#242)`, async ({ browser }) => {
       const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await open(page, size);
@@ -192,7 +193,7 @@ for (const [w, h, touch] of [
         const now = section(page, id);
         const was = page.locator(`[data-was="${id}"]`);
         expect(await drawing(now), id).toEqual(await drawing(was));
-        if (!size) {
+        if (size === "legacy") {
           // without the text-size classes of #262: v1.4.0's own
           await was.locator("h1").evaluate((h1) => h1.classList.remove(...[...h1.classList].filter((c) => c.startsWith("semi-"))));
           expect(await drawing(now, true), id).toEqual(await drawing(was, true));
@@ -200,7 +201,7 @@ for (const [w, h, touch] of [
         await expect(now.locator("[data-title-toggle], [data-work-title]"), id).toHaveCount(0);
       }
       // a long one is cut on its line, with an ellipsis; two lines on touch under a text size
-      if (!size || !touch) {
+      if (size === "legacy" || !touch) {
         const cut = await section(page, "node-nowrap").locator("h1").evaluate((el) => [getComputedStyle(el).textOverflow, getComputedStyle(el).whiteSpace]);
         expect(cut).toEqual(["ellipsis", "nowrap"]);
         const one = (await section(page, "title-short").locator("h1").boundingBox())!.height;
@@ -365,7 +366,7 @@ test("a resize adds and removes the toggle; a reading title has none and shows e
   await expect(toggleOf(section(page, "reading-long"))).toHaveCount(0);
 });
 
-for (const size of ["", "dense"])
+for (const size of ["legacy", ""])
   test(`axe with clamped and expanded titles · ${size || "unset"} (#242)`, async ({ browser }) => {
     const context = await browser.newContext(PHONE);
     const page = await context.newPage();
