@@ -236,6 +236,7 @@ the token's own ratio. Touch is `(width < 64rem), (pointer: coarse)`: a phone, a
   Semi's own truncating labels get 0.12em at their top (class `semi-marks`, internal), so a stacked Vietnamese capital is not cut. An app's own
   `truncate` / `line-clamp-*` box is left alone (a padding and a negative margin as a pair would fight its own `mt-*`, `py-*` or `space-y-*`):
   its first line can cut the top mark (1px at 17/22, 2 at 20/25, 4 at 34/41); `pt-[0.12em] -mt-[0.12em]` on it, with no other top margin or padding, gives the same room.
+  The lint accepts exactly this pair, written in one class string (not in `@apply`); it does not check the box's other classes.
 - **An app that turns it on:** set both `<html>` and `semi-lint.json`, move its own pressed chrome to `text-control` (the warnings name the places), rename its
   own `text-control` / `--color-control` if it has one, and look at its pages at 390, 820 (touch), 1180 (touch) and 1440.
 

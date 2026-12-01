@@ -110,6 +110,7 @@ export function radiusToken(utility) {
  * Escape hatches around the tokens, one rule each (ratchet):
  * - arbitrary-value: p-[13px], gap-[7px], z-[9999], leading-[1.7], bg-panel/[0.05] (arbitrary alpha on a token),
  *   bg-[var(--semi-panel)]. Widths, heights, grid templates, positions and transforms stay allowed: layouts need them.
+ *   This sees one utility, so it also reports both halves of the one allowed pair; analyse drops them (marksPair).
  * - tw-shadow: Tailwind's shadow-sm…2xl / shadow / shadow-inner (Semi: shadow-card, shadow-overlay, shadow-float).
  * - text-case: uppercase (labels are sentence case).
  * - leading-override: leading-* other than leading-tight / leading-none (every text size carries its line height).
@@ -313,19 +314,34 @@ export function isClassList(value) {
 export const tokensOf = (value) => value.split(/\s+/).filter(Boolean);
 
 /**
+ * Offsets (in the string's value) of a whole `pt-[0.12em] -mt-[0.12em]`: room for a stacked capital above an app's own
+ * truncated text (docs/TOKENS.md, "Text size"). Empty unless both are in this one class list, each spelled exactly so.
+ */
+function marksPair(src, { value, start, end, open }) {
+  if (!value.includes("-mt-[0.12em]") || !value.includes("pt-[0.12em]") || !isClassList(value)) return new Set();
+  const template = src[open] === "`";
+  // As long as `value` plus one character before it: an escape is a "\\", a `${}` that touches an edge is a "$".
+  const text = (template && src[start - 1] === "}" ? "$" : " ") + src.slice(start, end).replace(/\\[^]?/g, "\\") + (template && src[end] === "$" ? "$" : " ");
+  const halves = [...text.matchAll(/(?<=[ \t\n\r\f])(?:pt|-mt)-\[0\.12em\](?=[ \t\n\r\f])/g)];
+  return new Set(new Set(halves.map((m) => m[0])).size === 2 ? halves.map((m) => m.index - 1) : []);
+}
+
+/**
  * All colour / size / radius findings of a file: [{ rule, line, token }].
  * `css` selects @apply extraction; everything else is treated as JS/TS.
  */
 export function analyse(src, { css = false } = {}) {
   const findings = [];
   const strings = css ? extractApply(src) : extractStrings(src).filter((s) => !inNonClassPosition(src, s));
-  for (const { value, line } of strings) {
+  for (const s of strings) {
+    const { value, line } = s;
     if (!css && isColourLiteral(value)) {
       findings.push({ rule: "literal-colour-value", line, token: value.trim() });
       continue;
     }
-    for (const token of tokensOf(value)) {
-      if (token.length > 80 || !/^[!\w[\-:&>*.#%/()@,=\]]+$/.test(token)) continue;
+    const excused = css ? new Set() : marksPair(src, s);
+    for (const { 0: token, index } of value.matchAll(/\S+/g)) {
+      if (excused.has(index) || token.length > 80 || !/^[!\w[\-:&>*.#%/()@,=\]]+$/.test(token)) continue;
       const { utility } = splitToken(token);
       const rule = colourRule(utility) ?? sizeRule(utility) ?? radiusRule(utility) ?? tokenRule(utility);
       if (rule) findings.push({ rule, line, token });
