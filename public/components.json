@@ -3880,7 +3880,7 @@
       "kind": "constant",
       "module": "src/Table.tsx",
       "client": false,
-      "summary": ""
+      "summary": "A body cell: 44px, scaled by density, never under the touch target on touch inside a text size (`h-11-touch`, #279)."
     },
     {
       "name": "TABLE_ROW_HOVER",

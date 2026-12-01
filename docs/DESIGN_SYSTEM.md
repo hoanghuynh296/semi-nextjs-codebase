@@ -1253,8 +1253,9 @@ Every exported component marks its root element with `data-semi="<ComponentName>
 - Touch targets under a text size (#249): inside `data-text-size` every rule here applies on every touch width (tablets,
   touch laptops, windows under 64rem), not only on a touch phone, and the size is 44px in every density: each
   `pointer-coarse:max-sm:` class has a `semi-touch:` pair on `--semi-touch-target`, `h-control` / `h-field` are at least
-  44px, and nav rows, sub-items, crumbs, menu and select options, calendar days and small icon buttons grow too. Nothing
-  set: unchanged (`tests/text-size.spec.ts`).
+  44px, and nav rows, sub-items, crumbs, menu and select options, calendar days and small icon buttons grow too. A `Table` /
+  `DataTable` row is at least 44px there in compact density too (clickable or not, so loading rows match; #279); a cell's own `h-*` still
+  wins (`tests/table-touch.spec.ts`). Nothing set: unchanged (`tests/text-size.spec.ts`).
 - Touch targets, selection controls (#187): items of a dense row grow to 44px on a touch phone (`BTN_HIT`,
   `pointer-coarse` + `max-sm`, real size, so neighbours never share a tap point): `SegmentedControl` (the track
   grows to 52px), `PillTabs`, `Tabs`, `TextTabs` (44px tall, the word stays on the baseline), `ToggleGroup` /

@@ -362,10 +362,11 @@ export function DataTable<T>({
                       style={pin?.style}
                     >
                       {c.sortable ? (
+                        // A block (flex, not inline-flex): on the text baseline it sat off the middle of the cell (#280).
                         <button
                           type="button"
                           onClick={() => toggleSort(c.key)}
-                          className={cn("relative inline-flex align-middle items-center gap-1 semi-touch:gap-[calc(--spacing(4.5)-var(--semi-icon-sm))] rounded-chip hover:text-strong", active && "text-strong", c.numeric && "flex-row-reverse", HIT_AREA, BTN_HIT, FOCUS_RING)}
+                          className={cn("relative flex w-fit items-center gap-1 semi-touch:gap-[calc(--spacing(4.5)-var(--semi-icon-sm))] rounded-chip hover:text-strong", active && "text-strong", c.numeric && "ml-auto flex-row-reverse", HIT_AREA, BTN_HIT, FOCUS_RING)}
                         >
                           {c.header}
                           <Icon name={active && sort!.dir === "desc" ? "chevronDown" : "chevronUp"} size="sm" className={active ? "opacity-100" : "opacity-40"} />
