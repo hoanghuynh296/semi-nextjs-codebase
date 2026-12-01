@@ -183,7 +183,8 @@ export function BarTitle({ large, className }: { large: NonNullable<LargeTitleSt
         className,
       )}
     >
-      <span className="min-w-0 truncate semi-marks">{large.text}</span>
+      {/* semi-marks gives the line room at its top only; the same room at its bottom keeps the box centred in the bar (#295) */}
+      <span className="min-w-0 truncate semi-marks pb-(--semi-marks) -mb-(--semi-marks)">{large.text}</span>
     </span>
   );
 }

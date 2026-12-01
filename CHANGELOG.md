@@ -7,6 +7,9 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `semi-design` 
 ### Changed (docs site)
 - The Pages workflow **deploys on a release only** (#286). A merge into `main` is still built and tested (`npm run check`, 6 browser shards) but no longer published, so the live docs never show components no app can install yet. A manual run deploys only on a release tag. The "@semi/ui vX · main" label is gone (`NEXT_PUBLIC_SEMI_UNRELEASED` and its code in `SiteShell` are removed).
 
+### Fixed
+- **Large title: the collapsed bar copy's box is centred in the bar under a text size** (#295). Under dense (the default from 1.6.0) and standard its box sat 1.02px high, in `RouteHeader` and `DetailOverlay`: the room `semi-marks` gives above the line (0.12em, for stacked Vietnamese marks) now has a match below it. The text itself does not move (it was centred already); the box, which clips the line, is now symmetric and gives descenders the same room. Legacy is unchanged.
+
 ## 1.5.1 - 2026-12-01
 
 **Summary.** Patch (#282, #283). `semi-lint` accepts the 1.5.0 advice `pt-[0.12em] -mt-[0.12em]` when both classes stand in one class string. Every row of `Table` / `DataTable` reaches 44px on touch under a text size in compact density (39.6px before), and the text of a sortable header sits in the middle of its cell. Nothing else changes: no new prop, no renamed or removed export, no new token.
