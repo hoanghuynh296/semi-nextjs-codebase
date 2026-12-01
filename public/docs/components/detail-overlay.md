@@ -186,6 +186,65 @@ export default function DetailOverlayTable() {
 }
 ```
 
+### A large title on touch
+
+`largeTitle`: under 1024px or with a coarse pointer the whole title and subtitle sit on top of the content, and the header shows the title on one line once it has scrolled away. `barTitle` is the header's text for a title with a Badge.
+
+```tsx
+"use client";
+
+import { Badge, DetailOverlay, Item, ItemGroup, useDetailParam } from "@semi/ui";
+
+const LEADS = [
+  { id: "kh-201", name: "Chuỗi cửa hàng Minh An cần báo giá 12 điểm tại Thủ Đức và Bình Thạnh trước Tết", area: "TP. Hồ Chí Minh", hot: true },
+  { id: "kh-202", name: "Nhà sách Phú Lợi", area: "Bình Dương", hot: false },
+  { id: "kh-203", name: "Quán Bếp Nhà", area: "Đà Nẵng", hot: false },
+];
+
+// Under 1024px or with a coarse pointer: the title is large on top of the content, and in the header once scrolled away
+export default function DetailOverlayLarge() {
+  const { openId, open, show, close } = useDetailParam("lead");
+  const index = LEADS.findIndex((l) => l.id === openId);
+  const lead = index >= 0 ? LEADS[index] : null;
+  return (
+    <>
+      <ItemGroup label="Khách tiềm năng">
+        {LEADS.map((l) => (
+          <Item key={l.id} title={l.name} description={l.area} onClick={() => open(l.id)} />
+        ))}
+      </ItemGroup>
+      <DetailOverlay
+        largeTitle
+        open={lead !== null}
+        onClose={close}
+        title={
+          lead && (
+            <>
+              {lead.name} {lead.hot && <Badge tone="amber">Gấp</Badge>}
+            </>
+          )
+        }
+        label={lead?.name}
+        barTitle={lead?.name}
+        subtitle={lead?.area}
+        index={index}
+        total={LEADS.length}
+        onPrev={index > 0 ? () => show(LEADS[index - 1].id) : undefined}
+        onNext={index >= 0 && index < LEADS.length - 1 ? () => show(LEADS[index + 1].id) : undefined}
+      >
+        {lead && (
+          <ItemGroup label="Lịch sử trao đổi">
+            {Array.from({ length: 24 }, (_, i) => (
+              <Item key={i} title={`Cuộc gọi ${24 - i}`} description="Hỏi giá sỉ và lịch giao" />
+            ))}
+          </ItemGroup>
+        )}
+      </DetailOverlay>
+    </>
+  );
+}
+```
+
 ## API
 
 ### DetailOverlay
@@ -202,6 +261,8 @@ export default function DetailOverlayTable() {
 | `onNext` | `() => void` |  |  |
 | `onCopyLink` | `() => void` |  | Shows a "copy link" button (the URL already opens this item). |
 | `label` | `string` |  | Accessible name of the dialog when `title` is not plain text. |
+| `largeTitle` | `boolean` | `false` | On touch (under 1024px, or a coarse pointer at any width) the title and subtitle are whole on top of the content, the title large (`text-tab-xl`), and the header, one row there, shows the title on one line once it has scrolled away (1.5.0+). The header's copy is hidden from assistive technology: the `h2` stays the one heading and names the dialog. Under 400px "n / N" is for screen readers only, so the title has the room. Elsewhere nothing changes. |
+| `barTitle` | `string` |  | The text in the header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). |
 | `children` * | `React.ReactNode` |  | The item itself. |
 | `side` | `React.ReactNode` |  | The action panel: a SplitButton, a row of icon buttons, a ⋯ Menu, then facts. Right column from `lg`, below the content before. |
 | `related` | `React.ReactNode` |  | Related items, under the main content. |
@@ -209,7 +270,8 @@ export default function DetailOverlayTable() {
 ## Accessibility
 
 - A modal dialog named by its title (an h2), focus trapped and returned to the row that opened it; Escape closes.
-- ‹ › are labelled (Mục trước / Mục sau, with aria-keyshortcuts) and disabled at the ends, where focus moves to the other one; “n / N” is read as “Mục n trên N”; ← → do not fire inside inputs, menus or sliders.
+- ‹ › are labelled (Mục trước / Mục sau, with aria-keyshortcuts) and disabled at the ends, where focus moves to the other one; “n / N” is read as “Mục n trên N” (also under 400px with `largeTitle`, where it is not drawn); ← → do not fire inside inputs, menus or sliders.
+- With `largeTitle` the h2 stays the one heading and the dialog's name; the header's copy is aria-hidden and changes opacity only (none of the fade under reduced motion).
 - ‹ › are 44px from centre to centre; on touch from 640px each takes its own 44px, drawn 36px.
 
 ## Notes
@@ -218,5 +280,6 @@ export default function DetailOverlayTable() {
 - Close goes back when the entry is one this page opened (also after Back then Forward where the Navigation API exists), else it removes the param, so the list never gets a second history entry. Without the Navigation API only the entry the mounted list opened last, at that exact address, counts as its own.
 - Walk the results the list shows: for a DataTable build them with its own helpers, `sortRows(searchRows(rows, columns, search), columns, sort)` (all pages, the table's comparator), never a copy of the comparator. Keep filters and the query in the URL too (useFilterParams), so ‹ › and a shared link walk the same results.
 - A cut title (one line, or 3 in a narrow dialog) gets a chevron toggle (aria-expanded, aria-controls the heading) that shows it whole, for touch screens where the native tooltip never shows (#196); open DH-1046 to see it.
+- `largeTitle` (opt-in, 1.5.0+) is for records with long titles that are read on a phone or tablet: the title and subtitle wrap freely on top of the main column and no toggle is needed. The header stays one 56px row and is the overlay's own bar: it does not drive the route header of the page behind, nor does a `Page largeTitle` inside `children` drive it. With a mouse from 1024px nothing changes, so a title still takes one line there. The title collapses with the overlay's own scroller: content that scrolls inside a scroller of its own leaves it at rest. Give a title with a `Badge` a `barTitle`, or the header shows its whole text. An overlay whose `children` start with the same title drops that one.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/detail-overlay/ and the types in src/ -->

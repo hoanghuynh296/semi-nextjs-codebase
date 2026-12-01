@@ -220,7 +220,8 @@ test("Modal above, a second overlay above, and the one below closed first", asyn
       await act(p, what);
       await expect(dialog(p)).toHaveCount(2);
       await settled(p);
-      seen.push(await tree(p));
+      const { dialogs, h2 } = await tree(p);
+      seen.push({ dialogs, h2: h2.sort() });
     }
     return seen;
   };
