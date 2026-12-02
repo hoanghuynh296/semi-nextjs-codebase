@@ -14,7 +14,7 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `semi-design` 
 
 ### Migration
 
-`/semi-sync` runs `1.6.0 text-size-default`. It changes no file; it lists every `data-text-size` the app computes (and says which have an `undefined` / `null` / empty branch, now dense), every one set after mount, and `legacy` on an element other than `<html>`. The script then prints, for an app that sets no text size:
+`/semi-sync` runs `1.6.0 text-size-default`. It changes no file; it lists every `data-text-size` the app computes (and says which have an `undefined` / `null` / empty branch, now dense), every one set after mount (`setAttribute`, `dataset.textSize`), every one removed after mount (`removeAttribute`, `delete …dataset.textSize`: that meant the 1.4.0 sizes and now means dense), and `legacy` on an element other than `<html>`. The script then prints, for an app that sets no text size (on an `<html {...props}>` it says what to write by hand instead):
 
 ```bash
 node "<semi-new-app skill>/scripts/look.mjs" --cwd "<app>" --text-size legacy

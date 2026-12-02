@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { denseByDefault, knowsTextSize, supportedTextSize, textSizeDefaultNote, textSizeLabel, wireProductLook } from "../../plugin/skills/semi-new-app/scripts/setup.mjs";
+import { denseByDefault, knowsTextSize, readLookState, supportedTextSize, textSizeDefaultNote, textSizeLabel, wireProductLook } from "../../plugin/skills/semi-new-app/scripts/setup.mjs";
 import migrate, { textSizeFlags } from "../../migrations/1.6.0-text-size-default.mjs";
 
 const repoCss = readFileSync(new URL("../../tokens/tokens.css", import.meta.url), "utf8");
@@ -79,6 +79,27 @@ test("/semi-sync: crossing 1.6.0 with nothing set prints the change and the one 
   const old = app(css15); // the install does not make dense the default
   assert.equal(textSizeDefaultNote(old, "1.4.0", "app/layout.tsx"), null);
   rmSync(old, { recursive: true });
+  // <html {...props}>: wireProductLook would refuse the tag, so no command, a hand fix instead
+  const spread = app(repoCss, { html: '<html lang="vi" {...rootProps}>' });
+  const hand = textSizeDefaultNote(spread, "1.5.1", "app/layout.tsx");
+  assert.match(hand, /dense/);
+  assert.match(hand, /tự thêm data-text-size="legacy"/);
+  assert.doesNotMatch(hand, /look\.mjs/);
+  assert.equal(wireProductLook(spread, { textSize: "legacy" }).ok, false, "the command would have been refused");
+  rmSync(spread, { recursive: true });
+});
+
+test("/semi-sync wiring: update.mjs passes the version installed before the upgrade and readLookState's layout", () => {
+  const update = readFileSync(new URL("../../plugin/skills/semi-sync/scripts/update.mjs", import.meta.url), "utf8");
+  const from = update.indexOf("const from = installedSemiVersion(appDir);");
+  const install = update.indexOf("installSemiUi(");
+  const call = update.indexOf("textSizeDefaultNote(appDir, from, look.layout)");
+  assert.ok(from > 0 && install > from && call > install, "from is read before the install, the note after it");
+  assert.ok(update.lastIndexOf("const look = readLookState(appDir);", call) > install);
+  const dir = app(repoCss); // what update.mjs hands over for an app that sets nothing
+  assert.equal(readLookState(dir).layout, "app/layout.tsx");
+  assert.match(textSizeDefaultNote(dir, "1.5.1", readLookState(dir).layout), /--text-size legacy/);
+  rmSync(dir, { recursive: true });
 });
 
 test("1.6.0 migration: changes nothing, flags computed values (an undefined branch is now dense), late sets and a wrapper legacy", () => {
@@ -92,6 +113,22 @@ test("1.6.0 migration: changes nothing, flags computed values (an undefined bran
   ].join("\n");
   const flags = textSizeFlags(src);
   assert.equal(flags.length, 5, flags.join("\n"));
+  // review of #291: a `>` in an arrow prop does not end the tag; removes and dataset["textSize"] are late changes too
+  const more = textSizeFlags(
+    [
+      '<div onClick={() => setOpen(x > 1)} data-text-size="legacy">',
+      'document.documentElement.removeAttribute("data-text-size");',
+      "delete document.documentElement.dataset.textSize;",
+      'root.dataset["textSize"] = size;',
+      'if (el.dataset.textSize === "dense") go();',
+      '<html data-text-size="legacy" onLoad={() => a > b}>',
+    ].join("\n"),
+  );
+  assert.equal(more.length, 4, more.join("\n"));
+  assert.match(more.find((f) => f.startsWith("dòng 4:")), /sau khi tải \(`size`\)/);
+  assert.match(more.find((f) => f.startsWith("dòng 2:")), /bị bỏ sau khi tải.*dense/);
+  assert.match(more.find((f) => f.startsWith("dòng 3:")), /bị bỏ sau khi tải/);
+  assert.match(more.find((f) => f.startsWith("dòng 1:")), /legacy.*<div>.*<html>/);
   assert.match(flags[0], /^dòng 1: .*big \? "standard" : undefined.*giờ là dense/);
   assert.match(flags[1], /^dòng 2: .*`size`: kiểm tra/);
   assert.match(flags[2], /^dòng 3: .*props.*giờ là dense/);

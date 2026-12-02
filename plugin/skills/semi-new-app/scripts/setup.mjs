@@ -571,6 +571,12 @@ export function textSizeDefaultNote(appDir, from, layout) {
   } catch {}
   const src = layout && existsSync(join(appDir, layout)) ? readFileSync(join(appDir, layout), "utf8") : "";
   if (cfg.textSize || /\bdata-text-size\b/.test(src)) return null;
+  // <html {...props}>: wireProductLook leaves a computed tag alone, so the command would do nothing. Say what to do by hand.
+  if (findHtmlTag(src)?.spread)
+    return [
+      `từ 1.6.0 cỡ chữ mặc định là dense (app này không đặt gì nên giờ là dense: chữ 15px trên điện thoại, icon theo vai trò, luật icon-size / text-chrome-pressed chạy).`,
+      `  Giữ cỡ 1.4.0: <html> trong ${layout} nhận props do code dựng ({...}), nên tự thêm data-text-size="legacy" vào <html> (trong HTML do server render, không đặt sau khi tải) và "textSize": "legacy" vào semi-lint.json.`,
+    ].join("\n");
   return [
     `từ 1.6.0 cỡ chữ mặc định là dense (app này không đặt gì nên giờ là dense: chữ 15px trên điện thoại, icon theo vai trò, luật icon-size / text-chrome-pressed chạy).`,
     `  Giữ cỡ 1.4.0 (data-text-size="legacy" trên <html> + "textSize": "legacy" trong semi-lint.json):`,

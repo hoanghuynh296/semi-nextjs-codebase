@@ -36,8 +36,9 @@ refactor (that is `/semi-check`, which is also how an app without `@semi/ui` ado
 6. **Crossing 1.6.0** (dense text size by default): an app that sets no text size now renders dense (15px content on a
    phone, 44px controls on touch, icons by role) and gets the `icon-size` / `text-chrome-pressed` warnings. The script
    says so and prints one command that keeps the v1.4.0 sizes (`look.mjs --text-size legacy`: `data-text-size="legacy"` on
-   `<html>` and `"textSize": "legacy"` in `semi-lint.json`); the `1.6.0 text-size-default` migration lists every
-   `data-text-size` the app computes (an `undefined` / `null` branch is now dense), sets after mount and puts on a
+   `<html>` and `"textSize": "legacy"` in `semi-lint.json`; on an `<html {...props}>` it says what to write by hand
+   instead); the `1.6.0 text-size-default` migration lists every `data-text-size` the app computes (an `undefined` /
+   `null` branch is now dense), sets or removes after mount (a remove meant the v1.4.0 sizes, now dense) and puts on a
    wrapper. Tell the user both, and run the opt-out only if they want the old look; otherwise look at the key pages at
    390, 820 and 1180 (touch) and 1440.
 7. Report in a few lines: `old version → new version`, each migration that ran and the files it changed, and the
