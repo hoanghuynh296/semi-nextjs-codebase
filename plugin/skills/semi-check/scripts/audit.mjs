@@ -12,6 +12,7 @@ import { analyse } from "./vendor/classes.mjs";
 import { detectTheme, migrateSource } from "./vendor/codemod.mjs";
 import { findGlobalsCss, missingFonts, readBrand, readLookState, semiFonts } from "../../semi-new-app/scripts/setup.mjs";
 import { findSemiGate } from "../../semi-new-app/scripts/gate.mjs";
+import { createResolver, routeLayouts } from "./resolve.mjs";
 
 export const REPORT_FILE = "semi-check.md";
 /** The order /semi-check works in; each phase leaves the app building. */
@@ -104,13 +105,38 @@ function semiImports(src) {
   return names;
 }
 
+/** A tool page (AppHeader with a canvas / viewport) is not a list page, whatever it maps (#16). */
+const isToolPage = (src) => /\bAppHeader\b/.test(src) && /<canvas\b|\bCanvas\b|\bVIEWPORT_[A-Z_]+|\bviewport\b/i.test(src);
+/** The page anatomy that carries a list's search / filters / actions (#115, #139). */
+const TOOLBAR_RX = /\b(SubpageToolbar|StickyContextBar|STICKY_TOOLBAR)\b/;
+/** The 1.6.0 verdict on the page file alone: only to tell which subpage-toolbar findings are new (they do not fail --ci in 1.x). */
+const legacyIsListPage = (src) => !isToolPage(src) && /\.map\(/.test(src) && /<(?:table|Table|DataTable|ul|ol|Card|Item)\b|\bgrid\b|\bgrid-cols-|\bCARD\b/.test(src);
+
+const DATA_TABLE_RX = /<DataTable\b(?:=>|[^>])*?\brows=/;
+// a list container: a table, a list, a card grid (a grid with columns, not a centring `grid place-items-center`)
+const LIST_BOX_RX = /<(?:table|Table|DataTable|ul|ol|CardGrid)\b|\bgrid-cols-|\bgrid-template-columns\b|\bauto-(?:fill|fit)\b/;
+// what a list maps each item to: a row, a list item, a card / item / tile component
+const LIST_ITEM_RX = /<(?:tr|li|TableRow|[A-Z]\w*(?:Card|Item|Row|Tile))\b|<(?:Card|Item)\b|\bCARD(?:_HOVER)?\b/;
+
 /**
- * A page that renders a list or grid of items (a `.map(` into a table, grid, list or cards), so it needs a
- * SubpageToolbar. A tool page (AppHeader with a canvas / viewport) is not one, whatever it maps (#16).
+ * Line (1-based) where a file renders a list: `<DataTable … rows=`, or a `.map(` whose callback renders a row, a list
+ * item or a card inside a table / list / card grid. 0 when it renders none.
+ */
+export function listLine(src) {
+  const at = (index) => src.slice(0, index).split("\n").length;
+  const dt = src.match(DATA_TABLE_RX);
+  if (dt) return at(dt.index);
+  if (!LIST_BOX_RX.test(src)) return 0;
+  for (const m of src.matchAll(/\.map\(/g)) if (LIST_ITEM_RX.test(src.slice(m.index, m.index + 400))) return at(m.index);
+  return 0;
+}
+
+/**
+ * A file that renders a list or grid of items, so the page needs a SubpageToolbar / StickyContextBar.
+ * A tool page (AppHeader with a canvas / viewport) is not one, whatever it maps (#16).
  */
 export function isListPage(src) {
-  if (/\bAppHeader\b/.test(src) && /<canvas\b|\bCanvas\b|\bVIEWPORT_[A-Z_]+|\bviewport\b/i.test(src)) return false;
-  return /\.map\(/.test(src) && /<(?:table|Table|DataTable|ul|ol|Card|Item)\b|\bgrid\b|\bgrid-cols-|\bCARD\b/.test(src);
+  return !isToolPage(src) && listLine(src) > 0;
 }
 
 const UI_LIBS = [
@@ -225,14 +251,72 @@ export function scanTargets(cwd) {
   return { cfg, scanDirs: dirs, files };
 }
 
+const isRoutePage = (rel) => /(?:^|\/)page\.tsx$/.test(rel);
+
+/**
+ * What each route page renders (#285): the page and the local files it imports (depth ≤ 3, resolve.mjs), plus its
+ * route's layout.tsx / template.tsx and what they import ("chrome": a header or a URL hook there counts for the page,
+ * a nav there does not make it a list page). A file that more than half of the pages reach (3 pages or more) is shared
+ * (a menu, a page frame) and does not make a page a list page either.
+ */
+export function pageGraph(cwd, pageFiles) {
+  const resolver = createResolver(cwd);
+  const pages = pageFiles.map((abs) => {
+    const own = resolver.walk(abs);
+    const layouts = routeLayouts(abs, cwd);
+    const chrome = new Map();
+    const barrels = new Set(own.barrels);
+    const unread = [...own.unread];
+    for (const l of layouts) {
+      const w = resolver.walk(l);
+      for (const [f, info] of w.files) if (!chrome.has(f)) chrome.set(f, info);
+      w.barrels.forEach((b) => barrels.add(b));
+      unread.push(...w.unread);
+    }
+    return { abs, rel: relative(cwd, abs).split(sep).join("/"), files: own.files, chrome, layouts, barrels, unread };
+  });
+  const reach = new Map();
+  for (const p of pages) for (const f of p.files.keys()) if (f !== p.abs) reach.set(f, (reach.get(f) || 0) + 1);
+  const shared = new Set(pages.length >= 3 ? [...reach].filter(([, n]) => n > pages.length / 2).map(([f]) => f) : []);
+  const all = new Set(pages.flatMap((p) => [...p.files.keys(), ...p.chrome.keys(), ...p.barrels]));
+  return { pages, shared, all, read: resolver.read };
+}
+
 /** Hash of everything the audit reads, so /semi-check can tell whether semi-check.md is still current. */
 export function fingerprint(cwd) {
   const h = createHash("sha1");
-  for (const f of ["package.json", "semi-lint.json", ...scanTargets(cwd).files.map((p) => relative(cwd, p))]) {
+  const { files } = scanTargets(cwd);
+  // the files a page renders outside the scan dirs (a view in components/ with "scan": ["app"]) count too (#285)
+  const reached = pageGraph(cwd, files.filter((p) => isRoutePage(relative(cwd, p).split(sep).join("/")))).all;
+  const rels = [...new Set([...files, ...reached])].map((p) => relative(cwd, p)).sort();
+  for (const f of ["package.json", "semi-lint.json", "tsconfig.json", "jsconfig.json", "node_modules/@semi/ui/package.json", ...rels]) {
     const p = join(cwd, f);
     if (existsSync(p)) h.update(f).update("\0").update(readFileSync(p)).update("\0");
   }
   return h.digest("hex").slice(0, 16);
+}
+
+/** The plugin's own version: an app on an older @semi/ui is checked against rules it does not have yet. */
+const PLUGIN_VERSION = (() => {
+  for (const p of ["../../../plugin.json", "../../../.claude-plugin/plugin.json"]) {
+    try {
+      return JSON.parse(readFileSync(resolve(__dirname, p), "utf8")).version || null;
+    } catch {}
+  }
+  return null;
+})();
+export function compareVersions(a, b) {
+  const pa = String(a).split(/[.+-]/).slice(0, 3).map((n) => parseInt(n, 10) || 0);
+  const pb = String(b).split(/[.+-]/).slice(0, 3).map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
+  return 0;
+}
+function installedVersion(cwd) {
+  try {
+    return JSON.parse(readFileSync(join(cwd, "node_modules/@semi/ui/package.json"), "utf8")).version || null;
+  } catch {
+    return null;
+  }
 }
 
 export function auditSingleApp(cwd) {
@@ -252,7 +336,7 @@ export function auditSingleApp(cwd) {
 
   const { cfg: lintCfg, scanDirs, files: allFiles } = scanTargets(cwd);
   const tsFiles = allFiles.filter((f) => /\.(tsx?|jsx?|mjs)$/.test(f));
-  const pageFiles = tsFiles.filter((f) => /(?:^|\/)page\.tsx$/.test(f.split(sep).join("/")));
+  const pageFiles = tsFiles.filter((f) => isRoutePage(relative(cwd, f).split(sep).join("/")));
 
   const hexCounts = new Map();
   const physicalCounts = new Map();
@@ -276,13 +360,11 @@ export function auditSingleApp(cwd) {
   // Structural checks
   let usesAppShell = false;
   let legacySidebarFile = null;
-  let toolbarPagesCount = 0;
   let paginationPagesCount = 0;
   let usesKpiCard = false;
   let customKpiCardFile = null;
   const wrapperFiles = [];
   const tablePages = [];
-  const pagesWithoutToolbar = [];
   const standIns = [];
   const sources = [];
 
@@ -341,13 +423,6 @@ export function auditSingleApp(cwd) {
 
     if (/\b(AppShell|AppHeader)\b/.test(text)) usesAppShell = true; // AppHeader: the Semi frame of tool apps
     if (/<aside[^>]*\b(border-r|-translate-x-full)\b/.test(text)) legacySidebarFile = rel;
-    // a 0.36+ / 1.0 list page has a StickyContextBar or SubpageToolbar (#115, #139)
-    const isPage = /(?:^|\/)page\.tsx$/.test(rel);
-    if (/\b(SubpageToolbar|StickyContextBar|STICKY_TOOLBAR)\b/.test(text)) {
-      if (isPage) toolbarPagesCount++;
-    } else if (isPage && isListPage(text)) {
-      pagesWithoutToolbar.push(rel);
-    }
     if (/\bPagination\b/.test(text)) paginationPagesCount++;
     if (/\bKpiCard\b/.test(text)) usesKpiCard = true;
     if (/function\s+KPICard\b/.test(text)) customKpiCardFile = rel;
@@ -401,7 +476,64 @@ export function auditSingleApp(cwd) {
   }
   duplicateComponents.sort((a, b) => b.importsCount - a.importsCount);
 
-  const { hard, counts, hits } = runSemiLintScan(tsFiles, { ...lintCfg, scan: scanDirs }, cwd);
+  // Route pages, judged on what they render (#285): a thin page.tsx that renders <OrdersView /> has its list there.
+  // A list page has a StickyContextBar or SubpageToolbar (#115, #139), in the page, a file it renders or its layout.
+  const graph = pageGraph(cwd, pageFiles);
+  const relOf = (abs) => relative(cwd, abs).split(sep).join("/");
+  const pages = graph.pages.map((p) => {
+    const rendered = [...p.files.keys()];
+    const withChrome = [...new Set([...rendered, ...p.chrome.keys()])];
+    let list = null;
+    if (!isToolPage(withChrome.map(graph.read).join("\n")))
+      for (const f of rendered) {
+        if (f !== p.abs && (p.chrome.has(f) || graph.shared.has(f))) continue;
+        const line = listLine(graph.read(f));
+        if (line) {
+          list = { file: relOf(f), line };
+          break;
+        }
+      }
+    const tb = withChrome.find((f) => TOOLBAR_RX.test(graph.read(f)));
+    const pageSrc = graph.read(p.abs);
+    return {
+      file: p.rel,
+      files: rendered.length,
+      list,
+      toolbar: tb ? relOf(tb) : null,
+      // the 1.6.0 audit read page.tsx alone: a finding it did not make is new and does not fail --ci in 1.x
+      legacy: legacyIsListPage(pageSrc) && !TOOLBAR_RX.test(pageSrc),
+      unread: p.unread.map((u) => `${relOf(u.file)} (${u.spec})`),
+    };
+  });
+  const listPages = pages.filter((p) => p.list);
+  const pagesWithoutToolbar = listPages.filter((p) => !p.toolbar);
+  const toolbarPagesCount = listPages.length - pagesWithoutToolbar.length;
+  // What the static audit cannot judge, said next to a clean result so it does not read as "the app follows Semi".
+  const limits = [];
+  const otherPages = tsFiles.map(relOf).filter((f) => /(?:^|\/)page\.(?:jsx|js)$/.test(f));
+  if (otherPages.length) limits.push(`${otherPages.length} trang .jsx / .js (chỉ đọc page.tsx)`);
+  const pagesRouter = tsFiles.map(relOf).filter((f) => /^(?:src\/)?pages\//.test(f));
+  if (pagesRouter.length) limits.push(`thư mục pages/ (${pagesRouter.length} file: Pages Router / router khác không đánh giá cấu trúc)`);
+  if (!pageFiles.length) limits.push("không có page.tsx: không đánh giá cấu trúc trang");
+  const unread = [...new Set(pages.flatMap((p) => p.unread))];
+  if (unread.length) limits.push(`màn hình nạp bằng import() tính lúc chạy (${unread.slice(0, 3).join(", ")}${unread.length > 3 ? ", …" : ""})`);
+
+  const { hard, counts, hits, warnings } = runSemiLintScan(tsFiles, { ...lintCfg, scan: scanDirs }, cwd);
+  // semi-lint warnings (#285): not issues and never in the --ci exit code, but listed in semi-check.md, so a clean
+  // audit does not hide them.
+  const warnRules = new Map();
+  for (const w of warnings) {
+    const r = warnRules.get(w.rule) || { rule: w.rule, count: 0, files: new Map(), message: w.message };
+    r.count++;
+    if (!r.files.has(w.file)) r.files.set(w.file, w.line);
+    warnRules.set(w.rule, r);
+  }
+  const lintWarnings = {
+    total: warnings.length,
+    byRule: [...warnRules.values()]
+      .sort((a, b) => b.count - a.count || a.rule.localeCompare(b.rule))
+      .map((r) => ({ rule: r.rule, count: r.count, files: r.files.size, first: [...r.files].slice(0, 5).map(([f, l]) => `${f}:${l}`), message: r.message })),
+  };
   const hardByRule = {};
   const hardByDir = {};
   for (const h of hard) {
@@ -438,11 +570,11 @@ export function auditSingleApp(cwd) {
     });
   }
 
-  const pagesWithoutStructure = Math.max(0, pageFiles.length - toolbarPagesCount);
-  if (wrapperFiles.length > 0 || toolbarPagesCount < Math.max(1, Math.floor(pageFiles.length / 2))) {
+  // Built from the same list pages as the subpage-toolbar issues (#285): one source for the verdict.
+  if (wrapperFiles.length > 0 || pagesWithoutToolbar.length > 0) {
     questions.push({
       id: "page-headers-and-wrappers",
-      question: `Found legacy UI wrapper file(s) (${wrapperFiles.join(", ") || "PageHeader"}) and ${pagesWithoutStructure}/${pageFiles.length} pages without SubpageToolbar / StickyContextBar. Refactor to Semi page structure?`,
+      question: `Found ${wrapperFiles.length ? `legacy UI wrapper file(s) (${wrapperFiles.join(", ")}) and ` : ""}${pagesWithoutToolbar.length}/${listPages.length} list pages without SubpageToolbar / StickyContextBar. Refactor to Semi page structure?`,
       options: [
         "(Recommended) Remove ui.tsx wrappers and standardize all pages on Page + PageTitle + StickyContextBar / SubpageToolbar + Modal + FIELD_INPUT",
         "Keep local ui.tsx wrappers and only fix lint errors",
@@ -551,14 +683,19 @@ export function auditSingleApp(cwd) {
   const keep = lintCfg.keep || {};
   const kept = [];
   const issues = [];
-  const decide = (check, file, what, fix) => {
+  // extra: { where } (the file:line a page's finding lives in, when not the page itself), { warnOnly } (#285: new in
+  // 1.x, reported but left out of the --ci / --verify exit code until 2.0).
+  const decide = (check, file, what, fix, extra = {}) => {
     const k = keep[check];
     if (k && (!Array.isArray(k) || k.some((prefix) => (file || "").startsWith(prefix)))) return kept.push({ check, file, reason: Array.isArray(k) ? "" : String(k) });
-    issues.push({ phase: "structure", kind: "decision", check, file, what, fix });
+    issues.push({ phase: "structure", kind: "decision", check, file, what, fix, ...extra });
   };
-  const setup = (check, file, what, fix, kind = "setup") => issues.push({ phase: "foundation", kind, check, file, what, fix });
+  const setup = (check, file, what, fix, kind = "setup", extra = {}) => issues.push({ phase: "foundation", kind, check, file, what, fix, ...extra });
 
   if (!hasSemiUi) setup("semi-ui", "package.json", "@semi/ui chưa được cài", "cài @semi/ui (giữ nguyên Next / Tailwind)");
+  const semiUiVersion = installedVersion(cwd);
+  if (semiUiVersion && PLUGIN_VERSION && compareVersions(semiUiVersion, PLUGIN_VERSION) < 0)
+    setup("semi-version", "package.json", `@semi/ui ${semiUiVersion} cũ hơn plugin ${PLUGIN_VERSION}: luật và kiểm tra của plugin là của bản mới`, "chạy /semi-sync (nâng @semi/ui, chạy migration)", "manual", { warnOnly: true });
   if (twVersion && !isTailwindV4) setup("tailwind-v4", "package.json", `Tailwind ${twVersion}, Semi cần v4`, "npx @tailwindcss/upgrade (công cụ chính thức), rồi kiểm tra giao diện", "manual");
   const nextConfig = ["next.config.ts", "next.config.mjs", "next.config.js"].find((f) => existsSync(join(cwd, f)));
   if (nextVersion && (!nextConfig || !readFileSync(join(cwd, nextConfig), "utf8").includes("@semi/ui")))
@@ -680,7 +817,11 @@ export function auditSingleApp(cwd) {
     decide("app-shell", legacySidebarFile || layout || "layout.tsx", legacySidebarFile ? "sidebar cũ (aside border-r / drawer)" : "chưa có khung AppShell / AppHeader", "AppShell + MobileTabBar (app nhiều trang) hoặc AppHeader (app công cụ)");
   for (const f of wrapperFiles) decide("ui-wrappers", f, "file wrapper UI riêng che @semi/ui", "import thẳng từ @semi/ui, xoá wrapper");
   if (customKpiCardFile) decide("kpi-card", customKpiCardFile, "KPICard tự viết", "KpiCard");
-  for (const f of pagesWithoutToolbar) decide("subpage-toolbar", f, "trang danh sách không có SubpageToolbar / StickyContextBar", "PageTitle + SubpageToolbar, hoặc PageTitle actions + StickyContextBar (semi add list-page)");
+  for (const p of pagesWithoutToolbar)
+    decide("subpage-toolbar", p.file, "trang danh sách không có SubpageToolbar / StickyContextBar", "PageTitle + SubpageToolbar, hoặc PageTitle actions + StickyContextBar (semi add list-page)", {
+      where: `${p.list.file}:${p.list.line}`,
+      ...(p.legacy ? {} : { warnOnly: true }),
+    });
   for (const f of tablePages) decide("tables", f, "bảng `<table>` HTML", "Table của @semi/ui, hoặc lưới Card cho danh sách thực thể");
   for (const d of duplicateComponents) if (!wrapperFiles.includes(d.file)) decide("duplicates", d.file, `component riêng ${d.name} (${d.importsCount} chỗ import)`, d.semiEquivalent);
   for (const l of detectedLibs) decide("third-party-ui", "package.json", `thư viện UI ${l.label}`, "thay bằng @semi/ui rồi gỡ thư viện");
@@ -715,7 +856,7 @@ export function auditSingleApp(cwd) {
     if (!css) continue;
     for (const f of analyse(src, { css: true })) if (!autoAt.has(`${rel}:${f.line}:${f.token}`)) issues.push({ phase: "lint", kind: "manual", rule: f.rule, file: rel, line: f.line, token: f.token });
   }
-  const STEP = ["semi-ui", "tailwind-v4", "transpile", "semi-css", "second-build", "semi-lint-config", "semi-gate", "providers", "brand", "brand-schema", "legacy-look", "fonts"];
+  const STEP = ["semi-ui", "semi-version", "tailwind-v4", "transpile", "semi-css", "second-build", "semi-lint-config", "semi-gate", "providers", "brand", "brand-schema", "legacy-look", "fonts"];
   issues.sort(
     (a, b) =>
       PHASES.indexOf(a.phase) - PHASES.indexOf(b.phase) ||
@@ -740,13 +881,8 @@ export function auditSingleApp(cwd) {
       isTailwindV4,
       hasSemiUi,
       brand: brand?.pkg ?? null,
-      semiUiVersion: (() => {
-        try {
-          return JSON.parse(readFileSync(join(cwd, "node_modules/@semi/ui/package.json"), "utf8")).version;
-        } catch {
-          return null;
-        }
-      })(),
+      semiUiVersion,
+      pluginVersion: PLUGIN_VERSION,
       detectedLibs,
       uiLanguage: vnStringHits >= enStringHits ? "Vietnamese" : "Mixed / English",
       tsFileCount: tsFiles.length,
@@ -757,6 +893,11 @@ export function auditSingleApp(cwd) {
       usesAppShell,
       legacySidebarFile,
       toolbarPagesCount,
+      listPagesCount: listPages.length,
+      // list pages whose list lives in another file than page.tsx (a view, found by following imports)
+      listInViewCount: listPages.filter((p) => p.list.file !== p.file).length,
+      pages,
+      limits,
       pageFileCount: pageFiles.length,
       paginationPagesCount,
       usesKpiCard,
@@ -803,6 +944,7 @@ export function auditSingleApp(cwd) {
       hardByDir,
       ratchetByRule,
       ratchetTotal: Object.values(ratchetByRule).reduce((a, b) => a + b, 0),
+      warnings: lintWarnings,
     },
     questions,
   };
@@ -847,10 +989,12 @@ const CHECK_NAMES = {
   duplicates: "component trùng @semi/ui",
   "third-party-ui": "thư viện UI khác",
   "semi-pending": "stand-in tạm (docs/MIGRATION-1.0.md)",
+  "semi-version": "@semi/ui cũ hơn plugin (/semi-sync)",
 };
 const PHASE_NAMES = { foundation: "Nền móng", tokens: "Token (codemod)", lint: "Sửa tay", structure: "Cấu trúc (cần quyết định)" };
 const SETUP_NAMES = {
   "semi-ui": "cài @semi/ui",
+  "semi-version": "@semi/ui cũ (/semi-sync)",
   "tailwind-v4": "Tailwind v4",
   transpile: "transpilePackages",
   "semi-css": "CSS của Semi",
@@ -872,10 +1016,22 @@ const countBy = (list, key) => {
   return [...m.entries()].sort((a, b) => b[1] - a[1]);
 };
 const phaseOf = (a) => PHASES.find((ph) => a.issues.some((i) => i.phase === ph)) || null;
+/**
+ * Issue counts. `blocking` is what the --ci / --verify exit code counts: a finding marked warnOnly (a check or a page
+ * resolution new in 1.x, #285) is reported but does not fail CI until 2.0. `warnings`: semi-lint warnings, never issues.
+ */
 export function totals(r) {
   const all = appsOf(r).flatMap((a) => a.issues);
-  return { total: all.length, ...Object.fromEntries(PHASES.map((ph) => [ph, all.filter((i) => i.phase === ph).length])) };
+  return {
+    total: all.length,
+    blocking: all.filter((i) => !i.warnOnly).length,
+    warnOnly: all.filter((i) => i.warnOnly).length,
+    warnings: appsOf(r).reduce((n, a) => n + (a.lint?.warnings?.total || 0), 0),
+    ...Object.fromEntries(PHASES.map((ph) => [ph, all.filter((i) => i.phase === ph).length])),
+  };
 }
+/** What the static audit leaves to the agent: the screen review (4b), density (5) and accessibility (6) (#285). */
+export const NOT_CHECKED = "Chưa kiểm: rà màn hình (4b), mật độ (5), tiếp cận (6)";
 
 /** One line per phase that has issues, for the summary. */
 function phaseLines(a) {
@@ -902,7 +1058,7 @@ export function formatSummary(r, reportPath = REPORT_FILE) {
   const t = totals(r);
   const stage = (a) => {
     const ph = phaseOf(a);
-    return ph ? `${PHASES.indexOf(ph) + 1}/4 ${PHASE_NAMES[ph]}` : "✅ xong";
+    return ph ? `${PHASES.indexOf(ph) + 1}/4 ${PHASE_NAMES[ph]}` : "tĩnh xong, còn 4b–6";
   };
   const lines = [
     `# Semi audit`,
@@ -915,10 +1071,11 @@ export function formatSummary(r, reportPath = REPORT_FILE) {
     ),
     ``,
   ];
-  if (!t.total) lines.push(`✅ Không có vấn đề.`);
+  // A clean static audit is not a clean app (#285): say what is still to check.
+  if (!t.total) lines.push(`Kiểm tra tĩnh: 0 vấn đề. ${NOT_CHECKED}.`);
   else {
     lines.push(
-      `**${t.total} vấn đề:** ${PHASES.filter((ph) => t[ph]).map((ph) => `${t[ph]} ${PHASE_NAMES[ph].toLowerCase()}`).join(" · ")}. Chi tiết: \`${reportPath}\`.`,
+      `**${t.total} vấn đề:** ${PHASES.filter((ph) => t[ph]).map((ph) => `${t[ph]} ${PHASE_NAMES[ph].toLowerCase()}`).join(" · ")}${t.warnOnly ? ` (${t.warnOnly} mới từ 1.7, chưa tính vào --ci)` : ""}. Chi tiết: \`${reportPath}\`.`,
       ``,
       `**Tiếp theo:** đồng ý để /semi-check sửa theo từng giai đoạn.`,
       ``,
@@ -926,6 +1083,9 @@ export function formatSummary(r, reportPath = REPORT_FILE) {
     );
     for (const a of apps) if (a.issues.length) lines.push(`- **\`${nameOf(r, a)}\`**`, ...phaseLines(a).map((p) => `  - ${p}`));
   }
+  const limits = apps.flatMap((a) => (a.structure?.limits || []).map((l) => (apps.length > 1 ? `\`${nameOf(r, a)}\`: ${l}` : l)));
+  if (limits.length) lines.push(``, `Audit không đọc được: ${limits.join("; ")}.`);
+  if (t.warnings) lines.push(``, `Cảnh báo semi-lint: ${t.warnings} (không tính là vấn đề, không đổi --ci; danh sách theo luật trong \`${reportPath}\`).`);
   const kept = apps.flatMap((a) => a.kept);
   if (kept.length) lines.push(``, `Giữ nguyên theo \`keep\` trong semi-lint.json: ${countBy(kept, "check").map(([c, n]) => `${CHECK_NAMES[c] || c} ×${n}`).join(", ")}.`);
   lines.push(...contentLines(r));
@@ -953,14 +1113,21 @@ export function formatDetails(r) {
   const apps = appsOf(r);
   const t = totals(r);
   const meta = { generatedAt: new Date().toISOString(), apps: apps.map((a) => ({ cwd: relative(rootOf(r), a.cwd) || ".", fingerprint: fingerprint(a.cwd) })) };
-  const at = (i) => `\`${i.file}${i.line ? `:${i.line}` : ""}\``;
+  // a page's finding: `page.tsx:12`, or `page.tsx` (ở `components/OrdersView.tsx:12`) when the list is in a view
+  const at = (i) => {
+    const cut = i.where ? i.where.lastIndexOf(":") : -1;
+    const where = cut < 0 ? "" : i.where.slice(0, cut) === i.file ? `\`${i.where}\`` : `\`${i.file}\` (ở \`${i.where}\`)`;
+    return `${where || `\`${i.file}${i.line ? `:${i.line}` : ""}\``}${i.warnOnly ? " *(mới, chưa tính --ci)*" : ""}`;
+  };
   const lines = [
     `<!-- semi-audit ${JSON.stringify(meta)} -->`,
     `# Semi audit: chi tiết`,
     ``,
     `Sinh bởi /semi-check; lệnh này cũng sửa theo đó, từng giai đoạn một (mỗi giai đoạn xong app vẫn build được). Đừng sửa tay: chạy lại /semi-check sau khi đổi code. File được xoá khi audit không còn vấn đề.`,
     ``,
-    `**${t.total} vấn đề:** ${PHASES.filter((ph) => t[ph]).map((ph) => `${t[ph]} ${PHASE_NAMES[ph].toLowerCase()}`).join(" · ")}`,
+    t.total
+      ? `**${t.total} vấn đề:** ${PHASES.filter((ph) => t[ph]).map((ph) => `${t[ph]} ${PHASE_NAMES[ph].toLowerCase()}`).join(" · ")}${t.warnOnly ? ` (${t.warnOnly} mới từ 1.7, chưa tính vào --ci)` : ""}`
+      : `Kiểm tra tĩnh: 0 vấn đề. ${NOT_CHECKED}.`,
   ];
   const usedRules = new Set();
   const HOW = {
@@ -970,7 +1137,8 @@ export function formatDetails(r) {
     structure: 'Sửa theo đề xuất, hoặc giữ nguyên: thêm `"keep": { "<check>": "lý do" }` (hoặc mảng đường dẫn) vào `semi-lint.json`.',
   };
   for (const a of apps) {
-    if (!a.issues.length) continue;
+    const warns = a.lint?.warnings?.byRule || [];
+    if (!a.issues.length && !warns.length) continue;
     lines.push(``, `## App \`${nameOf(r, a)}\``);
     PHASES.forEach((ph, n) => {
       const list = a.issues.filter((i) => i.phase === ph);
@@ -993,6 +1161,10 @@ export function formatDetails(r) {
         }
       }
     });
+    if (warns.length) {
+      lines.push(``, `### Cảnh báo semi-lint (${a.lint.warnings.total}, không tính là vấn đề)`, ``, "Không đổi exit code của `--ci` / `--verify`. Mỗi luật: số lần, số file, vài chỗ đầu tiên.", ``);
+      for (const w of warns) lines.push(`- \`${w.rule}\` ×${w.count} trong ${w.files} file: ${w.first.map((f) => `\`${f}\``).join(", ")}${w.files > w.first.length ? ", …" : ""}. ${String(w.message || "").split(/(?<=\.)\s/)[0].slice(0, 220)}`);
+    }
   }
   if (usedRules.size) {
     lines.push(``, `## Luật`, ``);
@@ -1001,10 +1173,14 @@ export function formatDetails(r) {
   return lines.join("\n") + "\n";
 }
 
-/** Write semi-check.md under root, or delete it when the audit found nothing. Returns the path, or null when clean. */
+/**
+ * Write semi-check.md under root, or delete it when the audit found nothing (no issue and no semi-lint warning).
+ * Returns the path, or null when clean.
+ */
 export function writeAuditFile(r, root = rootOf(r)) {
   const path = join(root, REPORT_FILE);
-  if (!r.exists || !totals(r).total) {
+  const t = r.exists ? totals(r) : null;
+  if (!r.exists || (!t.total && !t.warnings)) {
     rmSync(path, { force: true });
     return null;
   }
@@ -1058,6 +1234,7 @@ if (isMain) {
     const rel = written ? relative(process.cwd(), written) : REPORT_FILE;
     process.stdout.write(formatSummary(report, rel && !rel.startsWith("..") ? rel : written));
   }
-  // --ci: summary only, exit 1 while anything is left (a periodic check in the app's CI).
-  if (ci && totals(report).total) process.exitCode = 1;
+  // --ci: summary only, exit 1 while anything is left (a periodic check in the app's CI). Findings new in 1.x
+  // (warnOnly) and semi-lint warnings do not count (#285).
+  if (ci && totals(report).blocking) process.exitCode = 1;
 }

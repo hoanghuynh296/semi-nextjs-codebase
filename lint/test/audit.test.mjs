@@ -24,7 +24,7 @@ function app() {
   writeFileSync(join(web, "app/globals.css"), `@import "tailwindcss";\n@import "@semi/ui/tokens.css";\n`);
   writeFileSync(
     join(web, "app/page.tsx"),
-    `export default function Page() {\n  return <main className="bg-white text-slate-900"><h1 className="font-bold">T</h1><table />{[1].map((i) => i)}</main>;\n}\n`,
+    `export default function Page() {\n  return <main className="bg-white text-slate-900"><h1 className="font-bold">T</h1><table>{[1].map((i) => <tr key={i} />)}</table></main>;\n}\n`,
   );
   return { root, web };
 }
@@ -179,7 +179,7 @@ test("fix --codemod then a clean --verify deletes semi-check.md", () => {
   writeAuditFile(auditProject(root), root);
   execFileSync("node", [FIX, "--cwd", root, "--codemod"]);
   assert.match(readFileSync(join(web, "app/page.tsx"), "utf8"), /bg-panel text-strong/);
-  writeFileSync(join(web, "app/page.tsx"), readFileSync(join(web, "app/page.tsx"), "utf8").replace("font-bold", "font-semibold"));
+  writeFileSync(join(web, "app/page.tsx"), readFileSync(join(web, "app/page.tsx"), "utf8").replace("font-bold", "font-medium"));
   execFileSync("node", [FIX, "--cwd", root, "--verify"]);
   assert.equal(totals(auditProject(root)).total, 0);
   assert.equal(existsSync(join(root, "semi-check.md")), false);
@@ -571,20 +571,27 @@ test("#145 audit detects 0.x brand.json schema, sales-hub-style semi-pending sta
   assert.equal(a.standIns.length, 3);
   assert.match(formatSummary(report), /stand-in tạm \(docs\/MIGRATION-1\.0\.md\)/);
 
-  // StickyContextBar page counted: 2 pages total, 1 has StickyContextBar → 50% covered, so question is NOT asked (#139)
-  assert.equal(a.structure.toolbarPagesCount, 1);
+  // The question counts list pages only, the same ones the subpage-toolbar issues name (#285): app/page.tsx is a list
+  // without a toolbar; app/orders/page.tsx has a StickyContextBar and no list, so it is not a list page.
+  assert.equal(a.structure.toolbarPagesCount, 0);
+  assert.equal(a.structure.listPagesCount, 1);
   assert.equal(a.structure.pageFileCount, 2);
-  assert.equal(a.questions.find((q) => q.id === "page-headers-and-wrappers"), undefined);
+  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /1\/1 list pages without SubpageToolbar \/ StickyContextBar/);
 
-  // Add 2 more pages without toolbar → now 1/4 covered (< 50%), question IS asked and names StickyContextBar
+  // Two pages without a list do not count; a list page with a StickyContextBar counts as covered.
   mkdirSync(join(web, "app/reports"), { recursive: true });
   writeFileSync(join(web, "app/reports/page.tsx"), `export default function R() { return <main>Reports</main>; }\n`);
   mkdirSync(join(web, "app/settings"), { recursive: true });
   writeFileSync(join(web, "app/settings/page.tsx"), `export default function S() { return <main>Settings</main>; }\n`);
+  writeFileSync(
+    join(web, "app/orders/page.tsx"),
+    `import { PageTitle, StickyContextBar } from "@semi/ui";\nexport default function Orders({ rows }) { return <><PageTitle title="Đơn" /><StickyContextBar /><ul>{rows.map((r) => <li key={r}>{r}</li>)}</ul></>; }\n`,
+  );
   const a2 = auditProject(root).apps[0];
+  assert.equal(a2.structure.toolbarPagesCount, 1);
   const structQ = a2.questions.find((q) => q.id === "page-headers-and-wrappers");
-  assert.ok(structQ, "page-headers-and-wrappers question present when < 50% covered");
-  assert.match(structQ.question, /3\/4 pages without SubpageToolbar \/ StickyContextBar/);
+  assert.match(structQ.question, /1\/2 list pages without SubpageToolbar \/ StickyContextBar/);
+  assert.deepEqual(a2.issues.filter((i) => i.check === "subpage-toolbar").map((i) => i.file), ["app/page.tsx"], "the question and the issues agree");
 
   rmSync(root, { recursive: true });
 });
