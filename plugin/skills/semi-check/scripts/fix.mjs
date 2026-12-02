@@ -129,6 +129,8 @@ if (mode === "foundation") {
       process.exitCode = 1;
       continue;
     }
+    // semi-version: the plugin cannot upgrade an app in place (migrations, a brand kit's pin): /semi-sync does it
+    if (todo.has("semi-version")) manual.push(`${name}: ${app.issues.find((i) => i.check === "semi-version").what}: chạy /semi-sync (nâng @semi/ui, chạy migration), rồi chạy lại /semi-check`);
     if (todo.has("semi-ui")) {
       spec ||= resolveTargetSpec().spec;
       console.log(`${name}: cài @semi/ui (${spec}), giữ nguyên Next / Tailwind…`);

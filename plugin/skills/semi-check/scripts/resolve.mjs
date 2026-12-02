@@ -82,6 +82,18 @@ export function compilerConfig(appDir) {
   return {};
 }
 
+/** The config files compilerConfig reads: tsconfig.json / jsconfig.json and every relative `extends` parent (staleness). */
+export function compilerConfigFiles(appDir) {
+  for (const name of ["tsconfig.json", "jsconfig.json"]) {
+    const p = join(appDir, name);
+    if (!isFile(p)) continue;
+    const seen = new Set();
+    readCompilerConfig(p, seen);
+    return [...seen];
+  }
+  return [];
+}
+
 /** The file an existing path stands for: itself, with an extension, or a folder's index. */
 function asFile(p) {
   if (isFile(p)) return EXTS.some((e) => p.endsWith(e)) ? p : null;

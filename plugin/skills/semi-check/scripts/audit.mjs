@@ -12,7 +12,7 @@ import { analyse } from "./vendor/classes.mjs";
 import { detectTheme, migrateSource } from "./vendor/codemod.mjs";
 import { findGlobalsCss, missingFonts, readBrand, readLookState, semiFonts } from "../../semi-new-app/scripts/setup.mjs";
 import { findSemiGate } from "../../semi-new-app/scripts/gate.mjs";
-import { createResolver, routeLayouts } from "./resolve.mjs";
+import { compilerConfigFiles, createResolver, routeLayouts } from "./resolve.mjs";
 
 export const REPORT_FILE = "semi-check.md";
 /** The order /semi-check works in; each phase leaves the app building. */
@@ -105,12 +105,24 @@ function semiImports(src) {
   return names;
 }
 
-/** A tool page (AppHeader with a canvas / viewport) is not a list page, whatever it maps (#16). */
-const isToolPage = (src) => /\bAppHeader\b/.test(src) && /<canvas\b|\bCanvas\b|\bVIEWPORT_[A-Z_]+|\bviewport\b/i.test(src);
+/** The 1.6.0 tool page test on page.tsx alone (#16): kept as it was for the 1.6.0 findings. */
+const legacyIsToolPage = (src) => /\bAppHeader\b/.test(src) && /<canvas\b|\bCanvas\b|\bVIEWPORT_[A-Z_]+|\bviewport\b/i.test(src);
+/**
+ * A tool file: AppHeader and a canvas / viewport in the same file (#16, #285). A bare `viewport` counts only in the
+ * page itself, never Next's `export const viewport` / `generateViewport` (a root layout has one in every app).
+ */
+const isToolFile = (src, isPage = false) => {
+  if (!/\bAppHeader\b/.test(src)) return false;
+  if (/<canvas\b|\bCanvas\b|\bVIEWPORT_[A-Z_]+/.test(src)) return true;
+  return isPage && /\bviewport\b/i.test(src.replace(/\bexport\s+(?:const|let|async\s+function|function)\s+(?:viewport|generateViewport)\b/g, ""));
+};
 /** The page anatomy that carries a list's search / filters / actions (#115, #139). */
 const TOOLBAR_RX = /\b(SubpageToolbar|StickyContextBar|STICKY_TOOLBAR)\b/;
-/** The 1.6.0 verdict on the page file alone: only to tell which subpage-toolbar findings are new (they do not fail --ci in 1.x). */
-const legacyIsListPage = (src) => !isToolPage(src) && /\.map\(/.test(src) && /<(?:table|Table|DataTable|ul|ol|Card|Item)\b|\bgrid\b|\bgrid-cols-|\bCARD\b/.test(src);
+/** The 1.6.0 verdict on the page file alone: such a page is flagged and blocking, whatever the new rules say (#285). */
+const legacyIsListPage = (src) => !legacyIsToolPage(src) && /\.map\(/.test(src) && /<(?:table|Table|DataTable|ul|ol|Card|Item)\b|\bgrid\b|\bgrid-cols-|\bCARD\b/.test(src);
+/** A navigation file (a menu, a sidebar, a header, tabs): its mapped links are no list of records (#285). */
+const isNavFile = (abs, src) =>
+  /(?:nav|menu|sidebar|header|footer|breadcrumbs?|tabbar|tabs)(?:\.[jt]sx?)$/i.test(basename(abs)) || /<nav\b|\brole=["']navigation["']/.test(src);
 
 const DATA_TABLE_RX = /<DataTable\b(?:=>|[^>])*?\brows=/;
 // a list container: a table, a list, a card grid (a grid with columns, not a centring `grid place-items-center`)
@@ -136,17 +148,23 @@ export function listLine(src) {
 }
 
 /**
- * A detail route (`[id]/page.tsx`: the last segment is a parameter) shows one record; a table of its lines is part of
- * the record, not a list people search and filter (§4d). Its header is #304's `detail-header`, not a toolbar.
+ * A detail route shows one record: the last segment is a parameter (`orders/[id]/page.tsx`) AND the parent folder is a
+ * route of its own (`orders/page.tsx`, the list it opens from). A table of its lines is part of the record, not a list
+ * people search and filter (§4d); its header is #304's `detail-header`. `shop/[category]/page.tsx` with no
+ * `shop/page.tsx` is a list route. Only for findings new in 1.x: a 1.6.0 finding is never dropped (#285).
  */
-export const isDetailRoute = (rel) => /(?:^|\/)\[[^\].]+\]\/page\.tsx$/.test(rel);
+export function isDetailRoute(abs) {
+  if (!/(?:^|[\\/])\[[^\].\\/]+\][\\/]page\.tsx$/.test(abs)) return false;
+  const parent = dirname(dirname(abs));
+  return ["page.tsx", "page.jsx", "page.js"].some((f) => existsSync(join(parent, f)));
+}
 
 /**
  * A file that renders a list or grid of items, so the page needs a SubpageToolbar / StickyContextBar.
  * A tool page (AppHeader with a canvas / viewport) is not one, whatever it maps (#16).
  */
 export function isListPage(src) {
-  return !isToolPage(src) && listLine(src) > 0;
+  return !isToolFile(src, true) && listLine(src) > 0;
 }
 
 const UI_LIBS = [
@@ -266,8 +284,9 @@ const isRoutePage = (rel) => /(?:^|\/)page\.tsx$/.test(rel);
 /**
  * What each route page renders (#285): the page and the local files it imports (depth ≤ 3, resolve.mjs), plus its
  * route's layout.tsx / template.tsx and what they import ("chrome": a header or a URL hook there counts for the page,
- * a nav there does not make it a list page). A file that more than half of the pages reach (3 pages or more) is shared
- * (a menu, a page frame) and does not make a page a list page either.
+ * a nav there does not make it a list page). A file that 3 pages or more AND more than half of the pages reach is
+ * shared (a menu, a page frame): it neither makes a page a list page nor gives it a toolbar. A `<DataTable … rows=`
+ * view is never shared.
  */
 export function pageGraph(cwd, pageFiles) {
   const resolver = createResolver(cwd);
@@ -287,7 +306,9 @@ export function pageGraph(cwd, pageFiles) {
   });
   const reach = new Map();
   for (const p of pages) for (const f of p.files.keys()) if (f !== p.abs) reach.set(f, (reach.get(f) || 0) + 1);
-  const shared = new Set(pages.length >= 3 ? [...reach].filter(([, n]) => n > pages.length / 2).map(([f]) => f) : []);
+  // shared: reached by 3 pages or more AND by more than half of them; a file holding `<DataTable … rows=` is a list
+  // view, never shared chrome (two list pages on one view are both list pages)
+  const shared = new Set([...reach].filter(([f, n]) => n >= 3 && n > pages.length / 2 && !DATA_TABLE_RX.test(resolver.read(f))).map(([f]) => f));
   const all = new Set(pages.flatMap((p) => [...p.files.keys(), ...p.chrome.keys(), ...p.barrels]));
   return { pages, shared, all, read: resolver.read };
 }
@@ -298,7 +319,8 @@ export function fingerprint(cwd) {
   const { files } = scanTargets(cwd);
   // the files a page renders outside the scan dirs (a view in components/ with "scan": ["app"]) count too (#285)
   const reached = pageGraph(cwd, files.filter((p) => isRoutePage(relative(cwd, p).split(sep).join("/")))).all;
-  const rels = [...new Set([...files, ...reached])].map((p) => relative(cwd, p)).sort();
+  // and the tsconfig `extends` parents the resolver reads (a `paths` change there moves what a page reaches)
+  const rels = [...new Set([...files, ...reached, ...compilerConfigFiles(cwd)])].map((p) => relative(cwd, p)).sort();
   for (const f of ["package.json", "semi-lint.json", "tsconfig.json", "jsconfig.json", "node_modules/@semi/ui/package.json", ...rels]) {
     const p = join(cwd, f);
     if (existsSync(p)) h.update(f).update("\0").update(readFileSync(p)).update("\0");
@@ -321,11 +343,18 @@ export function compareVersions(a, b) {
   for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
   return 0;
 }
-function installedVersion(cwd) {
+/**
+ * The app's own @semi/ui: only when its package.json declares @semi/ui itself, read from its own node_modules, else
+ * the tag it pins (`#v1.6.0`). Never a copy a brand kit brings (a kit that pins an older @semi/ui is not the app's,
+ * and /semi-sync could never clear it) nor one hoisted from another app of the monorepo (#285).
+ */
+export function installedVersion(cwd, deps) {
+  const spec = deps?.["@semi/ui"];
+  if (!spec) return null;
   try {
     return JSON.parse(readFileSync(join(cwd, "node_modules/@semi/ui/package.json"), "utf8")).version || null;
   } catch {
-    return null;
+    return String(spec).match(/#v?(\d+\.\d+\.\d+)/)?.[1] || null;
   }
 }
 
@@ -488,30 +517,40 @@ export function auditSingleApp(cwd) {
 
   // Route pages, judged on what they render (#285): a thin page.tsx that renders <OrdersView /> has its list there.
   // A list page has a StickyContextBar or SubpageToolbar (#115, #139), in the page, a file it renders or its layout.
+  // The 1.6.0 verdict (page.tsx alone) is kept as a floor: a page it flagged stays flagged and blocking, whatever the
+  // new exemptions (detail route, tool file, shared file, toolbar in a reached file) say; only the page itself or its
+  // own layout / template files clear it.
   const graph = pageGraph(cwd, pageFiles);
   const relOf = (abs) => relative(cwd, abs).split(sep).join("/");
   const pages = graph.pages.map((p) => {
     const rendered = [...p.files.keys()];
-    const withChrome = [...new Set([...rendered, ...p.chrome.keys()])];
+    // the page and the files only it (or a few pages) renders; shared chrome neither makes a list nor clears one
+    const own = rendered.filter((f) => f === p.abs || !graph.shared.has(f));
+    const chrome = [...p.chrome.keys()].filter((f) => !graph.shared.has(f));
+    const tool = [...own, ...chrome].some((f) => isToolFile(graph.read(f), f === p.abs));
     let list = null;
-    if (!isDetailRoute(p.rel) && !isToolPage(withChrome.map(graph.read).join("\n")))
-      for (const f of rendered) {
-        if (f !== p.abs && (p.chrome.has(f) || graph.shared.has(f))) continue;
+    if (!isDetailRoute(p.abs) && !tool)
+      for (const f of own) {
+        if (f !== p.abs && (p.chrome.has(f) || isNavFile(f, graph.read(f)))) continue;
         const line = listLine(graph.read(f));
         if (line) {
           list = { file: relOf(f), line };
           break;
         }
       }
-    const tb = withChrome.find((f) => TOOLBAR_RX.test(graph.read(f)));
+    const tb = [...new Set([...own, ...chrome])].find((f) => TOOLBAR_RX.test(graph.read(f)));
     const pageSrc = graph.read(p.abs);
+    const legacyList = legacyIsListPage(pageSrc);
+    // the 1.6.0 finding: page.tsx alone maps a list and has no toolbar, and neither have its own layouts
+    const legacy = legacyList && ![p.abs, ...p.layouts].some((f) => TOOLBAR_RX.test(graph.read(f)));
+    if (legacy && !list) list = { file: p.rel, line: listLine(pageSrc) || 0 };
     return {
       file: p.rel,
       files: rendered.length,
       list,
-      toolbar: tb ? relOf(tb) : null,
-      // the 1.6.0 audit read page.tsx alone: a finding it did not make is new and does not fail --ci in 1.x
-      legacy: legacyIsListPage(pageSrc) && !TOOLBAR_RX.test(pageSrc),
+      toolbar: legacy ? null : tb ? relOf(tb) : null,
+      // a finding 1.6.0 did not make is new and does not fail --ci in 1.x
+      legacy,
       unread: p.unread.map((u) => `${relOf(u.file)} (${u.spec})`),
     };
   });
@@ -703,7 +742,7 @@ export function auditSingleApp(cwd) {
   const setup = (check, file, what, fix, kind = "setup", extra = {}) => issues.push({ phase: "foundation", kind, check, file, what, fix, ...extra });
 
   if (!hasSemiUi) setup("semi-ui", "package.json", "@semi/ui chưa được cài", "cài @semi/ui (giữ nguyên Next / Tailwind)");
-  const semiUiVersion = installedVersion(cwd);
+  const semiUiVersion = installedVersion(cwd, deps);
   if (semiUiVersion && PLUGIN_VERSION && compareVersions(semiUiVersion, PLUGIN_VERSION) < 0)
     setup("semi-version", "package.json", `@semi/ui ${semiUiVersion} cũ hơn plugin ${PLUGIN_VERSION}: luật và kiểm tra của plugin là của bản mới`, "chạy /semi-sync (nâng @semi/ui, chạy migration)", "manual", { warnOnly: true });
   if (twVersion && !isTailwindV4) setup("tailwind-v4", "package.json", `Tailwind ${twVersion}, Semi cần v4`, "npx @tailwindcss/upgrade (công cụ chính thức), rồi kiểm tra giao diện", "manual");
@@ -829,7 +868,7 @@ export function auditSingleApp(cwd) {
   if (customKpiCardFile) decide("kpi-card", customKpiCardFile, "KPICard tự viết", "KpiCard");
   for (const p of pagesWithoutToolbar)
     decide("subpage-toolbar", p.file, "trang danh sách không có SubpageToolbar / StickyContextBar", "PageTitle + SubpageToolbar, hoặc PageTitle actions + StickyContextBar (semi add list-page)", {
-      where: `${p.list.file}:${p.list.line}`,
+      ...(p.list.line ? { where: `${p.list.file}:${p.list.line}` } : {}),
       ...(p.legacy ? {} : { warnOnly: true }),
     });
   for (const f of tablePages) decide("tables", f, "bảng `<table>` HTML", "Table của @semi/ui, hoặc lưới Card cho danh sách thực thể");
@@ -1133,7 +1172,7 @@ export function formatDetails(r) {
     `<!-- semi-audit ${JSON.stringify(meta)} -->`,
     `# Semi audit: chi tiết`,
     ``,
-    `Sinh bởi /semi-check; lệnh này cũng sửa theo đó, từng giai đoạn một (mỗi giai đoạn xong app vẫn build được). Đừng sửa tay: chạy lại /semi-check sau khi đổi code. File được xoá khi audit không còn vấn đề.`,
+    `Sinh bởi /semi-check; lệnh này cũng sửa theo đó, từng giai đoạn một (mỗi giai đoạn xong app vẫn build được). Đừng sửa tay: chạy lại /semi-check sau khi đổi code. File được xoá khi audit không còn vấn đề và không còn cảnh báo semi-lint.`,
     ``,
     t.total
       ? `**${t.total} vấn đề:** ${PHASES.filter((ph) => t[ph]).map((ph) => `${t[ph]} ${PHASE_NAMES[ph].toLowerCase()}`).join(" · ")}${t.warnOnly ? ` (${t.warnOnly} mới từ 1.7, chưa tính vào --ci)` : ""}`
