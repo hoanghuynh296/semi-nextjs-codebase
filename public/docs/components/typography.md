@@ -1,6 +1,6 @@
 # Typography
 
-The 1.0 type scale (text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 (1.5.0+) for chrome you press, text-chrome 12 for meta, font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. Text size (data-text-size dense / standard on <html>, opt-in from 1.5.0, docs/TOKENS.md) makes them follow the device; nothing set keeps these sizes.
+The 1.0 type scale (under data-text-size="legacy": text-tag 10 … text-hero 36, text-ui 14 for content, text-control 12 (1.5.0+) for chrome you press, text-chrome 12 for meta; nothing set is the dense text size from 1.6.0, text-ui 15 and text-control 13 on a desktop, docs/TOKENS.md Text size; font-display for hero and big titles) and Prose, which styles long-form text — headings, paragraphs, lists, links, quotes, inline code — from that scale. Text size (data-text-size dense / standard on <html>, opt-in from 1.5.0, docs/TOKENS.md) makes them follow the device; nothing set keeps these sizes.
 
 ## When to use
 

@@ -517,25 +517,78 @@ export function clearLegacyLook(appDir) {
 
 export const DENSITIES = ["compact", "regular", "airy"];
 export const TYPE_SCALES = ["even", "contrast"];
-/** The product's text size (opt-in, @semi/ui 1.5.0+); "none" takes it off again. */
-export const TEXT_SIZES = ["dense", "standard"];
+/** The product's text size (@semi/ui 1.5.0+). From 1.6.0 nothing set is dense and "legacy" keeps the v1.4.0 sizes; "none"
+ * (the CLI word for "the sizes without a text size") becomes "legacy" there and no attribute before (supportedTextSize). */
+export const TEXT_SIZES = ["dense", "standard", "legacy"];
+export const TEXT_SIZE_OPT_OUT = "legacy";
 
-/** Whether the installed @semi/ui has the text size (its tokens.css knows the attribute). */
-export function knowsTextSize(appDir) {
+/** The installed @semi/ui's tokens.css (hoisted in a workspace), or null. */
+function semiTokensCss(appDir) {
   for (let dir = appDir; ; dir = dirname(dir)) {
-    const css = join(dir, "node_modules", "@semi", "ui", "tokens", "tokens.css"); // hoisted in a workspace
-    if (existsSync(css)) return readFileSync(css, "utf8").includes("[data-text-size=");
-    if (dir === dirname(dir)) return false;
+    const css = join(dir, "node_modules", "@semi", "ui", "tokens", "tokens.css");
+    if (existsSync(css)) return readFileSync(css, "utf8");
+    if (dir === dirname(dir)) return null;
   }
 }
 
-/** The text size a new app gets: the one wanted, or "none" when the installed @semi/ui (a brand kit may pin an older one) does not know it: the attribute would change the app later, on an upgrade. */
-export const supportedTextSize = (appDir, wanted) => (wanted && wanted !== "none" && !knowsTextSize(appDir) ? "none" : wanted);
+/**
+ * Whether the installed @semi/ui knows a text size (its tokens.css names the attribute). With size "legacy" it asks
+ * about the opt-out itself (1.6.0+, where nothing set is dense): a 1.5.x install knows dense / standard but not legacy,
+ * and an app on it must never get "legacy" written (there it is an unknown value).
+ */
+export function knowsTextSize(appDir, size = "dense") {
+  const css = semiTokensCss(appDir);
+  if (!css) return false;
+  return size === TEXT_SIZE_OPT_OUT ? /\[data-text-size=["']?legacy["']?\]/.test(css) : css.includes("[data-text-size=");
+}
+
+/** Whether nothing set means dense in the installed @semi/ui (1.6.0+: it knows the opt-out). */
+export const denseByDefault = (appDir) => knowsTextSize(appDir, TEXT_SIZE_OPT_OUT);
+
+/**
+ * The text size to write for the one wanted: "none" / "legacy" (the sizes without a text size) is "legacy" where nothing
+ * set is dense (1.6.0+) and "none" (no attribute) before; dense / standard are "none" when the installed @semi/ui (a brand
+ * kit may pin an older one) does not know them: the attribute would change the app later, on an upgrade.
+ */
+export function supportedTextSize(appDir, wanted) {
+  if (!wanted) return wanted;
+  if (wanted === "none" || wanted === TEXT_SIZE_OPT_OUT) return denseByDefault(appDir) ? TEXT_SIZE_OPT_OUT : "none";
+  return knowsTextSize(appDir) ? wanted : "none";
+}
+
+/** What an app's text size is, for a message: semi-lint.json's "textSize", else what the installed @semi/ui does with none. */
+export const textSizeLabel = (appDir, cfgTextSize) =>
+  cfgTextSize ?? (denseByDefault(appDir) ? "không đặt (= dense, mặc định từ 1.6.0)" : knowsTextSize(appDir) ? "không đặt (cỡ 1.4.0)" : "không đặt");
+
+const LOOK = fileURLToPath(new URL("./look.mjs", import.meta.url));
+
+/** /semi-sync: the 1.6.0 text size note for an app crossing it that sets no text size itself (semi-lint.json or <html>), else null. */
+export function textSizeDefaultNote(appDir, from, layout) {
+  if ((from && cmpSemver(from, "1.6.0") >= 0) || !denseByDefault(appDir)) return null;
+  let cfg = {};
+  try {
+    cfg = JSON.parse(readFileSync(join(appDir, "semi-lint.json"), "utf8"));
+  } catch {}
+  const src = layout && existsSync(join(appDir, layout)) ? readFileSync(join(appDir, layout), "utf8") : "";
+  if (cfg.textSize || /\bdata-text-size\b/.test(src)) return null;
+  // <html {...props}>: wireProductLook leaves a computed tag alone, so the command would do nothing. Say what to do by hand.
+  if (findHtmlTag(src)?.spread)
+    return [
+      `từ 1.6.0 cỡ chữ mặc định là dense (app này không đặt gì nên giờ là dense: chữ 15px trên điện thoại, icon theo vai trò, luật icon-size / text-chrome-pressed chạy).`,
+      `  Giữ cỡ 1.4.0: <html> trong ${layout} nhận props do code dựng ({...}), nên tự thêm data-text-size="legacy" vào <html> (trong HTML do server render, không đặt sau khi tải) và "textSize": "legacy" vào semi-lint.json.`,
+    ].join("\n");
+  return [
+    `từ 1.6.0 cỡ chữ mặc định là dense (app này không đặt gì nên giờ là dense: chữ 15px trên điện thoại, icon theo vai trò, luật icon-size / text-chrome-pressed chạy).`,
+    `  Giữ cỡ 1.4.0 (data-text-size="legacy" trên <html> + "textSize": "legacy" trong semi-lint.json):`,
+    `  node "${LOOK}" --cwd "${appDir}" --text-size legacy`,
+  ].join("\n");
+}
 
 /**
  * The product's density, type scale and text size (not the brand's: a brand has a dense dashboard and a roomy store):
  * "density" / "typeScale" / "textSize" in semi-lint.json and data-density / data-type-scale / data-text-size on <html>.
- * regular / even / none = no attribute. The text size is written only when it is passed: nothing else turns it on or off.
+ * regular / even / none = no attribute. The text size is written only when it is passed (callers map "none" with
+ * supportedTextSize: "legacy" from 1.6.0, where nothing set is dense); nothing else turns it on or off.
  * An attribute the app's code computes (data-density={d}, <html {...look}>) is left alone and never doubled.
  */
 export function wireProductLook(appDir, { density, typeScale, textSize } = {}) {
@@ -567,7 +620,7 @@ export function wireProductLook(appDir, { density, typeScale, textSize } = {}) {
   writeFileSync(join(appDir, layout), replaceHtmlTag(src, html, tag));
   const said = (name, value) => (computed(name) ? "do code tính" : value); // not asked for: what <html> shows is the app's own
   const none = computed("density") || computed("type-scale") ? "(không thêm thuộc tính)" : "(mật độ vừa, thang chữ đều)";
-  return { ok: true, layout, message: `${layout} ← <html ${attrs || none}>, semi-lint.json ← density ${said("density", cfg.density ?? "regular")}, typeScale ${said("type-scale", cfg.typeScale ?? "even")}, textSize ${said("text-size", cfg.textSize ?? "không đặt")}` };
+  return { ok: true, layout, message: `${layout} ← <html ${attrs || none}>, semi-lint.json ← density ${said("density", cfg.density ?? "regular")}, typeScale ${said("type-scale", cfg.typeScale ?? "even")}, textSize ${said("text-size", textSizeLabel(appDir, cfg.textSize))}` };
 }
 
 /** next/font code for fonts: { importLine, decls, classNames } (classNames is a template-literal fragment). */

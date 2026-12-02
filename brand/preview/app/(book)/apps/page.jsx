@@ -209,7 +209,8 @@ export default function Applications() {
         <h1 className="font-display text-tab-xl font-title text-strong">Ứng dụng</h1>
         <p className="text-lead text-body max-w-3xl leading-relaxed">
           {brand.name} trên những màn hình một sản phẩm thật sẽ có, sáng và tối cạnh nhau. Chữ mẫu theo giọng văn của thương hiệu. Mật độ, thang chữ và cỡ chữ là lựa chọn của từng sản phẩm, không phải
-          của thương hiệu: mỗi màn dưới đây dùng lựa chọn thường gặp cho loại sản phẩm đó (chọn khi tạo app bằng /semi-new-app).
+          của thương hiệu: mỗi màn dưới đây dùng lựa chọn thường gặp cho loại sản phẩm đó (chọn khi tạo app bằng /semi-new-app). Từ
+          @semi/ui 1.6.0 sản phẩm không đặt cỡ chữ là dense; muốn giữ cỡ chữ cũ (1.4.0) thì đặt data-text-size="legacy" trên thẻ &lt;html&gt;.
         </p>
       </div>
       {SCREENS.map(([title, icon, lead, Screen, wide, [density, scale, size]]) => (

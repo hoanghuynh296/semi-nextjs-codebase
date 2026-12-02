@@ -323,8 +323,8 @@ if (opts.theme && !THEMES.includes(opts.theme)) {
   console.error(`--theme ${opts.theme}: chọn ${THEMES.join(", ")}`);
   process.exit(2);
 }
-if (opts.textSize && !["dense", "standard", "none"].includes(opts.textSize)) {
-  console.error(`--text-size ${opts.textSize}: chọn dense, standard, none`);
+if (opts.textSize && !["dense", "standard", "legacy", "none"].includes(opts.textSize)) {
+  console.error(`--text-size ${opts.textSize}: chọn dense, standard, legacy (= none: cỡ 1.4.0)`);
   process.exit(2);
 }
 // The kind of product sets the usual density, type scale, text size and theme; explicit flags win.
@@ -400,7 +400,10 @@ writeNewProjectStarter(webDir, {
   brandPkg,
 });
 const textSize = supportedTextSize(webDir, opts.textSize);
-if (textSize !== opts.textSize) console.log(`@semi/ui v${installedVersion} chưa có cỡ chữ (data-text-size, từ 1.5.0): bỏ qua ${opts.textSize}`);
+// dense is still written (not left to the 1.6.0 default): a brand kit may pin a 1.5.x @semi/ui, where nothing set is 1.4.0.
+if (textSize === "none" && !["none", "legacy"].includes(opts.textSize))
+  console.log(`@semi/ui v${installedVersion} chưa có cỡ chữ (data-text-size, từ 1.5.0): bỏ qua ${opts.textSize}`);
+else if (textSize !== opts.textSize) console.log(`--text-size ${opts.textSize}: cỡ 1.4.0 trên @semi/ui v${installedVersion} = ${textSize === "legacy" ? 'data-text-size="legacy"' : "không đặt thuộc tính"}`);
 opts.textSize = textSize;
 if (opts.density || opts.typeScale || opts.textSize) {
   const look = wireProductLook(webDir, { density: opts.density, typeScale: opts.typeScale, textSize: opts.textSize });

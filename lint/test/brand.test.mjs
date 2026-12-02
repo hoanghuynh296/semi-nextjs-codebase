@@ -279,7 +279,8 @@ test("/semi-new-app: an installed @semi/ui that does not know the text size gets
   writeFileSync(join(tokens, "tokens.css"), '[data-density="compact"] { --semi-spacing: 0.225rem; }\n'); // before 1.5.0
   for (const size of ["dense", "standard", "none"]) assert.equal(supportedTextSize(dir, size), "none");
   writeFileSync(join(tokens, "tokens.css"), readFileSync(new URL("../../tokens/tokens.css", import.meta.url), "utf8"));
-  for (const size of ["dense", "standard", "none"]) assert.equal(supportedTextSize(dir, size), size);
+  for (const size of ["dense", "standard"]) assert.equal(supportedTextSize(dir, size), size);
+  assert.equal(supportedTextSize(dir, "none"), "legacy"); // 1.6.0+: nothing set is dense (lint/test/text-size-plugin.test.mjs)
   mkdirSync(join(dir, "apps/web"), { recursive: true }); // hoisted in a workspace
   assert.equal(supportedTextSize(join(dir, "apps/web"), "dense"), "dense");
   rmSync(dir, { recursive: true });

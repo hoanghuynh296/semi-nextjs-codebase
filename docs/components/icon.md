@@ -1,6 +1,6 @@
 # Icon
 
-The semantic icon registry (24px grid), sized by role (1.5.0+): box and stroke follow the text beside the icon in a product with a text size; without one a role draws its 1.x size at stroke 1.75. IconTile is the rounded tinted square that leads cards and dialogs.
+The semantic icon registry (24px grid), sized by role (1.5.0+): box and stroke follow the text beside the icon under a text size (nothing set is dense from 1.6.0); under data-text-size="legacy" a role draws its 1.x size at stroke 1.75. IconTile is the rounded tinted square that leads cards and dialogs.
 
 ## When to use
 
@@ -12,7 +12,7 @@ The semantic icon registry (24px grid), sized by role (1.5.0+): box and stroke f
 | Need | Use |
 |---|---|
 | A missing icon | add it to ICONS in @semi/ui (/semi-propose), never an inline <svg> |
-| A size or stroke of your own | the role: a w-* / h-* / size-* class or strokeWidth wins over it, so the icon no longer follows the text (icon-size warns in an app with a textSize). An icon that was not its role's size keeps it with icon-unset-<n> while no text size is set. |
+| A size or stroke of your own | the role: a w-* / h-* / size-* class or strokeWidth wins over it, so the icon no longer follows the text (icon-size warns unless the app set "textSize": "legacy"). An icon that was not its role's size keeps it with icon-unset-<n> under legacy. |
 | An icon-only button of a bar | Button iconOnly (its icon is lg, md-control at size sm, sm at xs / pill); in the content, CardActions (md) |
 
 ## Import

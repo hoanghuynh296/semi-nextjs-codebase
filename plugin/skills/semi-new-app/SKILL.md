@@ -36,12 +36,15 @@ The user should **never** have to run `npm install` or config commands: you run 
      `--kind store` (top bar + hero + the brand's sample items, airy, chữ standard, light); "Trang giới thiệu / marketing" →
      `--kind landing` (hero + proof figure, airy, contrast type scale, chữ standard, light).
    - **Text size**, only if the user cares: the kind's pick is recommended (`dense`: 15px content on touch, for lists and forms;
-     `standard`: 17px content on touch, for reading and buying on a phone; both 15px on a desktop); `--text-size dense|standard|none`
-     overrides (`none` = the sizes without a text size). It needs @semi/ui 1.5.0; with an older one the script skips it and says so.
+     `standard`: 17px content on touch, for reading and buying on a phone; both 15px on a desktop); `--text-size dense|standard|legacy`
+     overrides. `legacy` (or `none`) keeps the v1.4.0 sizes: from @semi/ui 1.6.0, where nothing set is dense, it writes
+     `data-text-size="legacy"`; on 1.5.x it writes nothing. `dense` is still written, not left to the default (a brand kit
+     may pin a 1.5.x @semi/ui, where nothing set is the 1.4.0 sizes). A text size needs @semi/ui 1.5.0; with an older one
+     the script skips it and says so.
    - **Default theme**, only if the user cares: the kind's pick is recommended; `--theme light|dark|system` overrides.
 3. **Create:**
    ```bash
-   node "<path-to-this-skill>/scripts/init.mjs" --cwd "<target-dir>" --app-name "<App Title>" --next-version "<latest|ver>" [--brand "<github:owner/repo | file:../kit>"] --kind tool|app|store|landing [--theme light|dark|system] [--density compact|regular|airy] [--type-scale even|contrast] [--text-size dense|standard|none] [--static-export]
+   node "<path-to-this-skill>/scripts/init.mjs" --cwd "<target-dir>" --app-name "<App Title>" --next-version "<latest|ver>" [--brand "<github:owner/repo | file:../kit>"] --kind tool|app|store|landing [--theme light|dark|system] [--density compact|regular|airy] [--type-scale even|contrast] [--text-size dense|standard|legacy] [--static-export]
    ```
    It runs `create-next-app` (TypeScript, Tailwind 4, App Router), installs `@semi/ui` from the latest tag of
    `github:hoanghuynh296/semi-nextjs-codebase`, sets `transpilePackages`, wires `tokens.css` + `base.css` + `@source`
