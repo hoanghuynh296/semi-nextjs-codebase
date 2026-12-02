@@ -17,7 +17,7 @@ The Semi commands, one per place:
 Building screens needs no command (the `semi-ui` skill runs on its own); density, type scale and text size are asked in words.
 
 The check part changes **no source file**. Its only output is `semi-check.md` at the folder it checks: every issue with
-`file:line` and what to do. Nothing is fixed until the user says so. When nothing is left, `semi-check.md` is deleted.
+`file:line` and what to do. Nothing is fixed until the user says so. When nothing is left (no issue, no semi-lint warning), `semi-check.md` is deleted.
 
 ## Workflow
 
@@ -25,13 +25,26 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
    ```bash
    node "<path-to-this-skill>/scripts/audit.mjs" --cwd "<workspace-or-app-dir>"
    ```
-   No app at all → stop and point to `/semi-new-app`. Nothing found → say so and stop. Folders git ignores and nested
+   No app at all → stop and point to `/semi-new-app`. Folders git ignores and nested
    repositories (their own `.git`) are left out, one "Bỏ qua …" line each; `--include <dir>` (audit and `fix.mjs`)
    checks one on purpose when the user asks.
+   The audit judges each route `page.tsx` on what it renders: it follows the page's local imports (relative, tsconfig /
+   jsconfig `paths` and `baseUrl`, barrels, `dynamic()` / `lazy()` / `import()`, 3 files deep) and the route's
+   `layout.tsx` / `template.tsx`, so a thin page that renders `<OrdersView />` is judged on the view, and the issue names
+   the page with the view's `file:line`. A menu or frame most pages import, or a layout's nav, makes no page a list page.
+   What it cannot read (`.jsx` / `.js` pages, a `pages/` folder, an app without `page.tsx`, a screen loaded by a path
+   computed at run time) is printed as "Audit không đọc được".
+   **Nothing found is not "the app follows Semi":** the summary then says `Kiểm tra tĩnh: 0 vấn đề. Chưa kiểm: rà màn
+   hình (4b), mật độ (5), tiếp cận (6)`. Say so, skip steps 3–7 (nothing static to fix; semi-lint warnings the user wants fixed are phase 3 work) and go on to the screen review of step 8
+   (§19 and §19b), then steps 9 and 10, on the app's key routes.
 2. **Show** the summary it prints, as is (Vietnamese, short): a table per app with its phase and issue count, then the
-   issues grouped in a few lines. Link `semi-check.md` for the details; do not add long lists.
+   issues grouped in a few lines. Link `semi-check.md` for the details; do not add long lists. `semi-check.md` also
+   lists the app's **semi-lint warnings** per rule (count, first files): they are not issues and never change `--ci`,
+   but they are Semi rules the app breaks, so name the biggest ones and offer to fix them in phase 3.
 3. **Ask** (`AskUserQuestion`) whether to fix now: "Sửa hết theo thứ tự (Recommended)", "Chỉ phase 1–2 (nền móng,
-   token)", "Chưa sửa". A periodic check in CI uses `--ci` and stops here.
+   token)", "Chưa sửa". A periodic check in CI uses `--ci` and stops here. Findings marked *(mới, chưa tính --ci)* are
+   checks or page resolution new in 1.7 (an `@semi/ui` older than the plugin, `semi-version`; a list found in a view):
+   they are fixed like the others but do not fail `--ci` / `--verify` until 2.0.
 4. **Ask the decisions now**, so the answers are known before you start (`AskUserQuestion`, up to 4 per call):
    - **Theme**, when the `providers` item says the theme is not clear ("chưa rõ app sáng hay tối"): ask whether the app
      is light or dark today, and pass `--theme dark|light` to `fix.mjs` (foundation and tokens). Never guess light.
@@ -157,10 +170,10 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
 
 | Phase | Issues | How it is fixed |
 |---|---|---|
-| 1. Nền móng (`F…`) | `@semi/ui` not installed, `transpilePackages`, Semi CSS, a second Tailwind build next to Semi's CSS without the scoped entry (`second-build`), `semi-lint.json`, layout providers, brand kit not installed / not wired (`brand`), a style / palette left from before 1.0 (`legacy-look`), fonts not loaded (`fonts`), Tailwind v3 | `fix.mjs foundation` (installs, keeps Next / Tailwind) + the layout by hand, screenshots before / after |
+| 1. Nền móng (`F…`) | `@semi/ui` not installed, `@semi/ui` older than the plugin (`semi-version`: run `/semi-sync`), `transpilePackages`, Semi CSS, a second Tailwind build next to Semi's CSS without the scoped entry (`second-build`), `semi-lint.json`, layout providers, brand kit not installed / not wired (`brand`), a style / palette left from before 1.0 (`legacy-look`), fonts not loaded (`fonts`), Tailwind v3 | `fix.mjs foundation` (installs, keeps Next / Tailwind) + the layout by hand, screenshots before / after |
 | 2. Token | colour / size / radius classes the codemod maps safely (`rounded-lg` → `rounded-control`, `shadow-sm` → `shadow-card`) | `fix.mjs tokens [--only dir] [--dry-run] [--theme dark\|light]` |
 | 3. Sửa tay (`L…`) | lint hits no codemod can fix safely | edits by hand |
-| 4. Cấu trúc (`D…`) | AppShell / AppHeader frame, local wrappers, list pages without `SubpageToolbar`, tables, components that duplicate `@semi/ui`, other UI libraries | asks: fix, or keep (`semi-lint.json` `keep`) |
+| 4. Cấu trúc (`D…`) | AppShell / AppHeader frame, local wrappers, list pages without `SubpageToolbar` / `StickyContextBar` (the page with its view's `file:line`), tables, components that duplicate `@semi/ui`, other UI libraries | asks: fix, or keep (`semi-lint.json` `keep`) |
 | 4b. Không "AI" + review | the generic AI screen (`DESIGN_SYSTEM.md` §19; `decorative-icon-tones` is the only part lint finds, in phase 3) and the screen review (§19b: missing loading / empty / error / no-permission states, platform conventions, brand voice) | reviewed by eye on the key screens, proposed, applied with the user's yes |
 | 5. Mật độ | the density budgets of §4c on the rendered pages: text against a box's edge, rows shorter than a control, frames four deep, five text sizes or four colours in a box, two filled buttons in a view, boxes closer than 8px, double lines | `scripts/vendor/density.mjs <url…>` (or `--snippet` in a browser tool), fixed by hand with the user's yes |
 | 6. Tiếp cận (a11y) | WCAG 2.2 AA on the rendered pages, both themes: text contrast, field edges, control names, focus rings, 24px targets, field text 16px on phones, image alt, lang, zoom (+ axe-core when installed) | `scripts/vendor/a11y.mjs <url…>` (or `--snippet` in a browser tool), fixed by hand with the user's yes |
@@ -169,9 +182,12 @@ Checks the team chose to keep are listed in `semi-lint.json` (`"keep": { "tables
 prefixes) and only appear as one "Giữ nguyên" line.
 
 Options: `--no-write` (summary only), `--ci` (summary only, exit 1 while issues are left: a periodic check in the
-app's CI), `--json` (full machine-readable report), `--inventory <file>` (per-module token coverage).
+app's CI; findings new in 1.7 and semi-lint warnings do not count), `--json` (full machine-readable report, with
+`structure.pages`: each page's list and toolbar file, and `lint.warnings`), `--inventory <file>` (per-module token
+coverage).
 
 ## Why the file is deleted when clean
 
-`semi-check.md` always mirrors the latest audit: `--verify` rewrites it with the remaining issues and deletes it when
-there are none, so an old file never sends the next run after problems that are already fixed.
+`semi-check.md` always mirrors the latest audit: `--verify` rewrites it with the remaining issues and semi-lint warnings
+and deletes it when there are none, so an old file never sends the next run after problems that are already fixed.
+Its fingerprint covers every file the audit read, including the views a page renders outside the `scan` folders.

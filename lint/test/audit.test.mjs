@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { auditFileState, auditProject, formatSummary, totals, writeAuditFile } from "../../plugin/skills/semi-check/scripts/audit.mjs";
+import { auditFileState, auditProject, formatDetails, formatSummary, isListPage, totals, writeAuditFile } from "../../plugin/skills/semi-check/scripts/audit.mjs";
 import { findSemiGate } from "../../plugin/skills/semi-new-app/scripts/gate.mjs";
 import { wireAgentsMd, wireLintGate } from "../../plugin/skills/semi-new-app/scripts/setup.mjs";
 
@@ -24,7 +24,7 @@ function app() {
   writeFileSync(join(web, "app/globals.css"), `@import "tailwindcss";\n@import "@semi/ui/tokens.css";\n`);
   writeFileSync(
     join(web, "app/page.tsx"),
-    `export default function Page() {\n  return <main className="bg-white text-slate-900"><h1 className="font-bold">T</h1><table />{[1].map((i) => i)}</main>;\n}\n`,
+    `export default function Page() {\n  return <main className="bg-white text-slate-900"><h1 className="font-bold">T</h1><table>{[1].map((i) => <tr key={i} />)}</table></main>;\n}\n`,
   );
   return { root, web };
 }
@@ -179,7 +179,7 @@ test("fix --codemod then a clean --verify deletes semi-check.md", () => {
   writeAuditFile(auditProject(root), root);
   execFileSync("node", [FIX, "--cwd", root, "--codemod"]);
   assert.match(readFileSync(join(web, "app/page.tsx"), "utf8"), /bg-panel text-strong/);
-  writeFileSync(join(web, "app/page.tsx"), readFileSync(join(web, "app/page.tsx"), "utf8").replace("font-bold", "font-semibold"));
+  writeFileSync(join(web, "app/page.tsx"), readFileSync(join(web, "app/page.tsx"), "utf8").replace("font-bold", "font-medium"));
   execFileSync("node", [FIX, "--cwd", root, "--verify"]);
   assert.equal(totals(auditProject(root)).total, 0);
   assert.equal(existsSync(join(root, "semi-check.md")), false);
@@ -325,18 +325,18 @@ test("foundation: a config exported as a function, <html> in a comment (issue #1
 test("#16: a file composing the @semi/ui component it is named like is not a duplicate; tool pages need no toolbar; content skips are listed", () => {
   const { root, web } = app();
   mkdirSync(join(web, "components"));
-  mkdirSync(join(web, "app/slicer"));
+  mkdirSync(join(web, "app/tool"));
   writeFileSync(join(web, "components/Header.tsx"), `import { AppHeader, Button } from "@semi/ui";\nexport function Header() { return <AppHeader title="x" />; }\n`);
   writeFileSync(join(web, "components/Dialog.tsx"), `import { Button } from "@semi/ui";\nexport function Dialog() { return <div role="dialog"><Button>x</Button></div>; }\n`);
   writeFileSync(join(web, "components/Drawing.tsx"), `export const Drawing = () => <svg className="fill-white" />;\n`);
-  writeFileSync(join(web, "app/slicer/page.tsx"), `import { AppHeader } from "@semi/ui";\nexport default function S() { return <><AppHeader title="x" /><canvas />{[1].map((i) => <i key={i} />)}</>; }\n`);
+  writeFileSync(join(web, "app/tool/page.tsx"), `import { AppHeader } from "@semi/ui";\nexport default function S() { return <><AppHeader title="x" /><canvas />{[1].map((i) => <i key={i} />)}</>; }\n`);
   writeFileSync(join(web, "semi-lint.json"), JSON.stringify({ scan: ["app", "components"], skip: { "no-literal-palette": { "components/Drawing.tsx": "illustration: device colours" } } }));
   const r = auditProject(root);
   const issues = r.apps[0].issues;
   const checks = issues.map((i) => `${i.check}:${i.file}`);
   assert.ok(!checks.includes("duplicates:components/Header.tsx"));
   assert.ok(checks.includes("duplicates:components/Dialog.tsx"), "imports Button, not Modal: still a copy");
-  assert.ok(!checks.includes("subpage-toolbar:app/slicer/page.tsx"));
+  assert.ok(!checks.includes("subpage-toolbar:app/tool/page.tsx"));
   assert.ok(checks.includes("subpage-toolbar:app/page.tsx"));
   assert.ok(!issues.some((i) => i.file === "components/Drawing.tsx"), "no codemod or lint issue for a content file");
   assert.match(formatSummary(r), /Minh hoạ \/ màu dữ liệu: `components\/Drawing\.tsx` \(`no-literal-palette`\): illustration: device colours/);
@@ -571,20 +571,415 @@ test("#145 audit detects 0.x brand.json schema, sales-hub-style semi-pending sta
   assert.equal(a.standIns.length, 3);
   assert.match(formatSummary(report), /stand-in tạm \(docs\/MIGRATION-1\.0\.md\)/);
 
-  // StickyContextBar page counted: 2 pages total, 1 has StickyContextBar → 50% covered, so question is NOT asked (#139)
-  assert.equal(a.structure.toolbarPagesCount, 1);
+  // The question counts list pages only, the same ones the subpage-toolbar issues name (#285): app/page.tsx is a list
+  // without a toolbar; app/orders/page.tsx has a StickyContextBar and no list, so it is not a list page.
+  assert.equal(a.structure.toolbarPagesCount, 0);
+  assert.equal(a.structure.listPagesCount, 1);
   assert.equal(a.structure.pageFileCount, 2);
-  assert.equal(a.questions.find((q) => q.id === "page-headers-and-wrappers"), undefined);
+  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /1\/1 list pages without SubpageToolbar \/ StickyContextBar/);
 
-  // Add 2 more pages without toolbar → now 1/4 covered (< 50%), question IS asked and names StickyContextBar
+  // Two pages without a list do not count; a list page with a StickyContextBar counts as covered.
   mkdirSync(join(web, "app/reports"), { recursive: true });
   writeFileSync(join(web, "app/reports/page.tsx"), `export default function R() { return <main>Reports</main>; }\n`);
   mkdirSync(join(web, "app/settings"), { recursive: true });
   writeFileSync(join(web, "app/settings/page.tsx"), `export default function S() { return <main>Settings</main>; }\n`);
+  writeFileSync(
+    join(web, "app/orders/page.tsx"),
+    `import { PageTitle, StickyContextBar } from "@semi/ui";\nexport default function Orders({ rows }) { return <><PageTitle title="Đơn" /><StickyContextBar /><ul>{rows.map((r) => <li key={r}>{r}</li>)}</ul></>; }\n`,
+  );
   const a2 = auditProject(root).apps[0];
+  assert.equal(a2.structure.toolbarPagesCount, 1);
   const structQ = a2.questions.find((q) => q.id === "page-headers-and-wrappers");
-  assert.ok(structQ, "page-headers-and-wrappers question present when < 50% covered");
-  assert.match(structQ.question, /3\/4 pages without SubpageToolbar \/ StickyContextBar/);
+  assert.match(structQ.question, /1\/2 list pages without SubpageToolbar \/ StickyContextBar/);
+  assert.deepEqual(a2.issues.filter((i) => i.check === "subpage-toolbar").map((i) => i.file), ["app/page.tsx"], "the question and the issues agree");
 
+  rmSync(root, { recursive: true });
+});
+
+// ---- #285: the false clean (page resolution, one verdict, lint warnings, honest summary) ----
+const AUDIT = new URL("../../plugin/skills/semi-check/scripts/audit.mjs", import.meta.url).pathname;
+
+/** An app with nothing left to fix, so each test adds only the files it is about. scan: app only (views live outside). */
+function cleanApp() {
+  const { root, web } = app();
+  rmSync(join(web, "app/page.tsx"));
+  writeFileSync(join(web, "semi-lint.json"), JSON.stringify({ scan: ["app"] }));
+  writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\nimport { AppShell } from "@semi/ui";\n` + LAYOUT.replace("<body>", "<body><ThemeProvider><AppShell>").replace("</body>", "</AppShell></ThemeProvider></body>"));
+  writeFileSync(join(web, "AGENTS.md"), "<!-- semi-design-system:start -->\n# Semi\n<!-- semi-design-system:end -->\n");
+  writeFileSync(join(web, "CLAUDE.md"), "@AGENTS.md\n");
+  writeFileSync(join(web, "tsconfig.json"), `{\n  // comment\n  "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["./*"] }, },\n}\n`);
+  return { root, web };
+}
+const put = (dir, file, src) => {
+  mkdirSync(join(dir, file, ".."), { recursive: true });
+  writeFileSync(join(dir, file), src);
+};
+const toolbarIssues = (root) => auditProject(root).apps[0].issues.filter((i) => i.check === "subpage-toolbar");
+const VIEW_LIST = `import { DataTable } from "@semi/ui";\nexport function OrdersView({ rows }) {\n  return <DataTable label="Đơn" rows={rows} columns={[]} />;\n}\n`;
+
+test("#285 the clean fixture is clean, and a clean static audit says what it did not check", () => {
+  const { root } = cleanApp();
+  const r = auditProject(root);
+  assert.deepEqual(r.apps[0].issues, []);
+  const out = formatSummary(r);
+  assert.match(out, /Kiểm tra tĩnh: 0 vấn đề\. Chưa kiểm: rà màn hình \(4b\), mật độ \(5\), tiếp cận \(6\)/);
+  assert.doesNotMatch(out, /Không có vấn đề|✅ xong/);
+  assert.match(out, /không có page\.tsx/, "an app without page.tsx says the structure was not judged");
+  rmSync(root, { recursive: true });
+});
+
+test("#285 a page that renders a view (tsconfig path, outside scan) is judged on the view: file stays the page, where is the view", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/orders/page.tsx", `import { PageTitle } from "@semi/ui";\nimport { OrdersView } from "@/components/OrdersView";\nexport default function P() { return <><PageTitle title="Đơn" /><OrdersView rows={[]} /></>; }\n`);
+  put(web, "components/OrdersView.tsx", VIEW_LIST);
+  const [issue, ...rest] = toolbarIssues(root);
+  assert.equal(rest.length, 0);
+  assert.equal(issue.file, "app/orders/page.tsx");
+  assert.equal(issue.where, "components/OrdersView.tsx:3", "a DataTable with rows= is a list without any .map(");
+  assert.equal(issue.warnOnly, true, "1.6.0 did not see it: reported, not in the --ci exit code");
+  const a = auditProject(root).apps[0];
+  assert.equal(a.structure.listInViewCount, 1);
+  assert.match(formatDetails(auditProject(root)), /`app\/orders\/page\.tsx` \(ở `components\/OrdersView\.tsx:3`\) \*\(mới, chưa tính --ci\)\*/);
+  // keep by the page path still matches
+  writeFileSync(join(web, "semi-lint.json"), JSON.stringify({ scan: ["app"], keep: { "subpage-toolbar": ["app/orders/"] } }));
+  assert.equal(toolbarIssues(root).length, 0);
+  assert.ok(auditProject(root).apps[0].kept.some((k) => k.check === "subpage-toolbar" && k.file === "app/orders/page.tsx"));
+  rmSync(root, { recursive: true });
+});
+
+test("#285 a fully compliant view, a canvas tool page, a login grid and a form with a shared mapped component stay clean", () => {
+  const { root, web } = cleanApp();
+  // compliant: the view has the StickyContextBar next to its list
+  put(web, "app/orders/page.tsx", `import { OrdersView } from "../../components/OrdersView";\nexport default function P() { return <OrdersView rows={[]} />; }\n`);
+  put(web, "components/OrdersView.tsx", VIEW_LIST.replace("return <DataTable", "return <><StickyContextBar /><DataTable").replace("/>;\n}", "/></>;\n}"));
+  // tool page: AppHeader + canvas in the view, whatever it maps
+  put(web, "app/editor/page.tsx", `import CanvasEditor from "@/components/CanvasEditor";\nexport default function P() { return <CanvasEditor />; }\n`);
+  put(web, "components/CanvasEditor.tsx", `import { AppHeader } from "@semi/ui";\nexport default function CanvasEditor({ parts = [] }) { return <><AppHeader title="x" /><canvas /><ul>{parts.map((p) => <li key={p}>{p}</li>)}</ul></>; }\n`);
+  // login: a centring grid (not a card grid) around the sign-in providers
+  // (in a view: the same markup in page.tsx is a 1.6.0 finding, which stays; see the "1.6.0 floor" test)
+  put(web, "app/login/page.tsx", `import Login from "@/components/Login";\nexport default function P() { return <Login />; }\n`);
+  put(web, "components/Login.tsx", `export default function L({ providers = [] }) { return <div className="grid min-h-dvh place-items-center">{providers.map((p) => <ProviderCard key={p} />)}<form /></div>; }\n`);
+  // forms that import a shared menu with a mapped <ul> (6 of the 11 pages reach it): the menu does not make them list pages
+  put(web, "components/UserMenu.tsx", `export function UserMenu({ links = [] }) { return <ul>{links.map((l) => <li key={l}>{l}</li>)}</ul>; }\n`);
+  for (const f of ["profile", "settings", "billing", "team", "help", "faq"]) put(web, `app/${f}/page.tsx`, `import { UserMenu } from "@/components/UserMenu";\nexport default function F() { return <><UserMenu /><form /></>; }\n`);
+  // a detail route: the table of its lines is part of the record (§4d), its header is #304's
+  put(web, "app/orders/[id]/page.tsx", `export default function D({ lines = [] }) { return <DataTable label="Dòng" rows={lines} columns={[]} />; }\n`);
+  // a form whose .map( builds data, with list items elsewhere in the file
+  put(web, "app/tasks/new/page.tsx", `import N from "@/components/NewTask";\nexport default function P() { return <N />; }\n`);
+  put(web, "components/NewTask.tsx", `export default function N({ text = "" }) {\n  const words = text.split(",").map((x) => x.trim());\n  const opts = words.map((w) => ({ key: w }));\n  return <form><ul><li>{words.length}</li></ul></form>;\n}\n`);
+  const a = auditProject(root).apps[0];
+  assert.deepEqual(a.issues, [], a.issues.map((i) => `${i.check}:${i.file}`).join());
+  assert.equal(a.structure.listPagesCount, 1, "only the orders page is a list page");
+  rmSync(root, { recursive: true });
+});
+
+test("#285 the route's layout belongs to the page: a toolbar in [id]/layout.tsx counts; a nav in a layout makes no list page", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/orders/[id]/lines/page.tsx", `export default function P({ lines = [] }) { return <table><tbody>{lines.map((l) => <tr key={l} />)}</tbody></table>; }\n`);
+  put(web, "app/orders/[id]/layout.tsx", `import { StickyContextBar } from "@semi/ui";\nexport default function L({ children }) { return <><StickyContextBar />{children}</>; }\n`);
+  put(web, "app/about/page.tsx", `export default function A() { return <p>x</p>; }\n`);
+  put(web, "app/about/layout.tsx", `import { Nav } from "@/components/Nav";\nexport default function L({ children }) { return <><Nav />{children}</>; }\n`);
+  put(web, "components/Nav.tsx", `export function Nav({ items = [] }) { return <ul>{items.map((i) => <li key={i}>{i}</li>)}</ul>; }\n`);
+  assert.deepEqual(toolbarIssues(root), []);
+  rmSync(join(web, "app/orders/[id]/layout.tsx"));
+  assert.deepEqual(toolbarIssues(root).map((i) => i.file), ["app/orders/[id]/lines/page.tsx"]);
+  rmSync(root, { recursive: true });
+});
+
+test("#285 resolver: import cycle, barrels with export * (no depth), default re-export, lazy() registry, tsconfig extends", () => {
+  const { root, web } = cleanApp();
+  // tsconfig extends a base that holds the paths (with comments and trailing commas)
+  writeFileSync(join(web, "tsconfig.base.json"), `{\n  /* base */\n  "compilerOptions": { "baseUrl": ".", "paths": { "~/*": ["./src/*"], }, },\n}\n`);
+  writeFileSync(join(web, "tsconfig.json"), `{ "extends": "./tsconfig.base.json", "compilerOptions": { "strict": true } }\n`);
+  // page → (barrel) → View (1) → (barrel) → Table (2) → Rows (3): the list sits at depth 3 behind two barrels
+  put(web, "app/a/page.tsx", `import { AView } from "~/views";\nexport default function P() { return <AView />; }\n`);
+  put(web, "src/views/index.ts", `export * from "./AView";\nexport { default as BView } from "./BView";\n`);
+  put(web, "src/views/AView.tsx", `import { ATable } from "~/parts";\nexport function AView() { return <ATable />; }\n`);
+  put(web, "src/parts/index.ts", `export * from "./ATable";\n`);
+  put(web, "src/parts/ATable.tsx", `import { Rows } from "./Rows";\nexport function ATable() { return <Rows />; }\n`);
+  put(web, "src/parts/Rows.tsx", `import { ATable } from "./ATable";\nexport function Rows({ rows = [] }) {\n  return <ul>{rows.map((r) => <li key={r}>{r}</li>)}</ul>;\n}\nexport const again = ATable;\n`);
+  // Semi's ItemGroup of Items is a list too
+  put(web, "app/e/page.tsx", `import { ItemGroup, Item } from "@semi/ui";\nexport default function P({ projects = [] }) {\n  return <ItemGroup label="Dự án">{projects.map((p) => (\n    <Item key={p} title={p} />))}</ItemGroup>;\n}\n`);
+  // default re-export through the barrel
+  put(web, "app/b/page.tsx", `import { BView } from "~/views";\nexport default function P() { return <BView />; }\n`);
+  put(web, "src/views/BView.tsx", `export default function BView({ rows = [] }) {\n  return <DataTable rows={rows} columns={[]} />;\n}\n`);
+  // a lazy() registry of screens, and one screen mounted by a computed path
+  put(web, "app/c/page.tsx", `import { lazy } from "react";\nconst SCREENS = { list: lazy(() => import("../../src/screens/CList")) };\nexport default function P({ id }) { const S = SCREENS[id]; return <S />; }\n`);
+  put(web, "src/screens/CList.tsx", `export default function CList({ rows = [] }) {\n  return <div className="grid grid-cols-3">{rows.map((r) => <ProductCard key={r} />)}</div>;\n}\n`);
+  put(web, "app/d/page.tsx", `export default function P({ name }) { const S = import(\`../../src/screens/\${name}\`); return null; }\n`);
+  const a = auditProject(root).apps[0];
+  const where = Object.fromEntries(a.issues.filter((i) => i.check === "subpage-toolbar").map((i) => [i.file, i.where]));
+  assert.deepEqual(where, { "app/a/page.tsx": "src/parts/Rows.tsx:3", "app/b/page.tsx": "src/views/BView.tsx:2", "app/c/page.tsx": "src/screens/CList.tsx:2", "app/e/page.tsx": "app/e/page.tsx:3" });
+  assert.match(a.structure.limits.join(), /import\(\) tính lúc chạy \(app\/d\/page\.tsx/);
+  assert.match(formatSummary(auditProject(root)), /Audit không đọc được: .*import\(\) tính lúc chạy/);
+  rmSync(root, { recursive: true });
+});
+
+test("#285 depth stops at 3 real hops", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/a/page.tsx", `import { V1 } from "@/c/V1";\nexport default function P() { return <V1 />; }\n`);
+  for (const [n, next] of [[1, 2], [2, 3], [3, 4]]) put(web, `c/V${n}.tsx`, `import { V${next} } from "./V${next}";\nexport function V${n}() { return <V${next} />; }\n`);
+  put(web, "c/V4.tsx", `export function V4({ rows = [] }) { return <ul>{rows.map((r) => <li key={r} />)}</ul>; }\n`);
+  assert.deepEqual(toolbarIssues(root), [], "the list at depth 4 is not read");
+  writeFileSync(join(web, "c/V3.tsx"), `export function V3({ rows = [] }) { return <ul>{rows.map((r) => <li key={r} />)}</ul>; }\n`);
+  assert.equal(toolbarIssues(root)[0]?.where, "c/V3.tsx:1");
+  rmSync(root, { recursive: true });
+});
+
+test("#285 semi-lint warnings are listed in semi-check.md, are not issues and keep the file", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/page.tsx", `export default function P() {\n  return <h1 className="font-semibold">T</h1>;\n}\n`);
+  const r = auditProject(root);
+  assert.deepEqual(r.apps[0].issues, []);
+  assert.equal(totals(r).warnings, 1);
+  assert.match(formatSummary(r), /Cảnh báo semi-lint: 1 \(không tính là vấn đề/);
+  const path = writeAuditFile(r, root);
+  assert.ok(path, "warnings keep semi-check.md");
+  assert.match(readFileSync(path, "utf8"), /### Cảnh báo semi-lint \(1, không tính là vấn đề\)[\s\S]*- `heading-weight` ×1 trong 1 file: `app\/page\.tsx:2`/);
+  assert.match(readFileSync(path, "utf8"), /Kiểm tra tĩnh: 0 vấn đề/);
+  rmSync(root, { recursive: true });
+});
+
+test("#285 --ci and --verify: findings new in 1.x do not fail, an existing finding does", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/orders/page.tsx", `import { OrdersView } from "@/components/OrdersView";\nexport default function P() { return <OrdersView rows={[]} />; }\n`);
+  put(web, "components/OrdersView.tsx", VIEW_LIST);
+  put(web, "node_modules/@semi/ui/package.json", JSON.stringify({ name: "@semi/ui", version: "1.0.0" }));
+  const a = auditProject(root).apps[0];
+  assert.deepEqual(a.issues.map((i) => `${i.check}:${Boolean(i.warnOnly)}`).sort(), ["semi-version:true", "subpage-toolbar:true"]);
+  assert.match(a.issues.find((i) => i.check === "semi-version").fix, /\/semi-sync/);
+  const run = (args) => {
+    try {
+      execFileSync("node", args, { stdio: "pipe" });
+      return 0;
+    } catch (e) {
+      return e.status;
+    }
+  };
+  assert.equal(run([AUDIT, "--cwd", root, "--ci"]), 0, "only new findings: --ci passes");
+  assert.equal(run([FIX, "--cwd", root, "--verify"]), 0, "only new findings: --verify passes");
+  assert.ok(existsSync(join(root, "semi-check.md")), "and they are still written down");
+  // the same list in page.tsx itself: 1.6.0 saw it, so it keeps failing --ci
+  put(web, "app/orders/page.tsx", `export default function P({ rows = [] }) { return <ul>{rows.map((r) => <li key={r} />)}</ul>; }\n`);
+  assert.equal(auditProject(root).apps[0].issues.find((i) => i.check === "subpage-toolbar").warnOnly, undefined);
+  assert.equal(run([AUDIT, "--cwd", root, "--ci"]), 1);
+  assert.equal(run([FIX, "--cwd", root, "--verify"]), 1);
+  // an up-to-date @semi/ui is no finding
+  put(web, "node_modules/@semi/ui/package.json", JSON.stringify({ name: "@semi/ui", version: "99.0.0" }));
+  assert.ok(!auditProject(root).apps[0].issues.some((i) => i.check === "semi-version"));
+  rmSync(root, { recursive: true });
+});
+
+test("#285 semi-check.md goes stale when a view outside the scan dirs changes", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/orders/page.tsx", `import { OrdersView } from "@/components/OrdersView";\nexport default function P() { return <OrdersView rows={[]} />; }\n`);
+  put(web, "components/OrdersView.tsx", VIEW_LIST);
+  writeAuditFile(auditProject(root), root);
+  assert.equal(auditFileState(root).fresh, true);
+  writeFileSync(join(web, "components/OrdersView.tsx"), VIEW_LIST + "// edit\n");
+  assert.equal(auditFileState(root).fresh, false);
+  rmSync(root, { recursive: true });
+});
+
+test("#285 what the audit cannot read is said: .jsx pages and a pages/ folder", () => {
+  const { root, web } = cleanApp();
+  writeFileSync(join(web, "semi-lint.json"), JSON.stringify({ scan: ["app", "pages"] }));
+  put(web, "app/x/page.jsx", `export default function P() { return <p>x</p>; }\n`);
+  put(web, "pages/index.tsx", `export default function P() { return <p>x</p>; }\n`);
+  const limits = auditProject(root).apps[0].structure.limits.join(" | ");
+  assert.match(limits, /1 trang \.jsx \/ \.js/);
+  assert.match(limits, /thư mục pages\//);
+  rmSync(root, { recursive: true });
+});
+
+// ---- #285 review round: the 1.6.0 verdict is a floor, shared files, nav, warnings-only exit, staleness ----
+const exitOf = (args) => {
+  try {
+    execFileSync("node", args, { stdio: "pipe" });
+    return 0;
+  } catch (e) {
+    return e.status;
+  }
+};
+const byFile = (root) => Object.fromEntries(toolbarIssues(root).map((i) => [i.file, Boolean(i.warnOnly)]));
+const MAPPED_UL = (name) => `export function ${name}({ rows = [] }) {\n  return <ul>{rows.map((r) => <li key={r}>{r}</li>)}</ul>;\n}\n`;
+
+test("#285 1.6.0 floor: a [category] list route, a detail page.tsx with its own map, a root layout viewport, a toolbar in a dialog keep their blocking finding", () => {
+  const { root, web } = cleanApp();
+  // root layout: AppHeader + Next's `export const viewport` is no tool page
+  writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\nimport { AppHeader, ThemeProvider } from "@semi/ui";\nexport const viewport = { themeColor: "#fff" };\n` + LAYOUT.replace("<body>", "<body><ThemeProvider><AppHeader title=\"x\" />").replace("</body>", "</ThemeProvider></body>"));
+  // a list route under a parameter with no parent page (no app/shop/page.tsx): 1.6.0 flagged it
+  put(web, "app/shop/[category]/page.tsx", `export default function P({ items = [] }) { return <ul>{items.map((i) => <li key={i}>{i}</li>)}</ul>; }\n`);
+  // a detail route under a list page whose page.tsx maps its lines itself: 1.6.0 flagged it, it stays
+  put(web, "app/orders/page.tsx", `import { StickyContextBar } from "@semi/ui";\nexport default function P() { return <StickyContextBar />; }\n`);
+  put(web, "app/orders/[id]/page.tsx", `export default function D({ lines = [] }) { return <table><tbody>{lines.map((l) => <tr key={l} />)}</tbody></table>; }\n`);
+  // a detail route whose lines sit in a view: a new finding, skipped (decision a)
+  put(web, "app/orders/[id]/edit/page.tsx", `export default function E() { return <form />; }\n`);
+  put(web, "app/invoices/page.tsx", `import { StickyContextBar } from "@semi/ui";\nexport default function P() { return <StickyContextBar />; }\n`);
+  put(web, "app/invoices/[id]/page.tsx", `import { Lines } from "@/components/Lines";\nexport default function D() { return <Lines />; }\n`);
+  put(web, "components/Lines.tsx", MAPPED_UL("Lines"));
+  // a parameter route with no parent page whose list sits in a view: a list route, a new finding (decision a)
+  put(web, "app/catalog/[slug]/page.tsx", `import { Products } from "@/components/Products";\nexport default function P() { return <Products />; }\n`);
+  put(web, "components/Products.tsx", MAPPED_UL("Products"));
+  // a list page.tsx that renders a dialog importing SubpageToolbar: 1.6.0 flagged it
+  put(web, "app/tasks/page.tsx", `import { FilterDialog } from "@/components/FilterDialog";\nexport default function P({ rows = [] }) { return <><FilterDialog /><ul>{rows.map((r) => <li key={r} />)}</ul></>; }\n`);
+  put(web, "components/FilterDialog.tsx", `import { Modal, SubpageToolbar } from "@semi/ui";\nexport function FilterDialog() { return <Modal><SubpageToolbar /></Modal>; }\n`);
+  // a view list under the AppHeader + viewport root layout: a new finding, not hidden as a tool page
+  put(web, "app/people/page.tsx", `import { People } from "@/components/People";\nexport default function P() { return <People />; }\n`);
+  put(web, "components/People.tsx", MAPPED_UL("People"));
+  assert.deepEqual(byFile(root), {
+    "app/shop/[category]/page.tsx": false,
+    "app/catalog/[slug]/page.tsx": true,
+    "app/orders/[id]/page.tsx": false,
+    "app/tasks/page.tsx": false,
+    "app/people/page.tsx": true,
+  });
+  // the page's own layout clears a 1.6.0 finding
+  put(web, "app/tasks/layout.tsx", `import { SubpageToolbar } from "@semi/ui";\nexport default function L({ children }) { return <><SubpageToolbar />{children}</>; }\n`);
+  assert.equal(byFile(root)["app/tasks/page.tsx"], undefined);
+  // a real tool file (AppHeader + canvas in one file) still exempts a new finding
+  writeFileSync(join(web, "components/People.tsx"), `import { AppHeader } from "@semi/ui";\n` + MAPPED_UL("People").replace("return <ul>", "return <><AppHeader title=\"x\" /><canvas /><ul>").replace("</ul>;", "</ul></>;"));
+  assert.equal(byFile(root)["app/people/page.tsx"], undefined);
+  // a tool page: its header component (AppHeader) and a <Viewport3D> in the page, a list in a modal it renders
+  put(web, "app/editor/page.tsx", `import { ToolHeader } from "@/components/ToolHeader";\nimport { PrintModal } from "@/components/PrintModal";\nexport default function P() { return <><ToolHeader /><Viewport3D /><PrintModal /></>; }\n`);
+  put(web, "components/ToolHeader.tsx", `import { AppHeader } from "@semi/ui";\nexport function ToolHeader() { return <AppHeader title="x" />; }\n`);
+  put(web, "components/PrintModal.tsx", MAPPED_UL("PrintModal"));
+  assert.equal(byFile(root)["app/editor/page.tsx"], undefined);
+  writeFileSync(join(web, "app/editor/page.tsx"), readFileSync(join(web, "app/editor/page.tsx"), "utf8").replace("<Viewport3D />", ""));
+  assert.equal(byFile(root)["app/editor/page.tsx"], true, "without the viewport it is a list page");
+  rmSync(root, { recursive: true });
+});
+
+test("#285 shared = 3 pages or more and more than half: a view on 2 of 3 pages flags both; a DataTable view is never shared", () => {
+  const { root, web } = cleanApp();
+  put(web, "components/ListView.tsx", MAPPED_UL("ListView"));
+  for (const f of ["a", "b"]) put(web, `app/${f}/page.tsx`, `import { ListView } from "@/components/ListView";\nexport default function P() { return <ListView />; }\n`);
+  put(web, "app/c/page.tsx", `export default function P() { return <p>c</p>; }\n`);
+  assert.deepEqual(byFile(root), { "app/a/page.tsx": true, "app/b/page.tsx": true });
+  // a DataTable view reached by 3 of 4 pages: still a list on each
+  put(web, "components/Table.tsx", VIEW_LIST);
+  for (const f of ["a", "b", "c"]) put(web, `app/${f}/page.tsx`, `import { OrdersView } from "@/components/Table";\nexport default function P() { return <OrdersView rows={[]} />; }\n`);
+  put(web, "app/d/page.tsx", `export default function P() { return <p>d</p>; }\n`);
+  assert.deepEqual(Object.keys(byFile(root)).sort(), ["app/a/page.tsx", "app/b/page.tsx", "app/c/page.tsx"]);
+  rmSync(root, { recursive: true });
+});
+
+test("#285 a 1-2 page app with a nav component does not become a list page", () => {
+  const { root, web } = cleanApp();
+  put(web, "components/SideNav.tsx", MAPPED_UL("SideNav"));
+  put(web, "components/Links.tsx", `export function Links({ items = [] }) {\n  return <nav><ul>{items.map((i) => <li key={i}>{i}</li>)}</ul></nav>;\n}\n`);
+  put(web, "app/page.tsx", `import { SideNav } from "@/components/SideNav";\nexport default function P() { return <><SideNav /><form /></>; }\n`);
+  put(web, "app/about/page.tsx", `import { Links } from "@/components/Links";\nexport default function P() { return <><Links /><p>x</p></>; }\n`);
+  assert.deepEqual(byFile(root), {});
+  rmSync(root, { recursive: true });
+});
+
+// ---- #285 review round 2: nav, Next's viewport types, shared toolbar, header depth, root layout ----
+test("#285 a list view with a pagination <nav> and a *Tabs.tsx holding <DataTable rows= are lists, not nav", () => {
+  const { root, web } = cleanApp();
+  put(web, "components/OrdersList.tsx", `export function OrdersList({ rows = [] }) {\n  return <><ul>{rows.map((r) => <li key={r}>{r}</li>)}</ul>\n    <nav aria-label="Trang"><button>1</button></nav></>;\n}\n`);
+  put(web, "app/orders/page.tsx", `import { OrdersList } from "@/components/OrdersList";\nexport default function P() { return <OrdersList />; }\n`);
+  put(web, "components/ProductTabs.tsx", VIEW_LIST.replace("OrdersView", "ProductTabs"));
+  put(web, "app/products/page.tsx", `import { ProductTabs } from "@/components/ProductTabs";\nexport default function P() { return <ProductTabs rows={[]} />; }\n`);
+  assert.deepEqual(byFile(root), { "app/orders/page.tsx": true, "app/products/page.tsx": true });
+  // the same mapped list inside the <nav> is a nav (the 1-2 page nav test has the plain case)
+  writeFileSync(join(web, "components/OrdersList.tsx"), `export function OrdersList({ rows = [] }) {\n  return <div role="navigation"><ul>{rows.map((r) => <li key={r}>{r}</li>)}</ul></div>;\n}\n`);
+  assert.deepEqual(byFile(root), { "app/products/page.tsx": true });
+  rmSync(root, { recursive: true });
+});
+
+test("#285 Next's viewport API in a page is no viewport: export, generateViewport, import type { Viewport }, : Viewport", () => {
+  const list = `export default function P({ rows = [] }) { return <><AppHeader title="x" /><ul>{rows.map((r) => <li key={r} />)}</ul></>; }\n`;
+  const head = `import { AppHeader } from "@semi/ui";\n`;
+  assert.equal(isListPage(head + `export const viewport = { themeColor: "#fff" };\n` + list), true, "export const viewport");
+  assert.equal(isListPage(head + `import type { Metadata, Viewport } from "next";\n` + list), true, "import type { Viewport }");
+  assert.equal(isListPage(head + `export function generateViewport(): Viewport { return {}; }\n` + list), true, "generateViewport(): Viewport");
+  assert.equal(isListPage(head + `const v = { themeColor: "#fff" } satisfies Viewport;\n` + list), true, "satisfies Viewport");
+  // a viewport of the page's own is still a tool page
+  assert.equal(isListPage(head + `const viewport = useRef(null);\n` + list), false);
+  assert.equal(isListPage(head + `<Viewport3D />\n` + list), false);
+});
+
+test("#285 a shared file gives no toolbar; the header of a tool page comes only from a file the page renders directly", () => {
+  const { root, web } = cleanApp();
+  // a frame with a toolbar on all 3 pages is shared: the list page with its own list view stays flagged
+  put(web, "components/Frame.tsx", `import { SubpageToolbar } from "@semi/ui";\nexport function Frame({ children }) { return <div><SubpageToolbar />{children}</div>; }\n`);
+  for (const f of ["a", "b", "c"]) put(web, `app/${f}/page.tsx`, `import { Frame } from "@/components/Frame";\n${f === "a" ? `import { AList } from "@/components/AList";\n` : ""}export default function P() { return <Frame>${f === "a" ? "<AList />" : "<p />"}</Frame>; }\n`);
+  put(web, "components/AList.tsx", MAPPED_UL("AList"));
+  assert.deepEqual(byFile(root), { "app/a/page.tsx": true });
+  // a page with a bare `viewport` word and AppHeader two hops away (page → ToolFrame → ToolBar) is no tool page
+  put(web, "app/d/page.tsx", `import { useRef } from "react";\nimport { ToolFrame } from "@/components/ToolFrame";\nimport { DList } from "@/components/DList";\nexport default function P() { const viewport = useRef(null); return <><ToolFrame /><DList /></>; }\n`);
+  put(web, "components/ToolFrame.tsx", `import { ToolBar } from "@/components/ToolBar";\nexport function ToolFrame() { return <ToolBar />; }\n`);
+  put(web, "components/ToolBar.tsx", `import { AppHeader } from "@semi/ui";\nexport function ToolBar() { return <AppHeader title="x" />; }\n`);
+  put(web, "components/DList.tsx", MAPPED_UL("DList"));
+  assert.equal(byFile(root)["app/d/page.tsx"], true, "AppHeader at depth 2 is no header of the page");
+  writeFileSync(join(web, "components/ToolFrame.tsx"), `import { AppHeader } from "@semi/ui";\nexport function ToolFrame() { return <AppHeader title="x" />; }\n`);
+  assert.equal(byFile(root)["app/d/page.tsx"], undefined, "AppHeader at depth 1 is the page's header: a tool page");
+  rmSync(root, { recursive: true });
+});
+
+test("#285 a toolbar in the root layout clears no page; a route segment's own layout does", () => {
+  const { root, web } = cleanApp();
+  writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\nimport { AppShell, SubpageToolbar } from "@semi/ui";\nimport { Shell } from "@/components/Shell";\n` + LAYOUT.replace("<body>", "<body><ThemeProvider><AppShell><SubpageToolbar /><Shell />").replace("</body>", "</AppShell></ThemeProvider></body>"));
+  put(web, "components/Shell.tsx", `import { StickyContextBar } from "@semi/ui";\nexport function Shell() { return <StickyContextBar />; }\n`);
+  // a 1.6.0 finding (the list in page.tsx) and a new one (the list in a view)
+  put(web, "app/tasks/page.tsx", `export default function P({ rows = [] }) { return <ul>{rows.map((r) => <li key={r} />)}</ul>; }\n`);
+  put(web, "app/people/page.tsx", `import { People } from "@/components/People";\nexport default function P() { return <People />; }\n`);
+  put(web, "components/People.tsx", MAPPED_UL("People"));
+  assert.deepEqual(byFile(root), { "app/tasks/page.tsx": false, "app/people/page.tsx": true });
+  put(web, "app/tasks/layout.tsx", `import { SubpageToolbar } from "@semi/ui";\nexport default function L({ children }) { return <><SubpageToolbar />{children}</>; }\n`);
+  put(web, "app/people/layout.tsx", `import { Shell } from "@/components/Shell";\nexport default function L({ children }) { return <><Shell />{children}</>; }\n`);
+  assert.deepEqual(byFile(root), {});
+  rmSync(root, { recursive: true });
+});
+
+test("#285 only warnings left: --ci and --verify exit 0 and semi-check.md says it is kept for the warnings", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/page.tsx", `export default function P() {\n  return <h1 className="font-semibold">T</h1>;\n}\n`);
+  assert.equal(totals(auditProject(root)).total, 0);
+  assert.equal(totals(auditProject(root)).warnings, 1);
+  assert.equal(exitOf([AUDIT, "--cwd", root, "--ci"]), 0);
+  assert.equal(exitOf([FIX, "--cwd", root, "--verify"]), 0);
+  assert.match(readFileSync(join(root, "semi-check.md"), "utf8"), /File được xoá khi audit không còn vấn đề và không còn cảnh báo semi-lint\./);
+  rmSync(root, { recursive: true });
+});
+
+test("#285 semi-check.md goes stale after an edit to a layout's import or to a tsconfig extends parent", () => {
+  const { root, web } = cleanApp();
+  writeFileSync(join(web, "tsconfig.base.json"), `{ "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["./*"] } } }\n`);
+  writeFileSync(join(web, "tsconfig.json"), `{ "extends": "./tsconfig.base.json" }\n`);
+  // a semi-lint warning keeps semi-check.md
+  put(web, "app/x/page.tsx", `export default function P() {\n  return <h1 className="font-semibold">T</h1>;\n}\n`);
+  put(web, "app/x/layout.tsx", `import { Frame } from "@/components/Frame";\nexport default function L({ children }) { return <Frame>{children}</Frame>; }\n`);
+  put(web, "components/Frame.tsx", `export function Frame({ children }) { return <div>{children}</div>; }\n`);
+  writeAuditFile(auditProject(root), root);
+  assert.equal(auditFileState(root).fresh, true);
+  writeFileSync(join(web, "components/Frame.tsx"), `export function Frame({ children }) { return <section>{children}</section>; }\n`);
+  assert.equal(auditFileState(root).fresh, false, "a layout's import changed");
+  writeAuditFile(auditProject(root), root);
+  assert.equal(auditFileState(root).fresh, true);
+  // a change that moves no file this app reaches today (the next import of "#lib/x" would)
+  writeFileSync(join(web, "tsconfig.base.json"), `{ "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["./*"], "#lib/*": ["./lib/*"] } } }\n`);
+  assert.equal(auditFileState(root).fresh, false, "the tsconfig extends parent changed");
+  rmSync(root, { recursive: true });
+});
+
+test("#285 semi-version reads the app's own @semi/ui (not a brand kit's) and foundation hands it to /semi-sync", () => {
+  const { root, web } = cleanApp();
+  put(web, "node_modules/@semi/ui/package.json", JSON.stringify({ name: "@semi/ui", version: "1.0.0" }));
+  const out = execFileSync("node", [FIX, "--cwd", root, "foundation"], { encoding: "utf8" });
+  assert.match(out, /Làm tay:[\s\S]*@semi\/ui 1\.0\.0 cũ hơn plugin[^\n]*chạy \/semi-sync/);
+  // the app pins its own @semi/ui by tag, with no copy in its node_modules
+  rmSync(join(web, "node_modules"), { recursive: true });
+  const pkg = JSON.parse(readFileSync(join(web, "package.json"), "utf8"));
+  pkg.dependencies["@semi/ui"] = "github:hoanghuynh296/semi-nextjs-codebase#v1.0.0";
+  writeFileSync(join(web, "package.json"), JSON.stringify(pkg));
+  assert.ok(auditProject(root).apps[0].issues.some((i) => i.check === "semi-version"));
+  // only a brand kit depends on @semi/ui (an old pin in node_modules): not the app's, no finding
+  delete pkg.dependencies["@semi/ui"];
+  pkg.dependencies["@acme/brand"] = "1.0.0";
+  writeFileSync(join(web, "package.json"), JSON.stringify(pkg));
+  put(web, "node_modules/@semi/ui/package.json", JSON.stringify({ name: "@semi/ui", version: "1.0.0" }));
+  assert.ok(!auditProject(root).apps[0].issues.some((i) => i.check === "semi-version"));
   rmSync(root, { recursive: true });
 });

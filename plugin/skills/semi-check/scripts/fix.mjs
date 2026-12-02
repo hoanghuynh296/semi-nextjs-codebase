@@ -129,6 +129,8 @@ if (mode === "foundation") {
       process.exitCode = 1;
       continue;
     }
+    // semi-version: the plugin cannot upgrade an app in place (migrations, a brand kit's pin): /semi-sync does it
+    if (todo.has("semi-version")) manual.push(`${name}: ${app.issues.find((i) => i.check === "semi-version").what}: chạy /semi-sync (nâng @semi/ui, chạy migration), rồi chạy lại /semi-check`);
     if (todo.has("semi-ui")) {
       spec ||= resolveTargetSpec().spec;
       console.log(`${name}: cài @semi/ui (${spec}), giữ nguyên Next / Tailwind…`);
@@ -273,5 +275,12 @@ for (const app of appsOf(report)) {
 }
 const t = totals(report);
 process.stdout.write("\n" + formatSummary(report, shown(path)).replace("**Tiếp theo:** đồng ý để /semi-check sửa theo từng giai đoạn.", "**Còn lại:** làm tiếp theo file chi tiết."));
-console.log(t.total ? `\nCòn ${t.total} vấn đề, ${shown(path)} đã cập nhật.` : `\nHết vấn đề: đã xoá semi-check.md.`);
-process.exit(t.total || failed ? 1 : 0);
+console.log(
+  t.total
+    ? `\nCòn ${t.total} vấn đề${t.warnOnly ? ` (${t.warnOnly} mới từ 1.7, chưa tính vào exit code)` : ""}, ${shown(path)} đã cập nhật.`
+    : path
+      ? `\nHết vấn đề; ${shown(path)} còn ${t.warnings} cảnh báo semi-lint (không tính).`
+      : `\nHết vấn đề: đã xoá semi-check.md.`,
+);
+// Findings new in 1.x (warnOnly) and semi-lint warnings do not fail --verify (#285).
+process.exit(t.blocking || failed ? 1 : 0);
