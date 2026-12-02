@@ -110,8 +110,10 @@ for (const [name, viewport] of Object.entries(SIZES))
           if (want !== "bar") continue;
           const bar = await copy(p).evaluate((el) => {
             const s = getComputedStyle(el), t = el.firstElementChild!.getBoundingClientRect(), r = el.getBoundingClientRect();
-            return { text: el.textContent, hidden: el.getAttribute("aria-hidden"), size: s.fontSize, weight: s.fontWeight, duration: s.transitionDuration, inside: t.left >= r.left && t.right <= r.right + 0.5, one: t.height < 30, room: r.width - 8, from: t.left - document.querySelector("[data-detail-header] > button")!.getBoundingClientRect().right, after: document.querySelector("[data-detail-nav]")!.getBoundingClientRect().left - r.right };
+            return { text: el.textContent, hidden: el.getAttribute("aria-hidden"), size: s.fontSize, weight: s.fontWeight, duration: s.transitionDuration, inside: t.left >= r.left && t.right <= r.right + 0.5, one: t.height < 30, room: r.width - 8, from: t.left - document.querySelector("[data-detail-header] > button")!.getBoundingClientRect().right, after: document.querySelector("[data-detail-nav]")!.getBoundingClientRect().left - r.right, off: (() => { const h = el.closest<HTMLElement>("[data-detail-header]")!, b = h.getBoundingClientRect(); return Math.abs((t.top + t.bottom) / 2 - (b.top + h.clientTop + h.clientHeight / 2)); })() };
           });
+          // the copy's box in the middle of the row, its bottom border aside (#295)
+          expect(bar.off, `${mode} centred`).toBeLessThan(0.1);
           expect(bar).toMatchObject({ hidden: "true", weight: "500", size: size !== "legacy" ? "17px" : "15px", duration: "0.15s", inside: true, one: true, from: 12 });
           expect(words(bar.text)).toBe(title);
           expect(bar.room).toBeGreaterThan(viewport.width < 400 ? 200 : 400);

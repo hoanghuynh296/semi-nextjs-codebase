@@ -90,8 +90,10 @@ for (const [name, viewport] of Object.entries(SIZES))
               const s = getComputedStyle(el);
               const r = el.firstElementChild!.getBoundingClientRect();
               const slot = el.closest("[data-route-slot]")!.getBoundingClientRect();
-              return { text: el.textContent, hidden: el.getAttribute("aria-hidden"), size: s.fontSize, weight: s.fontWeight, duration: s.transitionDuration, inside: r.left >= slot.left - 0.5 && r.right <= slot.right + 0.5, one: r.height < 30, room: slot.right - r.left, whole: getComputedStyle(el.closest("[data-route-slot]")!).overflowY === "visible" || r.height <= slot.height };
+              return { text: el.textContent, hidden: el.getAttribute("aria-hidden"), size: s.fontSize, weight: s.fontWeight, duration: s.transitionDuration, inside: r.left >= slot.left - 0.5 && r.right <= slot.right + 0.5, one: r.height < 30, room: slot.right - r.left, whole: getComputedStyle(el.closest("[data-route-slot]")!).overflowY === "visible" || r.height <= slot.height, off: Math.abs((r.top + r.bottom) / 2 - (slot.top + slot.bottom) / 2) };
             });
+            // the copy's box in the middle of the slot: over the last crumb, beside the app's own left slot (#295)
+            expect(bar.off, `${mode} centred`).toBeLessThan(0.1);
             expect(bar).toMatchObject({ hidden: "true", weight: "500", size: size !== "legacy" ? "17px" : "15px", duration: "0.15s", inside: true, one: true, whole: true });
             expect(bar.room).toBeGreaterThan(70);
             expect(bar.text!.replace(/\s+/g, " ").trim()).toBe(await h1(p).evaluate((e) => e.textContent!.replace(/\s+/g, " ").trim()));
@@ -409,7 +411,8 @@ test("a hidden tab: from rest and from collapsed, shown again at either", async 
 
 for (const frame of ["shell", "doc"])
   test(`${frame}: no crumbs, the copy takes the whole left slot`, async ({ page: p }) => {
-    for (const size of ["legacy", null])
+    test.setTimeout(120_000);
+    for (const size of ["legacy", null, "dense", "standard"])
     for (const viewport of Object.values(SIZES))
       for (const mode of ["nocrumb", "nocrumb-long"]) {
         await p.setViewportSize(viewport);
@@ -428,7 +431,7 @@ for (const frame of ["shell", "doc"])
         });
         expect(at).toMatchObject({ left: 0, right: 0 });
         // centred under nothing set (dense) too: the room semi-marks gives above the line is matched below it (#295)
-        expect(at.off).toBeLessThanOrEqual(1);
+        expect(at.off).toBeLessThan(0.1);
         expect(at.text).toBeGreaterThan(mode === "nocrumb" ? 50 : 150);
         expect(await overflow(p)).toBe(0);
         await scrollTo(p, 0);
