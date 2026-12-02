@@ -105,20 +105,22 @@ const optOut = (page: Page, path?: string, size = "legacy") =>
         new MutationObserver(set).observe(document, { childList: true });
         set();
       }, process.env.TT_SIZE ?? size);
-/** Pages whose phone check fails with nothing set, as under an explicit dense on v1.5.1: #293, not a baseline. */
+/** Pages whose phone check runs under legacy, beside their own nothing-set run below (#293). */
 const OPT_OUT_PATHS = ["/components/hint-textarea/"];
 
-// #293: with nothing set (dense) HintTextarea's field at 375 has no visible edge for the a11y audit. Pinned: this fails when
-// it gets worse or is fixed (then drop the path from OPT_OUT_PATHS)
-test("fits a phone screen · /components/hint-textarea/, nothing set: the one a11y hit is its field's edge (#293)", async ({ browser }) => {
-  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
-  await open(page, "/components/hint-textarea/", "light");
-  expect(await page.evaluate(() => document.documentElement.hasAttribute("data-text-size"))).toBe(false);
-  expect(await phoneOverflow(page)).toEqual([]);
-  expect(await page.evaluate(densityAudit, { scope: "main" })).toEqual([]);
-  expect(await a11yHits(page), "#293").toEqual([expect.stringMatching(/^edge: no visible edge "Nhập trả lời… gõ \/ để chèn ghi chú nhanh"/)]);
-  await page.close();
-});
+// #293: HintTextarea's hint row wraps to 3 lines at 375 with nothing set (dense) and under standard (2 under legacy, the
+// opt-out run above): the audit takes its data-field-frame as the field's edge however tall it is.
+for (const size of [null, "standard"] as const)
+  test(`fits a phone screen · /components/hint-textarea/, ${size ?? "nothing set"}: the field's frame is its edge (#293)`, async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    if (size) await optOut(page, undefined, size);
+    await open(page, "/components/hint-textarea/", "light");
+    expect(await page.evaluate(() => document.documentElement.getAttribute("data-text-size"))).toBe(size);
+    expect(await phoneOverflow(page)).toEqual([]);
+    expect(await page.evaluate(densityAudit, { scope: "main" })).toEqual([]);
+    expect(await a11yHits(page)).toEqual([]);
+    await page.close();
+  });
 
 function phoneOverflow(page: Page) {
   return page.evaluate(() => {
