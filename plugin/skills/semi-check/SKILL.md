@@ -110,11 +110,13 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
    browser is available), propose the change (`KpiCard featured`, neutral icons, a real number or a quote as proof,
    text from `semi_brand` brief / voice) and apply only what they accept.
    Walk the same screens through the **screen review** of `DESIGN_SYSTEM.md` §19b, the questions no tool answers:
-   above all the states (loading, empty and "no result", error with retry, partial, no permission, too much data:
-   open each one by URL, a slow network or a filter that matches nothing), the platform conventions (Escape, Enter,
-   back, a confirmed or undoable destructive action, a form that keeps its input after an error) and the brand's
-   voice. Report a line per screen and missing state, and fix with the user's yes (`Skeleton*`, `EmptyState`,
-   `Alert` with a retry, `confirmDialog`, `toast` with an action).
+   above all the states (loading, empty and "no result", load error with retry, partial, no permission, too much data:
+   open each one by URL, a slow network or a filter that matches nothing), where the main action sits and any
+   brand-coloured buttons beside it, button names, raw codes shown as text, a result-count row under the filters, a
+   hand-made stepper, two pages that do the same job, the platform conventions (Escape, Enter, back, no destructive
+   action without confirm or undo, a form that keeps its input after an error) and the brand's voice. Report a line per
+   screen and missing state, and fix with the user's yes (`Skeleton*`, `EmptyState`, `ErrorState` / `Alert` with retry,
+   `Stepper`, `confirmDialog`, `toast` with an action).
 9. **Phase 5 — Density** (§4c of `DESIGN_SYSTEM.md`): lint reads code a line at a time and cannot see a screen that
    is cramped or cluttered, so this phase measures the rendered pages. Start the app's dev server and list its key
    routes (the shell's nav items, a detail page, a form, a dialog you can open by URL), then:
@@ -174,7 +176,7 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
 | 2. Token | colour / size / radius classes the codemod maps safely (`rounded-lg` → `rounded-control`, `shadow-sm` → `shadow-card`) | `fix.mjs tokens [--only dir] [--dry-run] [--theme dark\|light]` |
 | 3. Sửa tay (`L…`) | lint hits no codemod can fix safely | edits by hand |
 | 4. Cấu trúc (`D…`) | AppShell / AppHeader frame, local wrappers, list pages without `SubpageToolbar` / `StickyContextBar` (the page with its view's `file:line`), tables, components that duplicate `@semi/ui`, other UI libraries | asks: fix, or keep (`semi-lint.json` `keep`) |
-| 4b. Không "AI" + review | the generic AI screen (`DESIGN_SYSTEM.md` §19; `decorative-icon-tones` is the only part lint finds, in phase 3) and the screen review (§19b: missing loading / empty / error / no-permission states, platform conventions, brand voice) | reviewed by eye on the key screens, proposed, applied with the user's yes |
+| 4b. Không "AI" + review | the generic AI screen (`DESIGN_SYSTEM.md` §19; `decorative-icon-tones` is the only part lint finds, in phase 3) and the screen review (§19b: states + retry on load error, where the main action sits, brand-coloured buttons beside it, button names, raw codes as text, result-count rows, hand-made steppers, duplicate pages, destructive actions without confirm / undo, platform conventions, brand voice) | reviewed by eye on the key screens, proposed, applied with the user's yes |
 | 5. Mật độ | the density budgets of §4c on the rendered pages: text against a box's edge, rows shorter than a control, frames four deep, five text sizes or four colours in a box, two filled buttons in a view, boxes closer than 8px, double lines | `scripts/vendor/density.mjs <url…>` (or `--snippet` in a browser tool), fixed by hand with the user's yes |
 | 6. Tiếp cận (a11y) | WCAG 2.2 AA on the rendered pages, both themes: text contrast, field edges, control names, focus rings, 24px targets, field text 16px on phones, image alt, lang, zoom (+ axe-core when installed) | `scripts/vendor/a11y.mjs <url…>` (or `--snippet` in a browser tool), fixed by hand with the user's yes |
 

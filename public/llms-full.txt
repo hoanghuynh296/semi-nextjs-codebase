@@ -1760,15 +1760,15 @@ answer. A "no" is fixed, or written down with its reason.
 
 | Factor | Measured by | Ask of each screen |
 |---|---|---|
-| Visual hierarchy | `primary-actions`, `type-mix` | Is it clear in two seconds what the screen is for and what to do next? Is there one main block, bigger than the rest (§19)? |
+| Visual hierarchy | `primary-actions`, `type-mix` | Is it clear in two seconds what the screen is for and what to do next? Is there one main block, bigger than the rest (§19)? Where does the main action sit (title row, dialog footer, reader header), with no brand-coloured buttons beside it (§0, §9)? |
 | Typography | `semi-lint` (sizes, weights, case) | Do titles, labels and numbers read as three levels? Do long names wrap or truncate with the full text on hover? |
-| Spacing & layout | `semi density` (§4c), phone overflow | Do related things sit together and unrelated ones apart? Does it still read at 375px, and on a 1440px screen? |
+| Spacing & layout | `semi density` (§4c), phone overflow | Do related things sit together and unrelated ones apart, with no result-count row between the filter bar and the list (§4d)? Does it still read at 375px, and on a 1440px screen? |
 | Colour | `contrast`, `colour-noise`, `no-fixed-tone-text` | Does every colour mean something (§3)? Would the screen still make sense in greyscale? |
-| Consistency | `semi-lint` (no own primitives), `/semi-check` phase 4 | Does the same thing look and behave the same as on the other screens (names, icons, the place of actions)? |
+| Consistency | `semi-lint` (no own primitives), `/semi-check` phase 4 | Does the same thing look and behave the same as on the other screens (button names that name the action, icons, where the main action sits)? Are there two pages that do the same job, or a hand-made stepper instead of `Stepper` / `GuidedEmptyState` (§9b, §13)? |
 | Accessibility | `semi a11y` (§18), axe | Can the whole task be done with the keyboard alone, and does a screen reader announce what changed? |
-| Usability & conventions | — | Does it follow the platform: Escape closes, Enter submits, the back gesture and the browser's back work, a link opens in a new tab with ⌘-click? Is a destructive action confirmed (`confirmDialog`) or undoable (`toast` with an action)? Does a form keep what was typed after an error? |
-| States & micro-interactions | — | Does the screen have every state: **loading** (skeleton of the real shape, §13b), **empty** (first-use with the action that fills it, and "no result" for a search or filter, §13), **error** (what failed and how to retry, the data that loaded stays), **partial** (some items failed), **no permission**, **offline** when the app works offline, and **too much** (a long name, 1000 rows, a 7-digit number)? Does every action answer within 100 ms (pressed state, a spinner in its own button, then a toast or the changed data)? |
-| Brand & feeling | `semi_brand` voice | Do the words sound like the brand's voice, in the user's language, with real sample data (§19)? Does the screen feel like this product, not a template? |
+| Usability & conventions | — | Does it follow the platform: Escape closes, Enter submits, the back gesture and the browser's back work, a link opens in a new tab with ⌘-click? Is every destructive action confirmed (`confirmDialog`) or undoable (`toast` with an action), never bare? Does a form keep what was typed after an error? |
+| States & micro-interactions | — | Does the screen have every state: **loading** (skeleton of the real shape, §13b), **empty** (first-use with the action that fills it, and "no result" for a search or filter, §13), **error** (what failed and a retry on a load error, keeping the data that loaded), **partial** (some items failed), **no permission**, **offline** when the app works offline, and **too much** (a long name, 1000 rows, a 7-digit number)? Does every action answer within 100 ms (pressed state, a spinner in its own button, then a toast or the changed data)? |
+| Brand & feeling | `semi_brand` voice | Do the words sound like the brand's voice, in the user's language, with real sample data and human labels instead of raw codes (`ENUM_CODE`, slugs, status keys) shown as text (§19)? Does the screen feel like this product, not a template? |
 
 ## Anti-patterns (enforced by `semi-lint`)
 
