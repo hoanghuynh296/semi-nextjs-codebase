@@ -109,23 +109,57 @@ function semiImports(src) {
 const legacyIsToolPage = (src) => /\bAppHeader\b/.test(src) && /<canvas\b|\bCanvas\b|\bVIEWPORT_[A-Z_]+|\bviewport\b/i.test(src);
 /**
  * A tool file: AppHeader and a canvas / viewport in the same file (#16, #285): `<canvas>`, a `<…Canvas>` /
- * `<…Viewport…>` element (`<MindMapCanvas`, `<Viewport3D`) or `VIEWPORT_*`. A bare `viewport` word counts only in the
- * page itself, never Next's `export const viewport` / `generateViewport` (a root layout has one in every app). For the
- * page, its AppHeader may sit in a file the page renders directly (`<SlicerHeader />` next to `<Viewport3D />`).
+ * `<…Viewport…>` element (`<CanvasEditor`, `<Viewport3D`) or `VIEWPORT_*`. A bare `viewport` word counts only in the
+ * page itself, never Next's viewport API (`export const viewport` / `generateViewport`, `import type { Viewport } from
+ * "next"`, a `: Viewport` / `satisfies Viewport` type): a root layout has one in every app. For the page, its AppHeader
+ * may sit in a file the page renders directly (`<ToolHeader />` next to `<Viewport3D />`).
  */
 const CANVAS_RX = /<\w*(?:canvas|Canvas|Viewport)\w*\b|\bCanvas\b|\bVIEWPORT_[A-Z_]+/;
+const stripNextViewport = (src) =>
+  src
+    .replace(/\bexport\s+(?:const|let|async\s+function|function)\s+(?:viewport|generateViewport)\b/g, "")
+    .replace(/\bimport\s+(?:type\s+)?\{[^}]*\}\s*from\s*["']next["']/g, "")
+    .replace(/(?::|\bsatisfies)\s*(?:Promise<\s*)?Viewport\b/g, "");
 const isToolFile = (src, { page = false, header = false } = {}) => {
   if (!header && !/\bAppHeader\b/.test(src)) return false;
   if (CANVAS_RX.test(src)) return true;
-  return page && /\bviewport\b/i.test(src.replace(/\bexport\s+(?:const|let|async\s+function|function)\s+(?:viewport|generateViewport)\b/g, ""));
+  return page && /\bviewport\b/i.test(stripNextViewport(src));
 };
 /** The page anatomy that carries a list's search / filters / actions (#115, #139). */
 const TOOLBAR_RX = /\b(SubpageToolbar|StickyContextBar|STICKY_TOOLBAR)\b/;
 /** The 1.6.0 verdict on the page file alone: such a page is flagged and blocking, whatever the new rules say (#285). */
 const legacyIsListPage = (src) => !legacyIsToolPage(src) && /\.map\(/.test(src) && /<(?:table|Table|DataTable|ul|ol|Card|Item)\b|\bgrid\b|\bgrid-cols-|\bCARD\b/.test(src);
-/** A navigation file (a menu, a sidebar, a header, tabs): its mapped links are no list of records (#285). */
+/**
+ * A navigation file by its name (a menu, a sidebar, a header, tabs): its mapped links are no list of records (#285).
+ * A file holding `<DataTable … rows=` is a list view whatever its name (`ProductTabs.tsx`).
+ */
 const isNavFile = (abs, src) =>
-  /(?:nav|menu|sidebar|header|footer|breadcrumbs?|tabbar|tabs)(?:\.[jt]sx?)$/i.test(basename(abs)) || /<nav\b|\brole=["']navigation["']/.test(src);
+  /(?:nav|menu|sidebar|header|footer|breadcrumbs?|tabbar|tabs)(?:\.[jt]sx?)$/i.test(basename(abs)) && !DATA_TABLE_RX.test(src);
+/** The [start, end) spans of the `<nav>` / `role="navigation"` elements of a file. */
+function navSpans(src) {
+  const spans = [];
+  for (const m of src.matchAll(/<(nav)\b|<(\w+)\b[^<>]*?\brole=\{?["']navigation["']/g)) {
+    const tag = m[1] || m[2];
+    const rx = new RegExp(String.raw`<${tag}\b(?![^<>]*/>)|</${tag}\s*>`, "g");
+    rx.lastIndex = m.index + 1;
+    let depth = 1;
+    let end = src.length;
+    for (let x; (x = rx.exec(src)); ) {
+      depth += x[0][1] === "/" ? -1 : 1;
+      if (depth === 0) {
+        end = rx.lastIndex;
+        break;
+      }
+    }
+    spans.push([m.index, end]);
+  }
+  return spans;
+}
+/** listLine of a reached file, not counting a list mapped inside its `<nav>` (a pagination `<nav>` next to it is no nav list). */
+function listLineOutsideNav(src) {
+  const spans = navSpans(src);
+  return listLine(src, (i) => spans.some(([a, b]) => i > a && i < b));
+}
 
 const DATA_TABLE_RX = /<DataTable\b(?:=>|[^>])*?\brows=/;
 // a list container: a table, a list, a card grid (a grid with columns, not a centring `grid place-items-center`)
@@ -141,12 +175,12 @@ const MAP_TO_ITEM_RX = new RegExp(
  * Line (1-based) where a file renders a list: `<DataTable … rows=`, or a `.map(` whose callback renders a row, a list
  * item or a card inside a table / list / card grid. 0 when it renders none.
  */
-export function listLine(src) {
+export function listLine(src, skip = () => false) {
   const at = (index) => src.slice(0, index).split("\n").length;
   const dt = src.match(DATA_TABLE_RX);
   if (dt) return at(dt.index);
   if (!LIST_BOX_RX.test(src)) return 0;
-  for (const m of src.matchAll(/\.map\(/g)) if (MAP_TO_ITEM_RX.test(src.slice(m.index, m.index + 800))) return at(m.index);
+  for (const m of src.matchAll(/\.map\(/g)) if (!skip(m.index) && MAP_TO_ITEM_RX.test(src.slice(m.index, m.index + 800))) return at(m.index);
   return 0;
 }
 
@@ -296,16 +330,23 @@ export function pageGraph(cwd, pageFiles) {
   const pages = pageFiles.map((abs) => {
     const own = resolver.walk(abs);
     const layouts = routeLayouts(abs, cwd);
+    // the layouts of the page's own route segments, up to (not including) the root layout / template in app/: only
+    // these can give the page its toolbar (a toolbar in the root layout would clear every page of the app)
+    const segmentLayouts = layouts.filter((l) => dirname(l).split(sep).pop() !== "app" && dirname(l) !== cwd);
     const chrome = new Map();
+    const segmentChrome = new Set();
     const barrels = new Set(own.barrels);
     const unread = [...own.unread];
     for (const l of layouts) {
       const w = resolver.walk(l);
-      for (const [f, info] of w.files) if (!chrome.has(f)) chrome.set(f, info);
+      for (const [f, info] of w.files) {
+        if (!chrome.has(f)) chrome.set(f, info);
+        if (segmentLayouts.includes(l)) segmentChrome.add(f);
+      }
       w.barrels.forEach((b) => barrels.add(b));
       unread.push(...w.unread);
     }
-    return { abs, rel: relative(cwd, abs).split(sep).join("/"), files: own.files, chrome, layouts, barrels, unread };
+    return { abs, rel: relative(cwd, abs).split(sep).join("/"), files: own.files, chrome, segmentChrome, layouts, segmentLayouts, barrels, unread };
   });
   const reach = new Map();
   for (const p of pages) for (const f of p.files.keys()) if (f !== p.abs) reach.set(f, (reach.get(f) || 0) + 1);
@@ -521,8 +562,8 @@ export function auditSingleApp(cwd) {
   // Route pages, judged on what they render (#285): a thin page.tsx that renders <OrdersView /> has its list there.
   // A list page has a StickyContextBar or SubpageToolbar (#115, #139), in the page, a file it renders or its layout.
   // The 1.6.0 verdict (page.tsx alone) is kept as a floor: a page it flagged stays flagged and blocking, whatever the
-  // new exemptions (detail route, tool file, shared file, toolbar in a reached file) say; only the page itself or its
-  // own layout / template files clear it.
+  // new exemptions (detail route, tool file, shared file, toolbar in a reached file) say; only the page itself or the
+  // layout / template files of its own route segments (not the root layout) clear it.
   const graph = pageGraph(cwd, pageFiles);
   const relOf = (abs) => relative(cwd, abs).split(sep).join("/");
   const pages = graph.pages.map((p) => {
@@ -537,17 +578,19 @@ export function auditSingleApp(cwd) {
     if (!isDetailRoute(p.abs) && !tool)
       for (const f of own) {
         if (f !== p.abs && (p.chrome.has(f) || isNavFile(f, graph.read(f)))) continue;
-        const line = listLine(graph.read(f));
+        const line = f === p.abs ? listLine(graph.read(f)) : listLineOutsideNav(graph.read(f));
         if (line) {
           list = { file: relOf(f), line };
           break;
         }
       }
-    const tb = [...new Set([...own, ...chrome])].find((f) => TOOLBAR_RX.test(graph.read(f)));
+    // the toolbar: in the page, a non-shared file it renders, or its route segments' layouts (not the root layout)
+    const tb = [...new Set([...own, ...chrome.filter((f) => p.segmentChrome.has(f))])].find((f) => TOOLBAR_RX.test(graph.read(f)));
     const pageSrc = graph.read(p.abs);
     const legacyList = legacyIsListPage(pageSrc);
-    // the 1.6.0 finding: page.tsx alone maps a list and has no toolbar, and neither have its own layouts
-    const legacy = legacyList && ![p.abs, ...p.layouts].some((f) => TOOLBAR_RX.test(graph.read(f)));
+    // the 1.6.0 finding: page.tsx alone maps a list and has no toolbar, and neither have its route segments' own
+    // layout / template files (the root layout does not count)
+    const legacy = legacyList && ![p.abs, ...p.segmentLayouts].some((f) => TOOLBAR_RX.test(graph.read(f)));
     if (legacy && !list) list = { file: p.rel, line: listLine(pageSrc) || 0 };
     return {
       file: p.rel,

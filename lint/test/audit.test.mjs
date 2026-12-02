@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { auditFileState, auditProject, formatDetails, formatSummary, totals, writeAuditFile } from "../../plugin/skills/semi-check/scripts/audit.mjs";
+import { auditFileState, auditProject, formatDetails, formatSummary, isListPage, totals, writeAuditFile } from "../../plugin/skills/semi-check/scripts/audit.mjs";
 import { findSemiGate } from "../../plugin/skills/semi-new-app/scripts/gate.mjs";
 import { wireAgentsMd, wireLintGate } from "../../plugin/skills/semi-new-app/scripts/setup.mjs";
 
@@ -325,18 +325,18 @@ test("foundation: a config exported as a function, <html> in a comment (issue #1
 test("#16: a file composing the @semi/ui component it is named like is not a duplicate; tool pages need no toolbar; content skips are listed", () => {
   const { root, web } = app();
   mkdirSync(join(web, "components"));
-  mkdirSync(join(web, "app/slicer"));
+  mkdirSync(join(web, "app/tool"));
   writeFileSync(join(web, "components/Header.tsx"), `import { AppHeader, Button } from "@semi/ui";\nexport function Header() { return <AppHeader title="x" />; }\n`);
   writeFileSync(join(web, "components/Dialog.tsx"), `import { Button } from "@semi/ui";\nexport function Dialog() { return <div role="dialog"><Button>x</Button></div>; }\n`);
   writeFileSync(join(web, "components/Drawing.tsx"), `export const Drawing = () => <svg className="fill-white" />;\n`);
-  writeFileSync(join(web, "app/slicer/page.tsx"), `import { AppHeader } from "@semi/ui";\nexport default function S() { return <><AppHeader title="x" /><canvas />{[1].map((i) => <i key={i} />)}</>; }\n`);
+  writeFileSync(join(web, "app/tool/page.tsx"), `import { AppHeader } from "@semi/ui";\nexport default function S() { return <><AppHeader title="x" /><canvas />{[1].map((i) => <i key={i} />)}</>; }\n`);
   writeFileSync(join(web, "semi-lint.json"), JSON.stringify({ scan: ["app", "components"], skip: { "no-literal-palette": { "components/Drawing.tsx": "illustration: device colours" } } }));
   const r = auditProject(root);
   const issues = r.apps[0].issues;
   const checks = issues.map((i) => `${i.check}:${i.file}`);
   assert.ok(!checks.includes("duplicates:components/Header.tsx"));
   assert.ok(checks.includes("duplicates:components/Dialog.tsx"), "imports Button, not Modal: still a copy");
-  assert.ok(!checks.includes("subpage-toolbar:app/slicer/page.tsx"));
+  assert.ok(!checks.includes("subpage-toolbar:app/tool/page.tsx"));
   assert.ok(checks.includes("subpage-toolbar:app/page.tsx"));
   assert.ok(!issues.some((i) => i.file === "components/Drawing.tsx"), "no codemod or lint issue for a content file");
   assert.match(formatSummary(r), /Minh hoạ \/ màu dữ liệu: `components\/Drawing\.tsx` \(`no-literal-palette`\): illustration: device colours/);
@@ -653,8 +653,8 @@ test("#285 a fully compliant view, a canvas tool page, a login grid and a form w
   put(web, "app/orders/page.tsx", `import { OrdersView } from "../../components/OrdersView";\nexport default function P() { return <OrdersView rows={[]} />; }\n`);
   put(web, "components/OrdersView.tsx", VIEW_LIST.replace("return <DataTable", "return <><StickyContextBar /><DataTable").replace("/>;\n}", "/></>;\n}"));
   // tool page: AppHeader + canvas in the view, whatever it maps
-  put(web, "app/slicer/page.tsx", `import Slicer from "@/components/Slicer";\nexport default function P() { return <Slicer />; }\n`);
-  put(web, "components/Slicer.tsx", `import { AppHeader } from "@semi/ui";\nexport default function Slicer({ parts = [] }) { return <><AppHeader title="x" /><canvas /><ul>{parts.map((p) => <li key={p}>{p}</li>)}</ul></>; }\n`);
+  put(web, "app/editor/page.tsx", `import CanvasEditor from "@/components/CanvasEditor";\nexport default function P() { return <CanvasEditor />; }\n`);
+  put(web, "components/CanvasEditor.tsx", `import { AppHeader } from "@semi/ui";\nexport default function CanvasEditor({ parts = [] }) { return <><AppHeader title="x" /><canvas /><ul>{parts.map((p) => <li key={p}>{p}</li>)}</ul></>; }\n`);
   // login: a centring grid (not a card grid) around the sign-in providers
   // (in a view: the same markup in page.tsx is a 1.6.0 finding, which stays; see the "1.6.0 floor" test)
   put(web, "app/login/page.tsx", `import Login from "@/components/Login";\nexport default function P() { return <Login />; }\n`);
@@ -841,12 +841,12 @@ test("#285 1.6.0 floor: a [category] list route, a detail page.tsx with its own 
   writeFileSync(join(web, "components/People.tsx"), `import { AppHeader } from "@semi/ui";\n` + MAPPED_UL("People").replace("return <ul>", "return <><AppHeader title=\"x\" /><canvas /><ul>").replace("</ul>;", "</ul></>;"));
   assert.equal(byFile(root)["app/people/page.tsx"], undefined);
   // a tool page: its header component (AppHeader) and a <Viewport3D> in the page, a list in a modal it renders
-  put(web, "app/slicer/page.tsx", `import { SlicerHeader } from "@/components/SlicerHeader";\nimport { PrintModal } from "@/components/PrintModal";\nexport default function P() { return <><SlicerHeader /><Viewport3D /><PrintModal /></>; }\n`);
-  put(web, "components/SlicerHeader.tsx", `import { AppHeader } from "@semi/ui";\nexport function SlicerHeader() { return <AppHeader title="x" />; }\n`);
+  put(web, "app/editor/page.tsx", `import { ToolHeader } from "@/components/ToolHeader";\nimport { PrintModal } from "@/components/PrintModal";\nexport default function P() { return <><ToolHeader /><Viewport3D /><PrintModal /></>; }\n`);
+  put(web, "components/ToolHeader.tsx", `import { AppHeader } from "@semi/ui";\nexport function ToolHeader() { return <AppHeader title="x" />; }\n`);
   put(web, "components/PrintModal.tsx", MAPPED_UL("PrintModal"));
-  assert.equal(byFile(root)["app/slicer/page.tsx"], undefined);
-  writeFileSync(join(web, "app/slicer/page.tsx"), readFileSync(join(web, "app/slicer/page.tsx"), "utf8").replace("<Viewport3D />", ""));
-  assert.equal(byFile(root)["app/slicer/page.tsx"], true, "without the viewport it is a list page");
+  assert.equal(byFile(root)["app/editor/page.tsx"], undefined);
+  writeFileSync(join(web, "app/editor/page.tsx"), readFileSync(join(web, "app/editor/page.tsx"), "utf8").replace("<Viewport3D />", ""));
+  assert.equal(byFile(root)["app/editor/page.tsx"], true, "without the viewport it is a list page");
   rmSync(root, { recursive: true });
 });
 
@@ -870,6 +870,65 @@ test("#285 a 1-2 page app with a nav component does not become a list page", () 
   put(web, "components/Links.tsx", `export function Links({ items = [] }) {\n  return <nav><ul>{items.map((i) => <li key={i}>{i}</li>)}</ul></nav>;\n}\n`);
   put(web, "app/page.tsx", `import { SideNav } from "@/components/SideNav";\nexport default function P() { return <><SideNav /><form /></>; }\n`);
   put(web, "app/about/page.tsx", `import { Links } from "@/components/Links";\nexport default function P() { return <><Links /><p>x</p></>; }\n`);
+  assert.deepEqual(byFile(root), {});
+  rmSync(root, { recursive: true });
+});
+
+// ---- #285 review round 2: nav, Next's viewport types, shared toolbar, header depth, root layout ----
+test("#285 a list view with a pagination <nav> and a *Tabs.tsx holding <DataTable rows= are lists, not nav", () => {
+  const { root, web } = cleanApp();
+  put(web, "components/OrdersList.tsx", `export function OrdersList({ rows = [] }) {\n  return <><ul>{rows.map((r) => <li key={r}>{r}</li>)}</ul>\n    <nav aria-label="Trang"><button>1</button></nav></>;\n}\n`);
+  put(web, "app/orders/page.tsx", `import { OrdersList } from "@/components/OrdersList";\nexport default function P() { return <OrdersList />; }\n`);
+  put(web, "components/ProductTabs.tsx", VIEW_LIST.replace("OrdersView", "ProductTabs"));
+  put(web, "app/products/page.tsx", `import { ProductTabs } from "@/components/ProductTabs";\nexport default function P() { return <ProductTabs rows={[]} />; }\n`);
+  assert.deepEqual(byFile(root), { "app/orders/page.tsx": true, "app/products/page.tsx": true });
+  // the same mapped list inside the <nav> is a nav (the 1-2 page nav test has the plain case)
+  writeFileSync(join(web, "components/OrdersList.tsx"), `export function OrdersList({ rows = [] }) {\n  return <div role="navigation"><ul>{rows.map((r) => <li key={r}>{r}</li>)}</ul></div>;\n}\n`);
+  assert.deepEqual(byFile(root), { "app/products/page.tsx": true });
+  rmSync(root, { recursive: true });
+});
+
+test("#285 Next's viewport API in a page is no viewport: export, generateViewport, import type { Viewport }, : Viewport", () => {
+  const list = `export default function P({ rows = [] }) { return <><AppHeader title="x" /><ul>{rows.map((r) => <li key={r} />)}</ul></>; }\n`;
+  const head = `import { AppHeader } from "@semi/ui";\n`;
+  assert.equal(isListPage(head + `export const viewport = { themeColor: "#fff" };\n` + list), true, "export const viewport");
+  assert.equal(isListPage(head + `import type { Metadata, Viewport } from "next";\n` + list), true, "import type { Viewport }");
+  assert.equal(isListPage(head + `export function generateViewport(): Viewport { return {}; }\n` + list), true, "generateViewport(): Viewport");
+  assert.equal(isListPage(head + `const v = { themeColor: "#fff" } satisfies Viewport;\n` + list), true, "satisfies Viewport");
+  // a viewport of the page's own is still a tool page
+  assert.equal(isListPage(head + `const viewport = useRef(null);\n` + list), false);
+  assert.equal(isListPage(head + `<Viewport3D />\n` + list), false);
+});
+
+test("#285 a shared file gives no toolbar; the header of a tool page comes only from a file the page renders directly", () => {
+  const { root, web } = cleanApp();
+  // a frame with a toolbar on all 3 pages is shared: the list page with its own list view stays flagged
+  put(web, "components/Frame.tsx", `import { SubpageToolbar } from "@semi/ui";\nexport function Frame({ children }) { return <div><SubpageToolbar />{children}</div>; }\n`);
+  for (const f of ["a", "b", "c"]) put(web, `app/${f}/page.tsx`, `import { Frame } from "@/components/Frame";\n${f === "a" ? `import { AList } from "@/components/AList";\n` : ""}export default function P() { return <Frame>${f === "a" ? "<AList />" : "<p />"}</Frame>; }\n`);
+  put(web, "components/AList.tsx", MAPPED_UL("AList"));
+  assert.deepEqual(byFile(root), { "app/a/page.tsx": true });
+  // a page with a bare `viewport` word and AppHeader two hops away (page → ToolFrame → ToolBar) is no tool page
+  put(web, "app/d/page.tsx", `import { useRef } from "react";\nimport { ToolFrame } from "@/components/ToolFrame";\nimport { DList } from "@/components/DList";\nexport default function P() { const viewport = useRef(null); return <><ToolFrame /><DList /></>; }\n`);
+  put(web, "components/ToolFrame.tsx", `import { ToolBar } from "@/components/ToolBar";\nexport function ToolFrame() { return <ToolBar />; }\n`);
+  put(web, "components/ToolBar.tsx", `import { AppHeader } from "@semi/ui";\nexport function ToolBar() { return <AppHeader title="x" />; }\n`);
+  put(web, "components/DList.tsx", MAPPED_UL("DList"));
+  assert.equal(byFile(root)["app/d/page.tsx"], true, "AppHeader at depth 2 is no header of the page");
+  writeFileSync(join(web, "components/ToolFrame.tsx"), `import { AppHeader } from "@semi/ui";\nexport function ToolFrame() { return <AppHeader title="x" />; }\n`);
+  assert.equal(byFile(root)["app/d/page.tsx"], undefined, "AppHeader at depth 1 is the page's header: a tool page");
+  rmSync(root, { recursive: true });
+});
+
+test("#285 a toolbar in the root layout clears no page; a route segment's own layout does", () => {
+  const { root, web } = cleanApp();
+  writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\nimport { AppShell, SubpageToolbar } from "@semi/ui";\nimport { Shell } from "@/components/Shell";\n` + LAYOUT.replace("<body>", "<body><ThemeProvider><AppShell><SubpageToolbar /><Shell />").replace("</body>", "</AppShell></ThemeProvider></body>"));
+  put(web, "components/Shell.tsx", `import { StickyContextBar } from "@semi/ui";\nexport function Shell() { return <StickyContextBar />; }\n`);
+  // a 1.6.0 finding (the list in page.tsx) and a new one (the list in a view)
+  put(web, "app/tasks/page.tsx", `export default function P({ rows = [] }) { return <ul>{rows.map((r) => <li key={r} />)}</ul>; }\n`);
+  put(web, "app/people/page.tsx", `import { People } from "@/components/People";\nexport default function P() { return <People />; }\n`);
+  put(web, "components/People.tsx", MAPPED_UL("People"));
+  assert.deepEqual(byFile(root), { "app/tasks/page.tsx": false, "app/people/page.tsx": true });
+  put(web, "app/tasks/layout.tsx", `import { SubpageToolbar } from "@semi/ui";\nexport default function L({ children }) { return <><SubpageToolbar />{children}</>; }\n`);
+  put(web, "app/people/layout.tsx", `import { Shell } from "@/components/Shell";\nexport default function L({ children }) { return <><Shell />{children}</>; }\n`);
   assert.deepEqual(byFile(root), {});
   rmSync(root, { recursive: true });
 });
