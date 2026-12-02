@@ -10,8 +10,7 @@ const URL = `${BASE}/banner/orders`;
 async function open(browser: Browser, width: number, height: number, phone = false, size = "legacy") {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, colorScheme: "dark" });
   const page = await ctx.newPage();
-  // v1.4.0's sizes (the opt-out, #287): with nothing set (dense) the 17px banner text takes three lines at 390, as under an
-  // explicit dense on v1.5.1
+  // v1.4.0's sizes (the opt-out, #287) by default; "" sets nothing (dense, the default since 1.6.0)
   await page.addInitScript((s) => {
     const set = () => s && document.documentElement?.setAttribute("data-text-size", s);
     new MutationObserver(set).observe(document, { childList: true });
@@ -130,26 +129,18 @@ test("RouteHeaderBanner text truncates first (#192): at 1024 the banner's text i
   await page.context().close();
 });
 
-// #292: with nothing set (dense) the banner's message takes three lines on a 390 phone. Pinned: this fails when it gets worse
-// or is fixed (then the test below runs with nothing set too)
-test("RouteHeaderBanner below md · 390px, nothing set: the message takes three lines (#292)", async ({ browser }) => {
-  const page = await open(browser, 390, 844, true, "");
-  const row = page.locator('[data-route-banner="inline"]');
-  await expect(row).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.hasAttribute("data-text-size"))).toBe(false);
-  const lines = await row.locator("p").evaluate((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)));
-  expect(lines, "#292").toBe(3);
-  await page.context().close();
-});
-
+// under the opt-out and with nothing set (dense): at 390 the dense text took three lines and the row 62px (#292)
 for (const size of [
-  { width: 744, height: 1024, phone: false },
-  { width: 390, height: 844, phone: true },
+  { width: 744, height: 1024, phone: false, textSize: "legacy" },
+  { width: 390, height: 844, phone: true, textSize: "legacy" },
+  { width: 744, height: 1024, phone: false, textSize: "" },
+  { width: 390, height: 844, phone: true, textSize: "" },
 ]) {
-  test(`RouteHeaderBanner below md · ${size.width}px (#192): one row at the top of the content, above the title; CTA and close on the row; closing hides both copies`, async ({ browser }) => {
-    const page = await open(browser, size.width, size.height, size.phone);
+  test(`RouteHeaderBanner below md · ${size.width}px, ${size.textSize || "nothing set"} (#192, #292): one row at the top of the content, above the title; CTA and close on the row; closing hides both copies`, async ({ browser }) => {
+    const page = await open(browser, size.width, size.height, size.phone, size.textSize);
     const row = page.locator('[data-route-banner="inline"]');
     await expect(row).toBeVisible();
+    if (!size.textSize && !process.env.TT_SIZE) expect(await page.evaluate(() => document.documentElement.hasAttribute("data-text-size"))).toBe(false);
     await expect(row).toHaveAttribute("role", "status");
     // the header's centre is hidden below md
     await expect(page.locator('[data-route-slot="center"]')).toBeHidden();

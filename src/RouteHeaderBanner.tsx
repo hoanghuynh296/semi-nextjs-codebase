@@ -62,7 +62,10 @@ function nextTabbable(el: HTMLElement): HTMLElement | null {
 export interface RouteHeaderBannerProps {
   /** One id per announcement ("ai-assistant-2026"): closed once per id. */
   id: string;
-  /** One short sentence. One line in the header (cut with …), up to two lines in the row below `md`. */
+  /**
+   * One short sentence. One line in the header (cut with …), up to two lines in the row below `md` (cut with … after
+   * the second line, on a touch phone too).
+   */
   text: React.ReactNode;
   /** Optional date or sub text after the text, muted ("Từ 01/12"). */
   sub?: React.ReactNode;
@@ -185,6 +188,8 @@ export function RouteHeaderBanner({
   );
 
   if (inline) {
+    // two lines at most at every text size (#292): the row stays 44px on a phone, so the CTA and close keep their
+    // place; a third line on touch (13px under dense / standard) made it 62px at 390
     return (
       <div data-semi="RouteHeaderBanner"
         ref={ref}
@@ -193,7 +198,7 @@ export function RouteHeaderBanner({
         className={cn("md:hidden flex items-center gap-2 w-full mb-4 pl-3 pr-1 py-1 min-h-10 rounded-card bg-card-field", className)}
       >
         {tagEl}
-        <p className="flex-1 min-w-0 line-clamp-2 semi-marks semi-touch:line-clamp-3 text-chrome text-strong">
+        <p className="flex-1 min-w-0 line-clamp-2 semi-marks text-chrome text-strong">
           {text}
           {sub && <span className="text-muted"> · {sub}</span>}
         </p>

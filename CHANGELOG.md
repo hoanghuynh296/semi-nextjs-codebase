@@ -4,6 +4,9 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `semi-design` 
 
 ## Unreleased
 
+### Fixed
+- **`RouteHeaderBanner` below `md` keeps to two lines on a touch phone** (#292). Under a text size (dense, the default since #287, and standard) the inline row's 13px text could take a third line on touch (`semi-touch:line-clamp-3`): at 390px the row grew from 44px to 62px. It is cut with … after the second line at every text size again, as the prop docs say; the opt-out (`legacy`) is unchanged. A longer message is cut sooner on a phone: keep `text` to one short sentence.
+
 ### Changed (docs site)
 - The Pages workflow **deploys on a release only** (#286). A merge into `main` is still built and tested (`npm run check`, 6 browser shards) but no longer published, so the live docs never show components no app can install yet. A manual run deploys only on a release tag. The "@semi/ui vX · main" label is gone (`NEXT_PUBLIC_SEMI_UNRELEASED` and its code in `SiteShell` are removed).
 
