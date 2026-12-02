@@ -108,13 +108,16 @@ function semiImports(src) {
 /** The 1.6.0 tool page test on page.tsx alone (#16): kept as it was for the 1.6.0 findings. */
 const legacyIsToolPage = (src) => /\bAppHeader\b/.test(src) && /<canvas\b|\bCanvas\b|\bVIEWPORT_[A-Z_]+|\bviewport\b/i.test(src);
 /**
- * A tool file: AppHeader and a canvas / viewport in the same file (#16, #285). A bare `viewport` counts only in the
- * page itself, never Next's `export const viewport` / `generateViewport` (a root layout has one in every app).
+ * A tool file: AppHeader and a canvas / viewport in the same file (#16, #285): `<canvas>`, a `<…Canvas>` /
+ * `<…Viewport…>` element (`<MindMapCanvas`, `<Viewport3D`) or `VIEWPORT_*`. A bare `viewport` word counts only in the
+ * page itself, never Next's `export const viewport` / `generateViewport` (a root layout has one in every app). For the
+ * page, its AppHeader may sit in a file the page renders directly (`<SlicerHeader />` next to `<Viewport3D />`).
  */
-const isToolFile = (src, isPage = false) => {
-  if (!/\bAppHeader\b/.test(src)) return false;
-  if (/<canvas\b|\bCanvas\b|\bVIEWPORT_[A-Z_]+/.test(src)) return true;
-  return isPage && /\bviewport\b/i.test(src.replace(/\bexport\s+(?:const|let|async\s+function|function)\s+(?:viewport|generateViewport)\b/g, ""));
+const CANVAS_RX = /<\w*(?:canvas|Canvas|Viewport)\w*\b|\bCanvas\b|\bVIEWPORT_[A-Z_]+/;
+const isToolFile = (src, { page = false, header = false } = {}) => {
+  if (!header && !/\bAppHeader\b/.test(src)) return false;
+  if (CANVAS_RX.test(src)) return true;
+  return page && /\bviewport\b/i.test(src.replace(/\bexport\s+(?:const|let|async\s+function|function)\s+(?:viewport|generateViewport)\b/g, ""));
 };
 /** The page anatomy that carries a list's search / filters / actions (#115, #139). */
 const TOOLBAR_RX = /\b(SubpageToolbar|StickyContextBar|STICKY_TOOLBAR)\b/;
@@ -164,7 +167,7 @@ export function isDetailRoute(abs) {
  * A tool page (AppHeader with a canvas / viewport) is not one, whatever it maps (#16).
  */
 export function isListPage(src) {
-  return !isToolFile(src, true) && listLine(src) > 0;
+  return !isToolFile(src, { page: true }) && listLine(src) > 0;
 }
 
 const UI_LIBS = [
@@ -527,7 +530,9 @@ export function auditSingleApp(cwd) {
     // the page and the files only it (or a few pages) renders; shared chrome neither makes a list nor clears one
     const own = rendered.filter((f) => f === p.abs || !graph.shared.has(f));
     const chrome = [...p.chrome.keys()].filter((f) => !graph.shared.has(f));
-    const tool = [...own, ...chrome].some((f) => isToolFile(graph.read(f), f === p.abs));
+    // the page's header: AppHeader in the page or in a file it renders directly (not a layout, not shared)
+    const header = own.some((f) => (f === p.abs || p.files.get(f).depth === 1) && /\bAppHeader\b/.test(graph.read(f)));
+    const tool = [...own, ...chrome].some((f) => (f === p.abs ? isToolFile(graph.read(f), { page: true, header }) : isToolFile(graph.read(f))));
     let list = null;
     if (!isDetailRoute(p.abs) && !tool)
       for (const f of own) {

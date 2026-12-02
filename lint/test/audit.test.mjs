@@ -840,6 +840,13 @@ test("#285 1.6.0 floor: a [category] list route, a detail page.tsx with its own 
   // a real tool file (AppHeader + canvas in one file) still exempts a new finding
   writeFileSync(join(web, "components/People.tsx"), `import { AppHeader } from "@semi/ui";\n` + MAPPED_UL("People").replace("return <ul>", "return <><AppHeader title=\"x\" /><canvas /><ul>").replace("</ul>;", "</ul></>;"));
   assert.equal(byFile(root)["app/people/page.tsx"], undefined);
+  // a tool page: its header component (AppHeader) and a <Viewport3D> in the page, a list in a modal it renders
+  put(web, "app/slicer/page.tsx", `import { SlicerHeader } from "@/components/SlicerHeader";\nimport { PrintModal } from "@/components/PrintModal";\nexport default function P() { return <><SlicerHeader /><Viewport3D /><PrintModal /></>; }\n`);
+  put(web, "components/SlicerHeader.tsx", `import { AppHeader } from "@semi/ui";\nexport function SlicerHeader() { return <AppHeader title="x" />; }\n`);
+  put(web, "components/PrintModal.tsx", MAPPED_UL("PrintModal"));
+  assert.equal(byFile(root)["app/slicer/page.tsx"], undefined);
+  writeFileSync(join(web, "app/slicer/page.tsx"), readFileSync(join(web, "app/slicer/page.tsx"), "utf8").replace("<Viewport3D />", ""));
+  assert.equal(byFile(root)["app/slicer/page.tsx"], true, "without the viewport it is a list page");
   rmSync(root, { recursive: true });
 });
 
