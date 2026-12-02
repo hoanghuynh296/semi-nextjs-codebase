@@ -655,8 +655,8 @@ test("#285 a fully compliant view, a canvas tool page, a login grid and a form w
   // tool page: AppHeader + canvas in the view, whatever it maps
   put(web, "app/slicer/page.tsx", `import Slicer from "@/components/Slicer";\nexport default function P() { return <Slicer />; }\n`);
   put(web, "components/Slicer.tsx", `import { AppHeader } from "@semi/ui";\nexport default function Slicer({ parts = [] }) { return <><AppHeader title="x" /><canvas /><ul>{parts.map((p) => <li key={p}>{p}</li>)}</ul></>; }\n`);
-  // login: a centring grid and a .map( that renders no list
-  put(web, "app/login/page.tsx", `export default function L({ errors = [] }) { return <div className="grid min-h-dvh place-items-center">{errors.map((e) => <p key={e}>{e}</p>)}<form /></div>; }\n`);
+  // login: a centring grid (not a card grid) around the sign-in providers
+  put(web, "app/login/page.tsx", `export default function L({ providers = [] }) { return <div className="grid min-h-dvh place-items-center">{providers.map((p) => <ProviderCard key={p} />)}<form /></div>; }\n`);
   // forms that import a shared menu with a mapped <ul> (more than half of the 7 pages reach it): the menu does not make them list pages
   put(web, "components/UserMenu.tsx", `export function UserMenu({ links = [] }) { return <ul>{links.map((l) => <li key={l}>{l}</li>)}</ul>; }\n`);
   for (const f of ["profile", "settings", "billing", "team"]) put(web, `app/${f}/page.tsx`, `import { UserMenu } from "@/components/UserMenu";\nexport default function F() { return <><UserMenu /><form /></>; }\n`);
