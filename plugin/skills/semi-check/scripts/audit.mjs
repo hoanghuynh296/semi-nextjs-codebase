@@ -114,7 +114,7 @@ const legacyIsListPage = (src) => !isToolPage(src) && /\.map\(/.test(src) && /<(
 
 const DATA_TABLE_RX = /<DataTable\b(?:=>|[^>])*?\brows=/;
 // a list container: a table, a list, a card grid (a grid with columns, not a centring `grid place-items-center`)
-const LIST_BOX_RX = /<(?:table|Table|DataTable|ul|ol|CardGrid)\b|\bgrid-cols-|\bgrid-template-columns\b|\bauto-(?:fill|fit)\b/;
+const LIST_BOX_RX = /<(?:table|Table|DataTable|ul|ol|CardGrid|ItemGroup)\b|\bgrid-cols-|\bgrid-template-columns\b|\bauto-(?:fill|fit)\b/;
 // what a list maps each item to: a row, a list item, a card / item / tile component
 const LIST_ITEM = String.raw`<(?:tr|li|TableRow|Card|Item|[A-Z]\w*(?:Card|Item|Row|Tile))\b|<\w+[^>]*\bclassName=\{?\s*(?:cn\()?CARD(?:_HOVER)?\b`;
 // the callback of a .map( returns that element: `(r) => <tr`, `r => (<li`, `(r, i) => { …; return (<Card`

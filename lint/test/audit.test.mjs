@@ -695,6 +695,8 @@ test("#285 resolver: import cycle, barrels with export * (no depth), default re-
   put(web, "src/parts/index.ts", `export * from "./ATable";\n`);
   put(web, "src/parts/ATable.tsx", `import { Rows } from "./Rows";\nexport function ATable() { return <Rows />; }\n`);
   put(web, "src/parts/Rows.tsx", `import { ATable } from "./ATable";\nexport function Rows({ rows = [] }) {\n  return <ul>{rows.map((r) => <li key={r}>{r}</li>)}</ul>;\n}\nexport const again = ATable;\n`);
+  // Semi's ItemGroup of Items is a list too
+  put(web, "app/e/page.tsx", `import { ItemGroup, Item } from "@semi/ui";\nexport default function P({ projects = [] }) {\n  return <ItemGroup label="Dự án">{projects.map((p) => (\n    <Item key={p} title={p} />))}</ItemGroup>;\n}\n`);
   // default re-export through the barrel
   put(web, "app/b/page.tsx", `import { BView } from "~/views";\nexport default function P() { return <BView />; }\n`);
   put(web, "src/views/BView.tsx", `export default function BView({ rows = [] }) {\n  return <DataTable rows={rows} columns={[]} />;\n}\n`);
@@ -704,7 +706,7 @@ test("#285 resolver: import cycle, barrels with export * (no depth), default re-
   put(web, "app/d/page.tsx", `export default function P({ name }) { const S = import(\`../../src/screens/\${name}\`); return null; }\n`);
   const a = auditProject(root).apps[0];
   const where = Object.fromEntries(a.issues.filter((i) => i.check === "subpage-toolbar").map((i) => [i.file, i.where]));
-  assert.deepEqual(where, { "app/a/page.tsx": "src/parts/Rows.tsx:3", "app/b/page.tsx": "src/views/BView.tsx:2", "app/c/page.tsx": "src/screens/CList.tsx:2" });
+  assert.deepEqual(where, { "app/a/page.tsx": "src/parts/Rows.tsx:3", "app/b/page.tsx": "src/views/BView.tsx:2", "app/c/page.tsx": "src/screens/CList.tsx:2", "app/e/page.tsx": "app/e/page.tsx:3" });
   assert.match(a.structure.limits.join(), /import\(\) tính lúc chạy \(app\/d\/page\.tsx/);
   assert.match(formatSummary(auditProject(root)), /Audit không đọc được: .*import\(\) tính lúc chạy/);
   rmSync(root, { recursive: true });
