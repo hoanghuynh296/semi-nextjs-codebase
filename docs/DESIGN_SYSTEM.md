@@ -494,7 +494,8 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   row (`FilterChipRow` trailing; phones: `PhoneFilterBar` keeps Bộ lọc + sort / Chọn on the same row). **Selection
   mode:** `"n đã chọn"` (600) and the bulk actions (at most one filled button, the rest in `•••`) plus `"Xong"` replace
   the right side of the filter row at the exact same height — nothing pushes the list down (replacing the `DataTable`
-  bulk bar on list pages). Checked rows/cards use `bg-item-checked`, the open record's row (`DataTable activeRowId`,
+  bulk bar on list pages). On a phone under a text size, where a label of `PhoneFilterBar` takes two lines (#249), the
+  selection bar keeps the row's taller height (#296). Checked rows/cards use `bg-item-checked`, the open record's row (`DataTable activeRowId`,
   `Card selected`, `Item selected`) uses `bg-item-selected`. `Card selectable` and `Item selectable` share the same
   non-nested, keyboard-accessible selection model.
 - **Opening a record:** a record opens in a `DetailOverlay` over the list, not on its own page. Its id lives in the URL

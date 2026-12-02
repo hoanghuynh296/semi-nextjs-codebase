@@ -904,7 +904,8 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   row (`FilterChipRow` trailing; phones: `PhoneFilterBar` keeps Bộ lọc + sort / Chọn on the same row). **Selection
   mode:** `"n đã chọn"` (600) and the bulk actions (at most one filled button, the rest in `•••`) plus `"Xong"` replace
   the right side of the filter row at the exact same height — nothing pushes the list down (replacing the `DataTable`
-  bulk bar on list pages). Checked rows/cards use `bg-item-checked`, the open record's row (`DataTable activeRowId`,
+  bulk bar on list pages). On a phone under a text size, where a label of `PhoneFilterBar` takes two lines (#249), the
+  selection bar keeps the row's taller height (#296). Checked rows/cards use `bg-item-checked`, the open record's row (`DataTable activeRowId`,
   `Card selected`, `Item selected`) uses `bg-item-selected`. `Card selectable` and `Item selectable` share the same
   non-nested, keyboard-accessible selection model.
 - **Opening a record:** a record opens in a `DetailOverlay` over the list, not on its own page. Its id lives in the URL
@@ -5543,7 +5544,7 @@ export default function FilterPanelPhone() {
 
 The filter controls of a phone list page in one row: an optional type menu (the page's views), "Bộ lọc" with the
 active count (opens FilterPanel), optional `sort` menu, optional `selection` ("Chọn" → replaces the row at the same
-`h-11` height with `"n đã chọn"`, •••, one bulk button and `"Xong"`), and optional settings. Show below `md` in place
+height, `h-11` or the taller row a two-line label makes on touch under a text size, with `"n đã chọn"`, •••, one bulk button and `"Xong"`), and optional settings. Show below `md` in place
 of `FilterChipRow` (`md:hidden` / `max-md:hidden`).
 
 | Prop | Type | Default | Description |

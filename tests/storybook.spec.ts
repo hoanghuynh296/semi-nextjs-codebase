@@ -2777,7 +2777,7 @@ for (const size of ["legacy"] as const)
   }
 });
 
-for (const size of ["legacy", ""] as const)
+for (const size of ["legacy", "", "dense", "standard"] as const)
   test(`List page selection mode: zero vertical shift on first row, 600 count, keyboard path, and non-nested Card/Item selection (#149) · ${size || "nothing set"}`, async ({ browser }) => {
   // Desktop (1440)
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -2826,12 +2826,23 @@ for (const size of ["legacy", ""] as const)
   await phoneChon.scrollIntoViewIfNeeded();
   const phoneTopBefore = (await firstItem.boundingBox())!.y;
   await phoneChon.click();
-  // #296: with nothing set (dense) the first row moves 3.97px, as under an explicit dense on v1.5.1 (pinned: fails when it
-  // gets worse or is fixed)
-  if (size) expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore)).toBeLessThanOrEqual(0.5);
-  else expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore), "#296").toBeCloseTo(3.97, 1);
+  // under dense (nothing set) and standard the bar's view label takes two lines: the selection bar keeps that height (#296)
+  expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore)).toBeLessThanOrEqual(0.5);
   await pex.getByRole("checkbox").filter({ visible: true }).first().click();
   await expect(pex.locator("[data-selection-bar]").getByRole("status").filter({ visible: true })).toHaveText("1 đã chọn");
+  expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore)).toBeLessThanOrEqual(0.5);
+  const phoneXong = pex.getByRole("button", { name: "Xong", exact: true }).filter({ visible: true });
+  await phoneXong.click();
+  await expect(phoneChon).toBeFocused();
+  expect(Math.abs((await firstItem.boundingBox())!.y - phoneTopBefore)).toBeLessThanOrEqual(0.5);
+  // a width change while selecting (the bar's labels wrap differently), then "Xong": the list stays put
+  await phoneChon.click();
+  await phone.setViewportSize({ width: 375, height: 900 });
+  await expect(phoneXong).toBeVisible();
+  const narrowTop = (await firstItem.boundingBox())!.y;
+  await phoneXong.click();
+  await expect(phoneChon).toBeFocused();
+  expect(Math.abs((await firstItem.boundingBox())!.y - narrowTop)).toBeLessThanOrEqual(0.5);
   await phone.close();
 });
 

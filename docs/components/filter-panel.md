@@ -74,7 +74,7 @@ export default function FilterPanelPhone() {
 
 The filter controls of a phone list page in one row: an optional type menu (the page's views), "Bộ lọc" with the
 active count (opens FilterPanel), optional `sort` menu, optional `selection` ("Chọn" → replaces the row at the same
-`h-11` height with `"n đã chọn"`, •••, one bulk button and `"Xong"`), and optional settings. Show below `md` in place
+height, `h-11` or the taller row a two-line label makes on touch under a text size, with `"n đã chọn"`, •••, one bulk button and `"Xong"`), and optional settings. Show below `md` in place
 of `FilterChipRow` (`md:hidden` / `max-md:hidden`).
 
 | Prop | Type | Default | Description |
