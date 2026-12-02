@@ -818,6 +818,9 @@ test("#285 1.6.0 floor: a [category] list route, a detail page.tsx with its own 
   put(web, "app/invoices/page.tsx", `import { StickyContextBar } from "@semi/ui";\nexport default function P() { return <StickyContextBar />; }\n`);
   put(web, "app/invoices/[id]/page.tsx", `import { Lines } from "@/components/Lines";\nexport default function D() { return <Lines />; }\n`);
   put(web, "components/Lines.tsx", MAPPED_UL("Lines"));
+  // a parameter route with no parent page whose list sits in a view: a list route, a new finding (decision a)
+  put(web, "app/catalog/[slug]/page.tsx", `import { Products } from "@/components/Products";\nexport default function P() { return <Products />; }\n`);
+  put(web, "components/Products.tsx", MAPPED_UL("Products"));
   // a list page.tsx that renders a dialog importing SubpageToolbar: 1.6.0 flagged it
   put(web, "app/tasks/page.tsx", `import { FilterDialog } from "@/components/FilterDialog";\nexport default function P({ rows = [] }) { return <><FilterDialog /><ul>{rows.map((r) => <li key={r} />)}</ul></>; }\n`);
   put(web, "components/FilterDialog.tsx", `import { Modal, SubpageToolbar } from "@semi/ui";\nexport function FilterDialog() { return <Modal><SubpageToolbar /></Modal>; }\n`);
@@ -826,6 +829,7 @@ test("#285 1.6.0 floor: a [category] list route, a detail page.tsx with its own 
   put(web, "components/People.tsx", MAPPED_UL("People"));
   assert.deepEqual(byFile(root), {
     "app/shop/[category]/page.tsx": false,
+    "app/catalog/[slug]/page.tsx": true,
     "app/orders/[id]/page.tsx": false,
     "app/tasks/page.tsx": false,
     "app/people/page.tsx": true,
@@ -888,7 +892,8 @@ test("#285 semi-check.md goes stale after an edit to a layout's import or to a t
   assert.equal(auditFileState(root).fresh, false, "a layout's import changed");
   writeAuditFile(auditProject(root), root);
   assert.equal(auditFileState(root).fresh, true);
-  writeFileSync(join(web, "tsconfig.base.json"), `{ "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["./src/*"] } } }\n`);
+  // a change that moves no file this app reaches today (the next import of "#lib/x" would)
+  writeFileSync(join(web, "tsconfig.base.json"), `{ "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["./*"], "#lib/*": ["./lib/*"] } } }\n`);
   assert.equal(auditFileState(root).fresh, false, "the tsconfig extends parent changed");
   rmSync(root, { recursive: true });
 });
