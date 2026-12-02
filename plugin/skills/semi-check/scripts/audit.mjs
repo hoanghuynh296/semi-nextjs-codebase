@@ -204,6 +204,217 @@ export function isListPage(src) {
   return !isToolFile(src, { page: true }) && listLine(src) > 0;
 }
 
+/**
+ * Blank JS / TS comments to spaces while keeping exact character offsets and newlines (`stripComments(s).length === s.length`),
+ * without entering string mode on apostrophes inside JSX text (`<p>user's</p>`).
+ */
+const stripComments = (src) =>
+  src
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
+    .replace(/(^|[^:"'`\\])\/\/[^\n]*/g, (m, pre) => pre + " ".repeat(m.length - pre.length));
+
+const lineAt = (src, idx) => src.slice(0, idx).split("\n").length;
+
+/** Index of the closing delimiter matching `code[start]` (`{`→`}`, `[`→`]`, `(`→`)`, `<`→`>`), skipping strings; -1 if unclosed. */
+function scanBalanced(code, start, openCh, closeCh) {
+  let depth = 0;
+  for (let i = start; i < code.length; i++) {
+    const c = code[i];
+    if (c === "'" || c === '"' || c === "`") {
+      const q = c;
+      i++;
+      while (i < code.length && code[i] !== q) {
+        if (code[i] === "\\") i++;
+        else if (q === "`" && code[i] === "$" && code[i + 1] === "{") {
+          const end = scanBalanced(code, i + 1, "{", "}");
+          if (end < 0) return -1;
+          i = end;
+        }
+        i++;
+      }
+      continue;
+    }
+    if (c === openCh) depth++;
+    else if (c === closeCh && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/**
+ * Parse a JSX opening tag starting at `<Tag…` (`ltIdx`), skipping generic type args (`<DataTable<Row> …>`) and `{…}`
+ * expressions so `=>` or `>` inside props never end the tag early.
+ */
+function jsxOpenTag(code, ltIdx) {
+  let i = ltIdx + 1;
+  while (i < code.length && /[\w$.]/.test(code[i])) i++;
+  if (code[i] === "<") {
+    const gEnd = scanBalanced(code, i, "<", ">");
+    if (gEnd > i) i = gEnd + 1;
+  }
+  const attrStart = i;
+  for (; i < code.length; i++) {
+    const c = code[i];
+    if (c === "{") {
+      const end = scanBalanced(code, i, "{", "}");
+      if (end < 0) return { end: code.length, selfClosing: false, attrs: code.slice(attrStart) };
+      i = end;
+    } else if (c === "'" || c === '"') {
+      const q = c;
+      i++;
+      while (i < code.length && code[i] !== q) i += code[i] === "\\" ? 2 : 1;
+    } else if (c === ">") {
+      let k = i - 1;
+      while (k > attrStart && /\s/.test(code[k])) k--;
+      const selfClosing = code[k] === "/";
+      return { end: i + 1, selfClosing, attrs: code.slice(attrStart, selfClosing ? k : i) };
+    }
+  }
+  return { end: code.length, selfClosing: false, attrs: code.slice(attrStart) };
+}
+
+/**
+ * Character `[start, end)` spans of JSX elements whose tag matches `tagRx` (both `<Tag … />` and `<Tag …>…</Tag>`),
+ * plus `<div|section|article>` boxes styled as cards when `cardBoxes` is true.
+ */
+function jsxSpans(code, tagRx, { cardBoxes = false } = {}) {
+  const spans = [];
+  const tokenRx = /<(\/?)([A-Za-z][\w.]*)\b/g;
+  const tokens = [];
+  for (let m; (m = tokenRx.exec(code)); ) {
+    if (m[1] === "/") {
+      const gt = code.indexOf(">", m.index);
+      if (gt < 0) break;
+      tokens.push({ close: true, name: m[2], start: m.index, end: gt + 1 });
+      tokenRx.lastIndex = gt + 1;
+    } else {
+      const open = jsxOpenTag(code, m.index);
+      tokens.push({ close: false, name: m[2], start: m.index, end: open.end, selfClosing: open.selfClosing, attrs: open.attrs });
+      tokenRx.lastIndex = open.end;
+    }
+  }
+  const matchesTarget = (t) =>
+    tagRx.test(t.name) ||
+    (cardBoxes && /^(?:div|section|article)$/.test(t.name) && /\b(?:CARD(?:_BORDERED|_HOVER|_ACTIVE)?|bg-card|rounded-card)\b/.test(t.attrs));
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.close || !matchesTarget(t)) continue;
+    if (t.selfClosing) {
+      spans.push([t.start, t.end]);
+      continue;
+    }
+    let depth = 1;
+    let end = code.length;
+    for (let j = i + 1; j < tokens.length; j++) {
+      if (tokens[j].name !== t.name) continue;
+      if (tokens[j].close) {
+        if (--depth === 0) {
+          end = tokens[j].end;
+          break;
+        }
+      } else if (!tokens[j].selfClosing) depth++;
+    }
+    spans.push([t.start, end]);
+  }
+  return spans;
+}
+
+const inSpans = (spans, idx) => spans.some(([a, b]) => idx >= a && idx < b);
+
+/** Split the inside of `[…]` at top-level commas (`depth === 0`), skipping `{…}`, `[…]`, `(…)` and strings. */
+function splitTopLevelArray(inner) {
+  const out = [];
+  let start = 0;
+  for (let i = 0; i < inner.length; i++) {
+    const c = inner[i];
+    if (c === "'" || c === '"' || c === "`") {
+      const q = c;
+      i++;
+      while (i < inner.length && inner[i] !== q) {
+        if (inner[i] === "\\") i++;
+        else if (q === "`" && inner[i] === "$" && inner[i + 1] === "{") {
+          const end = scanBalanced(inner, i + 1, "{", "}");
+          if (end < 0) return out;
+          i = end;
+        }
+        i++;
+      }
+    } else if (c === "{" || c === "[" || c === "(") {
+      const close = c === "{" ? "}" : c === "[" ? "]" : ")";
+      const end = scanBalanced(inner, i, c, close);
+      if (end < 0) return out;
+      i = end;
+    } else if (c === ",") {
+      out.push(inner.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  const tail = inner.slice(start).trim();
+  if (tail) out.push(tail);
+  return out;
+}
+
+/** Extract the `{ … }` expression of `propName={…}` from JSX attributes (`inner` without outer `{}`). */
+function jsxBraceProp(attrs, propRx) {
+  const rx = new RegExp(String.raw`\b(?:${propRx})\s*=\s*\{`);
+  const m = rx.exec(attrs);
+  if (!m) return null;
+  const openIdx = m.index + m[0].length - 1;
+  const closeIdx = scanBalanced(attrs, openIdx, "{", "}");
+  return closeIdx < 0 ? null : attrs.slice(openIdx + 1, closeIdx).trim();
+}
+
+/**
+ * Under the 1.6.0 `dense` default, AppShell leaves 622px at 768px and 674px at 820px (72px rail, 8px frame+gap,
+ * 24px card padding): 5 standard columns take 591px (627px with `selectable`, fitting 820px), whereas 6 columns take
+ * 696px (733px with `selectable`) and overflow both 768px and 820px (1.5 legacy 6 columns = 665px still fit 820px).
+ */
+export const TABLE_FOLD_MIN_COLUMNS = 6;
+const TABLE_ACTION_CELL_RX =
+  /<(?:Button|IconButton|SplitButton|PageActions|button)\b|\b(?:BTN_(?:PRIMARY|SECONDARY|SUBTLE|SURFACE|INVERSE|OUTLINE|GHOST|DANGER|ICON|SM|XS|PILL)|ICON_BTN)\b/;
+const DETAIL_HEADER_RX = /\b(?:MinimalHeader|ReaderHeader|DetailOverlay|WorkspaceHeader|AppHeader)\b/;
+const SHAPED_SKELETON_RX = /\b(?:SkeletonList|SkeletonTable|SkeletonDetail|SkeletonCard|SkeletonGrid|SkeletonRows|PageSkeleton)\b/;
+const AUTH_OR_UTILITY_ROUTE_RX =
+  /(?:^|\/)(?:\(auth\)|login|signin|signup|register|forgot-password|reset-password|verify|auth|oauth|callback|logout|invite|join|pin|share|public|present|print|embed|onboarding|setup)(?:\/|$)/i;
+
+function isRedirectOnlyPage(code) {
+  if (/<[A-Za-z]/.test(code)) return false;
+  return /\b(?:redirect|permanentRedirect|notFound)\s*\(/.test(code) || (/\brouter\.replace\s*\(/.test(code) && /\breturn\s+null\b/.test(code));
+}
+
+const isInterceptOrSlot = (rel) => /(?:^|\/)@[^/]+\//.test(rel) || /(?:^|\/)\(\.+\)/.test(rel);
+
+/** `[start, end)` body spans of local components named like a picker / modal / dialog / drawer inside one file. */
+function overlayComponentSpans(code) {
+  const spans = [];
+  const rx = /\b(?:function\s+([A-Za-z_$]\w*)\s*\([^)]*\)\s*\{|(?:const|let)\s+([A-Za-z_$]\w*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$]\w*)\s*(?::[^=]*)?=>\s*\{)/g;
+  for (let m; (m = rx.exec(code)); ) {
+    const name = m[1] || m[2];
+    if (!/(?:Picker|Chooser|Selector|Modal|Dialog|Drawer)$/.test(name)) continue;
+    const openIdx = m.index + m[0].length - 1;
+    const closeIdx = scanBalanced(code, openIdx, "{", "}");
+    if (closeIdx > openIdx) spans.push([m.index, closeIdx + 1]);
+  }
+  return spans;
+}
+
+/** First hand-made navigation `<aside>` line (1-based) in `src`, or 0 when none (SidePanel / AppShell / dialog asides excluded). */
+function handmadeSidebarLine(src, code) {
+  if (/\b(?:AppShell|SidePanel|SubNav|DetailOverlay)\b/.test(code)) return 0;
+  for (const m of code.matchAll(/<aside\b/g)) {
+    const open = jsxOpenTag(code, m.index);
+    if (/\brole\s*=\s*\{?["']dialog["']|\baria-modal\b/.test(open.attrs)) continue;
+    const spans = jsxSpans(code.slice(m.index), /^aside$/);
+    const body = spans.length ? code.slice(m.index, m.index + spans[0][1]) : code.slice(m.index, m.index + 800);
+    if (
+      /<nav\b/.test(body) ||
+      /\b(?:sidebarCollapsed|border-r|-translate-x-full)\b/.test(open.attrs) ||
+      (/\bmax-md:hidden\b/.test(open.attrs) && /\bw-\d+\b/.test(open.attrs) && /<(?:a|Link|button|Button)\b|\bonClick=/.test(body))
+    )
+      return lineAt(src, m.index);
+  }
+  return 0;
+}
+
 const UI_LIBS = [
   ["@mui/material", "Material UI (MUI)"],
   ["antd", "Ant Design"],
@@ -365,7 +576,7 @@ export function fingerprint(cwd) {
   const reached = pageGraph(cwd, files.filter((p) => isRoutePage(relative(cwd, p).split(sep).join("/")))).all;
   // and the tsconfig `extends` parents the resolver reads (a `paths` change there moves what a page reaches)
   const rels = [...new Set([...files, ...reached, ...compilerConfigFiles(cwd)])].map((p) => relative(cwd, p)).sort();
-  for (const f of ["package.json", "semi-lint.json", "tsconfig.json", "jsconfig.json", "node_modules/@semi/ui/package.json", ...rels]) {
+  for (const f of ["package.json", "semi-lint.json", "tsconfig.json", "jsconfig.json", "next.config.ts", "next.config.mjs", "next.config.js", "node_modules/@semi/ui/package.json", ...rels]) {
     const p = join(cwd, f);
     if (existsSync(p)) h.update(f).update("\0").update(readFileSync(p)).update("\0");
   }
@@ -910,7 +1121,8 @@ export function auditSingleApp(cwd) {
   const missingFontList = semiFonts(cwd) ? missingFonts(cwd) : [];
   if (missingFontList.length) setup("fonts", look.layout, `layout chưa tải font ${missingFontList.map((f) => f.family).join(", ")}${brandKit ? ` của brand ${brandKit.name}` : ""}`, "next/font như foundation in ra", "manual");
 
-  if (!usesAppShell || legacySidebarFile)
+  const floorAppShell = !usesAppShell || Boolean(legacySidebarFile);
+  if (floorAppShell)
     decide("app-shell", legacySidebarFile || layout || "layout.tsx", legacySidebarFile ? "sidebar cũ (aside border-r / drawer)" : "chưa có khung AppShell / AppHeader", "AppShell + MobileTabBar (app nhiều trang) hoặc AppHeader (app công cụ)");
   for (const f of wrapperFiles) decide("ui-wrappers", f, "file wrapper UI riêng che @semi/ui", "import thẳng từ @semi/ui, xoá wrapper");
   if (customKpiCardFile) decide("kpi-card", customKpiCardFile, "KPICard tự viết", "KpiCard");
@@ -923,6 +1135,551 @@ export function auditSingleApp(cwd) {
   for (const d of duplicateComponents) if (!wrapperFiles.includes(d.file)) decide("duplicates", d.file, `component riêng ${d.name} (${d.importsCount} chỗ import)`, d.semiEquivalent);
   for (const l of detectedLibs) decide("third-party-ui", "package.json", `thư viện UI ${l.label}`, "thay bằng @semi/ui rồi gỡ thư viện");
   for (const s of standIns) decide("semi-pending", s.file, s.detail, "xoá stand-in và chuyển sang component / token 1.0 (xem docs/MIGRATION-1.0.md)");
+
+  // ---- #304: structure checks on the resolved page (new in 1.x → warnOnly: true, never in --ci / --verify exit code) ----
+  const cleanCache = new Map();
+  const cleanOf = (abs) => {
+    if (!cleanCache.has(abs)) cleanCache.set(abs, stripComments(graph.read(abs)));
+    return cleanCache.get(abs);
+  };
+  const isStaticExport = Boolean(nextConfig && /\boutput\s*:\s*["']export["']/.test(stripComments(readFileSync(join(cwd, nextConfig), "utf8"))));
+  const pageByRel = new Map(pages.map((x) => [x.file, x]));
+  const pagesWithShell = graph.pages.filter((gp) => [...gp.files.keys(), ...gp.chrome.keys()].some((f) => /\b(?:AppShell|AppHeader)\b/.test(cleanOf(f))));
+  const stateExts = [".tsx", ".ts", ".jsx", ".js"];
+  const hasStateFile = (dir, kind) => stateExts.some((e) => existsSync(join(dir, `${kind}${e}`)));
+  const findGroupDir = (pageAbs) => {
+    let dir = dirname(pageAbs);
+    let appRoot = dir;
+    let group = null;
+    while (!relative(cwd, dir).split(sep).includes("..")) {
+      const base = basename(dir);
+      if (/^\([^.)][^/]*\)$/.test(base)) group = dir;
+      if (base === "app") {
+        appRoot = dir;
+        break;
+      }
+      if (dir === cwd) break;
+      dir = dirname(dir);
+    }
+    return group || appRoot;
+  };
+  const routeGroups = new Map(); // groupDir -> Set<pageAbs> (list or detail pages)
+  const reportedLoadingFiles = new Set();
+
+  for (const gp of graph.pages) {
+    const pInfo = pageByRel.get(gp.rel);
+    const own = [...gp.files.keys()].filter((f) => f === gp.abs || !graph.shared.has(f));
+    const pageOwn = own.filter((f) => f === gp.abs || !gp.chrome.has(f));
+    const chrome = [...gp.chrome.keys()].filter((f) => !graph.shared.has(f));
+    const segChrome = chrome.filter((f) => gp.segmentChrome.has(f));
+    const allPageFiles = [...new Set([...own, ...chrome])];
+    const pageCode = cleanOf(gp.abs);
+    const redirectOnly = isRedirectOnlyPage(pageCode);
+    const interceptOrSlot = isInterceptOrSlot(gp.rel);
+    const isList = Boolean(pInfo?.list);
+
+    // 10. app-shell per page (beyond the app-wide floor): a hand-made <aside> sidebar on one screen (when another page
+    // uses AppHeader / AppShell), or a list page left outside the app's AppShell / AppHeader frame.
+    if (!redirectOnly && !interceptOrSlot && !AUTH_OR_UTILITY_ROUTE_RX.test(gp.rel)) {
+      let sidebarHit = null;
+      for (const f of allPageFiles) {
+        if (floorAppShell && relOf(f) === legacySidebarFile) continue;
+        const ln = handmadeSidebarLine(graph.read(f), cleanOf(f));
+        if (ln) {
+          sidebarHit = { file: f, line: ln };
+          break;
+        }
+      }
+      const hasFrame = allPageFiles.some((f) => /\b(?:AppShell|AppHeader|MinimalHeader|ReaderHeader|WorkspaceHeader)\b/.test(cleanOf(f)));
+      if (sidebarHit) {
+        decide("app-shell", gp.rel, "màn hình tự dựng sidebar (<aside>) thay vì AppShell / SidePanel", "AppShell + MobileTabBar (app nhiều trang) hoặc AppHeader + SidePanel (app công cụ)", {
+          where: `${relOf(sidebarHit.file)}:${sidebarHit.line}`,
+          warnOnly: true,
+        });
+      } else if (!floorAppShell && pagesWithShell.length > 0 && !hasFrame && isList) {
+        decide("app-shell", gp.rel, "trang danh sách nằm ngoài khung AppShell / AppHeader", "bọc route trong layout có AppShell hoặc AppHeader (§4)", { warnOnly: true });
+      }
+    }
+
+    // 4. detail-header: dynamic last segment (not [locale]/[lang]) or static-export `?id=` detail view without a detail header.
+    const parentSeg = basename(dirname(gp.abs));
+    const isDynDetailSeg = /^\[[^\].]+\]$/.test(parentSeg) && !/^\[(?:locale|lang|lng)\]$/i.test(parentSeg);
+    const isStaticIdDetail =
+      isStaticExport &&
+      !AUTH_OR_UTILITY_ROUTE_RX.test(gp.rel) &&
+      pageOwn.some((f) => {
+        const c = cleanOf(f);
+        return !/\bdata-present-ui\b/.test(c) && /(?:\bsearchParams\b|\bURLSearchParams\b|\buseSearchParams\s*\(\s*\))[\s\S]{0,240}?\.get\(\s*["']id["']\s*\)/.test(c);
+      });
+    const isDetailForCheck = !redirectOnly && !interceptOrSlot && (isDynDetailSeg || isStaticIdDetail);
+    if (isDetailForCheck && !allPageFiles.some((f) => DETAIL_HEADER_RX.test(cleanOf(f)))) {
+      decide(
+        "detail-header",
+        gp.rel,
+        "trang chi tiết chưa có DetailOverlay / MinimalHeader / ReaderHeader / WorkspaceHeader / AppHeader",
+        "DetailOverlay với ?open= ngay trên trang danh sách (§4d: bản ghi của danh sách không mở trang riêng), hoặc MinimalHeader / ReaderHeader / WorkspaceHeader",
+        { warnOnly: true },
+      );
+    }
+
+    if (isList || isDetailForCheck) {
+      const gDir = findGroupDir(gp.abs);
+      if (!routeGroups.has(gDir)) routeGroups.set(gDir, []);
+      routeGroups.get(gDir).push(gp.abs);
+    }
+
+    // 1. list-filter-url: list page whose search / filter lives in useState passed to SearchInput / SearchPill /
+    // FilterChipRow / FilterPanel, with no useFilterParams (bare useSearchParams does not count; pickers & Modals skipped).
+    if (isList && ![...own, ...segChrome].some((f) => /\buseFilterParams\s*\(/.test(cleanOf(f)))) {
+      const parentStates = new Set();
+      for (const sm of pageCode.matchAll(/\bconst\s*\[\s*([A-Za-z_$][\w$]*)(?:\s*,\s*([A-Za-z_$][\w$]*))?\s*\]\s*=\s*useState\b/g)) {
+        if (sm[1]) parentStates.add(sm[1]);
+        if (sm[2]) parentStates.add(sm[2]);
+      }
+      let filterHit = null;
+      for (const f of pageOwn) {
+        if (/(?:picker|chooser|selector|modal|dialog|drawer|command[-_]?palette)(?:\.[jt]sx?)$/i.test(basename(f))) continue;
+        const src = graph.read(f);
+        const code = cleanOf(f);
+        const stateIds = new Set(f === gp.abs ? parentStates : []);
+        for (const sm of code.matchAll(/\bconst\s*\[\s*([A-Za-z_$][\w$]*)(?:\s*,\s*([A-Za-z_$][\w$]*))?\s*\]\s*=\s*useState\b/g)) {
+          if (sm[1]) stateIds.add(sm[1]);
+          if (sm[2]) stateIds.add(sm[2]);
+        }
+        if (!stateIds.size) continue;
+        const skip = [...jsxSpans(code, /^(?:Modal|Drawer|Popover|Dialog|CommandPalette)$/), ...overlayComponentSpans(code)];
+        for (const m of code.matchAll(/<(?:SearchInput|SearchPill|FilterChipRow|FilterPanel)\b/g)) {
+          if (inSpans(skip, m.index)) continue;
+          const { attrs } = jsxOpenTag(code, m.index);
+          // Ignore UI drawer / action slot props (`open`, `onClose`, `trailing`, …) so a modal-open boolean never counts as filter state.
+          let filterAttrs = attrs;
+          for (const uiProp of ["open", "onClose", "filtersOpen", "onOpenFilters", "trailing"]) {
+            const expr = jsxBraceProp(filterAttrs, uiProp);
+            if (expr !== null) filterAttrs = filterAttrs.replace(expr, "");
+          }
+          const defsRef = jsxBraceProp(filterAttrs, "filters|values");
+          let defsBody = "";
+          if (defsRef && /^[A-Za-z_$][\w$]*$/.test(defsRef)) {
+            const dm = new RegExp(String.raw`\b(?:const|let|var)\s+${defsRef.replace(/\$/g, "\\$")}\b[^=]*=\s*(\[|\{)`).exec(code);
+            if (dm) {
+              const bStart = dm.index + dm[0].length - 1;
+              const bEnd = scanBalanced(code, bStart, dm[1], dm[1] === "[" ? "]" : "}");
+              if (bEnd > bStart) defsBody = code.slice(bStart, bEnd + 1);
+            }
+          }
+          const targetText = `${filterAttrs}\n${defsBody}`;
+          if ([...stateIds].some((id) => new RegExp(String.raw`\b${id.replace(/\$/g, "\\$")}\b`).test(targetText))) {
+            filterHit = `${relOf(f)}:${lineAt(src, m.index)}`;
+            break;
+          }
+        }
+        if (filterHit) break;
+      }
+      if (filterHit) {
+        decide("list-filter-url", gp.rel, "tìm kiếm / bộ lọc của danh sách giữ trong useState thay vì URL", "useFilterParams (§4d: đưa ?q= và bộ lọc lên URL để giữ khi tải lại và Back)", {
+          where: filterHit,
+          warnOnly: true,
+        });
+      }
+    }
+
+    // 2. tab-url: page-level PillTabs / TextTabs / Tabs with no useTabParam (Tabs inside Card / Modal / Drawer skipped;
+    // href items and useFilterParams count as URL state).
+    const tabScope = [...new Set([...pageOwn, ...gp.segmentLayouts])];
+    if (![...own, ...segChrome].some((f) => /\b(?:useTabParam|useFilterParams)\s*\(/.test(cleanOf(f)))) {
+      const hasHrefItems = (id) =>
+        tabScope.some((tf) => {
+          const tc = cleanOf(tf);
+          const dm = new RegExp(String.raw`\b(?:const|let|var)\s+${id.replace(/\$/g, "\\$")}\b[^=]*=\s*(\[)`).exec(tc);
+          if (!dm) return false;
+          const arrIdx = dm.index + dm[0].length - 1;
+          const arrEnd = scanBalanced(tc, arrIdx, "[", "]");
+          return arrEnd > arrIdx && /\bhref\s*:/.test(tc.slice(arrIdx, arrEnd + 1));
+        });
+      let tabHit = null;
+      for (const f of tabScope) {
+        if (/(?:modal|dialog|drawer|picker)(?:\.[jt]sx?)$/i.test(basename(f))) continue;
+        const src = graph.read(f);
+        const code = cleanOf(f);
+        const overlaySpans = [...jsxSpans(code, /^(?:Modal|Drawer|DetailOverlay|Popover|Dialog)$/), ...overlayComponentSpans(code)];
+        const cardSpans = [...overlaySpans, ...jsxSpans(code, /^(?:Card)$/, { cardBoxes: true })];
+        const isCardFile = /(?:Card|Detail)(?:\.[jt]sx?)$/i.test(basename(f));
+        for (const m of code.matchAll(/<(PillTabs|TextTabs|PageTabsTitle|Tabs)\b/g)) {
+          const tag = m[1];
+          if (tag === "Tabs" ? isCardFile || inSpans(cardSpans, m.index) : inSpans(overlaySpans, m.index)) continue;
+          const { attrs } = jsxOpenTag(code, m.index);
+          if (/\bhref\s*:/.test(attrs)) continue;
+          const itemsExpr = jsxBraceProp(attrs, "items|tabs");
+          if (itemsExpr && (/\bhref\s*:/.test(itemsExpr) || (/^[A-Za-z_$][\w$]*$/.test(itemsExpr) && hasHrefItems(itemsExpr)))) continue;
+          tabHit = `${relOf(f)}:${lineAt(src, m.index)}`;
+          break;
+        }
+        if (tabHit) break;
+      }
+      if (tabHit) {
+        decide("tab-url", gp.rel, "tab cấp trang không gắn trạng thái URL (?tab=)", "useTabParam (hoặc item có href / useFilterParams, §4h)", {
+          where: tabHit,
+          warnOnly: true,
+        });
+      }
+    }
+
+    // 3. table-fold: DataTable with ≥ 6 columns (1.6.0 dense) or an action button / PageActions column and no `priority`.
+    // Skipped when `columns` is imported or computed in `useMemo`.
+    {
+      let foldHit = null;
+      for (const f of pageOwn) {
+        const src = graph.read(f);
+        const code = cleanOf(f);
+        for (const m of code.matchAll(/<DataTable\b/g)) {
+          const { attrs } = jsxOpenTag(code, m.index);
+          const colExpr = jsxBraceProp(attrs, "columns");
+          if (!colExpr) continue;
+          let arrText = null;
+          if (colExpr.startsWith("[")) {
+            const end = scanBalanced(colExpr, 0, "[", "]");
+            if (end > 0) arrText = colExpr.slice(0, end + 1);
+          } else if (/^[A-Za-z_$][\w$]*$/.test(colExpr)) {
+            const dm = new RegExp(String.raw`\b(?:const|let|var)\s+${colExpr.replace(/\$/g, "\\$")}\b(?:\s*:[^=]+?)?\s*=\s*\[`).exec(code);
+            if (dm) {
+              const bStart = dm.index + dm[0].length - 1;
+              const bEnd = scanBalanced(code, bStart, "[", "]");
+              if (bEnd > bStart) arrText = code.slice(bStart, bEnd + 1);
+            }
+          }
+          if (!arrText) continue;
+          const cols = splitTopLevelArray(arrText.slice(1, -1));
+          if (!cols.length || cols.some((c) => !c.startsWith("{"))) continue;
+          if (cols.some((c) => /\bpriority\s*:/.test(c))) continue;
+          if (cols.length >= TABLE_FOLD_MIN_COLUMNS || cols.some((c) => TABLE_ACTION_CELL_RX.test(c))) {
+            foldHit = `${relOf(f)}:${lineAt(src, m.index)}`;
+            break;
+          }
+        }
+        if (foldHit) break;
+      }
+      if (foldHit) {
+        decide("table-fold", gp.rel, `DataTable ≥ ${TABLE_FOLD_MIN_COLUMNS} cột hoặc có cột nút hành động nhưng chưa đặt priority`, "thêm priority (1–3) cho cột phụ trên DataTable để gập dưới 820px (§4d)", {
+          where: foldHit,
+          warnOnly: true,
+        });
+      }
+    }
+
+    // 5. record-overlay: a record of a list opened in a Drawer, Modal or its own page instead of DetailOverlay with ?open=.
+    if (isList && ![...own, ...segChrome].some((f) => /\b(?:DetailOverlay|ListReaderLayout|useDetailParam)\b/.test(cleanOf(f)))) {
+      let overlayHit = null;
+      for (const f of pageOwn) {
+        if (/(?:picker|chooser|selector)(?:\.[jt]sx?)$/i.test(basename(f))) continue;
+        const src = graph.read(f);
+        const code = cleanOf(f);
+        const inOverlay = [...jsxSpans(code, /^(?:Modal|Drawer|Popover|Dialog)$/), ...overlayComponentSpans(code)];
+        for (const m of code.matchAll(/<DataTable\b/g)) {
+          if (inSpans(inOverlay, m.index)) continue;
+          const { attrs } = jsxOpenTag(code, m.index);
+          const rowClick = jsxBraceProp(attrs, "onRowClick");
+          if (!rowClick) continue;
+          const hasDrawerOrModal = pageOwn.some((pf) => /<(?:Drawer|Modal)\b/.test(cleanOf(pf)));
+          if (/\brouter\.push\s*\(/.test(rowClick) || hasDrawerOrModal) {
+            overlayHit = `${relOf(f)}:${lineAt(src, m.index)}`;
+            break;
+          }
+        }
+        if (overlayHit) break;
+        const spansByTag = (tag) => jsxSpans(code, new RegExp(`^${tag}$`));
+        for (const tag of ["Drawer", "Modal"]) {
+          for (const [sStart, sEnd] of spansByTag(tag)) {
+            const { attrs } = jsxOpenTag(code, sStart);
+            const body = code.slice(sStart, sEnd);
+            if (/\brole\s*=\s*\{?["']alertdialog["']|\bFilterPanel\b/.test(attrs) || /\bFilterPanel\b/.test(body)) continue;
+            if (tag === "Drawer" && /\bside\s*=\s*["']bottom["']/.test(attrs) && /\bdetents\b/.test(attrs)) continue;
+            const openExpr = jsxBraceProp(attrs, "open");
+            if (!openExpr) continue;
+            if (/\b(?:create|add|new|import|export|delete|remove|confirm|archive|cancel|invite|share|upload|filter|picker|sync|menu|nav|sidebar|outline|history)\w*\b/i.test(openExpr)) continue;
+            if (tag === "Modal") {
+              if (/<(?:form|FormActions)\b/.test(body)) continue;
+              if (!/\b(?:detail|view|viewing|selected|openItem|openRecord|activeItem|activeRecord|inspect)\w*\b/i.test(openExpr)) continue;
+            } else {
+              if (/<form\b/.test(body) && /\bcreate\b/i.test(body)) continue;
+              if (!/(?:!==?\s*(?:null|undefined)|!!\s*[A-Za-z_$]|\bBoolean\s*\(|\b(?:detail|view|viewing|selected|openItem|openRecord|activeItem|activeRecord)\w*\b)/i.test(openExpr)) continue;
+            }
+            overlayHit = `${relOf(f)}:${lineAt(src, sStart)}`;
+            break;
+          }
+          if (overlayHit) break;
+        }
+        if (overlayHit) break;
+      }
+      if (!overlayHit) {
+        const childDetail = graph.pages.find(
+          (q) =>
+            dirname(dirname(q.abs)) === dirname(gp.abs) &&
+            isDetailRoute(q.abs) &&
+            !isInterceptOrSlot(q.rel) &&
+            !isRedirectOnlyPage(cleanOf(q.abs)) &&
+            ![...q.files.keys(), ...q.chrome.keys()].some((qf) => /\b(?:WorkspaceHeader|WorkspaceLayout|AppHeader)\b/.test(cleanOf(qf))),
+        );
+        if (childDetail) overlayHit = `${childDetail.rel}:1`;
+      }
+      if (overlayHit) {
+        decide("record-overlay", gp.rel, "mở bản ghi của danh sách bằng Drawer / Modal / trang riêng thay vì DetailOverlay", "DetailOverlay + useDetailParam (?open=<id>) ngay trên trang danh sách (§4d)", {
+          where: overlayHit,
+          warnOnly: true,
+        });
+      }
+    }
+
+    // 7. screen-state: whole screens switched with useState instead of routes.
+    {
+      let screenHit = null;
+      for (const f of pageOwn) {
+        if (/(?:modal|dialog|drawer|picker)(?:\.[jt]sx?)$/i.test(basename(f))) continue;
+        const src = graph.read(f);
+        const code = cleanOf(f);
+        const skip = [...jsxSpans(code, /^(?:Modal|Drawer|Popover|Dialog|form)$/), ...overlayComponentSpans(code)];
+        const states = [];
+        for (const sm of code.matchAll(/\bconst\s*\[\s*([A-Za-z_$][\w$]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\]\s*=\s*useState\b/g)) {
+          if (!inSpans(skip, sm.index)) states.push({ v: sm[1], set: sm[2], idx: sm.index });
+        }
+        if (!states.length) continue;
+        // Nav / MobileTabBar / SubNav driven by useState (`activeId={tab}`) without pathname / router navigation
+        for (const nm of code.matchAll(/<(?:AppShell|MobileTabBar|SubNav)\b/g)) {
+          const { attrs } = jsxOpenTag(code, nm.index);
+          const activeProp = jsxBraceProp(attrs, "activeId|active");
+          const selectProp = jsxBraceProp(attrs, "onSelect");
+          const stateMatch = states.find(
+            (s) =>
+              activeProp &&
+              new RegExp(String.raw`^${s.v.replace(/\$/g, "\\$")}$`).test(activeProp) &&
+              !/\busePathname\s*\(/.test(code) &&
+              !(selectProp && /\brouter\.(?:push|replace)\s*\(/.test(selectProp)),
+          );
+          if (stateMatch) {
+            screenHit = `${relOf(f)}:${lineAt(src, nm.index)}`;
+            break;
+          }
+        }
+        if (screenHit) break;
+        // Multiple whole-screen components switched by useState (excluding Tabs/PillTabs/TextTabs and view-mode toggles)
+        if (!/<(?:PillTabs|TextTabs|PageTabsTitle|Tabs)\b/.test(code)) {
+          const VIEW_MODE_KEY = /^(?:list|grid|table|cards|board|kanban|calendar|code|preview|visual|raw|json|split|day|week|month|year|loading|idle|error|done|empty)$/i;
+          const IGNORE_VAR = /^(?:loading|isLoading|status|error|busy|saving|open|dialog|modal|drawer|menu|popover|tool|activePaintTool|transformMode|viewMode|layout|theme|locale|lang|hover\w*|focus\w*|selected\w*|checked\w*|page|pageSize|sort\w*|search|query|filter\w*)$/i;
+          for (const s of states) {
+            if (IGNORE_VAR.test(s.v)) continue;
+            const esc = s.v.replace(/\$/g, "\\$");
+            const screenBranches = new Set();
+            const brRx = new RegExp(String.raw`(?:\b${esc}\s*===\s*["'\`]([\w-]+)["'\`]|\bcase\s+["'\`]([\w-]+)["'\`]\s*:)[\s\S]{0,240}?<([A-Z]\w*(?:Screen|Page|View|Dashboard|Workspace|Module))\b`, "g");
+            for (const bm of code.matchAll(brRx)) {
+              const key = bm[1] || bm[2];
+              if (!VIEW_MODE_KEY.test(key)) screenBranches.add(key);
+            }
+            if (screenBranches.size >= 2) {
+              screenHit = `${relOf(f)}:${lineAt(src, s.idx)}`;
+              break;
+            }
+          }
+        }
+        if (screenHit) break;
+      }
+      if (screenHit) {
+        decide("screen-state", gp.rel, "chuyển toàn màn hình bằng useState thay vì route riêng", "tách mỗi màn hình thành route có href (next/link) thay vì giữ trong useState (§4)", {
+          where: screenHit,
+          warnOnly: true,
+        });
+      }
+    }
+
+    // 9. loading-shape: loading drawn as a plain grey block instead of the list's / record's skeleton shape.
+    {
+      let loadHit = null;
+      for (const f of pageOwn) {
+        const src = graph.read(f);
+        const code = cleanOf(f);
+        if (!/\b(?:loading|isLoading|pending|isPending)\b/.test(code) || SHAPED_SKELETON_RX.test(code)) continue;
+        for (const sm of code.matchAll(/<Skeleton\b(?![A-Za-z])/g)) {
+          const { attrs } = jsxOpenTag(code, sm.index);
+          if (/\bh-(?:1[6-9]|[2-9]\d|\d{3,}|full|screen|dvh|\[(?:[6-9]\d|\d{3,})px\]|\[\d+(?:rem|vh|dvh)\])\b/.test(attrs)) {
+            loadHit = `${relOf(f)}:${lineAt(src, sm.index)}`;
+            break;
+          }
+        }
+        if (!loadHit && isList) {
+          const mappedBar = /\.map\([^)]*\)\s*=>\s*\(?\s*<Skeleton\b(?![A-Za-z])/.exec(code);
+          if (mappedBar) loadHit = `${relOf(f)}:${lineAt(src, mappedBar.index)}`;
+        }
+        if (!loadHit) {
+          for (const dm of code.matchAll(/<(?:div|section|li|article)\b/g)) {
+            const { attrs } = jsxOpenTag(code, dm.index);
+            if (
+              /\b(?:animate-pulse|shimmer)\b/.test(attrs) &&
+              /\bbg-(?:field|card|card-field|panel|raised|raised-2|subtle-button|zinc-\d+|slate-\d+|gray-\d+|neutral-\d+|stone-\d+|white\/|black\/)\b/.test(attrs)
+            ) {
+              loadHit = `${relOf(f)}:${lineAt(src, dm.index)}`;
+              break;
+            }
+          }
+        }
+        if (loadHit) break;
+      }
+      if (loadHit) {
+        decide("loading-shape", gp.rel, "loading vẽ khối xám phẳng thay vì skeleton theo hình dáng nội dung", "dùng SkeletonList / SkeletonTable / SkeletonDetail / SkeletonRows / SkeletonGrid / PageSkeleton (§13b)", {
+          where: loadHit,
+          warnOnly: true,
+        });
+      }
+    }
+  }
+
+  // Also check route `loading.tsx` files themselves for plain grey blocks (#304 item 9).
+  for (const lf of tsFiles.filter((f) => /(?:^|\/)loading\.[jt]sx?$/.test(relOf(f)))) {
+    const rel = relOf(lf);
+    if (reportedLoadingFiles.has(rel)) continue;
+    const src = readFileSync(lf, "utf8");
+    const code = stripComments(src);
+    if (SHAPED_SKELETON_RX.test(code)) continue;
+    let line = 0;
+    for (const sm of code.matchAll(/<Skeleton\b(?![A-Za-z])/g)) {
+      const { attrs } = jsxOpenTag(code, sm.index);
+      if (/\bh-(?:1[6-9]|[2-9]\d|\d{3,}|full|screen|dvh|\[(?:[6-9]\d|\d{3,})px\]|\[\d+(?:rem|vh|dvh)\])\b/.test(attrs)) {
+        line = lineAt(src, sm.index);
+        break;
+      }
+    }
+    if (!line) {
+      for (const dm of code.matchAll(/<(?:div|section|li|article)\b/g)) {
+        const { attrs } = jsxOpenTag(code, dm.index);
+        if (
+          /\b(?:animate-pulse|shimmer)\b/.test(attrs) &&
+          /\bbg-(?:field|card|card-field|panel|raised|raised-2|subtle-button|zinc-\d+|slate-\d+|gray-\d+|neutral-\d+|stone-\d+|white\/|black\/)\b/.test(attrs)
+        ) {
+          line = lineAt(src, dm.index);
+          break;
+        }
+      }
+    }
+    if (line) {
+      reportedLoadingFiles.add(rel);
+      decide("loading-shape", rel, "loading.tsx vẽ khối xám phẳng thay vì PageSkeleton", "PageSkeleton inShell với shape phù hợp (list / cards / detail / workspace, §13b–13c)", {
+        where: `${rel}:${line}`,
+        warnOnly: true,
+      });
+    }
+  }
+
+  // 8. route-states: a route group with list or detail pages and missing loading.tsx / error.tsx / not-found.tsx.
+  for (const [gDir, groupPages] of routeGroups) {
+    const coveredForAll = (kind) =>
+      hasStateFile(gDir, kind) ||
+      groupPages.every((pAbs) => {
+        let d = dirname(pAbs);
+        while (d !== gDir && !relative(gDir, d).split(sep).includes("..")) {
+          if (hasStateFile(d, kind)) return true;
+          d = dirname(d);
+        }
+        return false;
+      });
+    const missing = ["loading", "error", "not-found"].filter((k) => !coveredForAll(k));
+    if (!missing.length) continue;
+    const groupLayout = stateExts.map((e) => join(gDir, `layout${e}`)).find((p) => existsSync(p));
+    const targetFile = groupLayout ? relOf(groupLayout) : relOf(groupPages[0]);
+    decide(
+      "route-states",
+      targetFile,
+      `nhóm route có trang danh sách / chi tiết nhưng thiếu ${missing.map((m) => `${m}.tsx`).join(", ")}`,
+      "thêm loading.tsx (PageSkeleton inShell), error.tsx (ErrorState onRetry) và not-found.tsx (NotFound) cạnh layout.tsx (§13c)",
+      { warnOnly: true },
+    );
+  }
+
+  // 6. nav-account (and screen-state on layout AppShell): account menu or theme switch in AppShell footer / nav items
+  // instead of header.account (AccountMenu).
+  const shellFiles = [...new Set([...tsFiles, ...graph.all])];
+  for (const sf of shellFiles) {
+    const src = existsSync(sf) ? readFileSync(sf, "utf8") : "";
+    if (!/<AppShell\b/.test(src)) continue;
+    const code = stripComments(src);
+    const sfRel = relOf(sf);
+    // Attribute to the layout / page that mounts this shell so `keep` path prefixes on app/ match cleanly.
+    const hostPage = graph.pages.find((gp) => gp.chrome.has(sf) || gp.files.has(sf));
+    const hostLayout = hostPage?.layouts.find((l) => l === sf || graph.pages.some((gp) => gp.layouts.includes(l) && gp.chrome.has(sf)));
+    const targetFile = /(?:^|\/)(?:layout|page)\.[jt]sx?$/.test(sfRel) ? sfRel : hostLayout ? relOf(hostLayout) : hostPage ? hostPage.rel : sfRel;
+
+    for (const m of code.matchAll(/<AppShell\b/g)) {
+      const { attrs } = jsxOpenTag(code, m.index);
+      const footerExpr = jsxBraceProp(attrs, "navFooter|footer");
+      let navAccountLine = 0;
+      if (
+        footerExpr &&
+        (/\b(?:AccountMenu|ThemeToggle|ThemeSwitcher|useTheme|useThemeUtility|setTheme|toggleTheme|onSignOut|signOut|logout|Logout\w*|SignOut\w*)\b|Đăng xuất|Tài khoản|Chế độ (?:tối|sáng)|\.email\b|\.display_name\b/.test(
+          footerExpr,
+        ) ||
+          ([...footerExpr.matchAll(/<([A-Z]\w*)\b/g)].some((cm) =>
+            new RegExp(String.raw`\bfunction\s+${cm[1]}\b[\s\S]{0,800}?(?:useTheme|setTheme|toggleTheme|signOut|logout|Đăng xuất)`, "i").test(code),
+          )))
+      ) {
+        navAccountLine = lineAt(src, m.index);
+      }
+      if (!navAccountLine) {
+        for (const propName of ["sections", "pinned", "tools", "toolsMenu"]) {
+          const expr = jsxBraceProp(attrs, propName);
+          if (!expr) continue;
+          let inspectText = expr;
+          if (/^[A-Za-z_$][\w$]*$/.test(expr)) {
+            const dm = new RegExp(String.raw`\b(?:const|let|var)\s+${expr.replace(/\$/g, "\\$")}\b[^=]*=\s*(\[|\{)`).exec(code);
+            if (dm) {
+              const openCh = dm[1];
+              const bStart = dm.index + dm[0].length - 1;
+              const bEnd = scanBalanced(code, bStart, openCh, openCh === "[" ? "]" : "}");
+              if (bEnd > bStart) inspectText = code.slice(bStart, bEnd + 1);
+            }
+          }
+          if (
+            /\b(?:AccountMenu|ThemeToggle|ThemeSwitcher|useThemeUtility|setTheme|toggleTheme|onSignOut|signOut|logout)\b/.test(inspectText) ||
+            /\bid\s*:\s*["'](?:account|profile|theme|dark-mode|logout|sign-?out)["']|\bhref\s*:\s*["']\/(?:account|profile|tai-khoan|ho-so|logout|sign-?out)(?:["'/])|\blabel\s*:\s*["'](?:Tài khoản|Hồ sơ cá nhân|Đăng xuất|Giao diện|Chế độ (?:sáng|tối)|Account|Profile|Sign out|Log out|Theme)["']/.test(
+              inspectText,
+            )
+          ) {
+            navAccountLine = lineAt(src, m.index);
+            break;
+          }
+        }
+      }
+      if (navAccountLine) {
+        decide("nav-account", targetFile, "menu tài khoản / nút chuyển giao diện đặt trong nav thay vì AccountMenu", "đưa tài khoản, sáng/tối và đăng xuất lên header.account (AccountMenu, §4)", {
+          where: `${sfRel}:${navAccountLine}`,
+          warnOnly: true,
+        });
+        break;
+      }
+    }
+
+    // Layout-mounted AppShell switching whole screens via useState instead of routes (#304 item 7).
+    if (!graph.pages.some((gp) => gp.files.has(sf) && !gp.chrome.has(sf))) {
+      const states = [...code.matchAll(/\bconst\s*\[\s*([A-Za-z_$][\w$]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\]\s*=\s*useState\b/g)].map((sm) => ({ v: sm[1], set: sm[2] }));
+      if (states.length) {
+        for (const m of code.matchAll(/<AppShell\b/g)) {
+          const { attrs } = jsxOpenTag(code, m.index);
+          const activeProp = jsxBraceProp(attrs, "activeId");
+          const selectProp = jsxBraceProp(attrs, "onSelect");
+          if (
+            states.some(
+              (s) =>
+                activeProp &&
+                new RegExp(String.raw`^${s.v.replace(/\$/g, "\\$")}$`).test(activeProp) &&
+                !/\busePathname\s*\(/.test(code) &&
+                !(selectProp && /\brouter\.(?:push|replace)\s*\(/.test(selectProp)),
+            )
+          ) {
+            decide("screen-state", targetFile, "AppShell đổi màn hình bằng useState thay vì route riêng", "cho mỗi mục nav một href (next/link) và đọc activeId từ usePathname (§4)", {
+              where: `${sfRel}:${lineAt(src, m.index)}`,
+              warnOnly: true,
+            });
+            break;
+          }
+        }
+      }
+    }
+  }
 
   for (const h of hard) issues.push({ phase: "lint", kind: "manual", rule: h.rule, file: h.file, line: h.line, text: h.text });
   // Class-token findings: what the codemod rewrites is "auto", what it cannot map is "manual".
@@ -1082,6 +1839,15 @@ const CHECK_NAMES = {
   "ui-wrappers": "wrapper UI riêng",
   "kpi-card": "KPICard riêng",
   "subpage-toolbar": "trang thiếu SubpageToolbar / StickyContextBar",
+  "list-filter-url": "lọc / tìm kiếm giữ trong useState thay vì URL",
+  "tab-url": "tab trang không gắn URL (?tab=)",
+  "table-fold": "DataTable nhiều cột chưa đặt priority gập cột",
+  "detail-header": "trang chi tiết thiếu header chuẩn / DetailOverlay",
+  "record-overlay": "mở bản ghi bằng Drawer / Modal / trang riêng thay vì DetailOverlay",
+  "nav-account": "tài khoản / giao diện đặt trong nav thay vì AccountMenu",
+  "screen-state": "chuyển cả màn hình bằng useState thay vì route",
+  "route-states": "nhóm route thiếu loading / error / not-found",
+  "loading-shape": "loading vẽ khối xám phẳng thay vì skeleton đúng hình dáng",
   tables: "bảng HTML",
   duplicates: "component trùng @semi/ui",
   "third-party-ui": "thư viện UI khác",
