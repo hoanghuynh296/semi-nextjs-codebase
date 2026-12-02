@@ -3,10 +3,12 @@
 // itself without Playwright.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DENSITY_RULES, densityAudit, densitySnippet } from "../density.mjs";
+import { pathToFileURL } from "node:url";
+import { DENSITY_RULES, byLevel, chromium, densityAudit, densitySnippet, launchChromium, summary } from "../density.mjs";
 
 const root = join(import.meta.dirname, "../..");
 const source = readFileSync(join(root, "lint/density.mjs"), "utf8");
@@ -30,6 +32,167 @@ test("density: the CLI prints its usage, and --snippet the expression", () => {
   const cli = (args) => spawnSync(process.execPath, [join(root, "cli/semi.mjs"), "density", ...args], { encoding: "utf8" });
   const help = cli([]);
   assert.equal(help.status, 2);
-  assert.match(help.stdout, /semi density <url…>/);
+  assert.match(help.stdout, /semi density <url…>.*--theme dark,light/);
+  assert.match(help.stdout, /820px and 375px/);
   assert.match(cli(["--snippet", "--scope", "#app"]).stdout, /^\(function densityAudit\(opts\)[\s\S]*\(\{"scope":"#app"\}\)\s*$/);
+});
+
+test("density: hits are the errors, warnings their own list", () => {
+  const hit = { rule: "tight-box" };
+  const warning = { rule: "action-off-screen", level: "warning" };
+  assert.deepEqual(byLevel([warning, hit, warning]), { hits: [hit], warnings: [warning, warning] });
+  assert.deepEqual(byLevel([]), { hits: [], warnings: [] });
+  assert.equal(summary([], []), "ok");
+  assert.equal(summary([], [warning]), "ok, 1 warning");
+  assert.equal(summary([hit, hit], []), "2 hits");
+  assert.equal(summary([hit], [warning, warning]), "1 hit, 2 warnings");
+});
+
+const PAGES = {
+  // Unfolded 6-column table (980px wide): fits at 1280px, overflows action column (button, switch, styled link) at 820px and 375px.
+  "/unfolded": `<main id="app"><div style="border:1px solid #ccc;border-radius:12px;overflow:hidden">
+    <div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:980px">
+      <thead><tr><th><button style="border:0;background:none">Mã đơn</button></th><th>Khách hàng</th><th>Nguồn</th><th>Phụ trách</th><th><button style="border:0;background:none">Tổng</button></th><th>Thao tác</th></tr></thead>
+      <tbody><tr>
+        <td style="padding:10px 16px"><a href="#order">SO-1042</a></td>
+        <td style="padding:10px 16px;min-width:220px">Cửa hàng Minh An</td>
+        <td style="padding:10px 16px;min-width:180px">Website</td>
+        <td style="padding:10px 16px;min-width:180px">Nguyễn Lan</td>
+        <td style="padding:10px 16px;min-width:160px"><a href="#inv">1.250.000 ₫</a></td>
+        <td style="padding:10px 16px;white-space:nowrap">
+          <button id="edit-btn" style="height:34px;padding:0 12px">Sửa</button>
+          <button id="row-switch" role="switch" aria-checked="true" style="width:36px;height:20px">Bật</button>
+          <a id="styled-link" href="#approve" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;border:1px solid #888;border-radius:8px">Duyệt</a>
+        </td>
+      </tr></tbody>
+    </table></div>
+  </div></main>`,
+  // Same off-screen table paired with a tight-box error.
+  "/unfolded-and-tight": `<main><div style="border:1px solid #ccc;border-radius:8px;width:320px;padding:2px 4px;height:56px"><p style="margin:0">Hộp chật</p></div>
+    <div style="overflow-x:auto"><table style="min-width:980px"><tbody><tr><td style="min-width:860px">SO-1042</td><td><button>Xoá</button></td></tr></tbody></table></div></main>`,
+  // Priority columns fold on touch <= 820px (requires BOTH <= 820px width AND coarse pointer touch emulation to fit).
+  "/folded": `<style>
+    .p-col { min-width: 220px; }
+    .folded-line { display: none; }
+    @media (max-width: 900px) and (pointer: coarse) {
+      .p-col { display: none; }
+      .folded-line { display: block; font-size: 12px; color: #666; }
+    }
+  </style><main><div style="border:1px solid #ccc;border-radius:12px;overflow:hidden">
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+      <thead><tr><th>Mã đơn</th><th class="p-col">Nguồn</th><th class="p-col">Phụ trách</th><th class="p-col">Ghi chú</th><th>Thao tác</th></tr></thead>
+      <tbody><tr>
+        <td style="padding:10px 16px"><div>SO-1042</div><div class="folded-line">Website · Nguyễn Lan</div></td>
+        <td class="p-col" style="padding:10px 16px">Website</td>
+        <td class="p-col" style="padding:10px 16px">Nguyễn Lan</td>
+        <td class="p-col" style="padding:10px 16px">Giao giờ hành chính</td>
+        <td style="padding:10px 16px;white-space:nowrap"><button style="height:34px;padding:0 12px">Sửa</button></td>
+      </tr></tbody>
+    </table></div>
+  </div></main>`,
+  // Intended scrollers (chip row, FilterChipRow, tablist, carousel) whose first action is visible, plus data-density-skip.
+  "/scrollers": `<main style="display:flex;flex-direction:column;gap:16px">
+    <div data-filter-row><div style="display:flex;gap:8px;overflow-x:auto">
+      ${Array.from({ length: 10 }, (_, i) => `<button style="flex:0 0 auto;height:34px;padding:0 14px;border-radius:999px">Bộ lọc ${i + 1}</button>`).join("")}
+    </div></div>
+    <div style="display:flex;gap:8px;overflow-x:auto">
+      ${Array.from({ length: 10 }, (_, i) => `<button style="flex:0 0 auto;height:34px;padding:0 14px;border-radius:999px">Nhãn ${i + 1}</button>`).join("")}
+    </div>
+    <div role="tablist" style="display:flex;gap:16px;overflow-x:auto">
+      ${Array.from({ length: 10 }, (_, i) => `<button role="tab" aria-selected="${i === 0}" style="flex:0 0 auto;height:36px">Mục ${i + 1}</button>`).join("")}
+    </div>
+    <div style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory">
+      ${Array.from({ length: 5 }, (_, i) => `<div style="flex:0 0 240px;scroll-snap-align:start;border:1px solid #ccc;border-radius:12px;padding:16px"><button style="height:34px;padding:0 12px">Xem ${i + 1}</button></div>`).join("")}
+    </div>
+    <div data-density-skip="specimen" style="overflow-x:auto">
+      <table style="min-width:980px"><tbody><tr><td style="min-width:860px">Mẫu</td><td><button>Ẩn</button></td></tr></tbody></table>
+    </div>
+  </main>`,
+};
+
+test("density: action-off-screen warns (exit 0) at 820/375 touch across dark,light, passes folded tables and chip rows, respects data-density-skip and --snippet (#305)", async (t) => {
+  const pw = await chromium();
+  const probe = pw && (await launchChromium(pw).catch((e) => void t.diagnostic(e.message)));
+  if (!probe) return t.skip(process.env.PW_CHROMIUM ? `the browser in PW_CHROMIUM (${process.env.PW_CHROMIUM}) did not start` : "no Chrome / Playwright browser here");
+  await probe.close();
+
+  const dir = mkdtempSync(join(tmpdir(), "semi-density-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const [name, body] of Object.entries(PAGES)) {
+    writeFileSync(
+      join(dir, `${name.slice(1)}.html`),
+      `<!doctype html><html lang="vi"><head><style>th{padding:8px 16px;text-align:left}</style></head><body style="font:14px/1.5 sans-serif;margin:0;padding:20px;background:#fff;color:#222">${body}</body></html>`,
+    );
+  }
+  const url = (path) => pathToFileURL(join(dir, `${path.slice(1)}.html`)).href;
+  const cli = (args) => spawnSync(process.execPath, [join(root, "cli/semi.mjs"), "density", ...args], { encoding: "utf8" });
+
+  // 1. Default run: dark,light × 1280, 820 (touch), 375 (touch). Warnings only -> exit 0.
+  const unfolded = cli([url("/unfolded"), "--json"]);
+  assert.equal(unfolded.status, 0, unfolded.stderr || unfolded.stdout);
+  const rows = JSON.parse(unfolded.stdout);
+  assert.deepEqual(
+    rows.map((r) => [r.theme, r.width, r.hits.length, r.warnings.length > 0]),
+    [
+      ["dark", 1280, 0, false],
+      ["dark", 820, 0, true],
+      ["dark", 375, 0, true],
+      ["light", 1280, 0, false],
+      ["light", 820, 0, true],
+      ["light", 375, 0, true],
+    ],
+  );
+  const at820 = rows.find((r) => r.theme === "dark" && r.width === 820);
+  assert.ok(at820.warnings.every((w) => w.rule === "action-off-screen" && w.level === "warning"));
+  assert.deepEqual(at820.warnings.map((w) => w.where).sort(), ["button#edit-btn", "button#row-switch", "a#styled-link"].sort());
+
+  // Markdown output names warning level and still exits 0; paired with a blocking budget hit it exits 1.
+  const textOut = cli([url("/unfolded"), "--width", "820", "--theme", "dark"]);
+  assert.equal(textOut.status, 0);
+  assert.match(textOut.stdout, /· dark · 820px: ok, 3 warnings/);
+  assert.match(textOut.stdout, /- warning `action-off-screen`/);
+
+  const mixed = cli([url("/unfolded-and-tight"), "--width", "820", "--theme", "dark", "--json"]);
+  assert.equal(mixed.status, 1);
+  const [mixedRow] = JSON.parse(mixed.stdout);
+  assert.deepEqual(mixedRow.hits.map((h) => h.rule), ["tight-box"]);
+  assert.deepEqual(mixedRow.warnings.map((w) => [w.rule, w.level]), [["action-off-screen", "warning"]]);
+
+  // 2. Folded table (priority columns hidden on 820px touch) is clean at 820px.
+  const folded = cli([url("/folded"), "--width", "820", "--theme", "dark,light", "--json"]);
+  assert.equal(folded.status, 0);
+  assert.deepEqual(JSON.parse(folded.stdout).map((r) => [r.theme, r.hits.length, r.warnings.length]), [
+    ["dark", 0, 0],
+    ["light", 0, 0],
+  ]);
+
+  // 3. Chip rows, FilterChipRow, tablists, carousels and data-density-skip are clean at 820 and 375.
+  const scrollers = cli([url("/scrollers"), "--width", "820,375", "--theme", "light", "--json"]);
+  assert.equal(scrollers.status, 0);
+  assert.deepEqual(JSON.parse(scrollers.stdout).map((r) => [r.width, r.hits.length, r.warnings.length]), [
+    [820, 0, 0],
+    [375, 0, 0],
+  ]);
+
+  // 4. --snippet evaluates cleanly in the browser and returns action-off-screen with level: "warning".
+  const expr = cli(["--snippet", "--scope", "#app"]).stdout.trim();
+  const browser = await launchChromium(pw);
+  try {
+    const page = await browser.newPage({ viewport: { width: 820, height: 900 }, isMobile: true, hasTouch: true });
+    await page.goto(url("/unfolded"));
+    const snippetHits = await page.evaluate((code) => (0, eval)(code), expr);
+    assert.deepEqual(
+      snippetHits.map((h) => [h.rule, h.where, h.level]),
+      [
+        ["action-off-screen", "button#edit-btn", "warning"],
+        ["action-off-screen", "button#row-switch", "warning"],
+        ["action-off-screen", "a#styled-link", "warning"],
+      ],
+    );
+    await page.evaluate(() => document.querySelector("#app").setAttribute("data-density-skip", "specimen"));
+    assert.deepEqual(await page.evaluate((code) => (0, eval)(code), expr), []);
+    await page.close();
+  } finally {
+    await browser.close();
+  }
 });

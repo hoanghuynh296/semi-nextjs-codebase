@@ -1,7 +1,7 @@
 // The density audit (lint/density.mjs) on hand-made pages: each rule catches its bad case and stays quiet on the
 // good one next to it. Plain inline styles, so the defaults apply: 4px density unit, 34px control height.
 import { expect, test, type Page } from "@playwright/test";
-import { densityAudit } from "../lint/density.mjs";
+import { densityAudit, densitySnippet } from "../lint/density.mjs";
 
 const ACCENT = "rgb(0, 174, 66)";
 const BOX = "border:1px solid #ccc;border-radius:8px;width:320px;";
@@ -119,4 +119,106 @@ test("density · type-mix: under a text size (nothing set on <html> = dense, #28
   expect(await audit(page, box(13), ` data-text-size="today"${sheet}`)).toEqual([]);
   expect(await audit(page, box(13), ` data-text-size="legacy"${sheet}`)).toEqual(["type-mix"]);
   expect(await audit(page, `<div${vars(13, 12, 15)}>${box(13)}</div>`, ' data-text-size="legacy"')).toEqual([]);
+});
+
+test("density · action-off-screen (#305): warns on off-screen table/row actions at 820/375 touch; leaves folded tables, chip rows, tablists, carousels and data-density-skip alone", async ({ browser }) => {
+  const snippet = densitySnippet({ scope: "main" });
+  for (const width of [820, 375]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 }, isMobile: true, hasTouch: true });
+
+    // 1. Table with off-screen action column (button, switch, styled link) -> warning; plain link & sort header -> ignored.
+    await page.setContent(
+      `<html style="--color-primary:${ACCENT}"><head><style>th{padding:8px 16px;text-align:left}</style></head><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main>
+        <div style="border:1px solid #ccc;border-radius:12px;overflow:hidden"><div style="overflow-x:auto">
+          <table style="border-collapse:collapse;min-width:980px">
+            <thead><tr><th>Mã</th><th>Khách</th><th><button style="border:0;background:none">Tổng ↑</button></th><th>Thao tác</th></tr></thead>
+            <tbody><tr>
+              <td style="padding:10px 16px;min-width:260px">SO-1042</td>
+              <td style="padding:10px 16px;min-width:340px">Cửa hàng Minh An</td>
+              <td style="padding:10px 16px;min-width:260px"><a href="#plain">1.250.000 ₫</a></td>
+              <td style="padding:10px 16px;white-space:nowrap">
+                <button id="act-btn" style="height:34px;padding:0 12px">Sửa</button>
+                <button id="act-sw" role="switch" aria-checked="false" style="width:36px;height:20px">Bật</button>
+                <a id="act-link" href="#go" style="display:inline-flex;align-items:center;height:34px;padding:0 12px;background:#eee;border-radius:8px">Mở</a>
+              </td>
+            </tr></tbody>
+          </table>
+        </div></div>
+      </main></body></html>`,
+    );
+    const found = await page.evaluate(densityAudit, { scope: "main" });
+    expect(found.map((h) => [h.rule, h.where, h.level]), `width ${width}`).toEqual([
+      ["action-off-screen", "button#act-btn", "warning"],
+      ["action-off-screen", "button#act-sw", "warning"],
+      ["action-off-screen", "a#act-link", "warning"],
+    ]);
+    // --snippet evaluates to the exact same warning objects.
+    expect(await page.evaluate((code) => (0, eval)(code), snippet)).toEqual(found);
+
+    // 4. data-density-skip suppresses action-off-screen.
+    await page.evaluate(() => document.querySelector("main > div")!.setAttribute("data-density-skip", "specimen"));
+    expect(await page.evaluate(densityAudit, { scope: "main" })).toEqual([]);
+
+    // 2. Folded table whose remaining columns + action fit inside the scroller -> clean.
+    await page.setContent(
+      `<html><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main>
+        <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+          <thead><tr><th>Mã</th><th>Thao tác</th></tr></thead>
+          <tbody><tr>
+            <td style="padding:10px 16px"><div>SO-1042</div><div style="font-size:12px;color:#666">Cửa hàng Minh An · 1.250.000 ₫</div></td>
+            <td style="padding:10px 16px;text-align:right"><button style="height:34px;padding:0 12px">Sửa</button></td>
+          </tr></tbody>
+        </table></div>
+      </main></body></html>`,
+    );
+    expect(await page.evaluate(densityAudit, { scope: "main" })).toEqual([]);
+
+    // 3. Chip rows, tablist, snap carousel and peeking-card rail with visible first action -> clean;
+    //    a carousel whose first action sits off screen -> warns.
+    await page.setContent(
+      `<html><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;gap:8px;overflow-x:auto">
+          ${Array.from({ length: 12 }, (_, i) => `<button style="flex:0 0 auto;height:34px;padding:0 14px;border-radius:999px">Chip ${i + 1}</button>`).join("")}
+        </div>
+        <div role="tablist" style="display:flex;gap:16px;overflow-x:auto">
+          ${Array.from({ length: 12 }, (_, i) => `<button role="tab" aria-selected="${i === 0}" style="flex:0 0 auto;height:36px">Tab ${i + 1}</button>`).join("")}
+        </div>
+        <div style="display:flex;gap:12px;overflow-x:auto">
+          ${Array.from({ length: 6 }, (_, i) => `<div style="flex:0 0 220px;border:1px solid #ccc;border-radius:12px;padding:16px"><button style="height:34px;padding:0 12px">Thẻ ${i + 1}</button></div>`).join("")}
+        </div>
+      </main></body></html>`,
+    );
+    expect(await page.evaluate(densityAudit, { scope: "main" })).toEqual([]);
+
+    await page.setContent(
+      `<html><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main>
+        <div style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory">
+          <div style="flex:0 0 900px;scroll-snap-align:start;padding:16px">Ảnh giới thiệu</div>
+          <div style="flex:0 0 260px;scroll-snap-align:start;padding:16px"><button id="late-cta" style="height:34px;padding:0 12px">Bắt đầu</button></div>
+        </div>
+      </main></body></html>`,
+    );
+    expect(await page.evaluate(densityAudit, { scope: "main" })).toEqual([
+      expect.objectContaining({ rule: "action-off-screen", where: "button#late-cta", level: "warning" }),
+    ]);
+
+    await page.close();
+  }
+});
+
+test("density · real Semi DataTable (priority folded) and FilterChipRow stay clean on touch (#305)", async ({ browser }) => {
+  for (const [path, widths] of [
+    ["/components/data-table/", [820, 375]],
+    ["/components/filter-chip-row/", [820, 375]],
+    ["/components/tabs/", [820, 375]],
+    ["/components/carousel/", [820, 375]],
+  ] as const) {
+    for (const width of widths) {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, isMobile: true, hasTouch: true });
+      await page.goto(path);
+      await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
+      expect(await page.evaluate(densityAudit, { scope: "main" }), `${path} at ${width}px`).toEqual([]);
+      await page.close();
+    }
+  }
 });
