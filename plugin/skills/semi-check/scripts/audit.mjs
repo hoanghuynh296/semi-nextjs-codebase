@@ -116,7 +116,11 @@ const DATA_TABLE_RX = /<DataTable\b(?:=>|[^>])*?\brows=/;
 // a list container: a table, a list, a card grid (a grid with columns, not a centring `grid place-items-center`)
 const LIST_BOX_RX = /<(?:table|Table|DataTable|ul|ol|CardGrid)\b|\bgrid-cols-|\bgrid-template-columns\b|\bauto-(?:fill|fit)\b/;
 // what a list maps each item to: a row, a list item, a card / item / tile component
-const LIST_ITEM_RX = /<(?:tr|li|TableRow|[A-Z]\w*(?:Card|Item|Row|Tile))\b|<(?:Card|Item)\b|\bCARD(?:_HOVER)?\b/;
+const LIST_ITEM = String.raw`<(?:tr|li|TableRow|Card|Item|[A-Z]\w*(?:Card|Item|Row|Tile))\b|<\w+[^>]*\bclassName=\{?\s*(?:cn\()?CARD(?:_HOVER)?\b`;
+// the callback of a .map( returns that element: `(r) => <tr`, `r => (<li`, `(r, i) => { …; return (<Card`
+const MAP_TO_ITEM_RX = new RegExp(
+  String.raw`^\.map\(\s*(?:async\s+)?(?:\([^()]*(?:\([^()]*\)[^()]*)*\)|[\w$]+)\s*(?::[^=]*)?=>\s*(?:\(\s*)?(?:${LIST_ITEM}|\{(?:[^{}]|\{[^{}]*\}){0,600}?return\s*\(?\s*(?:${LIST_ITEM}))`,
+);
 
 /**
  * Line (1-based) where a file renders a list: `<DataTable … rows=`, or a `.map(` whose callback renders a row, a list
@@ -127,9 +131,15 @@ export function listLine(src) {
   const dt = src.match(DATA_TABLE_RX);
   if (dt) return at(dt.index);
   if (!LIST_BOX_RX.test(src)) return 0;
-  for (const m of src.matchAll(/\.map\(/g)) if (LIST_ITEM_RX.test(src.slice(m.index, m.index + 400))) return at(m.index);
+  for (const m of src.matchAll(/\.map\(/g)) if (MAP_TO_ITEM_RX.test(src.slice(m.index, m.index + 800))) return at(m.index);
   return 0;
 }
+
+/**
+ * A detail route (`[id]/page.tsx`: the last segment is a parameter) shows one record; a table of its lines is part of
+ * the record, not a list people search and filter (§4d). Its header is #304's `detail-header`, not a toolbar.
+ */
+export const isDetailRoute = (rel) => /(?:^|\/)\[[^\].]+\]\/page\.tsx$/.test(rel);
 
 /**
  * A file that renders a list or grid of items, so the page needs a SubpageToolbar / StickyContextBar.
@@ -484,7 +494,7 @@ export function auditSingleApp(cwd) {
     const rendered = [...p.files.keys()];
     const withChrome = [...new Set([...rendered, ...p.chrome.keys()])];
     let list = null;
-    if (!isToolPage(withChrome.map(graph.read).join("\n")))
+    if (!isDetailRoute(p.rel) && !isToolPage(withChrome.map(graph.read).join("\n")))
       for (const f of rendered) {
         if (f !== p.abs && (p.chrome.has(f) || graph.shared.has(f))) continue;
         const line = listLine(graph.read(f));

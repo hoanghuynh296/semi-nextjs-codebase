@@ -657,9 +657,13 @@ test("#285 a fully compliant view, a canvas tool page, a login grid and a form w
   put(web, "components/Slicer.tsx", `import { AppHeader } from "@semi/ui";\nexport default function Slicer({ parts = [] }) { return <><AppHeader title="x" /><canvas /><ul>{parts.map((p) => <li key={p}>{p}</li>)}</ul></>; }\n`);
   // login: a centring grid (not a card grid) around the sign-in providers
   put(web, "app/login/page.tsx", `export default function L({ providers = [] }) { return <div className="grid min-h-dvh place-items-center">{providers.map((p) => <ProviderCard key={p} />)}<form /></div>; }\n`);
-  // forms that import a shared menu with a mapped <ul> (more than half of the 7 pages reach it): the menu does not make them list pages
+  // forms that import a shared menu with a mapped <ul> (6 of the 11 pages reach it): the menu does not make them list pages
   put(web, "components/UserMenu.tsx", `export function UserMenu({ links = [] }) { return <ul>{links.map((l) => <li key={l}>{l}</li>)}</ul>; }\n`);
-  for (const f of ["profile", "settings", "billing", "team"]) put(web, `app/${f}/page.tsx`, `import { UserMenu } from "@/components/UserMenu";\nexport default function F() { return <><UserMenu /><form /></>; }\n`);
+  for (const f of ["profile", "settings", "billing", "team", "help", "faq"]) put(web, `app/${f}/page.tsx`, `import { UserMenu } from "@/components/UserMenu";\nexport default function F() { return <><UserMenu /><form /></>; }\n`);
+  // a detail route: the table of its lines is part of the record (§4d), its header is #304's
+  put(web, "app/orders/[id]/page.tsx", `export default function D({ lines = [] }) { return <DataTable label="Dòng" rows={lines} columns={[]} />; }\n`);
+  // a form whose .map( builds data, with list items elsewhere in the file
+  put(web, "app/tasks/new/page.tsx", `export default function N({ text = "" }) {\n  const words = text.split(",").map((x) => x.trim());\n  const opts = words.map((w) => ({ key: w }));\n  return <form><ul><li>{words.length}</li></ul></form>;\n}\n`);
   const a = auditProject(root).apps[0];
   assert.deepEqual(a.issues, [], a.issues.map((i) => `${i.check}:${i.file}`).join());
   assert.equal(a.structure.listPagesCount, 1, "only the orders page is a list page");
@@ -668,14 +672,14 @@ test("#285 a fully compliant view, a canvas tool page, a login grid and a form w
 
 test("#285 the route's layout belongs to the page: a toolbar in [id]/layout.tsx counts; a nav in a layout makes no list page", () => {
   const { root, web } = cleanApp();
-  put(web, "app/orders/[id]/page.tsx", `export default function P({ lines = [] }) { return <table><tbody>{lines.map((l) => <tr key={l} />)}</tbody></table>; }\n`);
+  put(web, "app/orders/[id]/lines/page.tsx", `export default function P({ lines = [] }) { return <table><tbody>{lines.map((l) => <tr key={l} />)}</tbody></table>; }\n`);
   put(web, "app/orders/[id]/layout.tsx", `import { StickyContextBar } from "@semi/ui";\nexport default function L({ children }) { return <><StickyContextBar />{children}</>; }\n`);
   put(web, "app/about/page.tsx", `export default function A() { return <p>x</p>; }\n`);
   put(web, "app/about/layout.tsx", `import { Nav } from "@/components/Nav";\nexport default function L({ children }) { return <><Nav />{children}</>; }\n`);
   put(web, "components/Nav.tsx", `export function Nav({ items = [] }) { return <ul>{items.map((i) => <li key={i}>{i}</li>)}</ul>; }\n`);
   assert.deepEqual(toolbarIssues(root), []);
   rmSync(join(web, "app/orders/[id]/layout.tsx"));
-  assert.deepEqual(toolbarIssues(root).map((i) => i.file), ["app/orders/[id]/page.tsx"]);
+  assert.deepEqual(toolbarIssues(root).map((i) => i.file), ["app/orders/[id]/lines/page.tsx"]);
   rmSync(root, { recursive: true });
 });
 
