@@ -19,13 +19,14 @@ export const DENSITY_RULES = [
   ["primary-actions", "One filled brand button (primary / secondary) per standalone page or modal (the nav's mainAction is not counted): the rest are neutral (subtle, surface, inverse, outline, ghost)."],
   ["cramped-boxes", "Boxes side by side keep 8px or more between them (gap-group between cards, gap-stack between tiles), or share an edge on purpose (0)."],
   ["double-line", "One line between two things: a border next to another border (card edge + row divider, divide-y + border-b) reads as a double line."],
+  ["action-off-screen", "Warning: a button, switch or button-styled link sits inside the visible part of a horizontal scroller at rest (fold secondary columns with DataTable priority, move row actions into DetailOverlay or •••, or wrap the toolbar)."],
 ];
 
 /**
  * Measure the page against the density budgets. Runs in the browser.
  * @param {{ scope?: string, limit?: number }} [opts] scope: CSS selector of the area to check (default body);
  *   limit: hits kept per rule (default 20).
- * @returns {{ rule: string, where: string, cls: string, text: string, value: string }[]}
+ * @returns {{ rule: string, where: string, cls: string, text: string, value: string, level?: "warning" }[]}
  */
 export function densityAudit(opts) {
   const o = opts || {};
@@ -189,13 +190,13 @@ export function densityAudit(opts) {
   const out = [];
   const seen = new Set();
   const count = {};
-  const hit = (rule, el, value) => {
+  const hit = (rule, el, value, level) => {
     const cls = typeof el.className === "string" ? el.className.trim().replace(/\s+/g, " ").slice(0, 120) : "";
     const key = `${rule}|${cls}|${value}`;
     if (seen.has(key) || (count[rule] || 0) >= limit) return;
     seen.add(key);
     count[rule] = (count[rule] || 0) + 1;
-    out.push({ rule, where: where(el), cls, text: textOf(el), value });
+    out.push({ rule, where: where(el), cls, text: textOf(el), value, ...(level ? { level } : {}) });
   };
 
   // Something cut off by overflow-hidden or line-clamp is not drawn (the third line of a two-line clamp). Content
@@ -393,18 +394,125 @@ export function densityAudit(opts) {
     }
   }
 
+  // action-off-screen (warning): a button, switch or button-styled link/control outside the visible width of a
+  // horizontal scroller at rest (an action column off screen on a tablet). Scrollers meant to scroll (chip rows,
+  // tablists, carousels/rails) are left alone while their first action is visible at rest.
+  const isAction = (el) => {
+    if (skipped(el) || !visible(el) || el.closest("[inert], [hidden], thead, th, [role=columnheader]")) return false;
+    const role = el.getAttribute("role") || "";
+    if (/^(tab|radio|option|menuitem|menuitemradio|menuitemcheckbox)$/.test(role)) return false;
+    if (el.tagName.toUpperCase() === "BUTTON" || role === "switch") return true;
+    if (!el.matches("a[href], [role=button]")) return false;
+    const s = css(el);
+    if (s.display === "inline") return false;
+    const sides = ["Top", "Right", "Bottom", "Left"].filter((d) => lineOn(s, d)).length;
+    const own = rgba(s.backgroundColor);
+    const filled = own[3] > 0.04 && (!el.parentElement || !near(surface(el), surface(el.parentElement), 6));
+    return sides >= 3 || filled;
+  };
+  const isPill = (b) => {
+    if (b.matches("[data-semi=Chip], [data-semi=FilterChip], [aria-pressed]")) return true;
+    const r = b.getBoundingClientRect();
+    return r.height >= 16 && parseFloat(css(b).borderTopLeftRadius) >= Math.min(r.width, r.height) * 0.45;
+  };
+  const scrollerOk = new Map();
+  const intendedScroller = (sc, sLeft, sRight) => {
+    if (scrollerOk.has(sc)) return scrollerOk.get(sc);
+    let meant =
+      sc.matches("[role=tablist], [role=radiogroup]") ||
+      !!sc.querySelector("[role=tablist], [role=radiogroup]") ||
+      !!sc.closest("[data-filter-row], [data-semi=FilterChipRow], [aria-roledescription=carousel], [data-semi=Carousel]") ||
+      sc.hasAttribute("data-rail") ||
+      sc.hasAttribute("data-edges") ||
+      !!sc.querySelector("[aria-roledescription=slide]");
+    const ss = css(sc);
+    if (!meant && /^(x|both|inline)/.test(ss.scrollSnapType || "")) meant = true;
+    if (!meant && ((ss.maskImage && ss.maskImage !== "none") || (ss.webkitMaskImage && ss.webkitMaskImage !== "none"))) meant = true;
+    if (!meant && sc.parentElement && css(sc.parentElement).position === "relative") {
+      for (const sib of sc.parentElement.children)
+        if (sib !== sc && css(sib).position === "absolute" && (sib.hasAttribute("data-edge") || sib.getAttribute("aria-hidden") === "true" || sib.tagName.toUpperCase() === "BUTTON")) meant = true;
+    }
+    if (!meant) {
+      const btns = [...sc.querySelectorAll("button, a[href], [role=button]")].filter((b) => visible(b) && !skipped(b));
+      if (btns.length >= 2) {
+        const t0 = btns[0].getBoundingClientRect().top;
+        const row = btns.every((b) => Math.abs(b.getBoundingClientRect().top - t0) < 8);
+        if (row && isPill(btns[0]) && btns.filter(isPill).length >= Math.max(2, btns.length - 1)) meant = true;
+      }
+    }
+    if (!meant) {
+      const kids = [...sc.children].filter((c) => visible(c) && !skipped(c));
+      if (kids.length >= 2) {
+        const k0 = kids[0].getBoundingClientRect();
+        const k1 = kids[1].getBoundingClientRect();
+        const uniform = k0.width >= 100 && k1.left >= k0.right - 2 && Math.abs(k1.top - k0.top) < k0.height * 0.5 && kids.every((c) => { const w = c.getBoundingClientRect().width; return w >= k0.width * 0.5 && w <= k0.width * 1.8; });
+        const peek = kids.slice(1).some((c) => { const r = c.getBoundingClientRect(); return r.left < sRight - 8 && r.right > sRight + 8; });
+        if (uniform && k0.left >= sLeft - 2 && k0.right <= sRight + 2 && peek) meant = true;
+      }
+    }
+    let ok = false;
+    if (meant) {
+      const items = [...sc.querySelectorAll("button, [role=tab], [role=radio], [role=switch], a[href], [role=button]")].filter((b) => visible(b) && !skipped(b) && !b.closest("[inert], [hidden]"));
+      const acts = sc.matches("[role=tablist], [role=radiogroup]") || sc.querySelector("[role=tablist], [role=radiogroup]") ? items : items.filter(isAction);
+      const pool = acts.length ? acts : items;
+      if (pool.length) {
+        const rects = pool.map((b) => b.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+        const f = rects[0];
+        ok = f.left >= sLeft - 2 && (f.right <= sRight + 2 || (f.left <= sLeft + 24 && sRight - f.left >= f.width * 0.5));
+      }
+    }
+    scrollerOk.set(sc, ok);
+    return ok;
+  };
+  for (const el of root.querySelectorAll("button, [role=switch], a[href], [role=button]")) {
+    if (!isAction(el)) continue;
+    const er = el.getBoundingClientRect();
+    let [vl, vr] = [er.left, er.right];
+    for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+      const as = css(a);
+      if (clips(a)) {
+        const ar = a.getBoundingClientRect();
+        if (vr <= ar.left + 0.5 || vl >= ar.right - 0.5 || er.bottom <= ar.top + 0.5 || er.top >= ar.bottom - 0.5) break;
+        [vl, vr] = [Math.max(vl, ar.left), Math.min(vr, ar.right)];
+        continue;
+      }
+      if (/(auto|scroll)/.test(as.overflowX)) {
+        const ar = a.getBoundingClientRect();
+        const sLeft = ar.left + a.clientLeft;
+        const sRight = sLeft + a.clientWidth;
+        if (a.scrollWidth > a.clientWidth + 1 && Math.abs(a.scrollLeft) <= 1) {
+          const tol = Math.min(8, (vr - vl) * 0.25);
+          if (vr > sRight + tol || vl < sLeft - tol) {
+            const tbl = el.closest("table, [role=table], [role=grid], [role=treegrid]");
+            if (!(tbl && a.contains(tbl)) && intendedScroller(a, sLeft, sRight)) {
+              [vl, vr] = [Math.max(vl, sLeft), Math.min(vr, sRight)];
+              if (vr <= vl) break;
+              continue;
+            }
+            const past = vr > sRight + tol ? vr - sRight : sLeft - vl;
+            hit("action-off-screen", el, `${Math.round(past)}px past the scroller edge`, "warning");
+            break;
+          }
+        }
+        [vl, vr] = [Math.max(vl, sLeft), Math.min(vr, sRight)];
+        if (vr <= vl) break;
+      }
+    }
+  }
+
   return out;
 }
 
 // ─── Node: run it on URLs (semi density, /semi-check) ─────────────────────────────────────────────────────────────
 
-const HELP = `semi density <url…> [--scope <css>] [--width <px>[,<px>]] [--theme dark|light] [--json]
+const HELP = `semi density <url…> [--scope <css>] [--width <px>[,<px>]] [--theme dark,light] [--json]
 semi density --snippet [--scope <css>]
 
-Measures the density budgets (DESIGN_SYSTEM.md §4c) on rendered pages: a dev server's URLs, at 1280px and 375px by
-default, inside <main> (--scope body for a page without one). Exit 1 when a budget is broken.
+Measures the density budgets (DESIGN_SYSTEM.md §4c) on rendered pages: a dev server's URLs, in dark and light, at
+1280px and on touch (820px and 375px) by default, inside <main> (--scope body for a page without one). Warns on
+action-off-screen (a warning does not change the exit code); exit 1 when a budget is broken.
 Uses Playwright from the app (or @playwright/test) and the installed Chrome. Without Playwright, --snippet prints one
-JavaScript expression: evaluate it on the page with a browser tool (it returns the hits as JSON).
+JavaScript expression: evaluate it on the page with a browser tool, in each theme (it returns the hits as JSON).
 PW_CHROMIUM=<path> starts that chromium binary instead of Chrome.`;
 
 /** Playwright's chromium, from the app first, then next to this file; null when neither has it. */
@@ -435,7 +543,16 @@ export async function launchChromium(pw, executablePath = process.env.PW_CHROMIU
 /** The expression a browser tool evaluates on the page. */
 export const densitySnippet = (opts = { scope: "main" }) => `(${densityAudit.toString()})(${JSON.stringify(opts)})`;
 
-/** Hits per URL and width, as markdown for an agent (or JSON). */
+/** The errors (`hits`, they fail the run) and the warnings of one page, apart. */
+export const byLevel = (found) => ({ hits: found.filter((h) => !h.level), warnings: found.filter((h) => h.level) });
+
+/** The result of one page in a line: "2 hits, 1 warning", "ok, 1 warning", "ok". */
+export const summary = (hits, warnings) => {
+  const n = (list, word) => `${list.length} ${word}${list.length > 1 ? "s" : ""}`;
+  return [hits.length ? n(hits, "hit") : "ok", ...(warnings.length ? [n(warnings, "warning")] : [])].join(", ");
+};
+
+/** Hits (and warnings) per URL, theme and width, as markdown for an agent (or JSON). */
 export async function runDensity(argv = process.argv.slice(2)) {
   const opt = (n) => {
     const i = argv.indexOf(`--${n}`);
@@ -448,36 +565,42 @@ export async function runDensity(argv = process.argv.slice(2)) {
   if (!urls.length || argv.includes("--help")) return console.log(HELP), urls.length ? 0 : 2;
   const pw = await chromium();
   if (!pw) {
-    console.error(`Playwright is not installed here. Open each page in a browser tool and evaluate the output of:\n  semi density --snippet${scope === "main" ? "" : ` --scope "${scope}"`}`);
+    console.error(`Playwright is not installed here. Open each page in a browser tool, in each theme, and evaluate the output of:\n  semi density --snippet${scope === "main" ? "" : ` --scope "${scope}"`}`);
     return 2;
   }
-  const widths = (opt("width") || "1280,375").split(",").map(Number);
-  const theme = opt("theme");
+  const widths = (opt("width") || "1280,820,375").split(",").map(Number);
+  const themes = (opt("theme") || "dark,light").split(",");
   const browser = await launchChromium(pw);
   const results = [];
   try {
     for (const url of urls)
-      for (const width of widths) {
-        const page = await browser.newPage({ viewport: { width, height: 900 }, isMobile: width < 500, hasTouch: width < 500 });
-        if (theme) await page.addInitScript((t) => localStorage.setItem("semi-theme", t), theme);
-        await page.goto(url, { waitUntil: "networkidle" });
-        await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
-        const hits = await page.evaluate(densityAudit, { scope: (await page.$(scope)) ? scope : "body" });
-        results.push({ url, width, hits });
-        await page.close();
-      }
+      for (const theme of themes)
+        for (const width of widths) {
+          const touch = width <= 820;
+          const page = await browser.newPage({ viewport: { width, height: 900 }, isMobile: touch, hasTouch: touch, colorScheme: theme === "light" ? "light" : "dark" });
+          await page.addInitScript((t) => {
+            try {
+              localStorage.setItem("semi-theme", t);
+            } catch {}
+          }, theme);
+          await page.goto(url, { waitUntil: "networkidle" });
+          await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
+          const found = await page.evaluate(densityAudit, { scope: (await page.$(scope)) ? scope : "body" });
+          results.push({ url, theme, width, ...byLevel(found) });
+          await page.close();
+        }
   } finally {
     await browser.close();
   }
-  const total = results.reduce((n, r) => n + r.hits.length, 0);
+  const total = results.reduce((n, r) => n + r.hits.length, 0); // a warning does not fail the run
   if (argv.includes("--json")) console.log(JSON.stringify(results, null, 2));
   else {
     const used = new Set();
-    for (const { url, width, hits } of results) {
-      console.log(`## ${url} · ${width}px: ${hits.length ? `${hits.length} hit${hits.length > 1 ? "s" : ""}` : "ok"}`);
-      for (const h of hits) {
+    for (const { url, theme, width, hits, warnings } of results) {
+      console.log(`## ${url} · ${theme} · ${width}px: ${summary(hits, warnings)}`);
+      for (const h of [...hits, ...warnings]) {
         used.add(h.rule);
-        console.log(`- \`${h.rule}\` ${h.value}${h.text ? ` — "${h.text}"` : ""}${h.cls ? `\n  class: ${h.cls}` : ""}\n  at: ${h.where}`);
+        console.log(`- ${h.level ? "warning " : ""}\`${h.rule}\` ${h.value}${h.text ? ` — "${h.text}"` : ""}${h.cls ? `\n  class: ${h.cls}` : ""}\n  at: ${h.where}`);
       }
     }
     if (used.size) {
