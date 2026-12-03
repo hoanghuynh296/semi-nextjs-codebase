@@ -171,7 +171,7 @@ test("keep in semi-lint.json silences a structural check", () => {
 
 test("fix --codemod then a clean --verify deletes semi-check.md", () => {
   const { root, web } = app();
-  writeFileSync(join(web, "semi-lint.json"), JSON.stringify({ scan: ["app"], keep: { tables: "x", "app-shell": "x", "subpage-toolbar": "x" } }));
+  writeFileSync(join(web, "semi-lint.json"), JSON.stringify({ scan: ["app"], keep: { tables: "x", "app-shell": "x", "subpage-toolbar": "x", "route-states": "x" } }));
   writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\n` + LAYOUT.replace("<body>", "<body><ThemeProvider>").replace("</body>", "</ThemeProvider></body>"));
   // The agent rules are wired (AGENTS.md block + CLAUDE.md importing it), so only the code is left to fix.
   writeFileSync(join(web, "AGENTS.md"), "<!-- semi-design-system:start -->\n# Semi\n<!-- semi-design-system:end -->\n");
@@ -605,6 +605,9 @@ function cleanApp() {
   rmSync(join(web, "app/page.tsx"));
   writeFileSync(join(web, "semi-lint.json"), JSON.stringify({ scan: ["app"] }));
   writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\nimport { AppShell } from "@semi/ui";\n` + LAYOUT.replace("<body>", "<body><ThemeProvider><AppShell>").replace("</body>", "</AppShell></ThemeProvider></body>"));
+  writeFileSync(join(web, "app/loading.tsx"), `import { PageSkeleton } from "@semi/ui";\nexport default function Loading() { return <PageSkeleton shape="list" inShell />; }\n`);
+  writeFileSync(join(web, "app/error.tsx"), `"use client";\nimport { ErrorState } from "@semi/ui";\nexport default function Err({ reset }) { return <ErrorState headingLevel={1} onRetry={reset} />; }\n`);
+  writeFileSync(join(web, "app/not-found.tsx"), `import { NotFound } from "@semi/ui";\nexport default function NF() { return <NotFound />; }\n`);
   writeFileSync(join(web, "AGENTS.md"), "<!-- semi-design-system:start -->\n# Semi\n<!-- semi-design-system:end -->\n");
   writeFileSync(join(web, "CLAUDE.md"), "@AGENTS.md\n");
   writeFileSync(join(web, "tsconfig.json"), `{\n  // comment\n  "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["./*"] }, },\n}\n`);
@@ -649,9 +652,13 @@ test("#285 a page that renders a view (tsconfig path, outside scan) is judged on
 
 test("#285 a fully compliant view, a canvas tool page, a login grid and a form with a shared mapped component stay clean", () => {
   const { root, web } = cleanApp();
-  // compliant: the view has the StickyContextBar next to its list
+  // compliant: the view has the StickyContextBar + DetailOverlay (?open=) next to its list
   put(web, "app/orders/page.tsx", `import { OrdersView } from "../../components/OrdersView";\nexport default function P() { return <OrdersView rows={[]} />; }\n`);
-  put(web, "components/OrdersView.tsx", VIEW_LIST.replace("return <DataTable", "return <><StickyContextBar /><DataTable").replace("/>;\n}", "/></>;\n}"));
+  put(
+    web,
+    "components/OrdersView.tsx",
+    `import { DataTable, DetailOverlay, StickyContextBar, useDetailParam } from "@semi/ui";\nexport function OrdersView({ rows }) {\n  const [open, setOpen] = useDetailParam();\n  return <><StickyContextBar /><DataTable label="Đơn" rows={rows} columns={[]} /><DetailOverlay open={Boolean(open)} onClose={() => setOpen(null)} title="Đơn" /></>;\n}\n`,
+  );
   // tool page: AppHeader + canvas in the view, whatever it maps
   put(web, "app/editor/page.tsx", `import CanvasEditor from "@/components/CanvasEditor";\nexport default function P() { return <CanvasEditor />; }\n`);
   put(web, "components/CanvasEditor.tsx", `import { AppHeader } from "@semi/ui";\nexport default function CanvasEditor({ parts = [] }) { return <><AppHeader title="x" /><canvas /><ul>{parts.map((p) => <li key={p}>{p}</li>)}</ul></>; }\n`);
@@ -662,8 +669,8 @@ test("#285 a fully compliant view, a canvas tool page, a login grid and a form w
   // forms that import a shared menu with a mapped <ul> (6 of the 11 pages reach it): the menu does not make them list pages
   put(web, "components/UserMenu.tsx", `export function UserMenu({ links = [] }) { return <ul>{links.map((l) => <li key={l}>{l}</li>)}</ul>; }\n`);
   for (const f of ["profile", "settings", "billing", "team", "help", "faq"]) put(web, `app/${f}/page.tsx`, `import { UserMenu } from "@/components/UserMenu";\nexport default function F() { return <><UserMenu /><form /></>; }\n`);
-  // a detail route: the table of its lines is part of the record (§4d), its header is #304's
-  put(web, "app/orders/[id]/page.tsx", `export default function D({ lines = [] }) { return <DataTable label="Dòng" rows={lines} columns={[]} />; }\n`);
+  // a detail route: the table of its lines is part of the record (§4d), with MinimalHeader (#304)
+  put(web, "app/orders/[id]/page.tsx", `import { DataTable, MinimalHeader } from "@semi/ui";\nexport default function D({ lines = [] }) { return <><MinimalHeader title="Đơn" backHref="/orders" /><DataTable label="Dòng" rows={lines} columns={[]} /></>; }\n`);
   // a form whose .map( builds data, with list items elsewhere in the file
   put(web, "app/tasks/new/page.tsx", `import N from "@/components/NewTask";\nexport default function P() { return <N />; }\n`);
   put(web, "components/NewTask.tsx", `export default function N({ text = "" }) {\n  const words = text.split(",").map((x) => x.trim());\n  const opts = words.map((w) => ({ key: w }));\n  return <form><ul><li>{words.length}</li></ul></form>;\n}\n`);
@@ -841,9 +848,9 @@ test("#285 1.6.0 floor: a [category] list route, a detail page.tsx with its own 
   writeFileSync(join(web, "components/People.tsx"), `import { AppHeader } from "@semi/ui";\n` + MAPPED_UL("People").replace("return <ul>", "return <><AppHeader title=\"x\" /><canvas /><ul>").replace("</ul>;", "</ul></>;"));
   assert.equal(byFile(root)["app/people/page.tsx"], undefined);
   // a tool page: its header component (AppHeader) and a <Viewport3D> in the page, a list in a modal it renders
-  put(web, "app/editor/page.tsx", `import { ToolHeader } from "@/components/ToolHeader";\nimport { PrintModal } from "@/components/PrintModal";\nexport default function P() { return <><ToolHeader /><Viewport3D /><PrintModal /></>; }\n`);
+  put(web, "app/editor/page.tsx", `import { ToolHeader } from "@/components/ToolHeader";\nimport { ExportDialog } from "@/components/ExportDialog";\nexport default function P() { return <><ToolHeader /><Viewport3D /><ExportDialog /></>; }\n`);
   put(web, "components/ToolHeader.tsx", `import { AppHeader } from "@semi/ui";\nexport function ToolHeader() { return <AppHeader title="x" />; }\n`);
-  put(web, "components/PrintModal.tsx", MAPPED_UL("PrintModal"));
+  put(web, "components/ExportDialog.tsx", MAPPED_UL("ExportDialog"));
   assert.equal(byFile(root)["app/editor/page.tsx"], undefined);
   writeFileSync(join(web, "app/editor/page.tsx"), readFileSync(join(web, "app/editor/page.tsx"), "utf8").replace("<Viewport3D />", ""));
   assert.equal(byFile(root)["app/editor/page.tsx"], true, "without the viewport it is a list page");
@@ -981,5 +988,478 @@ test("#285 semi-version reads the app's own @semi/ui (not a brand kit's) and fou
   writeFileSync(join(web, "package.json"), JSON.stringify(pkg));
   put(web, "node_modules/@semi/ui/package.json", JSON.stringify({ name: "@semi/ui", version: "1.0.0" }));
   assert.ok(!auditProject(root).apps[0].issues.some((i) => i.check === "semi-version"));
+  rmSync(root, { recursive: true });
+});
+
+// ---- #306 re-review: shared toolbar reached through a segment layout is filtered out of `chrome` ----
+test("#306 a shared toolbar file reached through a segment layout does not clear a list page", () => {
+  const { root, web } = cleanApp();
+  // 3 of 4 pages import SharedChrome directly → graph.shared contains SharedChrome.tsx
+  put(web, "components/SharedChrome.tsx", `import { SubpageToolbar } from "@semi/ui";\nexport function SharedChrome({ children }) { return <div><SubpageToolbar />{children}</div>; }\n`);
+  for (const f of ["a", "b", "c"]) {
+    put(web, `app/${f}/page.tsx`, `import { SharedChrome } from "@/components/SharedChrome";\nexport default function P() { return <SharedChrome><p>${f}</p></SharedChrome>; }\n`);
+  }
+  // 4th page does NOT import SharedChrome directly; its segment layout does, so only `chrome` filtering catches it
+  put(web, "app/orders/layout.tsx", `import { SharedChrome } from "@/components/SharedChrome";\nexport default function L({ children }) { return <SharedChrome>{children}</SharedChrome>; }\n`);
+  put(web, "app/orders/page.tsx", `import { OrdersList } from "@/components/OrdersList";\nexport default function P() { return <OrdersList />; }\n`);
+  put(web, "components/OrdersList.tsx", MAPPED_UL("OrdersList"));
+  assert.deepEqual(byFile(root), { "app/orders/page.tsx": true });
+  rmSync(root, { recursive: true });
+});
+
+// ---- #304: structure checks on the resolved page (all warnOnly: true in 1.x, honour semi-lint.json `keep`) ----
+const checkIssues = (root, check) => auditProject(root).apps[0].issues.filter((i) => i.check === check);
+
+test("#304 list-filter-url: useState search/filter on a list page fires (bare useSearchParams stays red); Modal/picker and useFilterParams stay clean", () => {
+  const { root, web } = cleanApp();
+  // fires: useState passed to SearchInput in a reached list view, even with bare useSearchParams
+  put(web, "app/orders/page.tsx", `import { OrdersView } from "@/components/OrdersView";\nexport default function P() { return <OrdersView rows={[]} />; }\n`);
+  put(
+    web,
+    "components/OrdersView.tsx",
+    `import { useState } from "react";\nimport { useSearchParams } from "next/navigation";\nimport { DataTable, DetailOverlay, SearchInput, StickyContextBar, useDetailParam } from "@semi/ui";\nexport function OrdersView({ rows }) {\n  const params = useSearchParams();\n  const [q, setQ] = useState(params.get("q") ?? "");\n  const [open, setOpen] = useDetailParam();\n  return <><StickyContextBar><SearchInput value={q} onChange={setQ} /></StickyContextBar><DataTable label="Đơn" rows={rows} columns={[]} /><DetailOverlay open={Boolean(open)} onClose={() => setOpen(null)} title="Đơn" /></>;\n}\n`,
+  );
+  // clean: search inside a Modal and inside a *Picker.tsx file, and a page using useFilterParams
+  put(web, "app/customers/page.tsx", `import { CustomersView } from "@/components/CustomersView";\nexport default function P() { return <CustomersView rows={[]} />; }\n`);
+  put(
+    web,
+    "components/CustomersView.tsx",
+    `import { useState } from "react";\nimport { DataTable, DetailOverlay, Modal, SearchInput, SearchPill, StickyContextBar, useDetailParam, useFilterParams } from "@semi/ui";\nimport { MemberPicker } from "./MemberPicker";\nexport function CustomersView({ rows }) {\n  const f = useFilterParams({ q: "" });\n  const [open, setOpen] = useDetailParam();\n  const [pick, setPick] = useState("");\n  return <><StickyContextBar><SearchPill value={f.values.q} onChange={(v) => f.set("q", v)} /></StickyContextBar><DataTable label="Khách" rows={rows} columns={[]} /><Modal open={false} onClose={() => {}} title="Chọn"><SearchInput value={pick} onChange={setPick} /></Modal><MemberPicker /><DetailOverlay open={Boolean(open)} onClose={() => setOpen(null)} title="Khách" /></>;\n}\n`,
+  );
+  put(web, "components/MemberPicker.tsx", `import { useState } from "react";\nimport { SearchInput } from "@semi/ui";\nexport function MemberPicker() { const [q, setQ] = useState(""); return <SearchInput value={q} onChange={setQ} />; }\n`);
+  // clean: list page with no useFilterParams whose SearchInput lives only inside a Modal
+  put(web, "app/teams/page.tsx", `import { TeamsView } from "@/components/TeamsView";\nexport default function P() { return <TeamsView rows={[]} />; }\n`);
+  put(
+    web,
+    "components/TeamsView.tsx",
+    `import { useState } from "react";\nimport { DataTable, DetailOverlay, Modal, SearchInput, StickyContextBar, useDetailParam } from "@semi/ui";\nexport function TeamsView({ rows }) {\n  const [q, setQ] = useState("");\n  const [open, setOpen] = useDetailParam();\n  return <><StickyContextBar /><DataTable label="Nhóm" rows={rows} columns={[]} /><Modal open={false} onClose={() => {}} title="Mời"><SearchInput value={q} onChange={setQ} /></Modal><DetailOverlay open={Boolean(open)} onClose={() => setOpen(null)} title="Nhóm" /></>;\n}\n`,
+  );
+  const hits = checkIssues(root, "list-filter-url");
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].file, "app/orders/page.tsx");
+  assert.equal(hits[0].where, "components/OrdersView.tsx:8");
+  assert.equal(hits[0].warnOnly, true);
+  assert.equal(hits[0].kind, "decision");
+  rmSync(root, { recursive: true });
+});
+
+test("#304 tab-url: page-level PillTabs / Tabs without useTabParam fires; Tabs in Card/Modal, href items and useFilterParams stay clean", () => {
+  const { root, web } = cleanApp();
+  // fires: page-level PillTabs driven by useState
+  put(web, "app/settings/page.tsx", `import { SettingsView } from "@/components/SettingsView";\nexport default function P() { return <SettingsView />; }\n`);
+  put(
+    web,
+    "components/SettingsView.tsx",
+    `import { useState } from "react";\nimport { PillTabs } from "@semi/ui";\nexport function SettingsView() {\n  const [tab, setTab] = useState("general");\n  return <PillTabs label="Cài đặt" value={tab} onChange={setTab} items={[{ key: "general", label: "Chung" }]} />;\n}\n`,
+  );
+  // clean: Tabs inside a Card and inside a Modal
+  put(
+    web,
+    "app/billing/page.tsx",
+    `import { useState } from "react";\nimport { Card, Modal, Tabs } from "@semi/ui";\nexport default function P() {\n  const [t, setT] = useState("a");\n  return <><Card><Tabs label="Mục" value={t} onChange={setT} items={[{ key: "a", label: "A" }]} /></Card><Modal open={false} onClose={() => {}} title="Chi tiết"><Tabs label="Hộp" value={t} onChange={setT} items={[{ key: "a", label: "A" }]} /></Modal></>;\n}\n`,
+  );
+  // clean: PillTabs with href items, and TextTabs with useFilterParams
+  put(
+    web,
+    "app/docs/page.tsx",
+    `import { PillTabs } from "@semi/ui";\nconst TABS = [{ key: "api", label: "API", href: "/docs/api" }];\nexport default function P() { return <PillTabs label="Tài liệu" value="api" onChange={() => {}} items={TABS} />; }\n`,
+  );
+  put(
+    web,
+    "app/reports/page.tsx",
+    `import { TextTabs, useFilterParams } from "@semi/ui";\nexport default function P() { const f = useFilterParams({ tab: "all" }); return <TextTabs label="Báo cáo" value={f.values.tab} onChange={(k) => f.set("tab", k)} items={[{ key: "all", label: "Tất cả" }]} />; }\n`,
+  );
+  const hits = checkIssues(root, "tab-url");
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].file, "app/settings/page.tsx");
+  assert.equal(hits[0].where, "components/SettingsView.tsx:5");
+  assert.equal(hits[0].warnOnly, true);
+  rmSync(root, { recursive: true });
+});
+
+test("#304 table-fold: DataTable with >= 6 columns or button/PageActions column and no priority fires; 5 plain cols, priority, imported and useMemo columns stay clean", () => {
+  const { root, web } = cleanApp();
+  const basePage = (view) => `import { ${view} } from "@/components/${view}";\nexport default function P() { return <${view} rows={[]} />; }\n`;
+  // fires: 6 columns under 1.6.0 dense default, no priority
+  put(web, "app/six/page.tsx", basePage("SixCols"));
+  put(
+    web,
+    "components/SixCols.tsx",
+    `import { DataTable, DetailOverlay, StickyContextBar, useDetailParam } from "@semi/ui";\nconst COLS = [{ key: "a", header: "A" }, { key: "b", header: "B" }, { key: "c", header: "C" }, { key: "d", header: "D" }, { key: "e", header: "E" }, { key: "f", header: "F" }];\nexport function SixCols({ rows }) { const [o, setO] = useDetailParam(); return <><StickyContextBar /><DataTable label="Sáu" rows={rows} columns={COLS} /><DetailOverlay open={Boolean(o)} onClose={() => setO(null)} title="Sáu" /></>; }\n`,
+  );
+  // fires: 3 columns, one holding PageActions, no priority
+  put(web, "app/actions/page.tsx", basePage("ActCols"));
+  put(
+    web,
+    "components/ActCols.tsx",
+    `import { Button, DataTable, DetailOverlay, PageActions, StickyContextBar, useDetailParam } from "@semi/ui";\nexport function ActCols({ rows }) { const [o, setO] = useDetailParam(); return <><StickyContextBar /><DataTable label="Hành động" rows={rows} columns={[{ key: "a", header: "A" }, { key: "b", header: "B" }, { key: "act", header: "", cell: () => <PageActions><Button size="sm">Sửa</Button></PageActions> }]} /><DetailOverlay open={Boolean(o)} onClose={() => setO(null)} title="Hành động" /></>; }\n`,
+  );
+  // clean: 5 plain columns fit 820px under 1.6.0 dense; 6 columns with priority; imported columns; useMemo columns
+  put(web, "app/five/page.tsx", basePage("FiveCols"));
+  put(
+    web,
+    "components/FiveCols.tsx",
+    `import { DataTable, DetailOverlay, StickyContextBar, useDetailParam } from "@semi/ui";\nconst COLS = [{ key: "a", header: "A" }, { key: "b", header: "B" }, { key: "c", header: "C" }, { key: "d", header: "D" }, { key: "e", header: "E" }];\nexport function FiveCols({ rows }) { const [o, setO] = useDetailParam(); return <><StickyContextBar /><DataTable label="Năm" rows={rows} columns={COLS} /><DetailOverlay open={Boolean(o)} onClose={() => setO(null)} title="Năm" /></>; }\n`,
+  );
+  put(web, "app/prio/page.tsx", basePage("PrioCols"));
+  put(
+    web,
+    "components/PrioCols.tsx",
+    `import { DataTable, DetailOverlay, StickyContextBar, useDetailParam } from "@semi/ui";\nconst COLS = [{ key: "a", header: "A" }, { key: "b", header: "B" }, { key: "c", header: "C" }, { key: "d", header: "D" }, { key: "e", header: "E" }, { key: "f", header: "F", priority: 2 }];\nexport function PrioCols({ rows }) { const [o, setO] = useDetailParam(); return <><StickyContextBar /><DataTable label="Gập" rows={rows} columns={COLS} /><DetailOverlay open={Boolean(o)} onClose={() => setO(null)} title="Gập" /></>; }\n`,
+  );
+  put(web, "components/sharedCols.ts", `export const IMPORTED = [{ key: "a", header: "A" }, { key: "b", header: "B" }, { key: "c", header: "C" }, { key: "d", header: "D" }, { key: "e", header: "E" }, { key: "f", header: "F" }];\n`);
+  put(web, "app/unreadable/page.tsx", basePage("UnreadableCols"));
+  put(
+    web,
+    "components/UnreadableCols.tsx",
+    `import { useMemo } from "react";\nimport { DataTable, DetailOverlay, StickyContextBar, useDetailParam } from "@semi/ui";\nimport { IMPORTED } from "./sharedCols";\nexport function UnreadableCols({ rows }) {\n  const [o, setO] = useDetailParam();\n  const built = useMemo(() => [{ key: "a", header: "A" }, { key: "b", header: "B" }, { key: "c", header: "C" }, { key: "d", header: "D" }, { key: "e", header: "E" }, { key: "f", header: "F" }], []);\n  return <><StickyContextBar /><DataTable label="Nhập" rows={rows} columns={IMPORTED} /><DataTable label="Tính" rows={rows} columns={built} /><DetailOverlay open={Boolean(o)} onClose={() => setO(null)} title="x" /></>;\n}\n`,
+  );
+  const hits = checkIssues(root, "table-fold");
+  assert.deepEqual(hits.map((h) => h.file).sort(), ["app/actions/page.tsx", "app/six/page.tsx"]);
+  assert.ok(hits.every((h) => h.warnOnly === true));
+  rmSync(root, { recursive: true });
+});
+
+test("#304 detail-header: dynamic [id] route and static-export ?id= view fire (fix offers DetailOverlay first); [locale], redirect, (.)/@slot and MinimalHeader stay clean", () => {
+  const { root, web } = cleanApp();
+  writeFileSync(join(web, "next.config.mjs"), `export default { output: "export", transpilePackages: ["@semi/ui"] };\n`);
+  // fires: dynamic [id] with only PageTitle, and static-export ?id= view without header
+  put(web, "app/invoices/[id]/page.tsx", `import { PageTitle } from "@semi/ui";\nexport default function P() { return <PageTitle title="Hoá đơn" />; }\n`);
+  put(web, "app/item/page.tsx", `import { useSearchParams } from "next/navigation";\nexport default function P() { const id = useSearchParams().get("id"); return <div>{id}</div>; }\n`);
+  // clean: [locale], redirect-only, (.) intercepting, @modal parallel slot, and MinimalHeader
+  put(web, "app/[locale]/page.tsx", `export default function P() { return <p>Xin chào</p>; }\n`);
+  put(web, "app/old/[id]/page.tsx", `import { redirect } from "next/navigation";\nexport default function P() { redirect("/invoices"); }\n`);
+  put(web, "app/(.)preview/[id]/page.tsx", `import { Modal } from "@semi/ui";\nexport default function P() { return <Modal open onClose={() => {}} title="Xem" />; }\n`);
+  put(web, "app/@modal/photo/[id]/page.tsx", `import { Modal } from "@semi/ui";\nexport default function P() { return <Modal open onClose={() => {}} title="Ảnh" />; }\n`);
+  put(web, "app/tickets/[id]/page.tsx", `import { MinimalHeader } from "@semi/ui";\nexport default function P() { return <MinimalHeader title="Phiếu" backHref="/tickets" />; }\n`);
+  const hits = checkIssues(root, "detail-header");
+  assert.deepEqual(hits.map((h) => h.file).sort(), ["app/invoices/[id]/page.tsx", "app/item/page.tsx"]);
+  assert.match(hits[0].fix, /^DetailOverlay/);
+  assert.ok(hits.every((h) => h.warnOnly === true));
+  rmSync(root, { recursive: true });
+});
+
+test("#304 record-overlay: list record opened in Drawer, Modal or child [id] page fires; DetailOverlay, create Modal form and WorkspaceHeader [id] stay clean", () => {
+  const { root, web } = cleanApp();
+  // fires: Drawer viewing a row, and a list page with a child [id]/page.tsx instead of DetailOverlay
+  put(web, "app/shifts/page.tsx", `import { ShiftsView } from "@/components/ShiftsView";\nexport default function P() { return <ShiftsView rows={[]} />; }\n`);
+  put(
+    web,
+    "components/ShiftsView.tsx",
+    `import { useState } from "react";\nimport { DataTable, Drawer, StickyContextBar } from "@semi/ui";\nexport function ShiftsView({ rows }) {\n  const [selected, setSelected] = useState(null);\n  return <><StickyContextBar /><DataTable label="Ca" rows={rows} columns={[]} onRowClick={setSelected} /><Drawer open={selected !== null} onClose={() => setSelected(null)} title="Chi tiết ca"><p /></Drawer></>;\n}\n`,
+  );
+  put(web, "app/quotes/page.tsx", `import { DataTable, StickyContextBar } from "@semi/ui";\nexport default function P({ rows = [] }) { return <><StickyContextBar /><DataTable label="Báo giá" rows={rows} columns={[]} /></>; }\n`);
+  put(web, "app/quotes/[id]/page.tsx", `import { MinimalHeader } from "@semi/ui";\nexport default function D() { return <MinimalHeader title="Báo giá" backHref="/quotes" />; }\n`);
+  // clean: DetailOverlay + useDetailParam, a create Modal with <form> + FormActions, and a child [id] workspace with WorkspaceHeader
+  put(web, "app/orders/page.tsx", `import { OrdersView } from "@/components/OrdersView";\nexport default function P() { return <OrdersView rows={[]} />; }\n`);
+  put(
+    web,
+    "components/OrdersView.tsx",
+    `import { useState } from "react";\nimport { DataTable, DetailOverlay, FormActions, Modal, StickyContextBar, useDetailParam } from "@semi/ui";\nexport function OrdersView({ rows }) {\n  const [open, setOpen] = useDetailParam();\n  const [createOpen, setCreateOpen] = useState(false);\n  return <><StickyContextBar /><DataTable label="Đơn" rows={rows} columns={[]} /><DetailOverlay open={Boolean(open)} onClose={() => setOpen(null)} title="Đơn" /><Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Tạo đơn" footer={<FormActions placement="modal" create onCancel={() => setCreateOpen(false)} />}><form /></Modal></>;\n}\n`,
+  );
+  put(web, "app/deals/page.tsx", `import { DataTable, StickyContextBar } from "@semi/ui";\nexport default function P({ rows = [] }) { return <><StickyContextBar /><DataTable label="Thương vụ" rows={rows} columns={[]} /></>; }\n`);
+  put(web, "app/deals/[id]/page.tsx", `import { WorkspaceHeader } from "@semi/ui";\nexport default function W() { return <WorkspaceHeader title="Thương vụ" backHref="/deals" />; }\n`);
+  const hits = checkIssues(root, "record-overlay");
+  assert.deepEqual(hits.map((h) => h.file).sort(), ["app/quotes/page.tsx", "app/shifts/page.tsx"]);
+  assert.ok(hits.every((h) => h.warnOnly === true));
+  rmSync(root, { recursive: true });
+});
+
+test("#304 nav-account: theme toggle or account/sign-out in AppShell footer or nav items fires; header.account stays clean", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/page.tsx", `export default function P() { return <p>Trang chủ</p>; }\n`);
+  writeFileSync(
+    join(web, "app/layout.tsx"),
+    `// fonts: --font-geist\nimport { AppShell, ThemeProvider, ThemeToggle } from "@semi/ui";\n` +
+      LAYOUT.replace("<body>", `<body><ThemeProvider><AppShell productName="Demo" sections={[]} activeId="home" navFooter={<ThemeToggle />}>`).replace("</body>", "</AppShell></ThemeProvider></body>"),
+  );
+  let hits = checkIssues(root, "nav-account");
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].file, "app/layout.tsx");
+  assert.equal(hits[0].warnOnly, true);
+  // clean: account and theme choices sit in header.account (AccountMenu)
+  writeFileSync(
+    join(web, "app/layout.tsx"),
+    `// fonts: --font-geist\nimport { AppShell, ThemeProvider } from "@semi/ui";\n` +
+      LAYOUT.replace("<body>", `<body><ThemeProvider><AppShell productName="Demo" sections={[{ items: [{ id: "home", label: "Trang chủ", href: "/" }] }]} activeId="home" header={{ account: { name: "Lan", onSignOut: () => {} } }}>`).replace("</body>", "</AppShell></ThemeProvider></body>"),
+  );
+  assert.deepEqual(checkIssues(root, "nav-account"), []);
+  rmSync(root, { recursive: true });
+});
+
+test("#304 screen-state: MobileTabBar / whole screens switched with useState fire; pathname AppShell and list/grid view toggles stay clean", () => {
+  const { root, web } = cleanApp();
+  // fires: MobileTabBar driven by useState without routes, and whole *Screen components switched by useState
+  put(
+    web,
+    "app/pos/page.tsx",
+    `import { useState } from "react";\nfunction SellScreen() { return <div />; }\nfunction ReturnScreen() { return <div />; }\nexport default function P() {\n  const [screen, setScreen] = useState("sell");\n  return <>{screen === "sell" && <SellScreen />}{screen === "return" && <ReturnScreen />}<button type="button" className="hidden" onClick={() => setScreen("return")} /></>;\n}\n`,
+  );
+  put(
+    web,
+    "app/hub/page.tsx",
+    `import { useState } from "react";\nimport { MobileTabBar } from "@semi/ui";\nexport default function P() {\n  const [activeTab, setActiveTab] = useState("home");\n  return <MobileTabBar tabs={[{ id: "home", icon: "home", title: "Chính" }]} active={activeTab} onSelect={setActiveTab} />;\n}\n`,
+  );
+  // clean: list <-> grid ViewSwitch state, and AppShell reading usePathname() while resetting local prefill in onSelect
+  put(
+    web,
+    "app/catalog/page.tsx",
+    `import { useState } from "react";\nfunction GridView() { return <div />; }\nfunction TableView() { return <div />; }\nexport default function P() {\n  const [mode, setMode] = useState("grid");\n  return <>{mode === "grid" && <GridView />}{mode === "table" && <TableView />}</>;\n}\n`,
+  );
+  writeFileSync(
+    join(web, "app/layout.tsx"),
+    `// fonts: --font-geist\nimport { useState } from "react";\nimport { usePathname } from "next/navigation";\nimport { AppShell, ThemeProvider } from "@semi/ui";\nexport default function L({ children }) {\n  const pathname = usePathname();\n  const [, setPrefill] = useState(null);\n  return <html lang="vi" suppressHydrationWarning><body><ThemeProvider><AppShell productName="Demo" sections={[]} activeId={pathname} onSelect={() => setPrefill(null)}>{children}</AppShell></ThemeProvider></body></html>;\n}\n`,
+  );
+  const hits = checkIssues(root, "screen-state");
+  assert.deepEqual(hits.map((h) => h.file).sort(), ["app/hub/page.tsx", "app/pos/page.tsx"]);
+  assert.ok(hits.every((h) => h.warnOnly === true));
+  rmSync(root, { recursive: true });
+});
+
+test("#304 route-states: route group with list/detail pages and missing loading/error/not-found fires; full state trio and non-list groups stay clean", () => {
+  const { root, web } = cleanApp();
+  rmSync(join(web, "app/loading.tsx"));
+  rmSync(join(web, "app/error.tsx"));
+  rmSync(join(web, "app/not-found.tsx"));
+  // fires: (console) has a list page and only loading.tsx (missing error.tsx, not-found.tsx)
+  put(web, "app/(console)/layout.tsx", `export default function L({ children }) { return <>{children}</>; }\n`);
+  put(web, "app/(console)/loading.tsx", `import { PageSkeleton } from "@semi/ui";\nexport default function Loading() { return <PageSkeleton shape="list" inShell />; }\n`);
+  put(
+    web,
+    "app/(console)/orders/page.tsx",
+    `import { DataTable, DetailOverlay, StickyContextBar, useDetailParam } from "@semi/ui";\nexport default function P({ rows = [] }) { const [o, setO] = useDetailParam(); return <><StickyContextBar /><DataTable label="Đơn" rows={rows} columns={[]} /><DetailOverlay open={Boolean(o)} onClose={() => setO(null)} title="Đơn" /></>; }\n`,
+  );
+  // clean: (marketing) has only a static reading page, no list or detail page
+  put(web, "app/(marketing)/layout.tsx", `export default function L({ children }) { return <>{children}</>; }\n`);
+  put(web, "app/(marketing)/about/page.tsx", `export default function A() { return <p>Giới thiệu</p>; }\n`);
+  let hits = checkIssues(root, "route-states");
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].file, "app/(console)/layout.tsx");
+  assert.match(hits[0].what, /error\.tsx, not-found\.tsx/);
+  assert.equal(hits[0].warnOnly, true);
+  // adding error.tsx and not-found.tsx clears it
+  put(web, "app/(console)/error.tsx", `"use client";\nimport { ErrorState } from "@semi/ui";\nexport default function E({ reset }) { return <ErrorState headingLevel={1} onRetry={reset} />; }\n`);
+  put(web, "app/(console)/not-found.tsx", `import { NotFound } from "@semi/ui";\nexport default function NF() { return <NotFound />; }\n`);
+  assert.deepEqual(checkIssues(root, "route-states"), []);
+  rmSync(root, { recursive: true });
+});
+
+test("#304 loading-shape: tall <Skeleton> slab and grey animate-pulse block fire; SkeletonList / PageSkeleton and status dots stay clean", () => {
+  const { root, web } = cleanApp();
+  // fires: plain h-32 Skeleton slab, and an animate-pulse grey block
+  put(web, "app/slab/page.tsx", `import { Skeleton } from "@semi/ui";\nexport default function P({ loading = false }) { return loading ? <Skeleton className="h-32 w-full" /> : <p>Xong</p>; }\n`);
+  put(web, "app/pulse/page.tsx", `export default function P({ loading = false }) { return loading ? <div className="h-20 rounded-card bg-field animate-pulse" /> : <p>Xong</p>; }\n`);
+  // clean: SkeletonList on a list page, small inline Skeleton text + status dot animate-pulse
+  put(
+    web,
+    "app/shaped/page.tsx",
+    `import { Skeleton, SkeletonList } from "@semi/ui";\nexport default function P({ loading = false }) {\n  return loading ? <SkeletonList count={5} /> : <div><span className="w-2 h-2 rounded-full bg-inverted animate-pulse" /><Skeleton className="h-4 w-24" /></div>;\n}\n`,
+  );
+  const hits = checkIssues(root, "loading-shape");
+  assert.deepEqual(hits.map((h) => h.file).sort(), ["app/pulse/page.tsx", "app/slab/page.tsx"]);
+  assert.ok(hits.every((h) => h.warnOnly === true));
+  rmSync(root, { recursive: true });
+});
+
+test("#304 app-shell per page: hand-made <aside> sidebar on one screen fires warnOnly even when another page uses AppHeader; app-wide floor stays blocking", () => {
+  const { root, web } = cleanApp();
+  // root layout without AppShell; /studio uses AppHeader, /library renders a hand-made collapsible <aside> without border-r
+  writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\nimport { ThemeProvider } from "@semi/ui";\n` + LAYOUT.replace("<body>", "<body><ThemeProvider>").replace("</body>", "</ThemeProvider></body>"));
+  put(web, "app/studio/page.tsx", `import { AppHeader, SidePanel } from "@semi/ui";\nexport default function S() { return <><AppHeader title="Studio" /><SidePanel title="Công cụ"><p /></SidePanel><canvas /></>; }\n`);
+  put(
+    web,
+    "app/library/page.tsx",
+    `import { LibraryShell } from "@/components/LibraryShell";\nexport default function L() { return <LibraryShell />; }\n`,
+  );
+  put(
+    web,
+    "components/LibraryShell.tsx",
+    `export function LibraryShell({ sidebarCollapsed = false }) {\n  return <div className="flex"><aside className={\`max-md:hidden bg-panel \${sidebarCollapsed ? "w-14" : "w-56"}\`}><nav><a href="/library">Thư viện</a></nav></aside><main /></div>;\n}\n`,
+  );
+  // clean: /login auth route needs no AppShell
+  put(web, "app/login/page.tsx", `export default function Login() { return <form />; }\n`);
+  let hits = checkIssues(root, "app-shell");
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].file, "app/library/page.tsx");
+  assert.equal(hits[0].where, "components/LibraryShell.tsx:2");
+  assert.equal(hits[0].warnOnly, true, "per-page hit beyond the 379f82d floor is warnOnly");
+  // removing AppHeader from /studio restores the blocking app-wide floor (!usesAppShell)
+  rmSync(join(web, "app/studio"), { recursive: true });
+  hits = checkIssues(root, "app-shell");
+  assert.ok(hits.some((h) => h.file === "app/layout.tsx" && !h.warnOnly), "whole-app missing shell stays blocking");
+  rmSync(root, { recursive: true });
+});
+
+test("#304 a compliant multi-route app stays 100% clean; `keep` silences #304 checks and --ci / --verify exit 0 on warnOnly decisions", () => {
+  const { root, web } = cleanApp();
+  writeFileSync(
+    join(web, "app/layout.tsx"),
+    `// fonts: --font-geist\nimport { AppShell, ThemeProvider } from "@semi/ui";\n` +
+      LAYOUT.replace("<body>", `<body><ThemeProvider><AppShell productName="Acme" sections={[{ items: [{ id: "orders", label: "Đơn hàng", href: "/orders" }] }]} activeId="orders" header={{ account: { name: "An", onSignOut: () => {} } }}>`).replace("</body>", "</AppShell></ThemeProvider></body>"),
+  );
+  put(web, "app/orders/page.tsx", `import { OrdersScreen } from "@/components/OrdersScreen";\nexport default function P() { return <OrdersScreen rows={[]} />; }\n`);
+  put(
+    web,
+    "components/OrdersScreen.tsx",
+    `import { Card, DataTable, DetailOverlay, FilterChipRow, SearchPill, SkeletonTable, StickyContextBar, Tabs, useDetailParam, useFilterParams } from "@semi/ui";\nconst COLS = [{ key: "code", header: "Mã" }, { key: "name", header: "Khách" }, { key: "status", header: "Trạng thái" }, { key: "total", header: "Tổng", numeric: true }, { key: "owner", header: "Phụ trách", priority: 1 }, { key: "note", header: "Ghi chú", priority: 2 }];\nexport function OrdersScreen({ rows, loading = false }) {\n  const f = useFilterParams({ q: "" });\n  const [open, setOpen] = useDetailParam();\n  return <><StickyContextBar><SearchPill value={f.values.q} onChange={(v) => f.set("q", v)} /><FilterChipRow label="Lọc" filters={[]} onChange={() => {}} onClear={() => {}} /></StickyContextBar>{loading ? <SkeletonTable rows={5} /> : <DataTable label="Đơn hàng" rows={rows} columns={COLS} />}<DetailOverlay open={Boolean(open)} onClose={() => setOpen(null)} title="Chi tiết"><Card><Tabs label="Mục" value="info" onChange={() => {}} items={[{ key: "info", label: "Thông tin" }]} /></Card></DetailOverlay></>;\n}\n`,
+  );
+  put(
+    web,
+    "app/settings/page.tsx",
+    `import { PillTabs, useTabParam } from "@semi/ui";\nexport default function S() {\n  const [tab, setTab] = useTabParam("general", { values: ["general", "security"] });\n  return <PillTabs label="Cài đặt" value={tab} onChange={setTab} items={[{ key: "general", label: "Chung" }, { key: "security", label: "Bảo mật" }]} />;\n}\n`,
+  );
+  assert.deepEqual(auditProject(root).apps[0].issues, []);
+  assert.equal(totals(auditProject(root)).warnings, 0);
+
+  // add a #304 warnOnly decision: --ci and --verify still exit 0, and `keep` silences it
+  put(web, "app/reports/page.tsx", `import { useState } from "react";\nimport { PillTabs } from "@semi/ui";\nexport default function R() { const [t, setT] = useState("a"); return <PillTabs label="Báo cáo" value={t} onChange={setT} items={[{ key: "a", label: "A" }]} />; }\n`);
+  assert.equal(checkIssues(root, "tab-url").length, 1);
+  assert.equal(exitOf([AUDIT, "--cwd", root, "--ci"]), 0);
+  assert.equal(exitOf([FIX, "--cwd", root, "--verify"]), 0);
+  writeFileSync(join(web, "semi-lint.json"), JSON.stringify({ scan: ["app"], keep: { "tab-url": ["app/reports/"] } }));
+  assert.equal(checkIssues(root, "tab-url").length, 0);
+  assert.ok(auditProject(root).apps[0].kept.some((k) => k.check === "tab-url" && k.file === "app/reports/page.tsx"));
+  rmSync(root, { recursive: true });
+});
+
+// ---- #304 review round: shared shells/frames, [category] list route, ancestor route-states & /app URL segment,
+// UI open={open} prop span, onRowClick form/workspace filters, and useMemo / segChrome href tabs ----
+
+test("#304 review: shared >= 3-page <aside> shell fires app-shell & screen-state; shared AppShell / MinimalHeader frames and [category] list routes stay clean", () => {
+  // 1) Shared >= 3-page hand-made <aside> shell (3 of 4 pages, > 50% → graph.shared) still fires per-page app-shell + screen-state
+  {
+    const { root, web } = cleanApp();
+    writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\nimport { ThemeProvider } from "@semi/ui";\n` + LAYOUT.replace("<body>", "<body><ThemeProvider>").replace("</body>", "</ThemeProvider></body>"));
+    put(web, "app/studio/page.tsx", `import { AppHeader } from "@semi/ui";\nexport default function S() { return <><AppHeader title="Studio" /><canvas /></>; }\n`);
+    put(
+      web,
+      "components/SharedAside.tsx",
+      `import { useState } from "react";\nimport { MobileTabBar } from "@semi/ui";\nexport function SharedAside({ children, sidebarCollapsed = false }) {\n  const [tab, setTab] = useState("a");\n  return <div className="flex"><aside className={\`max-md:hidden bg-panel \${sidebarCollapsed ? "w-14" : "w-56"}\`}><nav><a href="/a">A</a></nav></aside>{children}<MobileTabBar tabs={[{ id: "a", icon: "home", title: "A" }]} active={tab} onSelect={setTab} /></div>;\n}\n`,
+    );
+    for (const seg of ["a", "b", "c"]) {
+      put(web, `app/${seg}/page.tsx`, `import { SharedAside } from "@/components/SharedAside";\nexport default function P() { return <SharedAside><main /></SharedAside>; }\n`);
+    }
+    assert.deepEqual(checkIssues(root, "app-shell").map((h) => h.file).sort(), ["app/a/page.tsx", "app/b/page.tsx", "app/c/page.tsx"]);
+    assert.equal(checkIssues(root, "screen-state").length, 1);
+    assert.equal(checkIssues(root, "screen-state")[0].where, "components/SharedAside.tsx:5");
+    rmSync(root, { recursive: true });
+  }
+  // 2) Shared AppShell frame and shared MinimalHeader frame (imported by >= 3 pages) stay clean, and [category] list route is no detail-header
+  {
+    const { root, web } = cleanApp();
+    writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\nimport { ThemeProvider } from "@semi/ui";\n` + LAYOUT.replace("<body>", "<body><ThemeProvider>").replace("</body>", "</ThemeProvider></body>"));
+    put(web, "app/studio/page.tsx", `import { AppHeader } from "@semi/ui";\nexport default function S() { return <><AppHeader title="Studio" /><canvas /></>; }\n`);
+    put(
+      web,
+      "components/SharedShell.tsx",
+      `import { usePathname } from "next/navigation";\nimport { AppShell } from "@semi/ui";\nexport function SharedShell({ children }) { const p = usePathname(); return <AppShell productName="Demo" sections={[]} activeId={p}>{children}</AppShell>; }\n`,
+    );
+    for (const seg of ["orders", "customers", "products"]) {
+      put(
+        web,
+        `app/${seg}/page.tsx`,
+        `import { DataTable, DetailOverlay, StickyContextBar, useDetailParam } from "@semi/ui";\nimport { SharedShell } from "@/components/SharedShell";\nexport default function P({ rows = [] }) { const [o, setO] = useDetailParam(); return <SharedShell><StickyContextBar /><DataTable label="${seg}" rows={rows} columns={[]} /><DetailOverlay open={Boolean(o)} onClose={() => setO(null)} title="Chi tiết" /></SharedShell>; }\n`,
+      );
+    }
+    put(
+      web,
+      "components/SharedDetailFrame.tsx",
+      `import { MinimalHeader } from "@semi/ui";\nexport function SharedDetailFrame({ title, children }) { return <><MinimalHeader title={title} backHref="/" />{children}</>; }\n`,
+    );
+    for (const seg of ["d1", "d2", "d3", "d4", "d5"]) {
+      put(web, `app/docs/${seg}/[id]/page.tsx`, `import { SharedDetailFrame } from "@/components/SharedDetailFrame";\nexport default function D() { return <SharedDetailFrame title="${seg}"><p /></SharedDetailFrame>; }\n`);
+    }
+    // [category] list route with no parent app/shop/page.tsx (#285): list route, NOT a detail-header finding
+    put(
+      web,
+      "app/shop/[category]/page.tsx",
+      `import { PageTitle, StickyContextBar } from "@semi/ui";\nimport { SharedShell } from "@/components/SharedShell";\nexport default function C({ items = [] }) { return <SharedShell><PageTitle title="Mục" /><StickyContextBar /><ul>{items.map((i) => <li key={i}>{i}</li>)}</ul></SharedShell>; }\n`,
+    );
+    assert.deepEqual(checkIssues(root, "app-shell"), []);
+    assert.deepEqual(checkIssues(root, "detail-header"), []);
+    rmSync(root, { recursive: true });
+  }
+});
+
+test("#304 review: route-states walks up to shell layout / appRoot over app/(group)/ and does not stop early on /app URL segments", () => {
+  const { root, web } = cleanApp();
+  // cleanApp() mounts AppShell + loading/error/not-found in app/: both app/(group)/orders and app/app/orders are covered
+  put(
+    web,
+    "app/(group)/orders/page.tsx",
+    `import { DataTable, DetailOverlay, StickyContextBar, useDetailParam } from "@semi/ui";\nexport default function P({ rows = [] }) { const [o, setO] = useDetailParam(); return <><StickyContextBar /><DataTable label="Đơn" rows={rows} columns={[]} /><DetailOverlay open={Boolean(o)} onClose={() => setO(null)} title="Đơn" /></>; }\n`,
+  );
+  put(
+    web,
+    "app/app/orders/page.tsx",
+    `import { DataTable, DetailOverlay, StickyContextBar, useDetailParam } from "@semi/ui";\nexport default function P({ rows = [] }) { const [o, setO] = useDetailParam(); return <><StickyContextBar /><DataTable label="Đơn" rows={rows} columns={[]} /><DetailOverlay open={Boolean(o)} onClose={() => setO(null)} title="Đơn" /></>; }\n`,
+  );
+  assert.deepEqual(checkIssues(root, "route-states"), []);
+
+  // When AppShell moves into app/(console)/layout.tsx (bare app/layout.tsx), state files outside the shell in app/ do not clear (console)
+  writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\nimport { ThemeProvider } from "@semi/ui";\n` + LAYOUT.replace("<body>", "<body><ThemeProvider>").replace("</body>", "</ThemeProvider></body>"));
+  rmSync(join(web, "app/(group)"), { recursive: true });
+  rmSync(join(web, "app/app"), { recursive: true });
+  put(web, "app/(console)/layout.tsx", `import { AppShell } from "@semi/ui";\nexport default function L({ children }) { return <AppShell productName="Demo" sections={[]} activeId="orders">{children}</AppShell>; }\n`);
+  put(
+    web,
+    "app/(console)/app/orders/page.tsx",
+    `import { DataTable, DetailOverlay, StickyContextBar, useDetailParam } from "@semi/ui";\nexport default function P({ rows = [] }) { const [o, setO] = useDetailParam(); return <><StickyContextBar /><DataTable label="Đơn" rows={rows} columns={[]} /><DetailOverlay open={Boolean(o)} onClose={() => setO(null)} title="Đơn" /></>; }\n`,
+  );
+  const hits = checkIssues(root, "route-states");
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].file, "app/(console)/layout.tsx", "/app segment inside (console) still resolves to (console)");
+  rmSync(root, { recursive: true });
+});
+
+test("#304 review: list-filter-url strips full open={open} and filtersOpen={filtersOpen} prop spans", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/orders/page.tsx", `import { OrdersView } from "@/components/OrdersView";\nexport default function P() { return <OrdersView rows={[]} />; }\n`);
+  put(
+    web,
+    "components/OrdersView.tsx",
+    `import { useState } from "react";\nimport { DataTable, DetailOverlay, FilterChipRow, FilterPanel, StickyContextBar, useDetailParam } from "@semi/ui";\nexport function OrdersView({ rows }) {\n  const [open, setOpen] = useState(false);\n  const [filtersOpen, setFiltersOpen] = useState(false);\n  const [detail, setDetail] = useDetailParam();\n  return <><StickyContextBar><FilterChipRow label="Lọc" filters={[]} filtersOpen={filtersOpen} onOpenFilters={() => setFiltersOpen(true)} onChange={() => {}} onClear={() => {}} /></StickyContextBar><FilterPanel open={open} onClose={() => setOpen(false)} filters={[]} values={{}} onChange={() => {}} onReset={() => {}} /><DataTable label="Đơn" rows={rows} columns={[]} /><DetailOverlay open={Boolean(detail)} onClose={() => setDetail(null)} title="Đơn" /></>;\n}\n`,
+  );
+  assert.deepEqual(checkIssues(root, "list-filter-url"), []);
+  rmSync(root, { recursive: true });
+});
+
+test("#304 review: record-overlay ignores onRowClick paired with a create <form> Modal or pushing to a WorkspaceHeader [id] route", () => {
+  const { root, web } = cleanApp();
+  // 1) DataTable onRowClick selecting a row inline alongside a create <form> Modal (named `open`, not `createOpen`)
+  put(web, "app/items/page.tsx", `import { ItemsView } from "@/components/ItemsView";\nexport default function P() { return <ItemsView rows={[]} />; }\n`);
+  put(
+    web,
+    "components/ItemsView.tsx",
+    `import { useState } from "react";\nimport { DataTable, Modal, StickyContextBar } from "@semi/ui";\nexport function ItemsView({ rows }) {\n  const [, setActiveId] = useState(null);\n  const [open, setOpen] = useState(false);\n  return <><StickyContextBar /><DataTable label="Mục" rows={rows} columns={[]} onRowClick={(r) => setActiveId(r.id)} /><Modal open={open} onClose={() => setOpen(false)} title="Thêm mục"><form /></Modal></>;\n}\n`,
+  );
+  // 2) DataTable onRowClick pushing to a child [id] workspace route that uses WorkspaceHeader
+  put(
+    web,
+    "app/deals/page.tsx",
+    `import { useRouter } from "next/navigation";\nimport { DataTable, StickyContextBar } from "@semi/ui";\nexport default function Deals({ rows = [] }) { const router = useRouter(); return <><StickyContextBar /><DataTable label="Thương vụ" rows={rows} columns={[]} onRowClick={(r) => router.push(\`/deals/\${r.id}\`)} /></>; }\n`,
+  );
+  put(web, "app/deals/[id]/page.tsx", `import { WorkspaceHeader } from "@semi/ui";\nexport default function DealWorkspace() { return <WorkspaceHeader title="Thương vụ" backHref="/deals" />; }\n`);
+  assert.deepEqual(checkIssues(root, "record-overlay"), []);
+  rmSync(root, { recursive: true });
+});
+
+test("#304 review: tab-url recognises useMemo / .map href tab arrays and segChrome layout tab items", () => {
+  const { root, web } = cleanApp();
+  // 1) useMemo building href tab items
+  put(
+    web,
+    "app/analytics/page.tsx",
+    `import { useMemo } from "react";\nimport { PillTabs } from "@semi/ui";\nexport default function P() {\n  const tabs = useMemo(() => [{ key: "overview", label: "Tổng quan", href: "/analytics" }, { key: "funnel", label: "Phễu", href: "/analytics/funnel" }], []);\n  return <PillTabs label="Phân tích" value="overview" onChange={() => {}} items={tabs} />;\n}\n`,
+  );
+  // 2) Segment layout importing href tab items from a helper module (segChrome)
+  put(web, "components/docsTabs.ts", `const SECTIONS = ["intro", "api"];\nexport const DOCS_TABS = SECTIONS.map((s) => ({ key: s, label: s, href: \`/docs/\${s}\` }));\n`);
+  put(
+    web,
+    "app/docs/layout.tsx",
+    `import { TextTabs } from "@semi/ui";\nimport { DOCS_TABS } from "@/components/docsTabs";\nexport default function L({ children }) { return <><TextTabs label="Tài liệu" value="intro" onChange={() => {}} items={DOCS_TABS} />{children}</>; }\n`,
+  );
+  put(web, "app/docs/page.tsx", `export default function D() { return <p>Tài liệu</p>; }\n`);
+  assert.deepEqual(checkIssues(root, "tab-url"), []);
   rmSync(root, { recursive: true });
 });
