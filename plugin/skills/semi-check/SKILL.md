@@ -121,17 +121,19 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
    is cramped or cluttered, so this phase measures the rendered pages. Start the app's dev server and list its key
    routes (the shell's nav items, a detail page, a form, a dialog you can open by URL), then:
    ```bash
-   node "<path-to-this-skill>/scripts/vendor/density.mjs" <url> [<url> …] [--theme dark|light]
+   node "<path-to-this-skill>/scripts/vendor/density.mjs" <url> [<url> …] [--theme dark,light]
    ```
-   It checks each page at 1280px and 375px and prints every hit with its rule, the measured value, the element's
-   text and class (search the source for them) and the budget. Without Playwright in the app (exit 2), open each page
-   in the browser tool and evaluate the output of `node "<path-to-this-skill>/scripts/vendor/density.mjs" --snippet`
+   It checks each page in dark and light at 1280px and on touch (820px and 375px), and prints every hit (and
+   `action-off-screen` warning: a button, switch or button-styled link outside the visible part of a horizontal scroller
+   at rest; warnings do not change the exit code) with its rule, the measured value, the element's text and class
+   (search the source for them) and the budget. Without Playwright in the app (exit 2), open each page
+   in the browser tool, in each theme, and evaluate the output of `node "<path-to-this-skill>/scripts/vendor/density.mjs" --snippet`
    (it returns the hits as JSON). Keep the hits in your report, not in `semi-check.md` (`--verify` rewrites that from
    the static audit). Show the user a line per page (a screenshot when it helps), then fix them with the user's yes: a Semi component over hand-made rows
-   (`Item`, `Menu`, `DataTable`), the spacing roles (`p-card`, `gap-stack`, `gap-group`), a frame removed rather than
+   (`Item`, `Menu`, `DataTable`), `DataTable` `priority` on secondary columns when an action column scrolls off screen, the spacing roles (`p-card`, `gap-stack`, `gap-group`), a frame removed rather than
    padded, secondary buttons beside the one primary. `data-density-view` goes only on a frame that stands for a whole
    screen (a preview), `data-density-skip="<reason>"` only on a specimen; never to silence a hit on an app screen.
-   Measure again until every page is clean, and in both themes when the app has both.
+   Measure again until every page has no hit; warnings need not reach zero and do not change the exit code: report them, and fix the ones the user agrees to.
 10. **Phase 6 — Accessibility** (§18 of `DESIGN_SYSTEM.md`): Semi's components pass WCAG 2.2 AA on their own, but a
    screen made of them can still fail (muted text on a tinted card, an icon button without a name, a field whose edge
    disappears on a grey panel, a hand-made control with no focus ring or a 16px hit area). On the same routes:
@@ -177,7 +179,7 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
 | 3. Sửa tay (`L…`) | lint hits no codemod can fix safely | edits by hand |
 | 4. Cấu trúc (`D…`) | AppShell / AppHeader frame, local wrappers, list pages without `SubpageToolbar` / `StickyContextBar` (the page with its view's `file:line`), tables, components that duplicate `@semi/ui`, other UI libraries | asks: fix, or keep (`semi-lint.json` `keep`) |
 | 4b. Không "AI" + review | the generic AI screen (`DESIGN_SYSTEM.md` §19; `decorative-icon-tones` is the only part lint finds, in phase 3) and the screen review (§19b: states + retry on load error, where the main action sits, brand-coloured buttons beside it, button names, raw codes as text, result-count rows, hand-made steppers, duplicate pages, destructive actions without confirm / undo, platform conventions, brand voice) | reviewed by eye on the key screens, proposed, applied with the user's yes |
-| 5. Mật độ | the density budgets of §4c on the rendered pages: text against a box's edge, rows shorter than a control, frames four deep, five text sizes or four colours in a box, two filled buttons in a view, boxes closer than 8px, double lines | `scripts/vendor/density.mjs <url…>` (or `--snippet` in a browser tool), fixed by hand with the user's yes |
+| 5. Mật độ | the density budgets of §4c on the rendered pages (both themes, 1280px + 820px/375px touch): text against a box's edge, rows shorter than a control, frames four deep, five text sizes or four colours in a box, two filled buttons in a view, boxes closer than 8px, double lines, plus `action-off-screen` warnings | `scripts/vendor/density.mjs <url…>` (or `--snippet` in a browser tool), fixed by hand with the user's yes |
 | 6. Tiếp cận (a11y) | WCAG 2.2 AA on the rendered pages, both themes: text contrast, field edges, control names, focus rings, 24px targets, field text 16px on phones, image alt, lang, zoom (+ axe-core when installed) | `scripts/vendor/a11y.mjs <url…>` (or `--snippet` in a browser tool), fixed by hand with the user's yes |
 
 Checks the team chose to keep are listed in `semi-lint.json` (`"keep": { "tables": "reason" }`, or an array of path
