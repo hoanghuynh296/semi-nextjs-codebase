@@ -6,9 +6,11 @@ import { densityAudit, densitySnippet } from "../lint/density.mjs";
 const ACCENT = "rgb(0, 174, 66)";
 const BOX = "border:1px solid #ccc;border-radius:8px;width:320px;";
 
+const VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1">';
+
 async function audit(page: Page, body: string, root = "") {
   await page.setContent(
-    `<html style="--color-primary:${ACCENT};${/style="([^"]*)"/.exec(root)?.[1] ?? ""}"${root.replace(/\s*style="[^"]*"/, "")}><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main>${body}</main></body></html>`,
+    `<html style="--color-primary:${ACCENT};${/style="([^"]*)"/.exec(root)?.[1] ?? ""}"${root.replace(/\s*style="[^"]*"/, "")}><head>${VIEWPORT}</head><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main>${body}</main></body></html>`,
   );
   return (await page.evaluate(densityAudit, { scope: "main" })).map((h) => h.rule);
 }
@@ -128,7 +130,7 @@ test("density · action-off-screen (#305): warns on off-screen table/row actions
 
     // 1. Table with off-screen action column (button, switch, styled link) -> warning; plain link & sort header -> ignored.
     await page.setContent(
-      `<html style="--color-primary:${ACCENT}"><head><style>th{padding:8px 16px;text-align:left}</style></head><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main>
+      `<html style="--color-primary:${ACCENT}"><head>${VIEWPORT}<style>th{padding:8px 16px;text-align:left}</style></head><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main>
         <div style="border:1px solid #ccc;border-radius:12px;overflow:hidden"><div style="overflow-x:auto">
           <table style="border-collapse:collapse;min-width:980px">
             <thead><tr><th>Mã</th><th>Khách</th><th><button style="border:0;background:none">Tổng ↑</button></th><th>Thao tác</th></tr></thead>
@@ -146,6 +148,7 @@ test("density · action-off-screen (#305): warns on off-screen table/row actions
         </div></div>
       </main></body></html>`,
     );
+    expect(await page.evaluate(() => document.documentElement.clientWidth)).toBe(width);
     const found = await page.evaluate(densityAudit, { scope: "main" });
     expect(found.map((h) => [h.rule, h.where, h.level]), `width ${width}`).toEqual([
       ["action-off-screen", "button#act-btn", "warning"],
@@ -159,30 +162,37 @@ test("density · action-off-screen (#305): warns on off-screen table/row actions
     await page.evaluate(() => document.querySelector("main > div")!.setAttribute("data-density-skip", "specimen"));
     expect(await page.evaluate(densityAudit, { scope: "main" })).toEqual([]);
 
-    // 2. Folded table whose remaining columns + action fit inside the scroller -> clean.
+    // 2. Folded table whose secondary columns hide under @media (max-width: 900px) so remaining columns + action fit -> clean.
     await page.setContent(
-      `<html><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main>
+      `<html><head>${VIEWPORT}<style>.p-col{min-width:260px}@media (max-width:900px) and (pointer:coarse){.p-col{display:none}}</style></head><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main>
         <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
-          <thead><tr><th>Mã</th><th>Thao tác</th></tr></thead>
+          <thead><tr><th>Mã</th><th class="p-col">Nguồn</th><th class="p-col">Phụ trách</th><th class="p-col">Ghi chú</th><th>Thao tác</th></tr></thead>
           <tbody><tr>
             <td style="padding:10px 16px"><div>SO-1042</div><div style="font-size:12px;color:#666">Cửa hàng Minh An · 1.250.000 ₫</div></td>
+            <td class="p-col" style="padding:10px 16px">Website</td>
+            <td class="p-col" style="padding:10px 16px">Nguyễn Lan</td>
+            <td class="p-col" style="padding:10px 16px">Giao sáng</td>
             <td style="padding:10px 16px;text-align:right"><button style="height:34px;padding:0 12px">Sửa</button></td>
           </tr></tbody>
         </table></div>
       </main></body></html>`,
     );
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector(".p-col")!).display)).toBe("none");
     expect(await page.evaluate(densityAudit, { scope: "main" })).toEqual([]);
 
-    // 3. Chip rows, tablist, snap carousel and peeking-card rail with visible first action -> clean;
+    // 3. Chip rows, tablist, wrapped radiogroup, snap carousel and peeking-card rail (>= 3 framed cards) -> clean;
     //    a carousel whose first action sits off screen -> warns.
     await page.setContent(
-      `<html><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main style="display:flex;flex-direction:column;gap:16px">
+      `<html><head>${VIEWPORT}</head><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main style="display:flex;flex-direction:column;gap:16px">
         <div style="display:flex;gap:8px;overflow-x:auto">
           ${Array.from({ length: 12 }, (_, i) => `<button style="flex:0 0 auto;height:34px;padding:0 14px;border-radius:999px">Chip ${i + 1}</button>`).join("")}
         </div>
         <div role="tablist" style="display:flex;gap:16px;overflow-x:auto">
           ${Array.from({ length: 12 }, (_, i) => `<button role="tab" aria-selected="${i === 0}" style="flex:0 0 auto;height:36px">Tab ${i + 1}</button>`).join("")}
         </div>
+        <div style="overflow-x:auto"><div role="radiogroup" style="display:inline-flex;gap:4px">
+          ${Array.from({ length: 12 }, (_, i) => `<button role="radio" aria-checked="${i === 0}" style="flex:0 0 auto;height:30px;padding:0 12px">Lọc ${i + 1}</button>`).join("")}
+        </div></div>
         <div style="display:flex;gap:12px;overflow-x:auto">
           ${Array.from({ length: 6 }, (_, i) => `<div style="flex:0 0 220px;border:1px solid #ccc;border-radius:12px;padding:16px"><button style="height:34px;padding:0 12px">Thẻ ${i + 1}</button></div>`).join("")}
         </div>
@@ -191,7 +201,7 @@ test("density · action-off-screen (#305): warns on off-screen table/row actions
     expect(await page.evaluate(densityAudit, { scope: "main" })).toEqual([]);
 
     await page.setContent(
-      `<html><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main>
+      `<html><head>${VIEWPORT}</head><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main>
         <div style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory">
           <div style="flex:0 0 900px;scroll-snap-align:start;padding:16px">Ảnh giới thiệu</div>
           <div style="flex:0 0 260px;scroll-snap-align:start;padding:16px"><button id="late-cta" style="height:34px;padding:0 12px">Bắt đầu</button></div>
@@ -201,6 +211,55 @@ test("density · action-off-screen (#305): warns on off-screen table/row actions
     expect(await page.evaluate(densityAudit, { scope: "main" })).toEqual([
       expect.objectContaining({ rule: "action-off-screen", where: "button#late-cta", level: "warning" }),
     ]);
+
+    // 5. Non-wrapping horizontal toolbars (<input> + action button group straddling sRight, and SegmentedControl / Tabs / Carousel
+    //    beside right-side toolbar buttons) warn action-off-screen without flagging buttons inside [role=tablist] / [role=radiogroup].
+    const inputWidth = width === 820 ? 460 : 180;
+    await page.setContent(
+      `<html><head>${VIEWPORT}</head><body style="font:14px/1.5 sans-serif;margin:0;padding:24px;background:#fff;color:#222"><main style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;align-items:center;gap:12px;overflow-x:auto">
+          <input type="search" aria-label="Tìm kiếm" style="flex:0 0 ${inputWidth}px;height:34px;padding:0 12px;border:1px solid #ccc;border-radius:8px" />
+          <div style="display:flex;gap:8px;flex:0 0 auto">
+            <button style="height:34px;padding:0 14px;white-space:nowrap">Bộ lọc</button>
+            <button style="height:34px;padding:0 14px;white-space:nowrap">Sắp xếp</button>
+            <button style="height:34px;padding:0 14px;white-space:nowrap">Xuất CSV</button>
+            <button id="tb-input-cta" style="height:34px;padding:0 14px;white-space:nowrap">Tạo đơn mới</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;overflow-x:auto">
+          <div data-semi="SegmentedControl" style="flex:0 0 auto">
+            <div role="radiogroup" aria-label="Trạng thái" style="display:inline-flex;gap:4px;padding:4px;background:#f2f2f2;border-radius:8px">
+              ${["Tất cả (48)", "Chờ duyệt (12)", "Đang đóng gói (9)", "Đang giao (19)", "Hoàn tất (15)", "Đổi trả (4)", "Đã huỷ (2)"].map((lbl, i) => `<button role="radio" aria-checked="${i === 0}" style="min-width:105px;height:26px;padding:0 12px;white-space:nowrap">${lbl}</button>`).join("")}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex:0 0 auto;margin-left:auto">
+            <button style="height:34px;padding:0 14px;white-space:nowrap">Xuất báo cáo</button>
+            <button id="tb-seg-cta" style="height:34px;padding:0 14px;white-space:nowrap">Tạo phiếu</button>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;overflow-x:auto">
+          <div role="tablist" aria-label="Phân loại" style="display:inline-flex;align-items:center;gap:12px;flex:0 0 auto">
+            ${Array.from({ length: 8 }, (_, i) => `<button role="tab" aria-selected="${i === 0}" style="min-width:96px;height:34px;padding:0 12px;white-space:nowrap">Nhóm ${i + 1}</button>`).join("")}
+            <button id="in-tablist-add" style="height:28px;padding:0 10px;white-space:nowrap">+</button>
+          </div>
+          <button id="tb-tabs-cta" style="flex:0 0 auto;height:34px;padding:0 14px;white-space:nowrap">Xuất danh sách</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;overflow-x:auto">
+          <div style="display:flex;gap:8px;flex:0 0 auto">
+            <div role="group" aria-roledescription="slide" style="width:360px;padding:12px"><button style="height:30px;padding:0 10px">Xem 1</button></div>
+            <div role="group" aria-roledescription="slide" style="width:360px;padding:12px">Ảnh 2</div>
+          </div>
+          <button id="tb-slide-cta" style="flex:0 0 auto;height:34px;padding:0 14px;white-space:nowrap">Quản lý ảnh</button>
+        </div>
+      </main></body></html>`,
+    );
+    const tbFound = await page.evaluate(densityAudit, { scope: "main" });
+    const tbWhere = tbFound.map((h) => h.where);
+    expect(tbFound.every((h) => h.rule === "action-off-screen" && h.level === "warning")).toBe(true);
+    expect(tbWhere, `toolbar warnings at ${width}px`).toEqual(
+      expect.arrayContaining(["button#tb-input-cta", "button#tb-seg-cta", "button#tb-tabs-cta", "button#tb-slide-cta"]),
+    );
+    expect(tbWhere).not.toContain("button#in-tablist-add");
 
     await page.close();
   }

@@ -70,9 +70,9 @@ const PAGES = {
   // Same off-screen table paired with a tight-box error.
   "/unfolded-and-tight": `<main><div style="border:1px solid #ccc;border-radius:8px;width:320px;padding:2px 4px;height:56px"><p style="margin:0">Hộp chật</p></div>
     <div style="overflow-x:auto"><table style="min-width:980px"><tbody><tr><td style="min-width:860px">SO-1042</td><td><button>Xoá</button></td></tr></tbody></table></div></main>`,
-  // Priority columns fold on touch <= 820px (requires BOTH <= 820px width AND coarse pointer touch emulation to fit).
+  // Priority columns fold on touch <= 820px (requires BOTH <= 820px viewport width AND coarse pointer touch emulation to fit).
   "/folded": `<style>
-    .p-col { min-width: 220px; }
+    .p-col { min-width: 250px; }
     .folded-line { display: none; }
     @media (max-width: 900px) and (pointer: coarse) {
       .p-col { display: none; }
@@ -90,7 +90,53 @@ const PAGES = {
       </tr></tbody>
     </table></div>
   </div></main>`,
-  // Intended scrollers (chip row, FilterChipRow, tablist, carousel) whose first action is visible, plus data-density-skip.
+  // Non-wrapping horizontal toolbars: <input> + action button group (straddling 820px and 375px), SegmentedControl + buttons,
+  // Tabs (including an in-tablist button) + sibling toolbar button, and Carousel + sibling toolbar button.
+  "/toolbars": `<main style="display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;align-items:center;gap:12px;overflow-x:auto">
+      <input type="search" aria-label="Tìm đơn rộng" style="flex:0 0 460px;height:34px;padding:0 12px;border:1px solid #ccc;border-radius:8px" />
+      <div style="display:flex;gap:8px;flex:0 0 auto">
+        <button style="height:34px;padding:0 14px;white-space:nowrap">Bộ lọc</button>
+        <button style="height:34px;padding:0 14px;white-space:nowrap">Sắp xếp</button>
+        <button style="height:34px;padding:0 14px;white-space:nowrap">Xuất CSV</button>
+        <button id="tb-wide-create" style="height:34px;padding:0 14px;white-space:nowrap">Tạo đơn mới</button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;overflow-x:auto">
+      <input type="search" aria-label="Tìm đơn gọn" style="flex:0 0 180px;height:34px;padding:0 12px;border:1px solid #ccc;border-radius:8px" />
+      <div style="display:flex;gap:8px;flex:0 0 auto">
+        <button style="height:34px;padding:0 12px;white-space:nowrap">Bộ lọc</button>
+        <button style="height:34px;padding:0 12px;white-space:nowrap">Xuất CSV</button>
+        <button id="tb-narrow-create" style="height:34px;padding:0 12px;white-space:nowrap">Tạo đơn</button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;overflow-x:auto">
+      <div data-semi="SegmentedControl" style="flex:0 0 auto">
+        <div role="radiogroup" aria-label="Trạng thái" style="display:inline-flex;gap:4px;padding:4px;background:#f2f2f2;border-radius:8px">
+          ${["Tất cả (48)", "Chờ duyệt (12)", "Đang đóng gói (9)", "Đang giao (19)", "Hoàn tất (15)", "Đổi trả (4)", "Đã huỷ (2)"].map((lbl, i) => `<button role="radio" aria-checked="${i === 0}" style="min-width:105px;height:26px;padding:0 12px;white-space:nowrap">${lbl}</button>`).join("")}
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex:0 0 auto;margin-left:auto">
+        <button style="height:34px;padding:0 14px;white-space:nowrap">Xuất báo cáo</button>
+        <button id="tb-seg-create" style="height:34px;padding:0 14px;white-space:nowrap">Tạo phiếu</button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;overflow-x:auto">
+      <div role="tablist" aria-label="Phân loại" style="display:inline-flex;align-items:center;gap:12px;flex:0 0 auto">
+        ${Array.from({ length: 8 }, (_, i) => `<button role="tab" aria-selected="${i === 0}" style="min-width:96px;height:34px;padding:0 12px;white-space:nowrap">Nhóm ${i + 1}</button>`).join("")}
+        <button id="in-tablist-btn" style="height:28px;padding:0 10px;white-space:nowrap">+</button>
+      </div>
+      <button id="tb-tabs-export" style="flex:0 0 auto;height:34px;padding:0 14px;white-space:nowrap">Xuất danh sách</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;overflow-x:auto">
+      <div style="display:flex;gap:8px;flex:0 0 auto">
+        <div role="group" aria-roledescription="slide" style="width:360px;padding:12px"><button style="height:30px;padding:0 10px">Xem 1</button></div>
+        <div role="group" aria-roledescription="slide" style="width:360px;padding:12px">Ảnh 2</div>
+      </div>
+      <button id="tb-slide-manage" style="flex:0 0 auto;height:34px;padding:0 14px;white-space:nowrap">Quản lý ảnh</button>
+    </div>
+  </main>`,
+  // Intended scrollers (chip row, FilterChipRow, tablist, wrapped radiogroup, carousel/slide track) whose first action is visible, plus data-density-skip.
   "/scrollers": `<main style="display:flex;flex-direction:column;gap:16px">
     <div data-filter-row><div style="display:flex;gap:8px;overflow-x:auto">
       ${Array.from({ length: 10 }, (_, i) => `<button style="flex:0 0 auto;height:34px;padding:0 14px;border-radius:999px">Bộ lọc ${i + 1}</button>`).join("")}
@@ -100,6 +146,12 @@ const PAGES = {
     </div>
     <div role="tablist" style="display:flex;gap:16px;overflow-x:auto">
       ${Array.from({ length: 10 }, (_, i) => `<button role="tab" aria-selected="${i === 0}" style="flex:0 0 auto;height:36px">Mục ${i + 1}</button>`).join("")}
+    </div>
+    <div style="overflow-x:auto"><div role="radiogroup" style="display:inline-flex;gap:4px">
+      ${Array.from({ length: 10 }, (_, i) => `<button role="radio" aria-checked="${i === 0}" style="flex:0 0 auto;height:30px;padding:0 12px">Kênh ${i + 1}</button>`).join("")}
+    </div></div>
+    <div style="display:flex;gap:12px;overflow-x:auto">
+      ${Array.from({ length: 5 }, (_, i) => `<div role="group" aria-roledescription="slide" style="flex:0 0 240px;border:1px solid #ccc;border-radius:12px;padding:16px"><button style="height:34px;padding:0 12px">Slide ${i + 1}</button></div>`).join("")}
     </div>
     <div style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory">
       ${Array.from({ length: 5 }, (_, i) => `<div style="flex:0 0 240px;scroll-snap-align:start;border:1px solid #ccc;border-radius:12px;padding:16px"><button style="height:34px;padding:0 12px">Xem ${i + 1}</button></div>`).join("")}
@@ -121,7 +173,7 @@ test("density: action-off-screen warns (exit 0) at 820/375 touch across dark,lig
   for (const [name, body] of Object.entries(PAGES)) {
     writeFileSync(
       join(dir, `${name.slice(1)}.html`),
-      `<!doctype html><html lang="vi"><head><style>th{padding:8px 16px;text-align:left}</style></head><body style="font:14px/1.5 sans-serif;margin:0;padding:20px;background:#fff;color:#222">${body}</body></html>`,
+      `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>th{padding:8px 16px;text-align:left}</style></head><body style="font:14px/1.5 sans-serif;margin:0;padding:20px;background:#fff;color:#222">${body}</body></html>`,
     );
   }
   const url = (path) => pathToFileURL(join(dir, `${path.slice(1)}.html`)).href;
@@ -158,13 +210,32 @@ test("density: action-off-screen warns (exit 0) at 820/375 touch across dark,lig
   assert.deepEqual(mixedRow.hits.map((h) => h.rule), ["tight-box"]);
   assert.deepEqual(mixedRow.warnings.map((w) => [w.rule, w.level]), [["action-off-screen", "warning"]]);
 
-  // 2. Folded table (priority columns hidden on 820px touch) is clean at 820px.
-  const folded = cli([url("/folded"), "--width", "820", "--theme", "dark,light", "--json"]);
+  // 2. Folded table (priority columns hidden on 820px/375px touch) is clean across 1280, 820 and 375.
+  const folded = cli([url("/folded"), "--width", "1280,820,375", "--theme", "dark,light", "--json"]);
   assert.equal(folded.status, 0);
-  assert.deepEqual(JSON.parse(folded.stdout).map((r) => [r.theme, r.hits.length, r.warnings.length]), [
-    ["dark", 0, 0],
-    ["light", 0, 0],
+  assert.deepEqual(JSON.parse(folded.stdout).map((r) => [r.theme, r.width, r.hits.length, r.warnings.length]), [
+    ["dark", 1280, 0, 0],
+    ["dark", 820, 0, 0],
+    ["dark", 375, 0, 0],
+    ["light", 1280, 0, 0],
+    ["light", 820, 0, 0],
+    ["light", 375, 0, 0],
   ]);
+
+  // 2b. Non-wrapping horizontal toolbars (<input> + button group, SegmentedControl/Tabs/Carousel + right-side actions)
+  //     fit at 1280px and warn action-off-screen at real 820px and 375px widths without flagging in-tablist buttons.
+  const toolbars = cli([url("/toolbars"), "--width", "1280,820,375", "--theme", "light", "--json"]);
+  assert.equal(toolbars.status, 0, toolbars.stderr || toolbars.stdout);
+  const tbRows = JSON.parse(toolbars.stdout);
+  assert.deepEqual(tbRows.find((r) => r.width === 1280).warnings, []);
+  const tb820 = tbRows.find((r) => r.width === 820).warnings.map((w) => w.where);
+  for (const id of ["button#tb-wide-create", "button#tb-seg-create", "button#tb-tabs-export", "button#tb-slide-manage"])
+    assert.ok(tb820.includes(id), `expected ${id} in 820px toolbar warnings: ${tb820.join(", ")}`);
+  assert.ok(!tb820.includes("button#in-tablist-btn"), "in-tablist button must stay exempt");
+  const tb375 = tbRows.find((r) => r.width === 375).warnings.map((w) => w.where);
+  for (const id of ["button#tb-wide-create", "button#tb-narrow-create", "button#tb-seg-create", "button#tb-tabs-export", "button#tb-slide-manage"])
+    assert.ok(tb375.includes(id), `expected ${id} in 375px toolbar warnings: ${tb375.join(", ")}`);
+  assert.ok(!tb375.includes("button#in-tablist-btn"), "in-tablist button must stay exempt at 375px");
 
   // 3. Chip rows, FilterChipRow, tablists, carousels and data-density-skip are clean at 820 and 375.
   const scrollers = cli([url("/scrollers"), "--width", "820,375", "--theme", "light", "--json"]);
@@ -174,24 +245,32 @@ test("density: action-off-screen warns (exit 0) at 820/375 touch across dark,lig
     [375, 0, 0],
   ]);
 
-  // 4. --snippet evaluates cleanly in the browser and returns action-off-screen with level: "warning".
+  // 4. --snippet evaluates cleanly in the browser at real 820px/375px widths, and /folded actually hides .p-col via @media (max-width: 900px).
   const expr = cli(["--snippet", "--scope", "#app"]).stdout.trim();
   const browser = await launchChromium(pw);
   try {
-    const page = await browser.newPage({ viewport: { width: 820, height: 900 }, isMobile: true, hasTouch: true });
-    await page.goto(url("/unfolded"));
-    const snippetHits = await page.evaluate((code) => (0, eval)(code), expr);
-    assert.deepEqual(
-      snippetHits.map((h) => [h.rule, h.where, h.level]),
-      [
-        ["action-off-screen", "button#edit-btn", "warning"],
-        ["action-off-screen", "button#row-switch", "warning"],
-        ["action-off-screen", "a#styled-link", "warning"],
-      ],
-    );
-    await page.evaluate(() => document.querySelector("#app").setAttribute("data-density-skip", "specimen"));
-    assert.deepEqual(await page.evaluate((code) => (0, eval)(code), expr), []);
-    await page.close();
+    for (const width of [820, 375]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, isMobile: true, hasTouch: true });
+      await page.goto(url("/folded"));
+      assert.deepEqual(
+        await page.evaluate(() => [document.documentElement.clientWidth, getComputedStyle(document.querySelector(".p-col")).display]),
+        [width, "none"],
+      );
+      await page.goto(url("/unfolded"));
+      assert.equal(await page.evaluate(() => document.documentElement.clientWidth), width);
+      const snippetHits = await page.evaluate((code) => (0, eval)(code), expr);
+      assert.deepEqual(
+        snippetHits.map((h) => [h.rule, h.where, h.level]),
+        [
+          ["action-off-screen", "button#edit-btn", "warning"],
+          ["action-off-screen", "button#row-switch", "warning"],
+          ["action-off-screen", "a#styled-link", "warning"],
+        ],
+      );
+      await page.evaluate(() => document.querySelector("#app").setAttribute("data-density-skip", "specimen"));
+      assert.deepEqual(await page.evaluate((code) => (0, eval)(code), expr), []);
+      await page.close();
+    }
   } finally {
     await browser.close();
   }

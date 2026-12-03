@@ -415,16 +415,38 @@ export function densityAudit(opts) {
     const r = b.getBoundingClientRect();
     return r.height >= 16 && parseFloat(css(b).borderTopLeftRadius) >= Math.min(r.width, r.height) * 0.45;
   };
+  const isTabScroller = (sc) =>
+    sc.matches("[role=tablist], [role=radiogroup]") ||
+    !!sc.querySelector(":scope > [role=tablist]:only-child, :scope > [role=radiogroup]:only-child");
+  const isSlideTrack = (sc) => {
+    const kids = [...sc.children].filter((c) => visible(c) && !skipped(c));
+    if (!kids.length) return false;
+    if (kids.every((c) => c.getAttribute("aria-roledescription") === "slide")) return true;
+    if (kids.length === 1) {
+      const grand = [...kids[0].children].filter((c) => visible(c) && !skipped(c));
+      return grand.length > 0 && grand.every((c) => c.getAttribute("aria-roledescription") === "slide");
+    }
+    return false;
+  };
+  const firstVisible = (box, sLeft, sRight, allItems) => {
+    const items = [...box.querySelectorAll("button, [role=tab], [role=radio], [role=switch], a[href], [role=button]")].filter((b) => visible(b) && !skipped(b) && !b.closest("[inert], [hidden]"));
+    const acts = allItems ? items : items.filter(isAction);
+    const pool = acts.length ? acts : items;
+    if (!pool.length) return false;
+    const rects = pool.map((b) => b.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+    const f = rects[0];
+    return f.left >= sLeft - 2 && (f.right <= sRight + 2 || (f.left <= sLeft + 24 && sRight - f.left >= f.width * 0.5));
+  };
   const scrollerOk = new Map();
   const intendedScroller = (sc, sLeft, sRight) => {
     if (scrollerOk.has(sc)) return scrollerOk.get(sc);
+    const tabList = isTabScroller(sc);
     let meant =
-      sc.matches("[role=tablist], [role=radiogroup]") ||
-      !!sc.querySelector("[role=tablist], [role=radiogroup]") ||
+      tabList ||
       !!sc.closest("[data-filter-row], [data-semi=FilterChipRow], [aria-roledescription=carousel], [data-semi=Carousel]") ||
       sc.hasAttribute("data-rail") ||
       sc.hasAttribute("data-edges") ||
-      !!sc.querySelector("[aria-roledescription=slide]");
+      isSlideTrack(sc);
     const ss = css(sc);
     if (!meant && /^(x|both|inline)/.test(ss.scrollSnapType || "")) meant = true;
     if (!meant && ((ss.maskImage && ss.maskImage !== "none") || (ss.webkitMaskImage && ss.webkitMaskImage !== "none"))) meant = true;
@@ -432,7 +454,7 @@ export function densityAudit(opts) {
       for (const sib of sc.parentElement.children)
         if (sib !== sc && css(sib).position === "absolute" && (sib.hasAttribute("data-edge") || sib.getAttribute("aria-hidden") === "true" || sib.tagName.toUpperCase() === "BUTTON")) meant = true;
     }
-    if (!meant) {
+    if (!meant && !sc.querySelector("input, textarea, select, [role=combobox], [role=searchbox], [role=tablist], [role=radiogroup]")) {
       const btns = [...sc.querySelectorAll("button, a[href], [role=button]")].filter((b) => visible(b) && !skipped(b));
       if (btns.length >= 2) {
         const t0 = btns[0].getBoundingClientRect().top;
@@ -442,7 +464,7 @@ export function densityAudit(opts) {
     }
     if (!meant) {
       const kids = [...sc.children].filter((c) => visible(c) && !skipped(c));
-      if (kids.length >= 2) {
+      if (kids.length >= 3 && kids.every(isBox)) {
         const k0 = kids[0].getBoundingClientRect();
         const k1 = kids[1].getBoundingClientRect();
         const uniform = k0.width >= 100 && k1.left >= k0.right - 2 && Math.abs(k1.top - k0.top) < k0.height * 0.5 && kids.every((c) => { const w = c.getBoundingClientRect().width; return w >= k0.width * 0.5 && w <= k0.width * 1.8; });
@@ -450,17 +472,7 @@ export function densityAudit(opts) {
         if (uniform && k0.left >= sLeft - 2 && k0.right <= sRight + 2 && peek) meant = true;
       }
     }
-    let ok = false;
-    if (meant) {
-      const items = [...sc.querySelectorAll("button, [role=tab], [role=radio], [role=switch], a[href], [role=button]")].filter((b) => visible(b) && !skipped(b) && !b.closest("[inert], [hidden]"));
-      const acts = sc.matches("[role=tablist], [role=radiogroup]") || sc.querySelector("[role=tablist], [role=radiogroup]") ? items : items.filter(isAction);
-      const pool = acts.length ? acts : items;
-      if (pool.length) {
-        const rects = pool.map((b) => b.getBoundingClientRect()).sort((a, b) => a.left - b.left);
-        const f = rects[0];
-        ok = f.left >= sLeft - 2 && (f.right <= sRight + 2 || (f.left <= sLeft + 24 && sRight - f.left >= f.width * 0.5));
-      }
-    }
+    const ok = meant && firstVisible(sc, sLeft, sRight, tabList);
     scrollerOk.set(sc, ok);
     return ok;
   };
@@ -484,7 +496,11 @@ export function densityAudit(opts) {
           const tol = Math.min(8, (vr - vl) * 0.25);
           if (vr > sRight + tol || vl < sLeft - tol) {
             const tbl = el.closest("table, [role=table], [role=grid], [role=treegrid]");
-            if (!(tbl && a.contains(tbl)) && intendedScroller(a, sLeft, sRight)) {
+            const tabGroup = el.closest("[role=tablist], [role=radiogroup]");
+            if (
+              !(tbl && a.contains(tbl)) &&
+              ((tabGroup && a.contains(tabGroup) && firstVisible(tabGroup, sLeft, sRight, true)) || intendedScroller(a, sLeft, sRight))
+            ) {
               [vl, vr] = [Math.max(vl, sLeft), Math.min(vr, sRight)];
               if (vr <= vl) break;
               continue;
