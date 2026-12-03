@@ -258,8 +258,9 @@ export function createResolver(appDir) {
   return { cfg, walk, read: (f) => mod(f).src };
 }
 
-/** The route's own layout.tsx / template.tsx files, from the page's folder up to the app router root (`app/`). */
+/** The route's own layout.tsx / template.tsx files, from the page's folder up to the app router root (`app/` or `src/app/`). */
 export function routeLayouts(pageFile, appDir) {
+  const appRoot = [join(appDir, "src", "app"), join(appDir, "app")].find((d) => pageFile === d || pageFile.startsWith(d + sep)) || appDir;
   const out = [];
   let dir = dirname(pageFile);
   while (!posix(relative(appDir, dir)).startsWith("..")) {
@@ -267,8 +268,7 @@ export function routeLayouts(pageFile, appDir) {
       const f = asFile(join(dir, name));
       if (f && f !== pageFile) out.push(f);
     }
-    const base = dir.split(sep).pop();
-    if (base === "app" || dir === appDir) break;
+    if (dir === appRoot || dir === appDir) break;
     dir = dirname(dir);
   }
   return out;

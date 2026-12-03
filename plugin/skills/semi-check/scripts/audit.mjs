@@ -363,6 +363,70 @@ function jsxBraceProp(attrs, propRx) {
   return closeIdx < 0 ? null : attrs.slice(openIdx + 1, closeIdx).trim();
 }
 
+/** Return `attrs` with every `prop={…}` matching `propRx` stripped across its full `prop={…}` span. */
+function stripJsxBraceProps(attrs, propRx) {
+  const rx = new RegExp(String.raw`\b(?:${propRx})\s*=\s*\{`);
+  let out = attrs;
+  for (;;) {
+    const m = rx.exec(out);
+    if (!m) break;
+    const openIdx = m.index + m[0].length - 1;
+    const closeIdx = scanBalanced(out, openIdx, "{", "}");
+    if (closeIdx < 0) break;
+    out = out.slice(0, m.index) + " " + out.slice(closeIdx + 1);
+  }
+  return out;
+}
+
+/** Balanced RHS expression slice starting at `rhsStart` (arrays, `useMemo(...)`, `.filter(...).map(...)` chains). */
+function rhsExprSlice(code, rhsStart) {
+  let i = rhsStart;
+  while (i < code.length && /\s/.test(code[i])) i++;
+  const start = i;
+  while (i < code.length) {
+    if (code[i] === "[" || code[i] === "(" || code[i] === "{") {
+      const close = code[i] === "[" ? "]" : code[i] === "(" ? ")" : "}";
+      const end = scanBalanced(code, i, code[i], close);
+      if (end < 0) break;
+      i = end + 1;
+    } else if (/^[A-Za-z_$]/.test(code.slice(i))) {
+      const idm = /^[A-Za-z_$][\w$]*/.exec(code.slice(i));
+      i += idm[0].length;
+    } else {
+      break;
+    }
+    for (;;) {
+      let k = i;
+      while (k < code.length && /\s/.test(code[k])) k++;
+      if (code[k] === ".") {
+        k++;
+        while (k < code.length && /\s/.test(code[k])) k++;
+        const pm = /^[A-Za-z_$][\w$]*/.exec(code.slice(k));
+        if (!pm) break;
+        i = k + pm[0].length;
+        continue;
+      }
+      if (code[k] === "<") {
+        const gEnd = scanBalanced(code, k, "<", ">");
+        if (gEnd > k) {
+          let afterG = gEnd + 1;
+          while (afterG < code.length && /\s/.test(code[afterG])) afterG++;
+          if (code[afterG] === "(") {
+            i = afterG;
+            break;
+          }
+        }
+      }
+      if ((code[k] === "(" || code[k] === "[") && !code.slice(i, k).includes("\n")) {
+        i = k;
+        break;
+      }
+      return code.slice(start, i);
+    }
+  }
+  return code.slice(start, i);
+}
+
 /**
  * Under the 1.6.0 `dense` default, AppShell leaves 622px at 768px and 674px at 820px (72px rail, 8px frame+gap,
  * 24px card padding): 5 standard columns take 591px (627px with `selectable`, fitting 820px), whereas 6 columns take
@@ -384,12 +448,12 @@ function isRedirectOnlyPage(code) {
 const isInterceptOrSlot = (rel) => /(?:^|\/)@[^/]+\//.test(rel) || /(?:^|\/)\(\.+\)/.test(rel);
 
 /** `[start, end)` body spans of local components named like a picker / modal / dialog / drawer inside one file. */
-function overlayComponentSpans(code) {
+function overlayComponentSpans(code, suffixRx = /(?:Picker|Chooser|Selector|Modal|Dialog|Drawer)$/) {
   const spans = [];
   const rx = /\b(?:function\s+([A-Za-z_$]\w*)\s*\([^)]*\)\s*\{|(?:const|let)\s+([A-Za-z_$]\w*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$]\w*)\s*(?::[^=]*)?=>\s*\{)/g;
   for (let m; (m = rx.exec(code)); ) {
     const name = m[1] || m[2];
-    if (!/(?:Picker|Chooser|Selector|Modal|Dialog|Drawer)$/.test(name)) continue;
+    if (!suffixRx.test(name)) continue;
     const openIdx = m.index + m[0].length - 1;
     const closeIdx = scanBalanced(code, openIdx, "{", "}");
     if (closeIdx > openIdx) spans.push([m.index, closeIdx + 1]);
@@ -538,18 +602,25 @@ const isRoutePage = (rel) => /(?:^|\/)page\.tsx$/.test(rel);
  */
 export function pageGraph(cwd, pageFiles) {
   const resolver = createResolver(cwd);
+  const appRoots = [join(cwd, "src", "app"), join(cwd, "app")].filter((d) => existsSync(d));
+  const appRootOf = (abs) => appRoots.find((r) => abs === r || abs.startsWith(r + sep)) || appRoots[0] || cwd;
   const pages = pageFiles.map((abs) => {
     const own = resolver.walk(abs);
+    const appRoot = appRootOf(abs);
     const layouts = routeLayouts(abs, cwd);
-    // the layouts of the page's own route segments, up to (not including) the root layout / template in app/: only
+    // the layouts of the page's own route segments, up to (not including) the root layout / template in appRoot: only
     // these can give the page its toolbar (a toolbar in the root layout would clear every page of the app)
-    const segmentLayouts = layouts.filter((l) => dirname(l).split(sep).pop() !== "app" && dirname(l) !== cwd);
+    const segmentLayouts = layouts.filter((l) => dirname(l) !== appRoot && dirname(l) !== cwd);
     const chrome = new Map();
     const segmentChrome = new Set();
     const barrels = new Set(own.barrels);
     const unread = [...own.unread];
+    let shellLayoutDir = null;
     for (const l of layouts) {
       const w = resolver.walk(l);
+      if ([...w.files.keys()].some((f) => /\b(?:AppShell|AppHeader)\b/.test(stripComments(resolver.read(f))))) {
+        shellLayoutDir = dirname(l);
+      }
       for (const [f, info] of w.files) {
         if (!chrome.has(f)) chrome.set(f, info);
         if (segmentLayouts.includes(l)) segmentChrome.add(f);
@@ -557,7 +628,7 @@ export function pageGraph(cwd, pageFiles) {
       w.barrels.forEach((b) => barrels.add(b));
       unread.push(...w.unread);
     }
-    return { abs, rel: relative(cwd, abs).split(sep).join("/"), files: own.files, chrome, segmentChrome, layouts, segmentLayouts, barrels, unread };
+    return { abs, rel: relative(cwd, abs).split(sep).join("/"), appRoot, shellLayoutDir, files: own.files, chrome, segmentChrome, layouts, segmentLayouts, barrels, unread };
   });
   const reach = new Map();
   for (const p of pages) for (const f of p.files.keys()) if (f !== p.abs) reach.set(f, (reach.get(f) || 0) + 1);
@@ -1147,24 +1218,29 @@ export function auditSingleApp(cwd) {
   const pagesWithShell = graph.pages.filter((gp) => [...gp.files.keys(), ...gp.chrome.keys()].some((f) => /\b(?:AppShell|AppHeader)\b/.test(cleanOf(f))));
   const stateExts = [".tsx", ".ts", ".jsx", ".js"];
   const hasStateFile = (dir, kind) => stateExts.some((e) => existsSync(join(dir, `${kind}${e}`)));
+  const appRoots = [join(cwd, "src", "app"), join(cwd, "app")].filter((d) => existsSync(d));
+  const appRootOf = (abs) => appRoots.find((r) => abs === r || abs.startsWith(r + sep)) || appRoots[0] || cwd;
+  const urlSegsOf = (pageAbs) =>
+    relative(appRootOf(pageAbs), dirname(pageAbs))
+      .split(sep)
+      .filter((s) => s && s !== "." && !/^\([^.)][^/]*\)$/.test(s) && !s.startsWith("@"));
   const findGroupDir = (pageAbs) => {
+    const rootDir = appRootOf(pageAbs);
     let dir = dirname(pageAbs);
-    let appRoot = dir;
     let group = null;
-    while (!relative(cwd, dir).split(sep).includes("..")) {
+    while (!relative(rootDir, dir).split(sep).includes("..")) {
       const base = basename(dir);
       if (/^\([^.)][^/]*\)$/.test(base)) group = dir;
-      if (base === "app") {
-        appRoot = dir;
-        break;
-      }
-      if (dir === cwd) break;
+      if (dir === rootDir) break;
       dir = dirname(dir);
     }
-    return group || appRoot;
+    return group || rootDir;
   };
-  const routeGroups = new Map(); // groupDir -> Set<pageAbs> (list or detail pages)
+  const routeGroups = new Map(); // groupDir -> gp[] (list or detail pages)
   const reportedLoadingFiles = new Set();
+  const VIEW_MODE_KEY_RX = /^(?:list|grid|table|cards|board|kanban|calendar|code|preview|visual|raw|json|split|day|week|month|year|loading|idle|error|done|empty)$/i;
+  const SCREEN_IGNORE_VAR_RX =
+    /^(?:loading|isLoading|status|error|busy|saving|open|dialog|modal|drawer|menu|popover|\w*(?:Tool|Mode)|layout|theme|locale|lang|hover\w*|focus\w*|selected\w*|checked\w*|page|pageSize|sort\w*|search|query|filter\w*)$/i;
 
   for (const gp of graph.pages) {
     const pInfo = pageByRel.get(gp.rel);
@@ -1172,7 +1248,7 @@ export function auditSingleApp(cwd) {
     const pageOwn = own.filter((f) => f === gp.abs || !gp.chrome.has(f));
     const chrome = [...gp.chrome.keys()].filter((f) => !graph.shared.has(f));
     const segChrome = chrome.filter((f) => gp.segmentChrome.has(f));
-    const allPageFiles = [...new Set([...own, ...chrome])];
+    const allPageFiles = [...new Set([...gp.files.keys(), ...gp.chrome.keys()])];
     const pageCode = cleanOf(gp.abs);
     const redirectOnly = isRedirectOnlyPage(pageCode);
     const interceptOrSlot = isInterceptOrSlot(gp.rel);
@@ -1201,16 +1277,17 @@ export function auditSingleApp(cwd) {
       }
     }
 
-    // 4. detail-header: dynamic last segment (not [locale]/[lang]) or static-export `?id=` detail view without a detail header.
+    // 4. detail-header: dynamic last segment (not [locale]/[lang], and not a [category] list route per #285) or
+    // static-export `?id=` detail view without a detail header.
     const parentSeg = basename(dirname(gp.abs));
-    const isDynDetailSeg = /^\[[^\].]+\]$/.test(parentSeg) && !/^\[(?:locale|lang|lng)\]$/i.test(parentSeg);
+    const isDynDetailSeg =
+      /^\[[^\].]+\]$/.test(parentSeg) &&
+      !/^\[(?:locale|lang|lng)\]$/i.test(parentSeg) &&
+      (isDetailRoute(gp.abs) || !isList);
     const isStaticIdDetail =
       isStaticExport &&
       !AUTH_OR_UTILITY_ROUTE_RX.test(gp.rel) &&
-      pageOwn.some((f) => {
-        const c = cleanOf(f);
-        return !/\bdata-present-ui\b/.test(c) && /(?:\bsearchParams\b|\bURLSearchParams\b|\buseSearchParams\s*\(\s*\))[\s\S]{0,240}?\.get\(\s*["']id["']\s*\)/.test(c);
-      });
+      pageOwn.some((f) => /(?:\bsearchParams\b|\bURLSearchParams\b|\buseSearchParams\s*\(\s*\))[\s\S]{0,240}?\.get\(\s*["']id["']\s*\)/.test(cleanOf(f)));
     const isDetailForCheck = !redirectOnly && !interceptOrSlot && (isDynDetailSeg || isStaticIdDetail);
     if (isDetailForCheck && !allPageFiles.some((f) => DETAIL_HEADER_RX.test(cleanOf(f)))) {
       decide(
@@ -1225,7 +1302,7 @@ export function auditSingleApp(cwd) {
     if (isList || isDetailForCheck) {
       const gDir = findGroupDir(gp.abs);
       if (!routeGroups.has(gDir)) routeGroups.set(gDir, []);
-      routeGroups.get(gDir).push(gp.abs);
+      routeGroups.get(gDir).push(gp);
     }
 
     // 1. list-filter-url: list page whose search / filter lives in useState passed to SearchInput / SearchPill /
@@ -1251,12 +1328,8 @@ export function auditSingleApp(cwd) {
         for (const m of code.matchAll(/<(?:SearchInput|SearchPill|FilterChipRow|FilterPanel)\b/g)) {
           if (inSpans(skip, m.index)) continue;
           const { attrs } = jsxOpenTag(code, m.index);
-          // Ignore UI drawer / action slot props (`open`, `onClose`, `trailing`, …) so a modal-open boolean never counts as filter state.
-          let filterAttrs = attrs;
-          for (const uiProp of ["open", "onClose", "filtersOpen", "onOpenFilters", "trailing"]) {
-            const expr = jsxBraceProp(filterAttrs, uiProp);
-            if (expr !== null) filterAttrs = filterAttrs.replace(expr, "");
-          }
+          // Strip UI drawer / action slot props (`open={…}`, `filtersOpen={…}`, `trailing={…}`, …) across their full span.
+          const filterAttrs = stripJsxBraceProps(attrs, "open|onClose|filtersOpen|onOpenFilters|trailing");
           const defsRef = jsxBraceProp(filterAttrs, "filters|values");
           let defsBody = "";
           if (defsRef && /^[A-Za-z_$][\w$]*$/.test(defsRef)) {
@@ -1286,16 +1359,19 @@ export function auditSingleApp(cwd) {
     // 2. tab-url: page-level PillTabs / TextTabs / Tabs with no useTabParam (Tabs inside Card / Modal / Drawer skipped;
     // href items and useFilterParams count as URL state).
     const tabScope = [...new Set([...pageOwn, ...gp.segmentLayouts])];
+    const tabLookupFiles = [...new Set([...gp.files.keys(), ...gp.segmentChrome, ...gp.segmentLayouts])];
     if (![...own, ...segChrome].some((f) => /\b(?:useTabParam|useFilterParams)\s*\(/.test(cleanOf(f)))) {
-      const hasHrefItems = (id) =>
-        tabScope.some((tf) => {
+      const hasHrefItems = (id) => {
+        const declRx = new RegExp(String.raw`\b(?:const|let|var)\s+${id.replace(/\$/g, "\\$")}\b(?:\s*:[^=;]+?)?\s*=`, "g");
+        return tabLookupFiles.some((tf) => {
           const tc = cleanOf(tf);
-          const dm = new RegExp(String.raw`\b(?:const|let|var)\s+${id.replace(/\$/g, "\\$")}\b[^=]*=\s*(\[)`).exec(tc);
-          if (!dm) return false;
-          const arrIdx = dm.index + dm[0].length - 1;
-          const arrEnd = scanBalanced(tc, arrIdx, "[", "]");
-          return arrEnd > arrIdx && /\bhref\s*:/.test(tc.slice(arrIdx, arrEnd + 1));
+          for (const dm of tc.matchAll(declRx)) {
+            const init = rhsExprSlice(tc, dm.index + dm[0].length);
+            if ((init.startsWith("[") || /^(?:React\s*\.\s*)?useMemo\b/.test(init) || /\.map\s*\(/.test(init)) && /\bhref\s*:/.test(init)) return true;
+          }
+          return false;
         });
+      };
       let tabHit = null;
       for (const f of tabScope) {
         if (/(?:modal|dialog|drawer|picker)(?:\.[jt]sx?)$/i.test(basename(f))) continue;
@@ -1368,6 +1444,45 @@ export function auditSingleApp(cwd) {
 
     // 5. record-overlay: a record of a list opened in a Drawer, Modal or its own page instead of DetailOverlay with ?open=.
     if (isList && ![...own, ...segChrome].some((f) => /\b(?:DetailOverlay|ListReaderLayout|useDetailParam)\b/.test(cleanOf(f)))) {
+      const gpSegs = urlSegsOf(gp.abs);
+      const isWorkspaceChild = (q) => {
+        if (isInterceptOrSlot(q.rel) || isRedirectOnlyPage(cleanOf(q.abs))) return false;
+        const sameFsParent = dirname(dirname(q.abs)) === dirname(gp.abs) && isDetailRoute(q.abs);
+        const qSegs = urlSegsOf(q.abs);
+        const sameUrlParent =
+          qSegs.length === gpSegs.length + 1 &&
+          gpSegs.every((s, idx) => qSegs[idx] === s) &&
+          /^\[[^\].]+\]$/.test(qSegs[qSegs.length - 1]) &&
+          !/^\[(?:locale|lang|lng)\]$/i.test(qSegs[qSegs.length - 1]);
+        return (
+          (sameFsParent || sameUrlParent) &&
+          [...q.files.keys(), ...q.chrome.keys()].some((qf) => /\b(?:WorkspaceHeader|WorkspaceLayout|AppHeader)\b/.test(cleanOf(qf)))
+        );
+      };
+      const hasWorkspaceChildDetail = graph.pages.some(isWorkspaceChild);
+      const hasNonFormRecordOverlay = pageOwn.some((pf) => {
+        if (/(?:picker|chooser|selector)(?:\.[jt]sx?)$/i.test(basename(pf))) return false;
+        if (/^(?:Create|Add|New|Import|Export|Delete|Remove|Confirm|Invite|Share|Upload|Filter)\w*(?:Modal|Dialog|Drawer)\.[jt]sx?$/i.test(basename(pf))) return false;
+        const pCode = cleanOf(pf);
+        const pickerSpans = [
+          ...jsxSpans(pCode, /^\w*(?:Picker|Chooser|Selector)$/),
+          ...overlayComponentSpans(pCode, /(?:Picker|Chooser|Selector)$/),
+        ];
+        for (const tag of ["Drawer", "Modal"]) {
+          for (const [sStart, sEnd] of jsxSpans(pCode, new RegExp(`^${tag}$`))) {
+            if (inSpans(pickerSpans, sStart)) continue;
+            const { attrs: oAttrs } = jsxOpenTag(pCode, sStart);
+            const body = pCode.slice(sStart, sEnd);
+            if (/\brole\s*=\s*\{?["']alertdialog["']|\bFilterPanel\b/.test(oAttrs) || /\bFilterPanel\b/.test(body)) continue;
+            if (tag === "Drawer" && /\bside\s*=\s*["']bottom["']/.test(oAttrs) && /\bdetents\b/.test(oAttrs)) continue;
+            if (/<(?:form|FormActions)\b/.test(body)) continue;
+            const openExpr = jsxBraceProp(oAttrs, "open");
+            if (openExpr && /\b(?:create|add|new|import|export|delete|remove|confirm|archive|cancel|invite|share|upload|filter|picker|sync|menu|nav|sidebar|outline|history)\w*\b/i.test(openExpr)) continue;
+            return true;
+          }
+        }
+        return false;
+      });
       let overlayHit = null;
       for (const f of pageOwn) {
         if (/(?:picker|chooser|selector)(?:\.[jt]sx?)$/i.test(basename(f))) continue;
@@ -1379,8 +1494,7 @@ export function auditSingleApp(cwd) {
           const { attrs } = jsxOpenTag(code, m.index);
           const rowClick = jsxBraceProp(attrs, "onRowClick");
           if (!rowClick) continue;
-          const hasDrawerOrModal = pageOwn.some((pf) => /<(?:Drawer|Modal)\b/.test(cleanOf(pf)));
-          if (/\brouter\.push\s*\(/.test(rowClick) || hasDrawerOrModal) {
+          if ((/\brouter\.push\s*\(/.test(rowClick) && !hasWorkspaceChildDetail) || hasNonFormRecordOverlay) {
             overlayHit = `${relOf(f)}:${lineAt(src, m.index)}`;
             break;
           }
@@ -1462,16 +1576,14 @@ export function auditSingleApp(cwd) {
         if (screenHit) break;
         // Multiple whole-screen components switched by useState (excluding Tabs/PillTabs/TextTabs and view-mode toggles)
         if (!/<(?:PillTabs|TextTabs|PageTabsTitle|Tabs)\b/.test(code)) {
-          const VIEW_MODE_KEY = /^(?:list|grid|table|cards|board|kanban|calendar|code|preview|visual|raw|json|split|day|week|month|year|loading|idle|error|done|empty)$/i;
-          const IGNORE_VAR = /^(?:loading|isLoading|status|error|busy|saving|open|dialog|modal|drawer|menu|popover|tool|activePaintTool|transformMode|viewMode|layout|theme|locale|lang|hover\w*|focus\w*|selected\w*|checked\w*|page|pageSize|sort\w*|search|query|filter\w*)$/i;
           for (const s of states) {
-            if (IGNORE_VAR.test(s.v)) continue;
+            if (SCREEN_IGNORE_VAR_RX.test(s.v)) continue;
             const esc = s.v.replace(/\$/g, "\\$");
             const screenBranches = new Set();
             const brRx = new RegExp(String.raw`(?:\b${esc}\s*===\s*["'\`]([\w-]+)["'\`]|\bcase\s+["'\`]([\w-]+)["'\`]\s*:)[\s\S]{0,240}?<([A-Z]\w*(?:Screen|Page|View|Dashboard|Workspace|Module))\b`, "g");
             for (const bm of code.matchAll(brRx)) {
               const key = bm[1] || bm[2];
-              if (!VIEW_MODE_KEY.test(key)) screenBranches.add(key);
+              if (!VIEW_MODE_KEY_RX.test(key)) screenBranches.add(key);
             }
             if (screenBranches.size >= 2) {
               screenHit = `${relOf(f)}:${lineAt(src, s.idx)}`;
@@ -1570,10 +1682,13 @@ export function auditSingleApp(cwd) {
   for (const [gDir, groupPages] of routeGroups) {
     const coveredForAll = (kind) =>
       hasStateFile(gDir, kind) ||
-      groupPages.every((pAbs) => {
-        let d = dirname(pAbs);
-        while (d !== gDir && !relative(gDir, d).split(sep).includes("..")) {
+      groupPages.every((gp) => {
+        const rootDir = appRootOf(gp.abs);
+        const stopDir = gp.shellLayoutDir || rootDir;
+        let d = dirname(gp.abs);
+        while (!relative(rootDir, d).split(sep).includes("..")) {
           if (hasStateFile(d, kind)) return true;
+          if (d === stopDir || d === rootDir) break;
           d = dirname(d);
         }
         return false;
@@ -1581,7 +1696,7 @@ export function auditSingleApp(cwd) {
     const missing = ["loading", "error", "not-found"].filter((k) => !coveredForAll(k));
     if (!missing.length) continue;
     const groupLayout = stateExts.map((e) => join(gDir, `layout${e}`)).find((p) => existsSync(p));
-    const targetFile = groupLayout ? relOf(groupLayout) : relOf(groupPages[0]);
+    const targetFile = groupLayout ? relOf(groupLayout) : groupPages[0].rel;
     decide(
       "route-states",
       targetFile,
@@ -1591,12 +1706,13 @@ export function auditSingleApp(cwd) {
     );
   }
 
-  // 6. nav-account (and screen-state on layout AppShell): account menu or theme switch in AppShell footer / nav items
-  // instead of header.account (AccountMenu).
+  // 6. nav-account (and screen-state on layout / shared shell files): account menu or theme switch in AppShell footer /
+  // nav items instead of header.account (AccountMenu).
   const shellFiles = [...new Set([...tsFiles, ...graph.all])];
   for (const sf of shellFiles) {
     const src = existsSync(sf) ? readFileSync(sf, "utf8") : "";
-    if (!/<AppShell\b/.test(src)) continue;
+    const hasAppShellTag = /<AppShell\b/.test(src);
+    if (!hasAppShellTag && (!graph.all.has(sf) || !/\buseState\b/.test(src))) continue;
     const code = stripComments(src);
     const sfRel = relOf(sf);
     // Attribute to the layout / page that mounts this shell so `keep` path prefixes on app/ match cleanly.
@@ -1604,62 +1720,71 @@ export function auditSingleApp(cwd) {
     const hostLayout = hostPage?.layouts.find((l) => l === sf || graph.pages.some((gp) => gp.layouts.includes(l) && gp.chrome.has(sf)));
     const targetFile = /(?:^|\/)(?:layout|page)\.[jt]sx?$/.test(sfRel) ? sfRel : hostLayout ? relOf(hostLayout) : hostPage ? hostPage.rel : sfRel;
 
-    for (const m of code.matchAll(/<AppShell\b/g)) {
-      const { attrs } = jsxOpenTag(code, m.index);
-      const footerExpr = jsxBraceProp(attrs, "navFooter|footer");
-      let navAccountLine = 0;
-      if (
-        footerExpr &&
-        (/\b(?:AccountMenu|ThemeToggle|ThemeSwitcher|useTheme|useThemeUtility|setTheme|toggleTheme|onSignOut|signOut|logout|Logout\w*|SignOut\w*)\b|Đăng xuất|Tài khoản|Chế độ (?:tối|sáng)|\.email\b|\.display_name\b/.test(
-          footerExpr,
-        ) ||
-          ([...footerExpr.matchAll(/<([A-Z]\w*)\b/g)].some((cm) =>
-            new RegExp(String.raw`\bfunction\s+${cm[1]}\b[\s\S]{0,800}?(?:useTheme|setTheme|toggleTheme|signOut|logout|Đăng xuất)`, "i").test(code),
-          )))
-      ) {
-        navAccountLine = lineAt(src, m.index);
-      }
-      if (!navAccountLine) {
-        for (const propName of ["sections", "pinned", "tools", "toolsMenu"]) {
-          const expr = jsxBraceProp(attrs, propName);
-          if (!expr) continue;
-          let inspectText = expr;
-          if (/^[A-Za-z_$][\w$]*$/.test(expr)) {
-            const dm = new RegExp(String.raw`\b(?:const|let|var)\s+${expr.replace(/\$/g, "\\$")}\b[^=]*=\s*(\[|\{)`).exec(code);
-            if (dm) {
-              const openCh = dm[1];
-              const bStart = dm.index + dm[0].length - 1;
-              const bEnd = scanBalanced(code, bStart, openCh, openCh === "[" ? "]" : "}");
-              if (bEnd > bStart) inspectText = code.slice(bStart, bEnd + 1);
+    if (hasAppShellTag) {
+      for (const m of code.matchAll(/<AppShell\b/g)) {
+        const { attrs } = jsxOpenTag(code, m.index);
+        const footerExpr = jsxBraceProp(attrs, "navFooter|footer");
+        let navAccountLine = 0;
+        if (
+          footerExpr &&
+          (/\b(?:AccountMenu|ThemeToggle|ThemeSwitcher|useTheme|useThemeUtility|setTheme|toggleTheme|onSignOut|signOut|logout|Logout\w*|SignOut\w*)\b|Đăng xuất|Tài khoản|Chế độ (?:tối|sáng)|\.email\b|\.display_name\b/.test(
+            footerExpr,
+          ) ||
+            ([...footerExpr.matchAll(/<([A-Z]\w*)\b/g)].some((cm) =>
+              new RegExp(String.raw`\bfunction\s+${cm[1]}\b[\s\S]{0,800}?(?:useTheme|setTheme|toggleTheme|signOut|logout|Đăng xuất)`, "i").test(code),
+            )))
+        ) {
+          navAccountLine = lineAt(src, m.index);
+        }
+        if (!navAccountLine) {
+          for (const propName of ["sections", "pinned", "tools", "toolsMenu"]) {
+            const expr = jsxBraceProp(attrs, propName);
+            if (!expr) continue;
+            let inspectText = expr;
+            if (/^[A-Za-z_$][\w$]*$/.test(expr)) {
+              const dm = new RegExp(String.raw`\b(?:const|let|var)\s+${expr.replace(/\$/g, "\\$")}\b[^=]*=\s*(\[|\{)`).exec(code);
+              if (dm) {
+                const openCh = dm[1];
+                const bStart = dm.index + dm[0].length - 1;
+                const bEnd = scanBalanced(code, bStart, openCh, openCh === "[" ? "]" : "}");
+                if (bEnd > bStart) inspectText = code.slice(bStart, bEnd + 1);
+              }
+            }
+            if (
+              /\b(?:AccountMenu|ThemeToggle|ThemeSwitcher|useThemeUtility|setTheme|toggleTheme|onSignOut|signOut|logout)\b/.test(inspectText) ||
+              /\bid\s*:\s*["'](?:account|profile|theme|dark-mode|logout|sign-?out)["']|\bhref\s*:\s*["']\/(?:account|profile|tai-khoan|ho-so|logout|sign-?out)(?:["'/])|\blabel\s*:\s*["'](?:Tài khoản|Hồ sơ cá nhân|Đăng xuất|Giao diện|Chế độ (?:sáng|tối)|Account|Profile|Sign out|Log out|Theme)["']/.test(
+                inspectText,
+              )
+            ) {
+              navAccountLine = lineAt(src, m.index);
+              break;
             }
           }
-          if (
-            /\b(?:AccountMenu|ThemeToggle|ThemeSwitcher|useThemeUtility|setTheme|toggleTheme|onSignOut|signOut|logout)\b/.test(inspectText) ||
-            /\bid\s*:\s*["'](?:account|profile|theme|dark-mode|logout|sign-?out)["']|\bhref\s*:\s*["']\/(?:account|profile|tai-khoan|ho-so|logout|sign-?out)(?:["'/])|\blabel\s*:\s*["'](?:Tài khoản|Hồ sơ cá nhân|Đăng xuất|Giao diện|Chế độ (?:sáng|tối)|Account|Profile|Sign out|Log out|Theme)["']/.test(
-              inspectText,
-            )
-          ) {
-            navAccountLine = lineAt(src, m.index);
-            break;
-          }
         }
-      }
-      if (navAccountLine) {
-        decide("nav-account", targetFile, "menu tài khoản / nút chuyển giao diện đặt trong nav thay vì AccountMenu", "đưa tài khoản, sáng/tối và đăng xuất lên header.account (AccountMenu, §4)", {
-          where: `${sfRel}:${navAccountLine}`,
-          warnOnly: true,
-        });
-        break;
+        if (navAccountLine) {
+          decide("nav-account", targetFile, "menu tài khoản / nút chuyển giao diện đặt trong nav thay vì AccountMenu", "đưa tài khoản, sáng/tối và đăng xuất lên header.account (AccountMenu, §4)", {
+            where: `${sfRel}:${navAccountLine}`,
+            warnOnly: true,
+          });
+          break;
+        }
       }
     }
 
-    // Layout-mounted AppShell switching whole screens via useState instead of routes (#304 item 7).
-    if (!graph.pages.some((gp) => gp.files.has(sf) && !gp.chrome.has(sf))) {
-      const states = [...code.matchAll(/\bconst\s*\[\s*([A-Za-z_$][\w$]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\]\s*=\s*useState\b/g)].map((sm) => ({ v: sm[1], set: sm[2] }));
+    // Layout-mounted or shared shell switching whole screens via useState instead of routes (#304 item 7).
+    const inAnyPageOwn =
+      !/(?:modal|dialog|drawer|picker)(?:\.[jt]sx?)$/i.test(basename(sf)) &&
+      graph.pages.some((gp) => gp.files.has(sf) && (sf === gp.abs || (!graph.shared.has(sf) && !gp.chrome.has(sf))));
+    if (!inAnyPageOwn && !/(?:modal|dialog|drawer|picker)(?:\.[jt]sx?)$/i.test(basename(sf))) {
+      const skip = [...jsxSpans(code, /^(?:Modal|Drawer|Popover|Dialog|form)$/), ...overlayComponentSpans(code)];
+      const states = [...code.matchAll(/\bconst\s*\[\s*([A-Za-z_$][\w$]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\]\s*=\s*useState\b/g)]
+        .filter((sm) => !inSpans(skip, sm.index))
+        .map((sm) => ({ v: sm[1], set: sm[2], idx: sm.index }));
       if (states.length) {
-        for (const m of code.matchAll(/<AppShell\b/g)) {
+        let shellScreenLine = 0;
+        for (const m of code.matchAll(/<(?:AppShell|MobileTabBar|SubNav)\b/g)) {
           const { attrs } = jsxOpenTag(code, m.index);
-          const activeProp = jsxBraceProp(attrs, "activeId");
+          const activeProp = jsxBraceProp(attrs, "activeId|active");
           const selectProp = jsxBraceProp(attrs, "onSelect");
           if (
             states.some(
@@ -1670,12 +1795,31 @@ export function auditSingleApp(cwd) {
                 !(selectProp && /\brouter\.(?:push|replace)\s*\(/.test(selectProp)),
             )
           ) {
-            decide("screen-state", targetFile, "AppShell đổi màn hình bằng useState thay vì route riêng", "cho mỗi mục nav một href (next/link) và đọc activeId từ usePathname (§4)", {
-              where: `${sfRel}:${lineAt(src, m.index)}`,
-              warnOnly: true,
-            });
+            shellScreenLine = lineAt(src, m.index);
             break;
           }
+        }
+        if (!shellScreenLine && !/<(?:PillTabs|TextTabs|PageTabsTitle|Tabs)\b/.test(code)) {
+          for (const s of states) {
+            if (SCREEN_IGNORE_VAR_RX.test(s.v)) continue;
+            const esc = s.v.replace(/\$/g, "\\$");
+            const screenBranches = new Set();
+            const brRx = new RegExp(String.raw`(?:\b${esc}\s*===\s*["'\`]([\w-]+)["'\`]|\bcase\s+["'\`]([\w-]+)["'\`]\s*:)[\s\S]{0,240}?<([A-Z]\w*(?:Screen|Page|View|Dashboard|Workspace|Module))\b`, "g");
+            for (const bm of code.matchAll(brRx)) {
+              const key = bm[1] || bm[2];
+              if (!VIEW_MODE_KEY_RX.test(key)) screenBranches.add(key);
+            }
+            if (screenBranches.size >= 2) {
+              shellScreenLine = lineAt(src, s.idx);
+              break;
+            }
+          }
+        }
+        if (shellScreenLine) {
+          decide("screen-state", targetFile, "AppShell đổi màn hình bằng useState thay vì route riêng", "cho mỗi mục nav một href (next/link) và đọc activeId từ usePathname (§4)", {
+            where: `${sfRel}:${shellScreenLine}`,
+            warnOnly: true,
+          });
         }
       }
     }
