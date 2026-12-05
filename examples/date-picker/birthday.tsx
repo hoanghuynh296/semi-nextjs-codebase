@@ -12,7 +12,7 @@ const yearsAgo = (n: number) => {
 
 export default function DatePickerBirthday() {
   const [birthday, setBirthday] = useState("");
-  // opens 20 years back; at least 16 years old
-  const [range] = useState(() => ({ defaultMonth: isoDay(yearsAgo(20)).slice(0, 7), max: isoDay(yearsAgo(16)) }));
+  // opens on January 20 years back; at least 16 years old
+  const [range] = useState(() => ({ defaultMonth: `${yearsAgo(20).getFullYear()}-01`, max: isoDay(yearsAgo(16)) }));
   return <DatePicker value={birthday} onChange={setBirthday} defaultMonth={range.defaultMonth} min="1920-01-01" max={range.max} ariaLabel="Ngày sinh" />;
 }
