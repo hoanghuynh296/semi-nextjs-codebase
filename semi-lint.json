@@ -61,7 +61,10 @@
     "raw-pill-button": [
       "src/",
       "styles/"
-    ]
+    ],
+    "literal-colour-value": {
+      "examples/color-input/": "data colours: the example's preset and starting colours"
+    }
   },
   "ignore": [
     "examples/registry.generated.ts",
