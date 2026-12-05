@@ -19,17 +19,21 @@ const ToolbarContext = createContext<{ orientation: Orientation; size: "sm" | "m
 const TOOL = "[data-toolbar-tool]";
 const FOCUSABLE = 'button, [href], input, select, textarea, [role="combobox"], [role="button"], [tabindex]';
 
-/** The tools of `bar` in DOM order (not those of a toolbar nested inside it), skipping hidden and natively disabled ones. */
+/** The tools of `bar` in DOM order (not those of a toolbar nested inside it), skipping natively disabled ones. Hidden
+ * tools are kept: they still get a tabindex, so a bar that is hidden now has one Tab stop once it shows. */
 function toolsOf(bar: HTMLElement): HTMLElement[] {
   const out: HTMLElement[] = [];
   for (const el of Array.from(bar.querySelectorAll<HTMLElement>(TOOL))) {
     if (el.parentElement?.closest("[data-toolbar-root]") !== bar) continue;
     const target = el.hasAttribute("data-toolbar-item") ? el.querySelector<HTMLElement>(FOCUSABLE) : el;
-    if (!target || target.matches(":disabled") || !target.getClientRects().length) continue;
+    if (!target || target.matches(":disabled")) continue;
     out.push(target);
   }
   return out;
 }
+
+/** Drawn on screen (not display: none, nor inside a hidden container). */
+const isShown = (el: HTMLElement) => el.getClientRects().length > 0;
 
 function isTextEntry(el: HTMLElement): boolean {
   if (el.isContentEditable) return true;
@@ -77,27 +81,50 @@ export function Toolbar({
   const stopRef = useRef<HTMLElement | null>(null);
   const vertical = orientation === "vertical";
 
+  /** Watches every tool's size: a tool hidden or shown by CSS alone (a media query, a hidden container) re-syncs. */
+  const roRef = useRef<ResizeObserver | null>(null);
+  const watched = useRef(new Set<HTMLElement>());
+
   const sync = useCallback(() => {
     const bar = barRef.current;
     if (!bar) return;
     const tools = toolsOf(bar);
-    let stop = stopRef.current && tools.includes(stopRef.current) ? stopRef.current : null;
-    // the first tool that is not aria-disabled, else the first one
-    stop ??= tools.find((t) => t.getAttribute("aria-disabled") !== "true") ?? tools[0] ?? null;
+    // the stop is a tool on screen when there is one (a hidden stop would leave the bar out of the Tab order)
+    const shown = tools.filter(isShown);
+    const pool = shown.length ? shown : tools;
+    let stop = stopRef.current && pool.includes(stopRef.current) ? stopRef.current : null;
+    // else the first tool that is not aria-disabled, else the first one
+    stop ??= pool.find((t) => t.getAttribute("aria-disabled") !== "true") ?? pool[0] ?? null;
     for (const t of tools) {
       const want = t === stop ? "0" : "-1";
       if (t.getAttribute("tabindex") !== want) t.setAttribute("tabindex", want);
     }
+    const ro = roRef.current;
+    if (ro) {
+      for (const t of watched.current) if (!tools.includes(t)) (ro.unobserve(t), watched.current.delete(t));
+      for (const t of tools) if (!watched.current.has(t)) (ro.observe(t), watched.current.add(t));
+    }
   }, []);
 
-  // every render (tools come and go with the host's state), and when a tool's own subtree changes under it
+  // every render (tools come and go with the host's state), when a tool's own subtree, class or style changes, and when
+  // a tool or the bar changes size (shown / hidden by CSS)
   useLayoutEffect(sync);
   useEffect(() => {
     const bar = barRef.current;
-    if (!bar || typeof MutationObserver === "undefined") return;
-    const mo = new MutationObserver(sync);
-    mo.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "hidden"] });
-    return () => mo.disconnect();
+    if (!bar) return;
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(sync);
+    mo?.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "hidden", "class", "style", "aria-disabled"] });
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(sync);
+    roRef.current = ro;
+    ro?.observe(bar);
+    const seen = watched.current;
+    sync();
+    return () => {
+      mo?.disconnect();
+      ro?.disconnect();
+      roRef.current = null;
+      seen.clear();
+    };
   }, [sync]);
 
   const onFocus = (e: React.FocusEvent<HTMLDivElement>) => {
@@ -114,7 +141,8 @@ export function Toolbar({
     const bar = barRef.current;
     const t = e.target as HTMLElement;
     if (!bar) return;
-    const tools = toolsOf(bar);
+    // arrows move between the tools on screen only
+    const tools = toolsOf(bar).filter(isShown);
     const at = tools.indexOf(t);
     if (at < 0 || isTextEntry(t) || t.getAttribute("aria-expanded") === "true") return;
     const next = vertical ? "ArrowDown" : "ArrowRight";
@@ -223,8 +251,9 @@ export function ToolbarButton({
   );
 }
 
-/** Any focusable Semi control as a tool (CustomSelect, a Menu or Popover trigger): its first focusable element joins
- * the arrow-key order; its own keys win while it is open. */
+/** Any focusable Semi control as a tool (CustomSelect, a Menu or Popover trigger, a text field): its first focusable
+ * element joins the arrow-key order; its own keys win while it is open, and a text field keeps ←/→ for its caret.
+ * Selects and menus belong in horizontal bars: in a vertical one ↑/↓ open them, so the arrows cannot pass them. */
 export function ToolbarItem({
   children,
 }: {

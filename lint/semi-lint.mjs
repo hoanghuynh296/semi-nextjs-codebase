@@ -636,9 +636,9 @@ export function patternHits(code) {
     if (/\siconOnly\b/.test(tag) && /(?<![\w-])!?rounded-full(?![\w-])/.test(attrValue(tag, "className") ?? "")) push("raw-pill-button", m.index);
   }
 
-  // hand-press (#218): a hand-written press scale; PRESS (motion-safe:active:scale-[0.98]) is the one press, disabled: may undo it.
+  // hand-press (#218): a hand-written press scale; PRESS (motion-safe:active:scale-[0.98]) is the one press, disabled: / aria-disabled: may undo it.
   for (const m of code.matchAll(/(?<![\w:\[-])((?:[\w-]+:)*active:!?scale-[\w.\[\]-]+)/g)) {
-    if (m[1] === "motion-safe:active:scale-[0.98]" || m[1].startsWith("disabled:")) continue;
+    if (m[1] === "motion-safe:active:scale-[0.98]" || /^(?:aria-)?disabled:/.test(m[1])) continue;
     push("hand-press", m.index);
   }
 

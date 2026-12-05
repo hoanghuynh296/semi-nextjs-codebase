@@ -38,7 +38,8 @@
   ],
   "notes": [
     "preserveFocus on a ToolbarButton keeps the editor's selection when the tool is pressed with a pointer.",
-    "No surface of its own: put it on bg-panel or bg-card. wrap lets a horizontal bar flow onto more lines; without it, it scrolls sideways."
+    "No surface of its own: put it on bg-panel or bg-card. wrap lets a horizontal bar flow onto more lines; without it, it scrolls sideways.",
+    "Selects and menus in a ToolbarItem belong in horizontal bars: ↑/↓ open them, so in a vertical bar the arrows could not pass them. A text field in a ToolbarItem keeps ←/→ for its caret (Tab leaves it)."
   ],
   "examples": [
     {
