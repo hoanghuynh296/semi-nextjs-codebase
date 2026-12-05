@@ -1,7 +1,8 @@
 "use client";
 
 // Date field with an app-styled calendar popover (the browser's own date popup is white and ignores the theme).
-// Values are local days "YYYY-MM-DD"; display is dd/mm/yyyy. The grid is Calendar (keyboard: arrows, PageUp/Down…).
+// Values are local days "YYYY-MM-DD"; display is dd/mm/yyyy. The grid is Calendar (keyboard: arrows, PageUp/Down…;
+// the month heading opens a year and a month grid).
 import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FLOATING_LAYER } from "./a11y";
@@ -18,6 +19,7 @@ export function DatePicker({
   onChange,
   min,
   max,
+  defaultMonth,
   ariaLabel,
   disabled = false,
   id,
@@ -28,6 +30,9 @@ export function DatePicker({
   /** Earliest / latest selectable day ("YYYY-MM-DD"). */
   min?: string;
   max?: string;
+  /** The month the calendar opens on while there is no value ("YYYY-MM"), e.g. 20 years back for a birthday.
+   * Default: this month. The month heading jumps to any year and month either way. */
+  defaultMonth?: string;
   /** Name when there is no `Field` label ("Ngày in"); the button reads "<name>: <date>". */
   ariaLabel?: string;
   disabled?: boolean;
@@ -52,6 +57,8 @@ export function DatePicker({
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // in the month / year grid Escape goes back to the days first (Calendar handles it)
+      if (popRef.current?.querySelector('[data-semi="Calendar"]:not([data-view="day"])')) return;
       e.preventDefault(); // captured before a Modal's focus trap: closes the calendar, not the Modal
       setOpen(false);
       buttonRef.current?.focus();
@@ -108,6 +115,7 @@ export function DatePicker({
               value={value}
               min={min}
               max={max}
+              defaultMonth={defaultMonth}
               autoFocus
               onChange={(day) => {
                 onChange(day);
