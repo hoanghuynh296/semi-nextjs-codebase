@@ -772,6 +772,39 @@ for (const size of ["", "standard"])
       await page.close();
     });
 
+// #302: on a tablet and a touch laptop, under every text size (the opt-out too), a tap near each edge of DataTable's
+// select-all box lands on it: the header check cell is as tall as its 44px area, so the scroller does not clip the top
+// edge and the first row's box does not take the bottom one. With a mouse at 64rem the header stays h-9.
+const SELECT_ALL = SELECTION.find(([, , n]) => n === "DataTable select-all")!;
+for (const size of ["legacy", "", "dense", "standard"])
+  for (const [w, h] of [[820, 1180], [1180, 820]])
+    test(`touch ${w}x${h}, ${size || "nothing set"}: a tap near each edge of DataTable's select-all lands on it (#302)`, async ({ browser }) => {
+      const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true });
+      await optOut(page, size);
+      await page.goto(`/components/${SELECT_ALL[0]}/`);
+      await hydrated(page);
+      const box = await hitBox(page.locator("main").locator(SELECT_ALL[1]).first());
+      expect.soft(Math.min(box.w, box.h), SELECT_ALL[2]).toBeGreaterThanOrEqual(44);
+      expect.soft(box.lands, `${SELECT_ALL[2]}: a tap near each edge of the 44px box lands on it`).toBe(true);
+      await page.close();
+    });
+
+test("mouse 1440: DataTable's header and rows keep their heights under every text size (#302)", async ({ browser }) => {
+  for (const size of ["legacy", "", "dense", "standard"]) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await optOut(page, size);
+    await page.goto(`/components/${SELECT_ALL[0]}/`);
+    await hydrated(page);
+    const heights = await page.locator('main [data-example="data-table/orders"] [data-density-view] table').first().evaluate((t) => ({
+      check: Math.round(t.querySelector("thead th[data-check]")!.getBoundingClientRect().height),
+      head: Math.round(t.querySelector("thead th[aria-sort]")!.getBoundingClientRect().height),
+      row: Math.round(t.querySelector("tbody tr")!.getBoundingClientRect().height),
+    }));
+    expect.soft(heights, size || "nothing set").toEqual({ check: 36, head: 36, row: 44 });
+    await page.close();
+  }
+});
+
 test("touch phone: a tap on a Checkbox / Radio / Switch label row toggles it once; Space on the switch too (#187)", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   // tap the far right of the row (text or the empty end of the row), away from the box itself
