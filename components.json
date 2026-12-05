@@ -3123,6 +3123,76 @@
       "doc": "docs/components/toggle.md"
     },
     {
+      "name": "Toolbar",
+      "kind": "component",
+      "module": "src/Toolbar.tsx",
+      "client": true,
+      "summary": "A bar of tools with one Tab stop (WAI-ARIA toolbar): a text editor's formatting bar, the tool strip of a 3D or image editor, a table's bulk actions. Arrow keys move between its tools, Home / End go to the first / last. Put it on the host's surface (`bg-panel`, `bg-card`): it has none of its own.",
+      "props": [
+        "label",
+        "orientation",
+        "loop",
+        "wrap",
+        "size",
+        "className",
+        "children"
+      ],
+      "doc": "docs/components/toolbar.md"
+    },
+    {
+      "name": "ToolbarButton",
+      "kind": "component",
+      "module": "src/Toolbar.tsx",
+      "client": true,
+      "summary": "One tool: a ghost Button in the toolbar's size, icon-only with a tooltip when it has an icon.",
+      "props": [
+        "label",
+        "icon",
+        "pressed",
+        "disabled",
+        "preserveFocus",
+        "onClick",
+        "onMouseDown",
+        "className"
+      ],
+      "doc": "docs/components/toolbar.md"
+    },
+    {
+      "name": "ToolbarItem",
+      "kind": "component",
+      "module": "src/Toolbar.tsx",
+      "client": true,
+      "summary": "Any focusable Semi control as a tool (CustomSelect, a Menu or Popover trigger): its first focusable element joins the arrow-key order; its own keys win while it is open.",
+      "props": [
+        "children"
+      ],
+      "doc": "docs/components/toolbar.md"
+    },
+    {
+      "name": "ToolbarGroup",
+      "kind": "component",
+      "module": "src/Toolbar.tsx",
+      "client": true,
+      "summary": "Related tools with a name (\"Chữ\"): role=\"group\", spacing only.",
+      "props": [
+        "label",
+        "className",
+        "children"
+      ],
+      "doc": "docs/components/toolbar.md"
+    },
+    {
+      "name": "ToolbarSeparator",
+      "kind": "component",
+      "module": "src/Toolbar.tsx",
+      "client": true,
+      "summary": "A line between groups of tools (role=\"separator\"), across the bar's direction.",
+      "props": [
+        "className"
+      ],
+      "doc": "docs/components/toolbar.md"
+    },
+    {
       "name": "ViewSwitch",
       "kind": "component",
       "module": "src/ViewSwitch.tsx",

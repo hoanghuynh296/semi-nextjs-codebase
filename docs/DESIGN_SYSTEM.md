@@ -1140,6 +1140,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Nothing to show yet | `EmptyState` (icon, one line, action) |
 | Related buttons as one control | `ButtonGroup` (‹ Hôm nay ›, zoom, view mode: G3); a main action with variants → `SplitButton` |
 | Pressed state / icon option sets | `Toggle` (one, `aria-pressed`); `ToggleGroup` (`type` single = radio group, multiple = toolbar). Text filter sets use `SegmentedControl` |
+| A bar of many tools (editor formatting, a tool strip) | `Toolbar` (WAI-ARIA toolbar: one Tab stop, ←/→ or ↑/↓ with `orientation="vertical"`, Home / End, `loop`, `wrap`, `size` sm / md) with `ToolbarButton` (`icon` + `label`, `pressed` → `aria-pressed` and `bg-item-selected`, `disabled` → `aria-disabled`, still focusable, `preserveFocus` for editors), `ToolbarItem` (any Semi control: `CustomSelect`, a `Menu` trigger), `ToolbarGroup` (`role="group"`), `ToolbarSeparator`. No surface of its own. A few joined buttons stay a `ButtonGroup` |
 | Fixed parts around an input | `InputGroup` (`start` / `end`: prefix, unit, small button) |
 | A number by dragging | `Slider` (one thumb, or `range` for min–max; `format` for units) |
 | Pick a day / a range on the page | `Calendar` (`mode` single / range); a date field → `DatePicker` (uses Calendar) |

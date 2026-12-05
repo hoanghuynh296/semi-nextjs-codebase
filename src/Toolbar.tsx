@@ -7,7 +7,6 @@
 // aria-pressed and the selected look of a checked menu item.
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { Button } from "./Button";
-import { Separator } from "./Separator";
 import type { IconName } from "./Icon";
 import type { SemiName } from "./a11y";
 import { TOUCH_ROW, cn } from "../styles/utils";
@@ -24,7 +23,7 @@ const FOCUSABLE = 'button, [href], input, select, textarea, [role="combobox"], [
 function toolsOf(bar: HTMLElement): HTMLElement[] {
   const out: HTMLElement[] = [];
   for (const el of Array.from(bar.querySelectorAll<HTMLElement>(TOOL))) {
-    if (el.parentElement?.closest('[data-semi="Toolbar"]') !== bar) continue;
+    if (el.parentElement?.closest("[data-toolbar-root]") !== bar) continue;
     const target = el.hasAttribute("data-toolbar-item") ? el.querySelector<HTMLElement>(FOCUSABLE) : el;
     if (!target || target.matches(":disabled") || !target.getClientRects().length) continue;
     out.push(target);
@@ -137,6 +136,7 @@ export function Toolbar({
     <ToolbarContext.Provider value={{ orientation, size }}>
       <div data-semi={semi}
         ref={barRef}
+        data-toolbar-root=""
         role="toolbar"
         aria-label={label}
         aria-orientation={orientation}
@@ -197,7 +197,6 @@ export function ToolbarButton({
   );
   const props = {
     ...rest,
-    "data-toolbar-tool": "",
     "aria-pressed": pressed,
     "aria-disabled": disabled || undefined,
     onMouseDown: (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -215,15 +214,26 @@ export function ToolbarButton({
     size,
     className: look,
   };
-  return icon ? <Button {...props} iconOnly icon={icon} aria-label={label} /> : <Button {...props}>{label}</Button>;
+  return icon ? (
+    <Button data-semi="ToolbarButton" data-toolbar-tool="" {...props} iconOnly icon={icon} aria-label={label} />
+  ) : (
+    <Button data-semi="ToolbarButton" data-toolbar-tool="" {...props}>
+      {label}
+    </Button>
+  );
 }
 
 /** Any focusable Semi control as a tool (CustomSelect, a Menu or Popover trigger): its first focusable element joins
  * the arrow-key order; its own keys win while it is open. */
-export function ToolbarItem({ children }: { /** One focusable control. */ children: React.ReactNode }) {
+export function ToolbarItem({
+  children,
+}: {
+  /** One focusable control (its first focusable element is the tool). */
+  children: React.ReactNode;
+}) {
   useToolbar("ToolbarItem");
   return (
-    <div data-toolbar-tool="" data-toolbar-item="" className="contents">
+    <div data-semi="ToolbarItem" data-toolbar-tool="" data-toolbar-item="" className="contents">
       {children}
     </div>
   );
@@ -253,10 +263,10 @@ export function ToolbarSeparator({ className }: { className?: string }) {
   const { orientation } = useToolbar("ToolbarSeparator");
   const vertical = orientation === "vertical";
   return (
-    <Separator
-      decorative={false}
-      orientation={vertical ? "horizontal" : "vertical"}
-      className={cn(vertical ? "my-0.5" : "my-1.5 mx-0.5", className)}
+    <div data-semi="ToolbarSeparator"
+      role="separator"
+      aria-orientation={vertical ? "horizontal" : "vertical"}
+      className={cn("shrink-0 bg-divider", vertical ? "h-px self-stretch my-0.5" : "w-px self-stretch my-1.5 mx-0.5", className)}
     />
   );
 }

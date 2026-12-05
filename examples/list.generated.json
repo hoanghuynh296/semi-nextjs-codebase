@@ -65,6 +65,19 @@
     ]
   },
   {
+    "id": "toolbar",
+    "title": "Toolbar",
+    "group": "Actions",
+    "description": "A bar of tools with one Tab stop: arrow keys move between them (WAI-ARIA toolbar). Toggle tools stay pressed, disabled ones stay reachable, any Semi control can join.",
+    "components": [
+      "Toolbar",
+      "ToolbarButton",
+      "ToolbarItem",
+      "ToolbarGroup",
+      "ToolbarSeparator"
+    ]
+  },
+  {
     "id": "calendar",
     "title": "Calendar",
     "group": "Forms",
