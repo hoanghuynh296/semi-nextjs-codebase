@@ -126,7 +126,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 ## Component inventory
 
 <!-- generated:components:start (scripts/build-manifest.mjs) -->
-**Components (176)** — full props / summaries in `node_modules/@semi/ui/components.json`:
+**Components (181)** — full props / summaries in `node_modules/@semi/ui/components.json`:
 
 - `Agent`: `Reasoning`, `ToolCall`, `Sources`, `Citation`, `TaskList`, `ActionConfirmation`, `FileTree`, `ContextMeter`
 - `AppHeader`: `AppHeader`
@@ -219,6 +219,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 - `ThemeScript`: `ThemeScript`
 - `Toast`: `ToastHost`
 - `Toggle`: `Toggle`, `ToggleGroup`
+- `Toolbar`: `Toolbar`, `ToolbarButton`, `ToolbarItem`, `ToolbarGroup`, `ToolbarSeparator`
 - `ViewSwitch`: `ViewSwitch`
 - `WorkspaceLayout`: `WorkspaceLayout`, `WorkspaceHeader`, `WorkspaceSection`, `Stepper`
 - `confirmDialog`: `ConfirmHost`

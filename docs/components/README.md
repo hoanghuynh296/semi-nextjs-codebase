@@ -14,6 +14,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [External link](external-link.md) | `ExternalLink` | Any link that leaves the app (docs, GitHub, a payment page). |
 | [Split button](split-button.md) | `SplitButton` | Two or more ways to start one job (type it in, import a file, copy from another system): G1. |
 | [Toggle](toggle.md) | `Toggle`, `ToggleGroup` | A view mode with icons; text formatting; a pin / follow / mute switch on a toolbar. |
+| [Toolbar](toolbar.md) | `Toolbar`, `ToolbarButton`, `ToolbarItem`, `ToolbarGroup`, `ToolbarSeparator` | Many tools in one bar: a text editor's formatting bar, the tool strip of a 3D or image editor, a chart or table editing bar, a code or log viewer's actions. |
 
 ## Forms
 

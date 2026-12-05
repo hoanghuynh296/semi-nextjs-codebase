@@ -1,0 +1,54 @@
+{
+  "title": "Toolbar",
+  "group": "Actions",
+  "description": "A bar of tools with one Tab stop: arrow keys move between them (WAI-ARIA toolbar). Toggle tools stay pressed, disabled ones stay reachable, any Semi control can join.",
+  "components": [
+    "Toolbar",
+    "ToolbarButton",
+    "ToolbarItem",
+    "ToolbarGroup",
+    "ToolbarSeparator"
+  ],
+  "when": [
+    "Many tools in one bar: a text editor's formatting bar, the tool strip of a 3D or image editor, a chart or table editing bar, a code or log viewer's actions."
+  ],
+  "instead": [
+    {
+      "need": "A few related buttons joined into one control (‹ Hôm nay ›)",
+      "use": "ButtonGroup"
+    },
+    {
+      "need": "One choice from a set of icon options (list / grid)",
+      "use": "ToggleGroup"
+    },
+    {
+      "need": "The action row of a list page (search, refresh, create)",
+      "use": "SubpageToolbar"
+    },
+    {
+      "need": "Menus of a desktop-style tool (Tệp · Sửa · Xem)",
+      "use": "Menubar"
+    }
+  ],
+  "a11y": [
+    "role=\"toolbar\" with a label and aria-orientation; one Tab stop (the last focused tool, else the first enabled one).",
+    "←/→ (↑/↓ when vertical) move between tools, wrapping unless loop={false}; Home / End go to the first / last.",
+    "A disabled ToolbarButton is aria-disabled: still focusable and reached by the arrow keys, its click does nothing. A toggle tool sets aria-pressed.",
+    "ToolbarGroup is role=\"group\" with a label; ToolbarSeparator is role=\"separator\". A control in ToolbarItem keeps its own keys while it is open."
+  ],
+  "notes": [
+    "preserveFocus on a ToolbarButton keeps the editor's selection when the tool is pressed with a pointer.",
+    "No surface of its own: put it on bg-panel or bg-card. wrap lets a horizontal bar flow onto more lines; without it, it scrolls sideways.",
+    "Selects and menus in a ToolbarItem belong in horizontal bars: ↑/↓ open them, so in a vertical bar the arrows could not pass them. A text field in a ToolbarItem keeps ←/→ for its caret (Tab leaves it)."
+  ],
+  "examples": [
+    {
+      "file": "editor",
+      "title": "Text editor: styles, groups, a select and a menu"
+    },
+    {
+      "file": "vertical",
+      "title": "Vertical tool strip"
+    }
+  ]
+}
