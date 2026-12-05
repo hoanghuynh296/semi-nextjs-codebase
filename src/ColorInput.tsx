@@ -189,7 +189,7 @@ export function ColorInput({
             disabled={disabled}
             aria-label={t.pickColour(hex ?? value)}
             style={swatchVar(hex)}
-            className={cn("absolute left-2.5 top-1/2 -translate-y-1/2 size-5 rounded-chip disabled:opacity-40 disabled:cursor-not-allowed", SWATCH, HIT_AREA, FOCUS_RING)}
+            className={cn("absolute left-2.5 top-1/2 -translate-y-1/2 size-6 rounded-chip disabled:opacity-40 disabled:cursor-not-allowed", SWATCH, HIT_AREA, FOCUS_RING)}
           />
         }
       >
@@ -214,7 +214,7 @@ export function ColorInput({
         aria-label={field ? undefined : ariaLabel}
         aria-describedby={field?.describedBy}
         required={field?.required}
-        className="pl-10"
+        className="pl-11"
       />
     </div>
   );

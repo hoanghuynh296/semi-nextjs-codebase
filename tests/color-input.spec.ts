@@ -141,7 +141,8 @@ for (const theme of THEMES) {
     await open(page, theme);
     const trigger = swatchOf(ex(page, "swatches"));
     await hydrated(trigger);
-    await trigger.click();
+    await trigger.focus(); // by keyboard: the audit checks the keyboard focus indicators, a click would hide them
+    await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Chọn màu" });
     await expect(dialog).toBeVisible();
     expect(await a11yHits(page)).toEqual([]);
