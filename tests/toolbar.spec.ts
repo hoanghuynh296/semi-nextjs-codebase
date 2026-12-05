@@ -3,6 +3,7 @@
 // (aria-disabled), toggle tools with aria-pressed, a CustomSelect in a ToolbarItem keeping its own keys while open, and
 // preserveFocus leaving focus where it was on a pointer press.
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { PRERENDER_PORT } from "../playwright.config";
 
 /** React adopts the static HTML (slow on CI): wait for its fiber key before pressing anything. */
 async function hydrated(page: Page) {
@@ -158,4 +159,126 @@ test("Toolbar vertical (#238): ↑/↓ move, ←/→ do not; a pressed tool is t
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowUp");
   await expect(trash).toBeFocused();
+});
+
+// Edge cases on the server-rendered fixture tests/prerender-app/app/toolbar (review of #316).
+test.describe("Toolbar runtime (#238)", () => {
+  const stops = (bar: Locator) => bar.locator('[tabindex="0"]').count();
+  const open = async (page: Page) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto(`http://127.0.0.1:${PRERENDER_PORT}/toolbar`);
+    await page.waitForFunction(() => {
+      const el = document.querySelector("main");
+      return !!el && Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
+    });
+    const bar = page.getByRole("toolbar", { name: "Động" });
+    await expect.poll(() => stops(bar)).toBe(1);
+    return bar;
+  };
+  /** Click a fixture control without moving focus. */
+  const press = (page: Page, c: string) => page.evaluate((k) => (document.querySelector(`[data-c="${k}"]`) as HTMLButtonElement).click(), c);
+  /** Where Tab from the button before the bar lands. */
+  const tabIn = async (page: Page) => {
+    await page.getByRole("button", { name: "Trước" }).focus();
+    await page.keyboard.press("Tab");
+  };
+
+  test("tools added and removed at runtime join and leave the arrow order; a removed stop falls back to the first tool", async ({ page }) => {
+    const bar = await open(page);
+    await press(page, "add");
+    await bar.getByRole("button", { name: "Ba" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(bar.getByRole("button", { name: "Bốn" })).toBeFocused();
+    await expect.poll(() => stops(bar)).toBe(1);
+    // the focused tool (the stop) unmounts
+    await bar.getByRole("button", { name: "Hai" }).focus();
+    await press(page, "remove");
+    await expect(bar.getByRole("button", { name: "Hai" })).toHaveCount(0);
+    await expect.poll(() => stops(bar)).toBe(1);
+    await tabIn(page);
+    await expect(bar.getByRole("button", { name: "Một" })).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(bar.getByRole("button", { name: "Ba" })).toBeFocused();
+  });
+
+  test("the focused tool turning aria-disabled keeps focus and the Tab stop, and ignores Enter", async ({ page }) => {
+    const bar = await open(page);
+    const hai = bar.getByRole("button", { name: "Hai" });
+    await hai.focus();
+    await press(page, "lock");
+    await expect(hai).toHaveAttribute("aria-disabled", "true");
+    await expect(hai).toBeFocused();
+    await expect(hai).toHaveAttribute("tabindex", "0");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("[data-last]")).toHaveText("");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(hai).toBeFocused();
+  });
+
+  test("a stop hidden by a style change or a media query moves to a tool on screen; arrows skip hidden tools", async ({ page }) => {
+    const bar = await open(page);
+    const mot = bar.getByRole("button", { name: "Một" });
+    const hai = bar.getByRole("button", { name: "Hai" });
+    await expect(mot).toHaveAttribute("tabindex", "0");
+    await press(page, "hide");
+    await expect(mot).toBeHidden();
+    await expect(hai).toHaveAttribute("tabindex", "0");
+    await tabIn(page);
+    await expect(hai).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(hai).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(bar.getByRole("button", { name: "Ba" })).toBeFocused();
+    // shown again, then hidden by CSS alone (no DOM change): the stop follows
+    await press(page, "hide");
+    await mot.focus();
+    await expect(mot).toHaveAttribute("tabindex", "0");
+    await page.setViewportSize({ width: 500, height: 800 });
+    await expect(mot).toBeHidden();
+    await expect(hai).toHaveAttribute("tabindex", "0");
+    await expect.poll(() => stops(bar)).toBe(1);
+    await tabIn(page);
+    await expect(hai).toBeFocused();
+  });
+
+  test("a bar mounted in a hidden container has one Tab stop already, and still one once shown", async ({ page }) => {
+    await open(page);
+    const hidden = page.locator("[data-hidden-host]").getByRole("toolbar", { name: "Ẩn", includeHidden: true });
+    const x1 = hidden.getByRole("button", { name: "X1", includeHidden: true });
+    const x2 = hidden.getByRole("button", { name: "X2", includeHidden: true });
+    await expect(x1).toHaveAttribute("tabindex", "0");
+    await expect(x2).toHaveAttribute("tabindex", "-1");
+    await press(page, "show");
+    await expect(x1).toBeVisible();
+    await page.getByRole("button", { name: "Sau" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(x1).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(x2).not.toBeFocused();
+  });
+
+  test("loop={false} stops at the ends; a text field in a ToolbarItem keeps ←/→ for its caret", async ({ page }) => {
+    await open(page);
+    const bar = page.getByRole("toolbar", { name: "Không vòng" });
+    const first = bar.getByRole("button", { name: "Đầu" });
+    const last = bar.getByRole("button", { name: "Cuối" });
+    const field = bar.getByRole("textbox", { name: "Tìm" });
+    await first.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(first).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(last).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(last).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(field).toBeFocused();
+    await field.evaluate((el: HTMLInputElement) => el.setSelectionRange(3, 3));
+    await page.keyboard.press("ArrowLeft");
+    await expect(field).toBeFocused();
+    expect(await field.evaluate((el: HTMLInputElement) => el.selectionStart)).toBe(2);
+    await page.keyboard.press("Home");
+    await expect(field).toBeFocused();
+    expect(await field.evaluate((el: HTMLInputElement) => el.selectionStart)).toBe(0);
+  });
 });
