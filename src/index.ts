@@ -83,6 +83,7 @@ export * from "./DetailOverlay";
 export * from "./InputGroup";
 export * from "./Disclosure";
 export * from "./Toggle";
+export * from "./Toolbar";
 export * from "./Popover";
 export * from "./Command";
 export * from "./Slider";
