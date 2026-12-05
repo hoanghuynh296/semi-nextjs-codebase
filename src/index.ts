@@ -13,6 +13,7 @@ export * from "./MultiCombobox";
 export * from "./NumberInput";
 export * from "./NumPadPopup";
 export * from "./DatePicker";
+export * from "./ColorInput";
 export * from "./Pagination";
 export * from "./SearchInput";
 export * from "./SidePanel";
