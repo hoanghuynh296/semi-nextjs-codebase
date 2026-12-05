@@ -117,7 +117,7 @@ export default function ToolbarVertical() {
   const [tool, setTool] = useState<string>("move");
   return (
     <div className="flex items-start gap-4">
-      <div className="rounded-card border border-line bg-panel p-1">
+      <div className="rounded-control border border-line bg-panel p-1">
         <Toolbar label="Công cụ" orientation="vertical" size="md">
           <ToolbarGroup label="Công cụ vẽ">
             {TOOLS.map((t) => (

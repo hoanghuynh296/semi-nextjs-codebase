@@ -192,7 +192,7 @@ export function ToolbarButton({
   const { size } = useToolbar("ToolbarButton");
   const look = cn(
     pressed && "!bg-item-selected !text-strong",
-    disabled && "!cursor-not-allowed !text-muted hover:!bg-transparent active:!scale-100",
+    disabled && "!cursor-not-allowed !text-muted hover:!bg-transparent",
     className,
   );
   const props = {
