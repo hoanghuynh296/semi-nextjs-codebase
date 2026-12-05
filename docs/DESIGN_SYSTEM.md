@@ -94,7 +94,7 @@ decisions C-006, C-008.
 - **Phone first.** No horizontal page scroll at 375px; touch targets 44px; fields you type in are 16px below `sm`.
 - **No scrollbars.** Hidden everywhere (`base.css`); areas still scroll.
 - **App-styled controls only.** No native `<select>`, `<input type="date">` or `type="number"` (their OS popups ignore
-  the theme): `CustomSelect`, `DatePicker`, `NumberInput`.
+  the theme): `CustomSelect`, `DatePicker`, `NumberInput`; no `<input type="color">`: `ColorInput`.
 
 ## 1. Typography
 
@@ -1084,6 +1084,7 @@ and is listed in `semi-lint.json` → `skip.inline-svg-path`.
 | `Chip.tsx` | on-off chips (`Chip`, `CHIP_BASE`, `CHIP_CHECK`, `chipClass`, `chipIconClass`, `TAG`, `TONE_DOT`) |
 | `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap) |
 | `NumberInput` (+ `NumPadPopup`, `useCoarsePointer`) | every number field (app numpad on touch screens) |
+| `ColorInput` (+ `normalizeHex`, `hexToHsl`, `hslToHex`) | a colour the user owns as data (label, template text, filament, LED, chart series): swatch + hex field, themed picker with preset swatches and Hue / Saturation / Lightness sliders (no gradient area, C-022); the colour is set through `--semi-swatch`, so the app writes no `style` |
 | `SidePanel`, `SidePanelToggle`, `RefreshButton` | tool-app left panel, icon-only reload action |
 | Hooks (`Field.tsx`, `a11y.ts`, `floating.ts`) | `useField` (a custom control reads its `Field`: id, `aria-describedby`, invalid), `useDialog` (focus trap + scroll lock + Escape for a modal-like surface; built on `useFocusTrap` and `useScrollLock`; `modal: false`, 1.5.0+, leaves the page usable: no trap, no lock, Escape only from inside), `focusFirstField(root)` (focuses the first field only on `(hover: hover) and (pointer: fine)` unless focus already sits in a field; `Modal` and `Drawer` run it on open by default, `autoFocusFirstField={false}` opts out), `useBackdropClose` (a backdrop that wraps its panel closes only on a click that starts and ends on it), `useAnchoredPosition` (fixed menu / tooltip next to its trigger, flips above, never clipped), `useCoarsePointer`, `useTheme` |
 | `@semi/ui/styles` → `surfaces.ts` | `SHELL_*`, `CARD`, `PRESSABLE` (an app's own clickable tile or row on a link: hover fill, the same fill pressed, focus ring, no shrink; §4g), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN` / `ICON_BTN_DANGER`, `STATUS_PILL`, `STATUS_DOT`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`, `FORM_PAGE`, `FORM_ACTIONS`, `FORM_ACTIONS_STICKY` |
@@ -1099,7 +1100,7 @@ A component used by **two or more Semi apps** belongs here; open a change in the
 
 Wrap every control in `<Field label hint error required kind>` (`kind` sets the phone keyboard and autofill, §9b): it renders the label (`FIELD_LABEL`), links the hint / error
 with `aria-describedby`, sets `aria-invalid` and announces the error (`role="alert"`). `Input`, `Textarea`,
-`NumberInput`, `CustomSelect` (`variant="field"`) and `CustomCombobox` read the Field automatically:
+`NumberInput`, `ColorInput`, `CustomSelect` (`variant="field"`) and `CustomCombobox` read the Field automatically:
 
 ```tsx
 <Field label="Tên máy in" hint="Hiện trên thẻ." error={errors.name} required>
@@ -1144,6 +1145,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Fixed parts around an input | `InputGroup` (`start` / `end`: prefix, unit, small button) |
 | A number by dragging | `Slider` (one thumb, or `range` for min–max; `format` for units) |
 | Pick a day / a range on the page | `Calendar` (`mode` single / range); a date field → `DatePicker` (uses Calendar) |
+| A colour that is content (label, template text, LED) | `ColorInput` (`swatches` for the app's presets, kept in one file with a `literal-colour-value` skip, reason "data colours"); status colours → `Chip` / `Badge` tones, never a colour picker for the UI's own theme |
 | Where the page sits | `Breadcrumb` (collapses the middle into "…" past `maxItems`) |
 | Hide / show sections | `Collapsible` (one), `Accordion` (list; `type` single / multiple) |
 | Small interactive panel under a trigger | `Popover` (non-modal dialog); a hover preview of a link → `HoverCard` |
@@ -1194,7 +1196,7 @@ Every exported component marks its root element with `data-semi="<ComponentName>
 - Triggers keep their own props: `Popover`, `HoverCard`, `Tooltip` and `Menu` add theirs to the trigger element
   without replacing its `ref` or handlers (the trigger's handler runs first; `preventDefault()` there skips ours).
 - Boundaries and states (WCAG 1.4.11): checkboxes and radios keep `border-control-line` (≥ 3:1). Text-like fields
-  (`Input`, `NumberInput`, `Textarea`, `HintTextarea`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `DatePicker`,
+  (`Input`, `NumberInput`, `Textarea`, `HintTextarea`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `DatePicker`, `ColorInput`,
   `SearchInput`, `SearchPill`, `Command`, `InputGroup`, `InputOTP`) use the 1.0 quiet field style (`bg-field`, 1px
   `border-field-line`, `rounded-control`; on focus `border-field-line-focus` + `bg-field-focus`, no glow ring). Their
   resting edge is below 3:1 by the owner's choice (C-007; 3:1 under increased contrast, next point), backed by a keyboard-only (`:focus-visible`) 2px
@@ -1263,7 +1265,8 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   `pointer-coarse` + `max-sm`, real size, so neighbours never share a tap point): `SegmentedControl` (the track
   grows to 52px), `PillTabs`, `Tabs`, `TextTabs` (44px tall, the word stays on the baseline), `ToggleGroup` /
   `Toggle`, `ThemeSwitcher` segments, `Menubar` menus, `FilterChipRow` chips and "Xoá lọc", `ChatModelPicker` chips,
-  `Breadcrumb` links and "…", the `DataTable` sort buttons and select-all cell (the header row is 44px there), the
+  `Breadcrumb` links and "…", the `DataTable` sort buttons and select-all cell (the header row is 44px there; on any coarse pointer at every width and text size, the opt-out
+  too, the header row is 44px, so a tap near any edge of select-all's 44px area lands on it, #302), the
   `Stepper` − + (44 × 44, flush with its 44px track). Rows that scroll keep scrolling sideways on one row; a
   `ToggleGroup` is never wider than its container and scrolls inside its own track (labels never wrap; ←/→ keep the
   focused option in view), so an app needs no wrapper. A labelled

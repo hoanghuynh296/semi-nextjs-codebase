@@ -8,7 +8,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 ## Machine-readable
 
-- [components.json](./components.json): all 180 components, hooks and constants with props, summaries and their doc page
+- [components.json](./components.json): all 181 components, hooks and constants with props, summaries and their doc page
 - [docs/components/README.md](./docs/components/README.md): every component doc by group, with when to use it
 - [QUICK_REF.md](./docs/QUICK_REF.md): Quick reference: the rules and imports to read before any UI change
 - [DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md): Full design system rules (layout, colour, components, accessibility, anti-patterns)
@@ -46,6 +46,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 - [Calendar](./components/calendar/) ([markdown](./docs/components/calendar.md)): A month grid to pick one day or a range (YYYY-MM-DD, weeks start on Monday). DatePicker shows it in a popover; place it inline for schedules and report filters. Components: Calendar.
 - [Checkbox](./components/checkbox/) ([markdown](./docs/components/checkbox.md)): A native checkbox with label and description, checked fill in the accent, and an indeterminate state for “select all”. Components: Checkbox.
+- [Color input](./components/color-input/) ([markdown](./docs/components/color-input.md)): A colour the user owns as data: a swatch and its hex in one field, and a themed picker with preset swatches and Hue / Saturation / Lightness sliders. Never type="color". Components: ColorInput.
 - [Combobox](./components/combobox/) ([markdown](./docs/components/combobox.md)): CustomCombobox: type to filter a long or grouped list (diacritic-aware, IME-safe), then pick one value or keep a new one. Components: CustomCombobox.
 - [Date picker](./components/date-picker/) ([markdown](./docs/components/date-picker.md)): A date field with a Calendar popover (YYYY-MM-DD, min / max). Never type="date". Components: DatePicker.
 - [Field, Input, Textarea](./components/field/) ([markdown](./docs/components/field.md)): Field gives any control a label, a hint and an error, wired for screen readers; `kind` sets the phone keyboard, autofill and Enter key of an email, phone, number, money, URL, search or password field. Input and Textarea are the standard text controls (bg-field, h-field). Components: Field, Input, Textarea.
@@ -250,7 +251,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - `Modal`: portal dialog with `MODAL_BACKDROP`, `MODAL_PANEL`, `MODAL_HEAD`, `MODAL_CLOSE`, and `footer` (`MODAL_FOOT`).
 - **Controls (`@semi/ui`):**
   - `Icon` by role (1.5.0+; older: `w-4 h-4`): `size="xs"` tag, check 12 · `"sm"` chevron, close, in-field, meta 14 · `"md"` beside `text-ui` 16 · `"md-control"` beside `text-control` 16 · `"lg"` alone in a bar's button, tab bar 20 · `"xl"` empty state 24, stroke 1.75; under a text size box and stroke follow the text (`docs/TOKENS.md` Icon sizes); an icon-only action in the content stays `md`; no `w-* h-*` class or `strokeWidth` (`icon-size` warns unless the app set `"textSize": "legacy"`). `IconTile` (`size="sm|md|lg"`). Follow semantic icon mapping in `docs/ICONS.md` (e.g. `trash` for delete, `close` for dialog dismiss, `refresh` for sync, `sliders` for parameters, `user` for profiles, `filter` for lists, `sun`/`moon` for theme). New icons go into `ICONS` in `@semi/ui` (never inline `<svg><path>`; no ✕ ✓ ✗ glyphs).
-  - `Pills`, `Chip` (+ `tone`), `Badge` (`tone="purple|blue|emerald|amber|rose|sky|..."`), `SearchInput`, `CustomSelect` (toolbar default vs `variant="field"` in forms), `CustomCombobox`, `DatePicker`, `Pagination`, `NumberInput` (+ `NumPadPopup`). Never native `<select>`, `type="date"`, `type="number"`.
+  - `Pills`, `Chip` (+ `tone`), `Badge` (`tone="purple|blue|emerald|amber|rose|sky|..."`), `SearchInput`, `CustomSelect` (toolbar default vs `variant="field"` in forms), `CustomCombobox`, `DatePicker`, `ColorInput` (a colour the user owns as data), `Pagination`, `NumberInput` (+ `NumPadPopup`). Never native `<select>`, `type="date"`, `type="number"`.
   - `AppHeader` (stand-alone tool/3D app top bar), `PageActions`, `SidePanel`, `RefreshButton`, `ExternalLink`, `Markdown`.
   - Loading: `Skeleton` / `SkeletonCard` / `SkeletonGrid` / `SkeletonRows` / `PageSkeleton` (`shape="cards|list|detail|workspace"`, quiet `motion-pulse` opacity pulse, stops under reduced motion); no "Đang tải…" text or page spinners. Only exception: `BootLoader` (below).
   - States (§13, §13c): `EmptyState variant="first-use"` (one icon, one sentence, one primary action) or `"no-results"` (+ `onClearFilters` → "Xoá lọc"); hide the title-row primary while the empty state shows its own; `ErrorState onRetry`, `NotFound`, `Forbidden` (link home). Each route group ships `loading.tsx` (`<PageSkeleton shape inShell />`), `error.tsx` (`<ErrorState headingLevel={1} onRetry={reset} />`), `not-found.tsx` (`<NotFound />`), plus root `app/error.tsx` and `app/global-error.tsx`; `npx semi example states`.
@@ -303,7 +304,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 ## Component inventory
 
 <!-- generated:components:start (scripts/build-manifest.mjs) -->
-**Components (180)** — full props / summaries in `node_modules/@semi/ui/components.json`:
+**Components (181)** — full props / summaries in `node_modules/@semi/ui/components.json`:
 
 - `Agent`: `Reasoning`, `ToolCall`, `Sources`, `Citation`, `TaskList`, `ActionConfirmation`, `FileTree`, `ContextMeter`
 - `AppHeader`: `AppHeader`
@@ -322,6 +323,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 - `Chip`: `Chip`
 - `Choice`: `Checkbox`, `Switch`, `RadioGroup`
 - `CodeBlock`: `CodeBlock`
+- `ColorInput`: `ColorInput`
 - `Command`: `Command`, `CommandDialog`, `CommandPalette`
 - `CountBadge`: `CountBadge`, `NewTag`
 - `CustomCombobox`: `CustomCombobox`
@@ -402,7 +404,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 - `formValidation`: `FormErrorSummary`
 - `locale`: `SemiLocaleProvider`
 
-**Hooks:** `useAppShell`, `useHotkey`, `useRegisterCommands`, `useDetailParam`, `useField`, `useListSelection`, `useFilterParams`, `useCoarsePointer`, `useRecordCrumb`, `useTheme`, `useOptionalTheme`, `useThemeChoices`, `useThemeUtility`, `useScrollLock`, `useBackdropClose`, `useFocusTrap`, `useDialog`, `useAnchoredPosition`, `useFormValidation`, `useSemiLocale`, `useScrollEdges`, `useTabParam`, `useUnsavedGuard` · **Functions:** `navScript`, `isoDay`, `parseDay`, `chipClass`, `chipIconClass`, `filterCommands`, `openCommandPalette`, `openDetail`, `pageWindow`, `startTask`, `themeChoices`, `themeScript`, `updateToast`, `dismissToast`, `focusFirstField`, `ensureFocusModality`, `confirmDialog`, `confirmDelete`, `kindAttrs`, `readFilterValues`, `readFilters`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `parseSort`, `formatSort`, `readSort`, `writeSort`, `composeRefs`, `cloneTrigger`, `normalizeSearch`, `searchRows`, `sortRows`, `currentSearch`, `navigationApi`, `subscribeUrl`, `holdPending`, `flushPending`, `writeSearch`, `patchSearch`, `replaceFilters`, `cn`
+**Hooks:** `useAppShell`, `useHotkey`, `useRegisterCommands`, `useDetailParam`, `useField`, `useListSelection`, `useFilterParams`, `useCoarsePointer`, `useRecordCrumb`, `useTheme`, `useOptionalTheme`, `useThemeChoices`, `useThemeUtility`, `useScrollLock`, `useBackdropClose`, `useFocusTrap`, `useDialog`, `useAnchoredPosition`, `useFormValidation`, `useSemiLocale`, `useScrollEdges`, `useTabParam`, `useUnsavedGuard` · **Functions:** `navScript`, `isoDay`, `parseDay`, `chipClass`, `chipIconClass`, `filterCommands`, `openCommandPalette`, `openDetail`, `pageWindow`, `startTask`, `themeChoices`, `themeScript`, `updateToast`, `dismissToast`, `focusFirstField`, `ensureFocusModality`, `normalizeHex`, `hexToHsl`, `hslToHex`, `confirmDialog`, `confirmDelete`, `kindAttrs`, `readFilterValues`, `readFilters`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `parseSort`, `formatSort`, `readSort`, `writeSort`, `composeRefs`, `cloneTrigger`, `normalizeSearch`, `searchRows`, `sortRows`, `currentSearch`, `navigationApi`, `subscribeUrl`, `holdPending`, `flushPending`, `writeSearch`, `patchSearch`, `replaceFilters`, `cn`
 <!-- generated:components:end -->
 
 
@@ -506,7 +508,7 @@ decisions C-006, C-008.
 - **Phone first.** No horizontal page scroll at 375px; touch targets 44px; fields you type in are 16px below `sm`.
 - **No scrollbars.** Hidden everywhere (`base.css`); areas still scroll.
 - **App-styled controls only.** No native `<select>`, `<input type="date">` or `type="number"` (their OS popups ignore
-  the theme): `CustomSelect`, `DatePicker`, `NumberInput`.
+  the theme): `CustomSelect`, `DatePicker`, `NumberInput`; no `<input type="color">`: `ColorInput`.
 
 ## 1. Typography
 
@@ -1496,6 +1498,7 @@ and is listed in `semi-lint.json` → `skip.inline-svg-path`.
 | `Chip.tsx` | on-off chips (`Chip`, `CHIP_BASE`, `CHIP_CHECK`, `chipClass`, `chipIconClass`, `TAG`, `TONE_DOT`) |
 | `SearchInput`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `OptionCards`, `DatePicker`, `Pagination` | toolbar and form inputs (`CustomCombobox` & `MultiCombobox`: diacritic-aware, IME-safe search + `group` headings; `OptionCards`: selectable radio-group cards with neutral `item-selected` fill, 8px grid gap) |
 | `NumberInput` (+ `NumPadPopup`, `useCoarsePointer`) | every number field (app numpad on touch screens) |
+| `ColorInput` (+ `normalizeHex`, `hexToHsl`, `hslToHex`) | a colour the user owns as data (label, template text, filament, LED, chart series): swatch + hex field, themed picker with preset swatches and Hue / Saturation / Lightness sliders (no gradient area, C-022); the colour is set through `--semi-swatch`, so the app writes no `style` |
 | `SidePanel`, `SidePanelToggle`, `RefreshButton` | tool-app left panel, icon-only reload action |
 | Hooks (`Field.tsx`, `a11y.ts`, `floating.ts`) | `useField` (a custom control reads its `Field`: id, `aria-describedby`, invalid), `useDialog` (focus trap + scroll lock + Escape for a modal-like surface; built on `useFocusTrap` and `useScrollLock`; `modal: false`, 1.5.0+, leaves the page usable: no trap, no lock, Escape only from inside), `focusFirstField(root)` (focuses the first field only on `(hover: hover) and (pointer: fine)` unless focus already sits in a field; `Modal` and `Drawer` run it on open by default, `autoFocusFirstField={false}` opts out), `useBackdropClose` (a backdrop that wraps its panel closes only on a click that starts and ends on it), `useAnchoredPosition` (fixed menu / tooltip next to its trigger, flips above, never clipped), `useCoarsePointer`, `useTheme` |
 | `@semi/ui/styles` → `surfaces.ts` | `SHELL_*`, `CARD`, `PRESSABLE` (an app's own clickable tile or row on a link: hover fill, the same fill pressed, focus ring, no shrink; §4g), `CARD_HOVER`, `CARD_BORDERED`, `CARD_BORDERED_HOVER`, `CARD_ACTIVE`, `HERO`, `TILE`, `SECTION_*`, `COUNT_PILL`, `EMPTY`, `ICON_BTN` / `ICON_BTN_DANGER`, `STATUS_PILL`, `STATUS_DOT`, `STICKY_TOOLBAR`, `MODAL_*`, `FIELD_LABEL`, `FIELD_INPUT`, `FIELD_TEXTAREA`, `FORM_PAGE`, `FORM_ACTIONS`, `FORM_ACTIONS_STICKY` |
@@ -1511,7 +1514,7 @@ A component used by **two or more Semi apps** belongs here; open a change in the
 
 Wrap every control in `<Field label hint error required kind>` (`kind` sets the phone keyboard and autofill, §9b): it renders the label (`FIELD_LABEL`), links the hint / error
 with `aria-describedby`, sets `aria-invalid` and announces the error (`role="alert"`). `Input`, `Textarea`,
-`NumberInput`, `CustomSelect` (`variant="field"`) and `CustomCombobox` read the Field automatically:
+`NumberInput`, `ColorInput`, `CustomSelect` (`variant="field"`) and `CustomCombobox` read the Field automatically:
 
 ```tsx
 <Field label="Tên máy in" hint="Hiện trên thẻ." error={errors.name} required>
@@ -1556,6 +1559,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Fixed parts around an input | `InputGroup` (`start` / `end`: prefix, unit, small button) |
 | A number by dragging | `Slider` (one thumb, or `range` for min–max; `format` for units) |
 | Pick a day / a range on the page | `Calendar` (`mode` single / range); a date field → `DatePicker` (uses Calendar) |
+| A colour that is content (label, template text, LED) | `ColorInput` (`swatches` for the app's presets, kept in one file with a `literal-colour-value` skip, reason "data colours"); status colours → `Chip` / `Badge` tones, never a colour picker for the UI's own theme |
 | Where the page sits | `Breadcrumb` (collapses the middle into "…" past `maxItems`) |
 | Hide / show sections | `Collapsible` (one), `Accordion` (list; `type` single / multiple) |
 | Small interactive panel under a trigger | `Popover` (non-modal dialog); a hover preview of a link → `HoverCard` |
@@ -1606,7 +1610,7 @@ Every exported component marks its root element with `data-semi="<ComponentName>
 - Triggers keep their own props: `Popover`, `HoverCard`, `Tooltip` and `Menu` add theirs to the trigger element
   without replacing its `ref` or handlers (the trigger's handler runs first; `preventDefault()` there skips ours).
 - Boundaries and states (WCAG 1.4.11): checkboxes and radios keep `border-control-line` (≥ 3:1). Text-like fields
-  (`Input`, `NumberInput`, `Textarea`, `HintTextarea`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `DatePicker`,
+  (`Input`, `NumberInput`, `Textarea`, `HintTextarea`, `CustomSelect`, `CustomCombobox`, `MultiCombobox`, `DatePicker`, `ColorInput`,
   `SearchInput`, `SearchPill`, `Command`, `InputGroup`, `InputOTP`) use the 1.0 quiet field style (`bg-field`, 1px
   `border-field-line`, `rounded-control`; on focus `border-field-line-focus` + `bg-field-focus`, no glow ring). Their
   resting edge is below 3:1 by the owner's choice (C-007; 3:1 under increased contrast, next point), backed by a keyboard-only (`:focus-visible`) 2px
@@ -1675,7 +1679,8 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   `pointer-coarse` + `max-sm`, real size, so neighbours never share a tap point): `SegmentedControl` (the track
   grows to 52px), `PillTabs`, `Tabs`, `TextTabs` (44px tall, the word stays on the baseline), `ToggleGroup` /
   `Toggle`, `ThemeSwitcher` segments, `Menubar` menus, `FilterChipRow` chips and "Xoá lọc", `ChatModelPicker` chips,
-  `Breadcrumb` links and "…", the `DataTable` sort buttons and select-all cell (the header row is 44px there), the
+  `Breadcrumb` links and "…", the `DataTable` sort buttons and select-all cell (the header row is 44px there; on any coarse pointer at every width and text size, the opt-out
+  too, the header row is 44px, so a tap near any edge of select-all's 44px area lands on it, #302), the
   `Stepper` − + (44 × 44, flush with its 44px track). Rows that scroll keep scrolling sideways on one row; a
   `ToggleGroup` is never wider than its container and scrolls inside its own track (labels never wrap; ←/→ keep the
   focused option in view), so an app needs no wrapper. A labelled
@@ -4843,6 +4848,132 @@ A checkbox, alone (a row's select box, with `aria-label`) or with a label and de
 - On touch screens (any coarse pointer) the hit area is 44 × 44 px around the box; the visible size does not change. Inside a text size, on touch or in a window under 64rem, a box without a label takes 24 × 24 px of the layout, so a list of select boxes needs 10px or more above and below each row (py-2.5) to keep their 44px areas apart; a py-2 list still overlaps.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/checkbox/ and the types in src/ -->
+
+
+---
+
+<!-- docs/components/color-input.md -->
+
+# Color input
+
+A colour the user owns as data: a swatch and its hex in one field, and a themed picker with preset swatches and Hue / Saturation / Lightness sliders. Never type="color".
+
+## When to use
+
+- A colour that is content, chosen by the person: a label or calendar category colour, the text colour of a template field, a brand colour in a store builder, a filament or LED colour, a chart series colour they choose.
+
+## Use something else when
+
+| Need | Use |
+|---|---|
+| A status colour (success, warning, danger) or a coloured tag | Chip / Badge tones |
+| Theming the app's own UI | The brand kit (docs/BRANDS.md), never ColorInput |
+
+## Import
+
+```tsx
+import { ColorInput, normalizeHex } from "@semi/ui";
+```
+
+## Examples
+
+### Basic
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { ColorInput } from "@semi/ui";
+
+export default function ColorInputBasic() {
+  const [colour, setColour] = useState("#1d4ed8");
+  return <ColorInput value={colour} onChange={setColour} aria-label="Màu nhãn" className="max-w-56" />;
+}
+```
+
+### With preset swatches
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { ColorInput } from "@semi/ui";
+
+// The app's own preset data colours: in an app, keep them in one file with a semi-lint.json skip for
+// literal-colour-value, reason "data colours".
+const LABEL_COLOURS = ["#1f2937", "#b91c1c", "#c2410c", "#15803d", "#1d4ed8", "#7e22ce", "#ffffff"];
+
+export default function ColorInputSwatches() {
+  const [colour, setColour] = useState("#15803d");
+  return <ColorInput value={colour} onChange={setColour} swatches={LABEL_COLOURS} aria-label="Màu nhãn" className="max-w-56" />;
+}
+```
+
+### In a form
+
+Inside a Field: the label names the hex field, the hint and error are linked; the save handler checks with normalizeHex.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Button, ColorInput, Field, Input, normalizeHex } from "@semi/ui";
+
+const TEXT_COLOURS = ["#111827", "#374151", "#b91c1c", "#1d4ed8"];
+
+export default function ColorInputForm() {
+  const [name, setName] = useState("Họ và tên");
+  const [colour, setColour] = useState("#111827");
+  const [error, setError] = useState<string | undefined>();
+  return (
+    <div className="grid gap-4 max-w-sm">
+      <Field label="Trường chữ">
+        <Input value={name} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field label="Màu chữ" hint="Gõ #rgb hoặc #rrggbb, hoặc bấm ô màu để chọn." error={error}>
+        <ColorInput value={colour} onChange={setColour} swatches={TEXT_COLOURS} />
+      </Field>
+      <div>
+        <Button onClick={() => setError(normalizeHex(colour) ? undefined : "Màu phải có dạng #rrggbb.")}>Lưu mẫu</Button>
+      </div>
+    </div>
+  );
+}
+```
+
+## API
+
+### ColorInput
+
+A colour field: a swatch button that opens the picker, then the hex (`#rgb` / `#rrggbb`, with or without `#`; `#rrggbb`
+counts as typed, `#rgb` on blur or Enter).
+`onChange` always gets lower-case `#rrggbb`. Invalid text marks the field `aria-invalid` and goes back to the last
+valid colour on blur. Inside a `Field` it takes the field's id, label, hint / error and `aria-invalid`.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `value` * | `string` |  | The colour, `#rrggbb` (`#rgb` and no `#` are read too). |
+| `onChange` * | `(value: string) => void` |  | Called with a lower-case `#rrggbb` (typed, picked from a swatch, the sliders or the screen). |
+| `swatches` | `string[]` |  | The app's preset colours, `#rgb` / `#rrggbb` (data: keep them in one file with a `literal-colour-value` skip, reason "data colours"). An entry that is not a hex colour is left out, with a console warning in development. |
+| `disabled` | `boolean` | `false` |  |
+| `id` | `string` |  | Id of the hex field (a `Field` gives one). |
+| `aria-label` | `string` |  | Name of the hex field when there is no `Field` label. |
+| `className` | `string` |  |  |
+
+## Accessibility
+
+- The hex field is a text input named by the Field label (or aria-label) with the Field's hint / error; invalid text sets aria-invalid and goes back to the last valid colour on blur.
+- The swatch is a button named "Pick a colour, now #rrggbb" that opens a dialog: Escape closes it and returns focus to the swatch; tabbing out or a click outside closes it.
+- Preset swatches are a radio group (arrow keys move and pick, Home / End), each named by its hex; the chosen one carries a check, not colour alone. Hue, Saturation and Lightness are Sliders (arrows, PageUp / PageDown, Home / End).
+- Every swatch has a control-line border (≥ 3:1), so white and black stay visible in both themes.
+
+## Notes
+
+- onChange always gets lower-case #rrggbb; typing accepts #rrggbb as typed and #rgb on blur or Enter (while typing it is the start of a 6-digit colour), with or without #; a swatch entry that is not a hex colour is left out with a dev warning. normalizeHex(text) gives the same check for a save handler.
+- The colour is applied through the CSS custom property --semi-swatch inside the component: the app writes no style and needs no lint skip. The app's preset colours are data: keep them in one file with a semi-lint.json skip for literal-colour-value, reason "data colours".
+- No gradient area: the picker uses flat sliders (flat UI, docs/DECISIONS.md). A pipette button appears where the browser has the EyeDropper API.
+
+<!-- GENERATED by scripts/build-docs.mjs from examples/color-input/ and the types in src/ -->
 
 
 ---

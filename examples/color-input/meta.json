@@ -1,0 +1,50 @@
+{
+  "title": "Color input",
+  "group": "Forms",
+  "description": "A colour the user owns as data: a swatch and its hex in one field, and a themed picker with preset swatches and Hue / Saturation / Lightness sliders. Never type=\"color\".",
+  "components": [
+    "ColorInput"
+  ],
+  "imports": [
+    "normalizeHex"
+  ],
+  "when": [
+    "A colour that is content, chosen by the person: a label or calendar category colour, the text colour of a template field, a brand colour in a store builder, a filament or LED colour, a chart series colour they choose."
+  ],
+  "instead": [
+    {
+      "need": "A status colour (success, warning, danger) or a coloured tag",
+      "use": "Chip / Badge tones"
+    },
+    {
+      "need": "Theming the app's own UI",
+      "use": "The brand kit (docs/BRANDS.md), never ColorInput"
+    }
+  ],
+  "a11y": [
+    "The hex field is a text input named by the Field label (or aria-label) with the Field's hint / error; invalid text sets aria-invalid and goes back to the last valid colour on blur.",
+    "The swatch is a button named \"Pick a colour, now #rrggbb\" that opens a dialog: Escape closes it and returns focus to the swatch; tabbing out or a click outside closes it.",
+    "Preset swatches are a radio group (arrow keys move and pick, Home / End), each named by its hex; the chosen one carries a check, not colour alone. Hue, Saturation and Lightness are Sliders (arrows, PageUp / PageDown, Home / End).",
+    "Every swatch has a control-line border (≥ 3:1), so white and black stay visible in both themes."
+  ],
+  "notes": [
+    "onChange always gets lower-case #rrggbb; typing accepts #rrggbb as typed and #rgb on blur or Enter (while typing it is the start of a 6-digit colour), with or without #; a swatch entry that is not a hex colour is left out with a dev warning. normalizeHex(text) gives the same check for a save handler.",
+    "The colour is applied through the CSS custom property --semi-swatch inside the component: the app writes no style and needs no lint skip. The app's preset colours are data: keep them in one file with a semi-lint.json skip for literal-colour-value, reason \"data colours\".",
+    "No gradient area: the picker uses flat sliders (flat UI, docs/DECISIONS.md). A pipette button appears where the browser has the EyeDropper API."
+  ],
+  "examples": [
+    {
+      "file": "basic",
+      "title": "Basic"
+    },
+    {
+      "file": "swatches",
+      "title": "With preset swatches"
+    },
+    {
+      "file": "form",
+      "title": "In a form",
+      "description": "Inside a Field: the label names the hex field, the hint and error are linked; the save handler checks with normalizeHex."
+    }
+  ]
+}
