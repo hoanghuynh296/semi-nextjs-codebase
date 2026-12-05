@@ -17,8 +17,6 @@ import { hexToHsl, hslToHex, normalizeHex, type Hsl } from "./colorValue";
 import { FIELD_INPUT } from "../styles/surfaces";
 import { FOCUS_RING, HIT_AREA, cn } from "../styles/utils";
 
-export { normalizeHex } from "./colorValue";
-
 const INVALID = "aria-invalid:border-danger-fg aria-invalid:focus:border-danger-fg";
 /** The user's colour as a fill: `--semi-swatch` is set on the element; the control-line border keeps white on a light
  * field and black on a dark one visible (≥ 3:1, WCAG 1.4.11). */

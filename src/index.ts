@@ -14,6 +14,7 @@ export * from "./NumberInput";
 export * from "./NumPadPopup";
 export * from "./DatePicker";
 export * from "./ColorInput";
+export { normalizeHex, hexToHsl, hslToHex, type Hsl } from "./colorValue";
 export * from "./Pagination";
 export * from "./SearchInput";
 export * from "./SidePanel";
