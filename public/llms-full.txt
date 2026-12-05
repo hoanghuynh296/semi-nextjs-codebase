@@ -4723,7 +4723,8 @@ export default function ColorInputForm() {
 
 ### ColorInput
 
-A colour field: a swatch button that opens the picker, then the hex (`#rgb` / `#rrggbb`, with or without `#`).
+A colour field: a swatch button that opens the picker, then the hex (`#rgb` / `#rrggbb`, with or without `#`; `#rrggbb`
+counts as typed, `#rgb` on blur or Enter).
 `onChange` always gets lower-case `#rrggbb`. Invalid text marks the field `aria-invalid` and goes back to the last
 valid colour on blur. Inside a `Field` it takes the field's id, label, hint / error and `aria-invalid`.
 
@@ -4731,7 +4732,7 @@ valid colour on blur. Inside a `Field` it takes the field's id, label, hint / er
 |---|---|---|---|
 | `value` * | `string` |  | The colour, `#rrggbb` (`#rgb` and no `#` are read too). |
 | `onChange` * | `(value: string) => void` |  | Called with a lower-case `#rrggbb` (typed, picked from a swatch, the sliders or the screen). |
-| `swatches` | `string[]` |  | The app's preset colours (data: keep them in one file with a `literal-colour-value` skip, reason "data colours"). |
+| `swatches` | `string[]` |  | The app's preset colours, `#rgb` / `#rrggbb` (data: keep them in one file with a `literal-colour-value` skip, reason "data colours"). An entry that is not a hex colour is left out, with a console warning in development. |
 | `disabled` | `boolean` | `false` |  |
 | `id` | `string` |  | Id of the hex field (a `Field` gives one). |
 | `aria-label` | `string` |  | Name of the hex field when there is no `Field` label. |
@@ -4746,7 +4747,7 @@ valid colour on blur. Inside a `Field` it takes the field's id, label, hint / er
 
 ## Notes
 
-- onChange always gets lower-case #rrggbb; typing accepts #rgb / #rrggbb with or without #. normalizeHex(text) gives the same check for a save handler.
+- onChange always gets lower-case #rrggbb; typing accepts #rrggbb as typed and #rgb on blur or Enter (while typing it is the start of a 6-digit colour), with or without #; a swatch entry that is not a hex colour is left out with a dev warning. normalizeHex(text) gives the same check for a save handler.
 - The colour is applied through the CSS custom property --semi-swatch inside the component: the app writes no style and needs no lint skip. The app's preset colours are data: keep them in one file with a semi-lint.json skip for literal-colour-value, reason "data colours".
 - No gradient area: the picker uses flat sliders (flat UI, docs/DECISIONS.md). A pipette button appears where the browser has the EyeDropper API.
 

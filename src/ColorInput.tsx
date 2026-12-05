@@ -23,7 +23,12 @@ const INVALID = "aria-invalid:border-danger-fg aria-invalid:focus:border-danger-
 const SWATCH = "bg-(--semi-swatch) border border-control-line";
 const swatchVar = (hex: string | null) => (hex ? ({ "--semi-swatch": hex } as React.CSSProperties) : undefined);
 
-/** Hex text of a colour: shows what is typed while it has focus, the value otherwise; reports a valid colour as typed. */
+const SIX_DIGITS = /^#?[0-9a-f]{6}$/i;
+
+/**
+ * Hex text of a colour: shows what is typed while it has focus, the value otherwise. A 6-digit colour is reported as it
+ * is typed; a `#rgb` one only on blur or Enter (while typing it is the start of a 6-digit one: "#1d4" of "#1d4ed8").
+ */
 function HexField({
   value,
   onChange,
@@ -39,6 +44,12 @@ function HexField({
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? normalizeHex(value) ?? value;
   const bad = draft !== null && normalizeHex(draft) === null;
+  const current = normalizeHex(value);
+  const commit = () => {
+    const hex = draft === null ? null : normalizeHex(draft);
+    if (hex && hex !== current) onChange(hex);
+    setDraft(null);
+  };
   return (
     <input
       type="text"
@@ -52,11 +63,16 @@ function HexField({
       onChange={(e) => {
         const text = e.target.value;
         setDraft(text);
-        const hex = normalizeHex(text);
-        if (hex && hex !== normalizeHex(value)) onChange(hex);
+        const hex = SIX_DIGITS.test(text.trim()) ? normalizeHex(text) : null;
+        if (hex && hex !== current) onChange(hex);
+      }}
+      onKeyDown={(e) => {
+        rest.onKeyDown?.(e);
+        if (e.key !== "Enter" || e.nativeEvent.isComposing || e.keyCode === 229) return;
+        commit();
       }}
       onBlur={(e) => {
-        setDraft(null); // invalid text goes back to the last valid colour
+        commit(); // a #rgb colour counts now; invalid text goes back to the last valid colour
         rest.onBlur?.(e);
       }}
       className={cn(FIELD_INPUT, INVALID, "tabular-nums", className)}
@@ -64,10 +80,16 @@ function HexField({
   );
 }
 
-/** The app's preset colours: a radio group (arrow keys move and pick, Home / End), the chosen one marked with a check. */
+/** The app's preset colours: a radio group (arrow keys move and pick, Home / End), the chosen one marked with a check.
+ * An entry that is not a hex colour is left out (with a warning in development). */
 function SwatchRow({ swatches, value, onChange, label }: { swatches: string[]; value: string | null; onChange: (hex: string) => void; label: string }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const list = swatches.map((s) => normalizeHex(s)).filter((s): s is string => s !== null);
+  const dropped = swatches.filter((s) => normalizeHex(s) === null).join(", ");
+  useEffect(() => {
+    if (dropped && typeof process !== "undefined" && process.env.NODE_ENV !== "production")
+      console.warn(`@semi/ui ColorInput: swatches ${dropped} are not #rgb / #rrggbb colours and are left out.`);
+  }, [dropped]);
   const current = value ? list.indexOf(value) : -1;
   const pick = (i: number) => {
     onChange(list[i]);
@@ -81,7 +103,8 @@ function SwatchRow({ swatches, value, onChange, label }: { swatches: string[]; v
     pick(to > last ? 0 : to < 0 ? last : to);
   };
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+    // 28px swatches: 16px apart with a coarse pointer, so their 44px tap areas (HIT_AREA) never overlap
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2 any-pointer-coarse:gap-4 semi-touch:gap-4">
       {list.map((hex, i) => {
         const on = i === current;
         return (
@@ -116,7 +139,8 @@ function SwatchRow({ swatches, value, onChange, label }: { swatches: string[]; v
 type EyeDropperApi = new () => { open: () => Promise<{ sRGBHex: string }> };
 
 /**
- * A colour field: a swatch button that opens the picker, then the hex (`#rgb` / `#rrggbb`, with or without `#`).
+ * A colour field: a swatch button that opens the picker, then the hex (`#rgb` / `#rrggbb`, with or without `#`; `#rrggbb`
+ * counts as typed, `#rgb` on blur or Enter).
  * `onChange` always gets lower-case `#rrggbb`. Invalid text marks the field `aria-invalid` and goes back to the last
  * valid colour on blur. Inside a `Field` it takes the field's id, label, hint / error and `aria-invalid`.
  */
@@ -133,7 +157,8 @@ export function ColorInput({
   value: string;
   /** Called with a lower-case `#rrggbb` (typed, picked from a swatch, the sliders or the screen). */
   onChange: (value: string) => void;
-  /** The app's preset colours (data: keep them in one file with a `literal-colour-value` skip, reason "data colours"). */
+  /** The app's preset colours, `#rgb` / `#rrggbb` (data: keep them in one file with a `literal-colour-value` skip, reason
+   * "data colours"). An entry that is not a hex colour is left out, with a console warning in development. */
   swatches?: string[];
   disabled?: boolean;
   /** Id of the hex field (a `Field` gives one). */
@@ -173,7 +198,10 @@ export function ColorInput({
         const picked = normalizeHex(r.sRGBHex);
         if (picked) emit(picked);
       })
-      .catch(() => {}); // the person pressed Escape
+      .catch((e: unknown) => {
+        // AbortError: the person pressed Escape; anything else (no permission, not a user gesture) is worth knowing
+        if ((e as { name?: string } | null)?.name !== "AbortError") console.warn("@semi/ui ColorInput: the EyeDropper failed", e);
+      });
   };
   const inputId = id ?? field?.id ?? `color-${own}`;
 

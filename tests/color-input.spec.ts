@@ -19,9 +19,26 @@ async function open(page: Page, theme: "dark" | "light" = "dark") {
 const hydrated = (el: Locator) => expect.poll(() => el.evaluate((n) => Object.keys(n).some((k) => k.startsWith("__reactFiber$")))).toBe(true);
 
 const swatchOf = (box: Locator) => box.getByRole("button", { name: /^Chọn màu, đang là / });
+/**
+ * Records the colours an example's onChange sent: the example keeps the value in state, so every call changes the
+ * swatch's name ("…, đang là #rrggbb") once. `sent()` reads them, `clear()` starts over.
+ */
+async function recorder(box: Locator) {
+  await swatchOf(box).evaluate((el) => {
+    const w = window as unknown as { __sent: string[] };
+    w.__sent = [];
+    new MutationObserver(() => w.__sent.push(el.getAttribute("aria-label")!.split(" ").pop()!)).observe(el, { attributes: true, attributeFilter: ["aria-label"] });
+  });
+  const page = box.page();
+  return {
+    sent: () => page.evaluate(() => (window as unknown as { __sent: string[] }).__sent),
+    clear: () => page.evaluate(() => void ((window as unknown as { __sent: string[] }).__sent = [])),
+  };
+}
+
 const fill = (el: Locator) => el.evaluate((n) => getComputedStyle(n).backgroundColor);
 
-test("typing: #rgb, no #, upper case → lower-case #rrggbb; invalid text is aria-invalid and goes back on blur", async ({ page }) => {
+test("typing: #rrggbb as typed, #rgb on Enter / blur, no #, upper case → lower-case; invalid text is aria-invalid and goes back on blur", async ({ page }) => {
   await open(page);
   const box = ex(page, "basic");
   const input = box.getByRole("textbox", { name: "Màu nhãn" });
@@ -30,9 +47,31 @@ test("typing: #rgb, no #, upper case → lower-case #rrggbb; invalid text is ari
   await expect(swatchOf(box)).toHaveAccessibleName("Chọn màu, đang là #1d4ed8");
   expect(await fill(swatchOf(box))).toBe("rgb(29, 78, 216)");
 
+  const rec = await recorder(box);
+  // #rgb is the start of a 6-digit colour while typing: it counts on Enter (or blur), not before
   await input.fill("ABC");
+  await expect(input).not.toHaveAttribute("aria-invalid");
+  expect(await rec.sent()).toEqual([]);
+  await input.press("Enter");
   await expect(swatchOf(box)).toHaveAccessibleName("Chọn màu, đang là #aabbcc");
+  await expect(input).toHaveValue("#aabbcc");
   expect(await fill(swatchOf(box))).toBe("rgb(170, 187, 204)");
+  expect(await rec.sent()).toEqual(["#aabbcc"]);
+
+  // typed key by key: one onChange, the full colour (never "#11dd44" at the 4th key)
+  await rec.clear();
+  await input.fill("");
+  await input.pressSequentially("1d4ed8");
+  await expect(swatchOf(box)).toHaveAccessibleName("Chọn màu, đang là #1d4ed8");
+  await input.blur();
+  expect(await rec.sent()).toEqual(["#1d4ed8"]);
+
+  // #rgb on blur
+  await rec.clear();
+  await input.fill("#F0A");
+  await input.blur();
+  await expect(input).toHaveValue("#ff00aa");
+  expect(await rec.sent()).toEqual(["#ff00aa"]);
   await input.fill("0f766e");
   await expect(swatchOf(box)).toHaveAccessibleName("Chọn màu, đang là #0f766e");
   await expect(input).not.toHaveAttribute("aria-invalid");
@@ -60,6 +99,7 @@ test("keyboard: swatch opens the picker; swatches are a radio group; sliders cha
   await expect(hex).toBeFocused();
   await expect(hex).toHaveValue("#15803d");
 
+  const rec = await recorder(box);
   // Tab reaches the chosen swatch (roving: one tab stop), marked checked
   const group = dialog.getByRole("radiogroup", { name: "Màu có sẵn" });
   for (let i = 0; i < 4 && !(await group.evaluate((g) => g.contains(document.activeElement))); i++) await page.keyboard.press("Tab");
@@ -78,6 +118,7 @@ test("keyboard: swatch opens the picker; swatches are a radio group; sliders cha
   await page.keyboard.press("ArrowRight"); // wraps to the first
   await expect(group.getByRole("radio", { name: "#1f2937" })).toBeFocused();
   await expect(input).toHaveValue("#1f2937");
+  expect(await rec.sent()).toEqual(["#1d4ed8", "#ffffff", "#1f2937"]);
 
   // Sliders: Hue / Saturation / Lightness with the current colour's values
   const hue = dialog.getByRole("slider", { name: "Sắc độ" });
@@ -114,6 +155,7 @@ test("keyboard: swatch opens the picker; swatches are a radio group; sliders cha
 
   // the hex field in the picker takes typing too
   await hex.fill("#abc");
+  await hex.press("Enter");
   await expect(input).toHaveValue("#aabbcc");
 
   await page.keyboard.press("Escape");

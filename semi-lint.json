@@ -63,7 +63,9 @@
       "styles/"
     ],
     "literal-colour-value": {
-      "examples/color-input/": "data colours: the example's preset and starting colours"
+      "examples/color-input/basic.tsx": "data colours: the example's preset and starting colours",
+      "examples/color-input/form.tsx": "data colours: the example's preset and starting colours",
+      "examples/color-input/swatches.tsx": "data colours: the example's preset and starting colours"
     }
   },
   "ignore": [

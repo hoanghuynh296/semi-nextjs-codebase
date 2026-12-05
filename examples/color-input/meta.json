@@ -28,7 +28,7 @@
     "Every swatch has a control-line border (≥ 3:1), so white and black stay visible in both themes."
   ],
   "notes": [
-    "onChange always gets lower-case #rrggbb; typing accepts #rgb / #rrggbb with or without #. normalizeHex(text) gives the same check for a save handler.",
+    "onChange always gets lower-case #rrggbb; typing accepts #rrggbb as typed and #rgb on blur or Enter (while typing it is the start of a 6-digit colour), with or without #; a swatch entry that is not a hex colour is left out with a dev warning. normalizeHex(text) gives the same check for a save handler.",
     "The colour is applied through the CSS custom property --semi-swatch inside the component: the app writes no style and needs no lint skip. The app's preset colours are data: keep them in one file with a semi-lint.json skip for literal-colour-value, reason \"data colours\".",
     "No gradient area: the picker uses flat sliders (flat UI, docs/DECISIONS.md). A pipette button appears where the browser has the EyeDropper API."
   ],
