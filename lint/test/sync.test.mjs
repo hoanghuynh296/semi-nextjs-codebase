@@ -317,7 +317,7 @@ test("resolveTargetSpec: SEMI_UI_SOURCE reports the version of its source (file:
   try {
     const pkg = fakePackage(root, "1.7.0");
     process.env.SEMI_UI_SOURCE = `file:${pkg}`;
-    assert.deepEqual(resolveTargetSpec(), { spec: `file:${pkg}`, version: "1.7.0" });
+    assert.deepEqual(resolveTargetSpec(), { spec: `file:${pkg}`, version: "1.7.0", override: true });
 
     process.env.SEMI_UI_SOURCE = "github:o/r#v0.2.0"; // a tag names its version: nothing is fetched
     assert.equal(resolveTargetSpec().version, "0.2.0");
@@ -325,7 +325,7 @@ test("resolveTargetSpec: SEMI_UI_SOURCE reports the version of its source (file:
     const { sha, env } = fakeRemote(root, "1.7.0");
     Object.assign(process.env, env, { GIT_TERMINAL_PROMPT: "0" });
     process.env.SEMI_UI_SOURCE = `${GITHUB_SPEC_BASE}#${sha}`;
-    assert.deepEqual(resolveTargetSpec(), { spec: `${GITHUB_SPEC_BASE}#${sha}`, version: "1.7.0" });
+    assert.deepEqual(resolveTargetSpec(), { spec: `${GITHUB_SPEC_BASE}#${sha}`, version: "1.7.0", override: true });
 
     process.env.SEMI_UI_SOURCE = `file:${join(root, "missing")}`;
     assert.equal(resolveTargetSpec().version, null, "unknown, never a made-up 0.1.0");

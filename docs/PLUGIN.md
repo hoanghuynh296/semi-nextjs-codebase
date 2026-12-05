@@ -49,7 +49,11 @@ The pin only applies to the published marketplace. To try unreleased plugin chan
   `.claude-plugin/marketplace.json`, then `claude plugin marketplace add <copy>` and
   `claude plugin install semi-design@semi-marketplace`. Never commit `"./plugin"` (`check:version` fails on it).
 - `@semi/ui` from a checkout instead of a tag: `SEMI_UI_SOURCE=file:/path/to/semi-nextjs-codebase` for the skills'
-  scripts. A plugin from `main` still caps the release tag it installs at its own version until the bump.
+  scripts, or one commit: `SEMI_UI_SOURCE=github:hoanghuynh296/semi-nextjs-codebase#<sha>`. The scripts read the
+  source's own version from its `package.json` (a commit is fetched with `git fetch --depth 1`), so `/semi-sync` runs
+  the migrations between the installed version and that one, and still refuses an older one. A version it cannot read
+  (no access, a short sha) is installed as asked. A plugin from `main` still caps the release tag it installs at its
+  own version until the bump.
 - Validate the marketplace and the plugin: `claude plugin validate .` and `claude plugin validate ./plugin`.
 
 ## Plugin scripts run on Windows too
