@@ -1,7 +1,7 @@
 {
   "title": "Calendar",
   "group": "Forms",
-  "description": "A month grid to pick one day or a range (YYYY-MM-DD, weeks start on Monday). DatePicker shows it in a popover; place it inline for schedules and report filters.",
+  "description": "A month grid to pick one day or a range (YYYY-MM-DD, weeks start on Monday). The month heading jumps to any year and month. DatePicker shows it in a popover; place it inline for schedules and report filters.",
   "components": [
     "Calendar"
   ],
@@ -20,7 +20,8 @@
     }
   ],
   "a11y": [
-    "role=\"grid\": arrows move by day / week, Home / End to the week's ends, PageUp / PageDown by month (Shift: year), Enter / Space pick; today has aria-current=\"date\"."
+    "role=\"grid\": arrows move by day / week, Home / End to the week's ends, PageUp / PageDown by month (Shift: year), Enter / Space pick; today has aria-current=\"date\".",
+    "The month heading is a button (\"Chọn tháng và năm, Tháng 11, 2026\") to a year grid, then a month grid (both role=\"grid\" with aria-selected): arrows move, PageUp / PageDown page, Enter / Space pick, Escape goes back one view. Years and months outside min / max are disabled."
   ],
   "examples": [
     {

@@ -1568,6 +1568,128 @@ test("Slider and Calendar work from the keyboard; DatePicker returns focus", asy
   await expect(trigger).toBeFocused();
 });
 
+test("Calendar month heading opens a year then a month grid, by keyboard and pointer, inside min (#232)", async ({ page }) => {
+  await open(page, "/components/calendar/", "dark");
+  const cal = example(page, "calendar/single");
+  const root = cal.locator("[data-view]");
+  await cal.getByRole("button", { name: "Chọn tháng và năm, Tháng 11, 2026" }).click();
+  await expect(root).toHaveAttribute("data-view", "year");
+  const years = cal.getByRole("grid", { name: "2016 – 2027" });
+  await expect(years.getByRole("button", { name: "2026" })).toBeFocused();
+  await expect(years.getByRole("gridcell", { selected: true })).toHaveText("2026");
+  // min is 2026-11-01: earlier years and the previous 12 years are off, and keys never land on them
+  await expect(years.getByRole("button", { name: "2025" })).toBeDisabled();
+  await expect(cal.getByRole("button", { name: "12 năm trước" })).toBeDisabled();
+  await page.keyboard.press("ArrowRight");
+  await expect(years.getByRole("button", { name: "2027" })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(years.getByRole("button", { name: "2026" })).toBeFocused();
+  // Home / End: the ends of the row of 3 (2025 2026 2027), clamped to the open cells
+  await page.keyboard.press("End");
+  await expect(years.getByRole("button", { name: "2027" })).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(years.getByRole("button", { name: "2026" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(root).toHaveAttribute("data-view", "month");
+  await expect(cal.getByRole("button", { name: "Tháng 11, 2026" })).toBeFocused();
+  await expect(cal.getByRole("button", { name: "Tháng 10, 2026" })).toBeDisabled();
+  await page.keyboard.press("End");
+  await expect(cal.getByRole("button", { name: "Tháng 12, 2026" })).toBeFocused();
+  await page.keyboard.press("Home"); // October is before min: Home stops on November
+  await expect(cal.getByRole("button", { name: "Tháng 11, 2026" })).toBeFocused();
+  await page.keyboard.press("ArrowDown"); // a row of 3 months, into the next year
+  await expect(cal.getByRole("button", { name: "Tháng 2, 2027" })).toBeFocused();
+  await expect(cal.getByRole("button", { name: "Chọn năm, 2027" })).toBeVisible();
+  // Escape goes back one view at a time: month → year → day, on the month reached
+  await page.keyboard.press("Escape");
+  await expect(root).toHaveAttribute("data-view", "year");
+  await expect(cal.getByRole("button", { name: "2027" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(root).toHaveAttribute("data-view", "day");
+  await expect(cal.getByRole("button", { name: "1/2/2027", exact: true })).toBeFocused();
+  // pointer: heading → a year → a month → the days of that month; the value is unchanged until a day is picked
+  await cal.getByRole("button", { name: "Chọn tháng và năm, Tháng 2, 2027" }).click();
+  await cal.getByRole("button", { name: "12 năm sau" }).click();
+  await expect(cal.getByRole("grid", { name: "2028 – 2039" })).toBeVisible();
+  await cal.getByRole("button", { name: "2030" }).click();
+  await cal.getByRole("button", { name: "Tháng 5, 2030" }).click();
+  await expect(root).toHaveAttribute("data-view", "day");
+  await expect(cal.getByRole("grid", { name: "Tháng 5, 2030" })).toBeVisible();
+  await expect(cal.getByRole("gridcell", { selected: true })).toHaveCount(0);
+  await cal.getByRole("button", { name: "20/5/2030" }).click();
+  await expect(cal.getByRole("gridcell", { selected: true })).toContainText("20");
+});
+
+test("DatePicker opens on defaultMonth with no value, a max in the past; Escape leaves the year grid before closing (#232)", async ({ page }) => {
+  // the birthday example: opens 20 years back, max is 16 years back
+  const thisYear = new Date().getFullYear();
+  const y = thisYear - 20;
+  const maxY = thisYear - 16;
+  await open(page, "/components/date-picker/", "light");
+  const trigger = page.getByRole("button", { name: /^Ngày sinh:/ });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Ngày sinh" });
+  const heading = dialog.getByRole("button", { name: `Chọn tháng và năm, Tháng 1, ${y}` });
+  await expect(dialog.getByRole("button", { name: `1/1/${y}`, exact: true })).toBeFocused();
+  await heading.click();
+  await expect(dialog.getByRole("button", { name: String(y), exact: true })).toBeFocused();
+  // max in the past: keys stop on the last open year, later years and pages are off
+  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+  await expect(dialog.getByRole("button", { name: String(maxY), exact: true })).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "12 năm sau" })).toBeDisabled();
+  if (maxY % 12 !== 11) await expect(dialog.getByRole("button", { name: String(maxY + 1), exact: true })).toBeDisabled();
+  await page.keyboard.press("Escape"); // back to the days, the popover stays open
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("[data-view]")).toHaveAttribute("data-view", "day");
+  // focus outside the grid (a click on the gap between cells): Escape closes, as on the days
+  await dialog.getByRole("button", { name: /^Chọn tháng và năm/ }).click();
+  await expect(dialog.locator("[data-view]")).toHaveAttribute("data-view", "year");
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  // reopened: on defaultMonth again; heading → 12 years back → a year → a month → a day
+  await trigger.click();
+  await heading.click();
+  await dialog.getByRole("button", { name: "12 năm trước" }).click();
+  const pick = Math.floor(y / 12) * 12 - 12 + 3;
+  await dialog.getByRole("button", { name: String(pick), exact: true }).click();
+  await dialog.getByRole("button", { name: `Tháng 12, ${pick}` }).click();
+  await dialog.getByRole("button", { name: `31/12/${pick}` }).click();
+  await expect(trigger).toHaveAccessibleName(`Ngày sinh: 31/12/${pick}`);
+  await expect(trigger).toBeFocused();
+  // with a value it opens on the value's month; Escape on the days closes as before
+  await trigger.click();
+  await expect(dialog.getByRole("button", { name: `31/12/${pick}` })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test("DatePicker in a Modal: Escape in the year grid goes back, with focus elsewhere closes the picker, never the Modal (#232)", async ({ page }) => {
+  await open(page, "/components/modal/", "dark");
+  await example(page, "modal/layers").getByRole("button", { name: "Chọn vật liệu" }).click();
+  const modal = page.getByRole("dialog", { name: "Vật liệu in" });
+  const trigger = modal.getByRole("button", { name: /^Ngày in/ });
+  await trigger.click();
+  const picker = page.getByRole("dialog", { name: "Chọn ngày" });
+  const view = picker.locator("[data-view]");
+  await picker.getByRole("button", { name: /^Chọn tháng và năm/ }).click();
+  await expect(view).toHaveAttribute("data-view", "year");
+  await page.keyboard.press("Escape");
+  await expect(view).toHaveAttribute("data-view", "day");
+  await expect(modal).toBeVisible();
+  await picker.getByRole("button", { name: /^Chọn tháng và năm/ }).click();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("Escape");
+  await expect(picker).toBeHidden();
+  await expect(modal).toBeVisible();
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
+});
+
 test("Popover moves focus in and returns it; ContextMenu opens with Shift+F10", async ({ page }) => {
   await open(page, "/components/popover/", "dark");
   const opener = page.getByRole("button", { name: "Đổi tên" });

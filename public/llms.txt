@@ -44,7 +44,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 ### Forms
 
-- [Calendar](./components/calendar/) ([markdown](./docs/components/calendar.md)): A month grid to pick one day or a range (YYYY-MM-DD, weeks start on Monday). DatePicker shows it in a popover; place it inline for schedules and report filters. Components: Calendar.
+- [Calendar](./components/calendar/) ([markdown](./docs/components/calendar.md)): A month grid to pick one day or a range (YYYY-MM-DD, weeks start on Monday). The month heading jumps to any year and month. DatePicker shows it in a popover; place it inline for schedules and report filters. Components: Calendar.
 - [Checkbox](./components/checkbox/) ([markdown](./docs/components/checkbox.md)): A native checkbox with label and description, checked fill in the accent, and an indeterminate state for “select all”. Components: Checkbox.
 - [Color input](./components/color-input/) ([markdown](./docs/components/color-input.md)): A colour the user owns as data: a swatch and its hex in one field, and a themed picker with preset swatches and Hue / Saturation / Lightness sliders. Never type="color". Components: ColorInput.
 - [Combobox](./components/combobox/) ([markdown](./docs/components/combobox.md)): CustomCombobox: type to filter a long or grouped list (diacritic-aware, IME-safe), then pick one value or keep a new one. Components: CustomCombobox.

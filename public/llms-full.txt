@@ -44,7 +44,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 ### Forms
 
-- [Calendar](./components/calendar/) ([markdown](./docs/components/calendar.md)): A month grid to pick one day or a range (YYYY-MM-DD, weeks start on Monday). DatePicker shows it in a popover; place it inline for schedules and report filters. Components: Calendar.
+- [Calendar](./components/calendar/) ([markdown](./docs/components/calendar.md)): A month grid to pick one day or a range (YYYY-MM-DD, weeks start on Monday). The month heading jumps to any year and month. DatePicker shows it in a popover; place it inline for schedules and report filters. Components: Calendar.
 - [Checkbox](./components/checkbox/) ([markdown](./docs/components/checkbox.md)): A native checkbox with label and description, checked fill in the accent, and an indeterminate state for “select all”. Components: Checkbox.
 - [Color input](./components/color-input/) ([markdown](./docs/components/color-input.md)): A colour the user owns as data: a swatch and its hex in one field, and a themed picker with preset swatches and Hue / Saturation / Lightness sliders. Never type="color". Components: ColorInput.
 - [Combobox](./components/combobox/) ([markdown](./docs/components/combobox.md)): CustomCombobox: type to filter a long or grouped list (diacritic-aware, IME-safe), then pick one value or keep a new one. Components: CustomCombobox.
@@ -1558,7 +1558,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | A bar of many tools (editor formatting, a tool strip) | `Toolbar` (WAI-ARIA toolbar: one Tab stop, ←/→ or ↑/↓ with `orientation="vertical"`, Home / End, `loop`, `wrap`, `size` sm / md) with `ToolbarButton` (`icon` + `label`, `pressed` → `aria-pressed` and `bg-item-selected`, `disabled` → `aria-disabled`, still focusable, `preserveFocus` for editors), `ToolbarItem` (any Semi control: `CustomSelect`, a `Menu` trigger, in horizontal bars only since ↑/↓ open them; a text field keeps ←/→), `ToolbarGroup` (`role="group"`), `ToolbarSeparator`. No surface of its own. A few joined buttons stay a `ButtonGroup` |
 | Fixed parts around an input | `InputGroup` (`start` / `end`: prefix, unit, small button) |
 | A number by dragging | `Slider` (one thumb, or `range` for min–max; `format` for units) |
-| Pick a day / a range on the page | `Calendar` (`mode` single / range); a date field → `DatePicker` (uses Calendar) |
+| Pick a day / a range on the page | `Calendar` (`mode` single / range); a date field → `DatePicker` (uses Calendar). The month heading opens a year grid (12 years, ‹ › by 12) then a month grid, so a date years away is a few taps; `defaultMonth` ("YYYY-MM") is where it opens with no value (a birthday: 20 years back) |
 | A colour that is content (label, template text, LED) | `ColorInput` (`swatches` for the app's presets, kept in one file with a `literal-colour-value` skip, reason "data colours"); status colours → `Chip` / `Badge` tones, never a colour picker for the UI's own theme |
 | Where the page sits | `Breadcrumb` (collapses the middle into "…" past `maxItems`) |
 | Hide / show sections | `Collapsible` (one), `Accordion` (list; `type` single / multiple) |
@@ -4652,7 +4652,7 @@ A line between groups of tools (role="separator"), across the bar's direction.
 
 # Calendar
 
-A month grid to pick one day or a range (YYYY-MM-DD, weeks start on Monday). DatePicker shows it in a popover; place it inline for schedules and report filters.
+A month grid to pick one day or a range (YYYY-MM-DD, weeks start on Monday). The month heading jumps to any year and month. DatePicker shows it in a popover; place it inline for schedules and report filters.
 
 ## When to use
 
@@ -4715,11 +4715,14 @@ export default function CalendarRange() {
 
 A grid of days (role="grid"): arrows move by day / week, Home / End to the start / end of the week, PageUp /
 PageDown by month (Shift: by year), Enter / Space pick. Only the focused day is in the tab order.
+The month heading is a button to a year grid (12 years, ‹ › by 12), then a month grid; picking a month returns to
+the days of that month. In those grids arrows move, PageUp / PageDown page, Enter / Space pick, Escape goes back.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `min` | `string` |  | Earliest / latest selectable day ("YYYY-MM-DD"). |
 | `max` | `string` |  |  |
+| `defaultMonth` | `string` |  | The month shown while there is no value ("YYYY-MM"), e.g. 20 years back for a birthday. Default: this month; a malformed value ("2006-13") is ignored. |
 | `autoFocus` | `boolean` |  | Move focus into the grid when it mounts (DatePicker does). |
 | `className` | `string` |  |  |
 | `mode` | `'single' \| 'range'` |  |  |
@@ -4729,6 +4732,7 @@ PageDown by month (Shift: by year), Enter / Space pick. Only the focused day is 
 ## Accessibility
 
 - role="grid": arrows move by day / week, Home / End to the week's ends, PageUp / PageDown by month (Shift: year), Enter / Space pick; today has aria-current="date".
+- The month heading is a button ("Chọn tháng và năm, Tháng 11, 2026") to a year grid, then a month grid (both role="grid" with aria-selected): arrows move, PageUp / PageDown page, Enter / Space pick, Escape goes back one view. Years and months outside min / max are disabled.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/calendar/ and the types in src/ -->
 
@@ -5097,6 +5101,7 @@ A date field with a Calendar popover (YYYY-MM-DD, min / max). Never type="date".
 ## When to use
 
 - Schedule a job, filter by day, set a due date.
+- A birthday or another date years away: `defaultMonth` opens it years back, the month heading jumps to any year.
 
 ## Use something else when
 
@@ -5126,6 +5131,31 @@ export default function DatePickerBasic() {
 }
 ```
 
+### Birthday
+
+Opens 20 years back with no value and allows people at least 16 years old (max in the past); tap the month heading to pick the year, then the month.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { DatePicker, isoDay } from "@semi/ui";
+
+/** Today minus some years. Only read by the calendar, which opens on the client, so server and client markup agree. */
+const yearsAgo = (n: number) => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - n);
+  return d;
+};
+
+export default function DatePickerBirthday() {
+  const [birthday, setBirthday] = useState("");
+  // opens on January 20 years back; at least 16 years old
+  const [range] = useState(() => ({ defaultMonth: `${yearsAgo(20).getFullYear()}-01`, max: isoDay(yearsAgo(16)) }));
+  return <DatePicker value={birthday} onChange={setBirthday} defaultMonth={range.defaultMonth} min="1920-01-01" max={range.max} ariaLabel="Ngày sinh" />;
+}
+```
+
 ## API
 
 ### DatePicker
@@ -5136,6 +5166,7 @@ export default function DatePickerBasic() {
 | `onChange` * | `(value: string) => void` |  |  |
 | `min` | `string` |  | Earliest / latest selectable day ("YYYY-MM-DD"). |
 | `max` | `string` |  |  |
+| `defaultMonth` | `string` |  | The month the calendar opens on while there is no value ("YYYY-MM"), e.g. 20 years back for a birthday. Default: this month; a malformed value is ignored. The month heading jumps to any year and month either way. |
 | `ariaLabel` | `string` |  | Name when there is no `Field` label ("Ngày in"); the button reads "<name>: <date>". |
 | `disabled` | `boolean` | `false` |  |
 | `id` | `string` |  |  |
@@ -5143,7 +5174,7 @@ export default function DatePickerBasic() {
 
 ## Accessibility
 
-- The button's name includes the chosen date; the popover is a dialog with the Calendar grid (arrows, PageUp / PageDown, Enter); Escape closes and returns focus to the button.
+- The button's name includes the chosen date; the popover is a dialog with the Calendar grid (arrows, PageUp / PageDown, Enter; the month heading opens a year and a month grid); Escape goes back from those grids, then closes and returns focus to the button.
 - Inside a Field it takes the field's id, is named by the label followed by the date, and links hint / error; the calendar opens in a portal (never clipped) and closes when focus leaves it.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/date-picker/ and the types in src/ -->
@@ -9127,11 +9158,12 @@ export default function ModalConfirm() {
 "use client";
 
 import { useState } from "react";
-import { Button, CustomSelect, Field, Modal, Popover } from "@semi/ui";
+import { Button, CustomSelect, DatePicker, Field, Modal, Popover } from "@semi/ui";
 
 export default function ModalLayers() {
   const [open, setOpen] = useState(false);
   const [material, setMaterial] = useState("pla");
+  const [day, setDay] = useState("2026-11-12");
   return (
     <>
       <Button icon="sliders" onClick={() => setOpen(true)}>
@@ -9158,6 +9190,9 @@ export default function ModalLayers() {
               { value: "abs", label: "ABS" },
             ]}
           />
+        </Field>
+        <Field label="Ngày in">
+          <DatePicker value={day} onChange={setDay} />
         </Field>
         <Popover label="Nhiệt độ gợi ý" trigger={<Button>Nhiệt độ gợi ý</Button>}>
           <p className="text-ui text-body">PLA 200–220 °C, PETG 230–250 °C.</p>

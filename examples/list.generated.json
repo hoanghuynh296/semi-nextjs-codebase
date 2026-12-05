@@ -81,7 +81,7 @@
     "id": "calendar",
     "title": "Calendar",
     "group": "Forms",
-    "description": "A month grid to pick one day or a range (YYYY-MM-DD, weeks start on Monday). DatePicker shows it in a popover; place it inline for schedules and report filters.",
+    "description": "A month grid to pick one day or a range (YYYY-MM-DD, weeks start on Monday). The month heading jumps to any year and month. DatePicker shows it in a popover; place it inline for schedules and report filters.",
     "components": [
       "Calendar"
     ]

@@ -1144,7 +1144,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | A bar of many tools (editor formatting, a tool strip) | `Toolbar` (WAI-ARIA toolbar: one Tab stop, ←/→ or ↑/↓ with `orientation="vertical"`, Home / End, `loop`, `wrap`, `size` sm / md) with `ToolbarButton` (`icon` + `label`, `pressed` → `aria-pressed` and `bg-item-selected`, `disabled` → `aria-disabled`, still focusable, `preserveFocus` for editors), `ToolbarItem` (any Semi control: `CustomSelect`, a `Menu` trigger, in horizontal bars only since ↑/↓ open them; a text field keeps ←/→), `ToolbarGroup` (`role="group"`), `ToolbarSeparator`. No surface of its own. A few joined buttons stay a `ButtonGroup` |
 | Fixed parts around an input | `InputGroup` (`start` / `end`: prefix, unit, small button) |
 | A number by dragging | `Slider` (one thumb, or `range` for min–max; `format` for units) |
-| Pick a day / a range on the page | `Calendar` (`mode` single / range); a date field → `DatePicker` (uses Calendar) |
+| Pick a day / a range on the page | `Calendar` (`mode` single / range); a date field → `DatePicker` (uses Calendar). The month heading opens a year grid (12 years, ‹ › by 12) then a month grid, so a date years away is a few taps; `defaultMonth` ("YYYY-MM") is where it opens with no value (a birthday: 20 years back) |
 | A colour that is content (label, template text, LED) | `ColorInput` (`swatches` for the app's presets, kept in one file with a `literal-colour-value` skip, reason "data colours"); status colours → `Chip` / `Badge` tones, never a colour picker for the UI's own theme |
 | Where the page sits | `Breadcrumb` (collapses the middle into "…" past `maxItems`) |
 | Hide / show sections | `Collapsible` (one), `Accordion` (list; `type` single / multiple) |
