@@ -76,10 +76,14 @@ for (const appDir of apps) {
   const kit = readBrand(appDir)?.kit ?? null;
   const target = resolveTargetSpec({ range: kit?.semi });
   const from = installedSemiVersion(appDir);
-  // Never move @semi/ui backwards: a brand range, or a plugin, older than the installed version keeps the installed one.
-  const downgrade = Boolean(from && cmpSemver(target.version, from) < 0);
+  // Never move @semi/ui backwards: a brand range, a plugin or a SEMI_UI_SOURCE override older than the installed
+  // version keeps the installed one. An override whose version cannot be read (no access, short sha) is installed as asked.
+  const downgrade = Boolean(from && target.version && cmpSemver(target.version, from) < 0);
   const spec = downgrade ? `${GITHUB_SPEC_BASE}#v${from}` : target.spec;
-  if (downgrade && !(kit && !satisfies(from, kit.semi)))
+  if (target.override && !target.version) console.log(`${name}: không đọc được phiên bản của SEMI_UI_SOURCE=${target.spec}: cài như yêu cầu.`);
+  if (downgrade && target.override)
+    console.log(`${name}: SEMI_UI_SOURCE=${target.spec} là @semi/ui ${target.version}, cũ hơn bản đang cài ${from}: KHÔNG hạ cấp, giữ ${from}.`);
+  else if (downgrade && !(kit && !satisfies(from, kit.semi)))
     console.log(`${name}: @semi/ui ${from} mới hơn bản plugin semi-design này hỗ trợ (${target.version}): KHÔNG hạ cấp, giữ ${from}. Cập nhật plugin: /plugin marketplace update semi-marketplace, rồi /semi-sync lại.`);
   else if (downgrade)
     console.log(`${name}: brand ${kit.name} khai báo @semi/ui ${kit.semi}, thấp hơn bản đang cài ${from}: KHÔNG hạ cấp, giữ ${from} (mới nhất là ${target.newest}). Sửa: chạy /semi-brand update trong repo brand (ghi dải ">=X.Y.0 <1.0.0"), phát hành, rồi /semi-sync lại.`);

@@ -261,3 +261,121 @@ test("update.mjs: an app already newer than the plugin is never downgraded", { s
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// --- SEMI_UI_SOURCE override (#310): the real version of the source, not a fixed 0.1.0 -------------------------------
+
+/** A local git repo standing in for GITHUB_SPEC_BASE (git's url.insteadOf, no network) whose package.json is `version`. */
+function fakeRemote(root, version) {
+  const repo = join(root, "remote");
+  write(join(repo, "package.json"), json({ name: "@semi/ui", version }));
+  const git = (...args) => {
+    const r = spawnSync("git", ["-C", repo, ...args], { encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.trim();
+  };
+  git("init", "-q");
+  git("add", ".");
+  git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "fixture");
+  const sha = git("rev-parse", "HEAD");
+  write(join(repo, "package.json"), json({ name: "@semi/ui", version: "9.9.9" })); // a later commit: the sha must win
+  git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "later");
+  const env = {
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: `url.${repo}.insteadOf`,
+    GIT_CONFIG_VALUE_0: "https://github.com/hoanghuynh296/semi-nextjs-codebase.git",
+  };
+  return { sha, env };
+}
+
+/** The @semi/ui a fake `npm install` puts in node_modules: `version` plus migrations at 1.2.0, 1.5.0 and 1.8.0. */
+function fakePackage(root, version) {
+  const dir = join(root, "pkg");
+  write(join(dir, "package.json"), json({ name: "@semi/ui", version }));
+  for (const v of ["1.2.0", "1.5.0", "1.8.0"])
+    write(join(dir, `migrations/${v}-fixture.mjs`), `export const version = "${v}";\nexport const id = "fixture-${v}";\nexport const description = "fixture";\nexport default () => {};\n`);
+  return dir;
+}
+
+/** Fake npm: logs its call and copies `pkgDir` into the app's node_modules/@semi/ui, as a real install would. */
+function fakeNpmInstalling(root, app, pkgDir) {
+  const pm = fakePm(root, "npm", 0);
+  const file = join(pm.bin, "npm");
+  writeFileSync(file, `#!/bin/sh\necho "$PWD $@" >> "${pm.log}"\nrm -rf "${app}/node_modules/@semi/ui"\nmkdir -p "${app}/node_modules/@semi"\ncp -R "${pkgDir}" "${app}/node_modules/@semi/ui"\n`);
+  chmodSync(file, 0o755);
+  return pm;
+}
+
+function runOverride(root, pm, source, extraEnv = {}) {
+  const env = { ...process.env, ...extraEnv, PATH: `${pm.bin}:${process.env.PATH}`, SEMI_UI_SOURCE: source, SEMI_PLUGIN_VERSION: "1.3.0", GIT_TERMINAL_PROMPT: "0" };
+  delete env.SEMI_UI_TAGS;
+  return spawnSync(process.execPath, [UPDATE, "--cwd", root], { encoding: "utf8", env });
+}
+
+test("resolveTargetSpec: SEMI_UI_SOURCE reports the version of its source (file:, #vX.Y.Z, #sha)", { skip: process.platform === "win32" }, () => {
+  const root = tmp();
+  const saved = { ...process.env };
+  try {
+    const pkg = fakePackage(root, "1.7.0");
+    process.env.SEMI_UI_SOURCE = `file:${pkg}`;
+    assert.deepEqual(resolveTargetSpec(), { spec: `file:${pkg}`, version: "1.7.0", override: true });
+
+    process.env.SEMI_UI_SOURCE = "github:o/r#v0.2.0"; // a tag names its version: nothing is fetched
+    assert.equal(resolveTargetSpec().version, "0.2.0");
+
+    const { sha, env } = fakeRemote(root, "1.7.0");
+    Object.assign(process.env, env, { GIT_TERMINAL_PROMPT: "0" });
+    process.env.SEMI_UI_SOURCE = `${GITHUB_SPEC_BASE}#${sha}`;
+    assert.deepEqual(resolveTargetSpec(), { spec: `${GITHUB_SPEC_BASE}#${sha}`, version: "1.7.0", override: true });
+
+    process.env.SEMI_UI_SOURCE = `file:${join(root, "missing")}`;
+    assert.equal(resolveTargetSpec().version, null, "unknown, never a made-up 0.1.0");
+  } finally {
+    for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+    Object.assign(process.env, saved);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("update.mjs: 1.3.0 + SEMI_UI_SOURCE=github:…#<sha> of 1.7.0 installs it and runs the migrations in between", { skip: process.platform === "win32" }, () => {
+  const root = plainApp("1.3.0");
+  try {
+    const { sha, env } = fakeRemote(root, "1.7.0");
+    const pm = fakeNpmInstalling(root, root, fakePackage(root, "1.7.0"));
+    const r = runOverride(root, pm, `${GITHUB_SPEC_BASE}#${sha}`, env);
+    assert.doesNotMatch(r.stdout, /KHÔNG hạ cấp/);
+    assert.ok(existsSync(pm.log), r.stdout + r.stderr);
+    assert.match(readFileSync(pm.log, "utf8"), new RegExp(`@semi/ui@github:hoanghuynh296/semi-nextjs-codebase#${sha}`));
+    assert.match(r.stdout, /migration 1\.5\.0 fixture-1\.5\.0/);
+    assert.doesNotMatch(r.stdout, /fixture-1\.2\.0|fixture-1\.8\.0/);
+    assert.equal(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies["@semi/ui"], `${GITHUB_SPEC_BASE}#${sha}`);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("update.mjs: 1.3.0 + SEMI_UI_SOURCE=file: of 1.7.0 installs it and runs the migrations in between", { skip: process.platform === "win32" }, () => {
+  const root = plainApp("1.3.0");
+  try {
+    const pkg = fakePackage(root, "1.7.0");
+    const pm = fakeNpmInstalling(root, root, pkg);
+    const r = runOverride(root, pm, `file:${pkg}`);
+    assert.doesNotMatch(r.stdout, /KHÔNG hạ cấp/);
+    assert.match(readFileSync(pm.log, "utf8"), new RegExp(`@semi/ui@file:${pkg}`));
+    assert.match(r.stdout, /migration 1\.5\.0 fixture-1\.5\.0/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("update.mjs: an override older than the installed version is still refused", { skip: process.platform === "win32" }, () => {
+  const root = plainApp("1.3.0");
+  try {
+    const pkg = fakePackage(root, "1.2.0");
+    const pm = fakeNpmInstalling(root, root, pkg);
+    const r = runOverride(root, pm, `file:${pkg}`);
+    assert.match(r.stdout, /KHÔNG hạ cấp, giữ 1\.3\.0/);
+    assert.ok(!existsSync(pm.log), "no install ran");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
