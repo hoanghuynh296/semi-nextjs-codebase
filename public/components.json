@@ -704,7 +704,7 @@
       "kind": "component",
       "module": "src/Calendar.tsx",
       "client": true,
-      "summary": "A grid of days (role=\"grid\"): arrows move by day / week, Home / End to the start / end of the week, PageUp / PageDown by month (Shift: by year), Enter / Space pick. Only the focused day is in the tab order.",
+      "summary": "A grid of days (role=\"grid\"): arrows move by day / week, Home / End to the start / end of the week, PageUp / PageDown by month (Shift: by year), Enter / Space pick. Only the focused day is in the tab order. The month heading is a button to a year grid (12 years, ‹ › by 12), then a month grid; picking a month returns to the days of that month. In those grids arrows move, PageUp / PageDown page, Enter / Space pick, Escape goes back.",
       "props": [],
       "doc": "docs/components/calendar.md"
     },
@@ -1319,6 +1319,7 @@
         "onChange",
         "min",
         "max",
+        "defaultMonth",
         "ariaLabel",
         "disabled",
         "id",

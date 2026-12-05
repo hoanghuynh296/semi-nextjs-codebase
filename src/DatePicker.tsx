@@ -58,7 +58,7 @@ export function DatePicker({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       // in the month / year grid Escape goes back to the days first (Calendar handles it)
-      if (popRef.current?.querySelector('[data-semi="Calendar"]:not([data-view="day"])')) return;
+      if (popRef.current?.querySelector('[data-view]:not([data-view="day"])')) return;
       e.preventDefault(); // captured before a Modal's focus trap: closes the calendar, not the Modal
       setOpen(false);
       buttonRef.current?.focus();

@@ -1142,7 +1142,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Pressed state / icon option sets | `Toggle` (one, `aria-pressed`); `ToggleGroup` (`type` single = radio group, multiple = toolbar). Text filter sets use `SegmentedControl` |
 | Fixed parts around an input | `InputGroup` (`start` / `end`: prefix, unit, small button) |
 | A number by dragging | `Slider` (one thumb, or `range` for min–max; `format` for units) |
-| Pick a day / a range on the page | `Calendar` (`mode` single / range); a date field → `DatePicker` (uses Calendar) |
+| Pick a day / a range on the page | `Calendar` (`mode` single / range); a date field → `DatePicker` (uses Calendar). The month heading opens a year grid (12 years, ‹ › by 12) then a month grid, so a date years away is a few taps; `defaultMonth` ("YYYY-MM") is where it opens with no value (a birthday: 20 years back) |
 | Where the page sits | `Breadcrumb` (collapses the middle into "…" past `maxItems`) |
 | Hide / show sections | `Collapsible` (one), `Accordion` (list; `type` single / multiple) |
 | Small interactive panel under a trigger | `Popover` (non-modal dialog); a hover preview of a link → `HoverCard` |
