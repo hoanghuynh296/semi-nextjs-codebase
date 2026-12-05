@@ -1153,6 +1153,23 @@
       "doc": "docs/components/code-block.md"
     },
     {
+      "name": "ColorInput",
+      "kind": "component",
+      "module": "src/ColorInput.tsx",
+      "client": true,
+      "summary": "A colour field: a swatch button that opens the picker, then the hex (`#rgb` / `#rrggbb`, with or without `#`; `#rrggbb` counts as typed, `#rgb` on blur or Enter). `onChange` always gets lower-case `#rrggbb`. Invalid text marks the field `aria-invalid` and goes back to the last valid colour on blur. Inside a `Field` it takes the field's id, label, hint / error and `aria-invalid`.",
+      "props": [
+        "value",
+        "onChange",
+        "swatches",
+        "disabled",
+        "id",
+        "aria-label",
+        "className"
+      ],
+      "doc": "docs/components/color-input.md"
+    },
+    {
       "name": "Command",
       "kind": "component",
       "module": "src/Command.tsx",
@@ -3515,6 +3532,27 @@
       "module": "src/a11y.ts",
       "client": true,
       "summary": "Tracks whether the latest focus came from a pointer (mouse / touch) vs the keyboard, so text-entry fields — where browsers always match `:focus-visible` even on mouse click — show the 2px focus outline only on keyboard focus. Safe to call multiple times; attaches once per document in the browser, never during SSR."
+    },
+    {
+      "name": "normalizeHex",
+      "kind": "function",
+      "module": "src/colorValue.ts",
+      "client": false,
+      "summary": "A typed colour as lower-case `#rrggbb`, or null when it is not one. Accepts `#rgb` / `#rrggbb`, with or without the `#`, in any case, with spaces around: `normalizeHex(\" ABC \")` → `\"#aabbcc\"`. Use it to check a stored value on save."
+    },
+    {
+      "name": "hexToHsl",
+      "kind": "function",
+      "module": "src/colorValue.ts",
+      "client": false,
+      "summary": "`#rrggbb` (or anything `normalizeHex` accepts) → HSL; null when it is not a colour."
+    },
+    {
+      "name": "hslToHex",
+      "kind": "function",
+      "module": "src/colorValue.ts",
+      "client": false,
+      "summary": "HSL → lower-case `#rrggbb`. Out-of-range input is clamped (hue wraps)."
     },
     {
       "name": "confirmDialog",

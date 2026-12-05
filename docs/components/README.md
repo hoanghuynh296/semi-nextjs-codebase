@@ -21,6 +21,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 |---|---|---|
 | [Calendar](calendar.md) | `Calendar` | Inline date selection on a page; picking a date range for a report. |
 | [Checkbox](checkbox.md) | `Checkbox` | Opt in to something in a form (accept terms, include archived). |
+| [Color input](color-input.md) | `ColorInput` | A colour that is content, chosen by the person: a label or calendar category colour, the text colour of a template field, a brand colour in a store builder, a filament or LED colour, a chart series colour they choose. |
 | [Combobox](combobox.md) | `CustomCombobox` | Long or grouped lists the user searches (materials, customers, repositories, SKUs). |
 | [Date picker](date-picker.md) | `DatePicker` | Schedule a job, filter by day, set a due date. |
 | [Field, Input, Textarea](field.md) | `Field`, `Input`, `Textarea` | Every form control: wrap it in Field instead of writing a <label>. |

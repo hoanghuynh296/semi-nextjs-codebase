@@ -83,6 +83,15 @@
     ]
   },
   {
+    "id": "color-input",
+    "title": "Color input",
+    "group": "Forms",
+    "description": "A colour the user owns as data: a swatch and its hex in one field, and a themed picker with preset swatches and Hue / Saturation / Lightness sliders. Never type=\"color\".",
+    "components": [
+      "ColorInput"
+    ]
+  },
+  {
     "id": "combobox",
     "title": "Combobox",
     "group": "Forms",
