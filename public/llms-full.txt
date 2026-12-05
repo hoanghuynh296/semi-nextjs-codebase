@@ -1672,7 +1672,8 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   `pointer-coarse` + `max-sm`, real size, so neighbours never share a tap point): `SegmentedControl` (the track
   grows to 52px), `PillTabs`, `Tabs`, `TextTabs` (44px tall, the word stays on the baseline), `ToggleGroup` /
   `Toggle`, `ThemeSwitcher` segments, `Menubar` menus, `FilterChipRow` chips and "Xoá lọc", `ChatModelPicker` chips,
-  `Breadcrumb` links and "…", the `DataTable` sort buttons and select-all cell (the header row is 44px there), the
+  `Breadcrumb` links and "…", the `DataTable` sort buttons and select-all cell (the header row is 44px there; on any coarse pointer at every width and text size, the opt-out
+  too, the header row is 44px, so a tap near any edge of select-all's 44px area lands on it, #302), the
   `Stepper` − + (44 × 44, flush with its 44px track). Rows that scroll keep scrolling sideways on one row; a
   `ToggleGroup` is never wider than its container and scrolls inside its own track (labels never wrap; ←/→ keep the
   focused option in view), so an app needs no wrapper. A labelled
