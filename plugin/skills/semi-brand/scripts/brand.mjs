@@ -456,9 +456,9 @@ if (cmd === "update") {
   const from = semiVersion();
   const target = resolveTargetSpec();
   const needsInstall = scaffold(); // older kits get the preview site, its scripts and the Pages workflow
-  if (from && cmpSemver(target.version, from) <= 0 && !needsInstall) console.log(`@semi/ui đã mới nhất (${from}); chỉ sinh lại.`);
+  if (from && target.version && cmpSemver(target.version, from) <= 0 && !needsInstall) console.log(`@semi/ui đã mới nhất (${from}); chỉ sinh lại.`);
   else {
-    console.log(`@semi/ui ${from || "?"} → ${target.version}`);
+    console.log(`@semi/ui ${from || "?"} → ${target.version || target.spec}`);
     if (!installSemi(target.spec)) process.exit(1);
   }
   if (semiVersion() !== target.version && !process.env.SEMI_UI_SOURCE) {

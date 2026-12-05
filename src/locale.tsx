@@ -210,6 +210,14 @@ export const vi = {
   hideSubNav: "Ẩn menu phụ",
   showSubNav: "Hiện menu phụ",
   bulkActions: "Thao tác hàng loạt",
+  colourPicker: "Chọn màu",
+  pickColour: (hex: string) => `Chọn màu, đang là ${hex}`,
+  colourHex: "Mã màu",
+  colourSwatches: "Màu có sẵn",
+  hue: "Sắc độ",
+  saturation: "Độ bão hoà",
+  lightness: "Độ sáng",
+  eyeDropper: "Lấy màu trên màn hình",
 };
 
 export type SemiStrings = typeof vi;
@@ -420,6 +428,14 @@ export const en: SemiStrings = {
   hideSubNav: "Hide sub-navigation",
   showSubNav: "Show sub-navigation",
   bulkActions: "Bulk actions",
+  colourPicker: "Pick a colour",
+  pickColour: (hex: string) => `Pick a colour, now ${hex}`,
+  colourHex: "Hex colour",
+  colourSwatches: "Preset colours",
+  hue: "Hue",
+  saturation: "Saturation",
+  lightness: "Lightness",
+  eyeDropper: "Pick a colour from the screen",
 };
 
 const LocaleContext = createContext<SemiStrings>(vi);

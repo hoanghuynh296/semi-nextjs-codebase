@@ -8,7 +8,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 ## Machine-readable
 
-- [components.json](./components.json): all 175 components, hooks and constants with props, summaries and their doc page
+- [components.json](./components.json): all 181 components, hooks and constants with props, summaries and their doc page
 - [docs/components/README.md](./docs/components/README.md): every component doc by group, with when to use it
 - [QUICK_REF.md](./docs/QUICK_REF.md): Quick reference: the rules and imports to read before any UI change
 - [DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md): Full design system rules (layout, colour, components, accessibility, anti-patterns)
@@ -40,11 +40,13 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [External link](./components/external-link/) ([markdown](./docs/components/external-link.md)): A link to another site: opens a new tab on desktop and the external browser inside a mobile WebView, with an external-link icon. Components: ExternalLink.
 - [Split button](./components/split-button/) ([markdown](./docs/components/split-button.md)): The main action and a ▾ that opens a Menu of the other ways to do the same job (Thêm khách hàng | ▾ Nhập từ file, Tìm trong Data Hub). One filled button in total; below sm one button opens the whole list, the main action first. Components: SplitButton.
 - [Toggle](./components/toggle/) ([markdown](./docs/components/toggle.md)): Buttons that stay pressed. Toggle for one (pin, mute, bold); ToggleGroup for a set of icon or short options, one or several at a time (list / grid view, text styles). Components: Toggle, ToggleGroup.
+- [Toolbar](./components/toolbar/) ([markdown](./docs/components/toolbar.md)): A bar of tools with one Tab stop: arrow keys move between them (WAI-ARIA toolbar). Toggle tools stay pressed, disabled ones stay reachable, any Semi control can join. Components: Toolbar, ToolbarButton, ToolbarItem, ToolbarGroup, ToolbarSeparator.
 
 ### Forms
 
 - [Calendar](./components/calendar/) ([markdown](./docs/components/calendar.md)): A month grid to pick one day or a range (YYYY-MM-DD, weeks start on Monday). The month heading jumps to any year and month. DatePicker shows it in a popover; place it inline for schedules and report filters. Components: Calendar.
 - [Checkbox](./components/checkbox/) ([markdown](./docs/components/checkbox.md)): A native checkbox with label and description, checked fill in the accent, and an indeterminate state for “select all”. Components: Checkbox.
+- [Color input](./components/color-input/) ([markdown](./docs/components/color-input.md)): A colour the user owns as data: a swatch and its hex in one field, and a themed picker with preset swatches and Hue / Saturation / Lightness sliders. Never type="color". Components: ColorInput.
 - [Combobox](./components/combobox/) ([markdown](./docs/components/combobox.md)): CustomCombobox: type to filter a long or grouped list (diacritic-aware, IME-safe), then pick one value or keep a new one. Components: CustomCombobox.
 - [Date picker](./components/date-picker/) ([markdown](./docs/components/date-picker.md)): A date field with a Calendar popover (YYYY-MM-DD, min / max). Never type="date". Components: DatePicker.
 - [Field, Input, Textarea](./components/field/) ([markdown](./docs/components/field.md)): Field gives any control a label, a hint and an error, wired for screen readers; `kind` sets the phone keyboard, autofill and Enter key of an email, phone, number, money, URL, search or password field. Input and Textarea are the standard text controls (bg-field, h-field). Components: Field, Input, Textarea.

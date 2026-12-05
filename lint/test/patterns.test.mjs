@@ -155,7 +155,7 @@ test("card-hover-actions-touch: CardActions without a label is a hard error; wit
   assert.deepEqual(rule(`// <CardActions actions={a} />\nconst a = 1;`), []);
 });
 
-test("hand-press: a hand-written active:scale warns; PRESS and a disabled: reset do not (#218)", () => {
+test("hand-press: a hand-written active:scale warns; PRESS and a disabled: / aria-disabled: reset do not (#218, #238)", () => {
   for (const code of [
     `<Link className="rounded-control hover:bg-item-hover active:scale-95" href="/a" />`,
     `const TILE = "p-3 active:scale-[0.99] transition-hover";`,
@@ -165,6 +165,7 @@ test("hand-press: a hand-written active:scale warns; PRESS and a disabled: reset
   for (const code of [
     `<Link className={\`\${PRESSABLE} rounded-card p-card\`} href="/a" />`,
     `const X = "motion-safe:active:scale-[0.98] disabled:active:!scale-100";`,
+    `const X = "motion-safe:active:scale-[0.98] aria-disabled:active:!scale-100";`,
     `<Link className="hover:scale-105" href="/a" />`,
   ])
     assert.deepEqual(rules(code), [], code);

@@ -14,6 +14,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [External link](external-link.md) | `ExternalLink` | Any link that leaves the app (docs, GitHub, a payment page). |
 | [Split button](split-button.md) | `SplitButton` | Two or more ways to start one job (type it in, import a file, copy from another system): G1. |
 | [Toggle](toggle.md) | `Toggle`, `ToggleGroup` | A view mode with icons; text formatting; a pin / follow / mute switch on a toolbar. |
+| [Toolbar](toolbar.md) | `Toolbar`, `ToolbarButton`, `ToolbarItem`, `ToolbarGroup`, `ToolbarSeparator` | Many tools in one bar: a text editor's formatting bar, the tool strip of a 3D or image editor, a chart or table editing bar, a code or log viewer's actions. |
 
 ## Forms
 
@@ -21,6 +22,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 |---|---|---|
 | [Calendar](calendar.md) | `Calendar` | Inline date selection on a page; picking a date range for a report. |
 | [Checkbox](checkbox.md) | `Checkbox` | Opt in to something in a form (accept terms, include archived). |
+| [Color input](color-input.md) | `ColorInput` | A colour that is content, chosen by the person: a label or calendar category colour, the text colour of a template field, a brand colour in a store builder, a filament or LED colour, a chart series colour they choose. |
 | [Combobox](combobox.md) | `CustomCombobox` | Long or grouped lists the user searches (materials, customers, repositories, SKUs). |
 | [Date picker](date-picker.md) | `DatePicker` | Schedule a job, filter by day, set a due date. |
 | [Field, Input, Textarea](field.md) | `Field`, `Input`, `Textarea` | Every form control: wrap it in Field instead of writing a <label>. |

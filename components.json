@@ -1153,6 +1153,23 @@
       "doc": "docs/components/code-block.md"
     },
     {
+      "name": "ColorInput",
+      "kind": "component",
+      "module": "src/ColorInput.tsx",
+      "client": true,
+      "summary": "A colour field: a swatch button that opens the picker, then the hex (`#rgb` / `#rrggbb`, with or without `#`; `#rrggbb` counts as typed, `#rgb` on blur or Enter). `onChange` always gets lower-case `#rrggbb`. Invalid text marks the field `aria-invalid` and goes back to the last valid colour on blur. Inside a `Field` it takes the field's id, label, hint / error and `aria-invalid`.",
+      "props": [
+        "value",
+        "onChange",
+        "swatches",
+        "disabled",
+        "id",
+        "aria-label",
+        "className"
+      ],
+      "doc": "docs/components/color-input.md"
+    },
+    {
       "name": "Command",
       "kind": "component",
       "module": "src/Command.tsx",
@@ -3124,6 +3141,76 @@
       "doc": "docs/components/toggle.md"
     },
     {
+      "name": "Toolbar",
+      "kind": "component",
+      "module": "src/Toolbar.tsx",
+      "client": true,
+      "summary": "A bar of tools with one Tab stop (WAI-ARIA toolbar): a text editor's formatting bar, the tool strip of a 3D or image editor, a table's bulk actions. Arrow keys move between its tools, Home / End go to the first / last. Put it on the host's surface (`bg-panel`, `bg-card`): it has none of its own.",
+      "props": [
+        "label",
+        "orientation",
+        "loop",
+        "wrap",
+        "size",
+        "className",
+        "children"
+      ],
+      "doc": "docs/components/toolbar.md"
+    },
+    {
+      "name": "ToolbarButton",
+      "kind": "component",
+      "module": "src/Toolbar.tsx",
+      "client": true,
+      "summary": "One tool: a ghost Button in the toolbar's size, icon-only with a tooltip when it has an icon.",
+      "props": [
+        "label",
+        "icon",
+        "pressed",
+        "disabled",
+        "preserveFocus",
+        "onClick",
+        "onMouseDown",
+        "className"
+      ],
+      "doc": "docs/components/toolbar.md"
+    },
+    {
+      "name": "ToolbarItem",
+      "kind": "component",
+      "module": "src/Toolbar.tsx",
+      "client": true,
+      "summary": "Any focusable Semi control as a tool (CustomSelect, a Menu or Popover trigger, a text field): its first focusable element joins the arrow-key order; its own keys win while it is open, and a text field keeps ←/→ for its caret. Selects and menus belong in horizontal bars: in a vertical one ↑/↓ open them, so the arrows cannot pass them.",
+      "props": [
+        "children"
+      ],
+      "doc": "docs/components/toolbar.md"
+    },
+    {
+      "name": "ToolbarGroup",
+      "kind": "component",
+      "module": "src/Toolbar.tsx",
+      "client": true,
+      "summary": "Related tools with a name (\"Chữ\"): role=\"group\", spacing only.",
+      "props": [
+        "label",
+        "className",
+        "children"
+      ],
+      "doc": "docs/components/toolbar.md"
+    },
+    {
+      "name": "ToolbarSeparator",
+      "kind": "component",
+      "module": "src/Toolbar.tsx",
+      "client": true,
+      "summary": "A line between groups of tools (role=\"separator\"), across the bar's direction.",
+      "props": [
+        "className"
+      ],
+      "doc": "docs/components/toolbar.md"
+    },
+    {
       "name": "ViewSwitch",
       "kind": "component",
       "module": "src/ViewSwitch.tsx",
@@ -3516,6 +3603,27 @@
       "module": "src/a11y.ts",
       "client": true,
       "summary": "Tracks whether the latest focus came from a pointer (mouse / touch) vs the keyboard, so text-entry fields — where browsers always match `:focus-visible` even on mouse click — show the 2px focus outline only on keyboard focus. Safe to call multiple times; attaches once per document in the browser, never during SSR."
+    },
+    {
+      "name": "normalizeHex",
+      "kind": "function",
+      "module": "src/colorValue.ts",
+      "client": false,
+      "summary": "A typed colour as lower-case `#rrggbb`, or null when it is not one. Accepts `#rgb` / `#rrggbb`, with or without the `#`, in any case, with spaces around: `normalizeHex(\" ABC \")` → `\"#aabbcc\"`. Use it to check a stored value on save."
+    },
+    {
+      "name": "hexToHsl",
+      "kind": "function",
+      "module": "src/colorValue.ts",
+      "client": false,
+      "summary": "`#rrggbb` (or anything `normalizeHex` accepts) → HSL; null when it is not a colour."
+    },
+    {
+      "name": "hslToHex",
+      "kind": "function",
+      "module": "src/colorValue.ts",
+      "client": false,
+      "summary": "HSL → lower-case `#rrggbb`. Out-of-range input is clamped (hue wraps)."
     },
     {
       "name": "confirmDialog",

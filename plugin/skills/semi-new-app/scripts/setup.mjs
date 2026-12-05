@@ -1,6 +1,7 @@
 // Setup steps shared by /semi-new-app (new app), /semi-check (foundation of an existing app) and /semi-sync. Each step
 // only adds what is missing and can run again safely.
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -186,13 +187,47 @@ export function pluginVersion() {
 }
 
 /**
+ * The @semi/ui version a spec installs, read from its package.json: `file:<dir>` (or a path) reads `<dir>/package.json`,
+ * `github:owner/repo#vX.Y.Z` is that tag, any other ref (a commit sha, a branch, none) fetches that one commit
+ * (`git fetch --depth 1`, the same access as the tag list) and reads its package.json. null when it cannot be read.
+ */
+export function sourceVersion(spec) {
+  const s = String(spec);
+  const path = s.startsWith("file:") ? s.slice(5) : /^(\.|\/|[A-Za-z]:[\\/])/.test(s) ? s : null;
+  if (path !== null) {
+    try {
+      return JSON.parse(readFileSync(join(resolve(path), "package.json"), "utf8")).version ?? null;
+    } catch {
+      return null;
+    }
+  }
+  const gh = parseGithubSpec(s);
+  if (!gh) return null;
+  const tag = gh.ref?.match(/^v?(\d+\.\d+\.\d+)$/)?.[1];
+  if (tag) return tag;
+  const dir = mkdtempSync(join(tmpdir(), "semi-source-"));
+  try {
+    const git = (...args) => spawnSync("git", ["-C", dir, ...args], { encoding: "utf8", timeout: 60000, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
+    if (git("init", "-q").status !== 0) return null;
+    if (git("fetch", "-q", "--depth", "1", gh.url, gh.ref || "HEAD").status !== 0) return null;
+    const show = git("show", "FETCH_HEAD:package.json");
+    return show.status === 0 ? (JSON.parse(show.stdout).version ?? null) : null;
+  } catch {
+    return null;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
  * The @semi/ui spec to install: the latest release tag, or the latest one inside `range` (a brand kit's "semi") when
  * given, never newer than the plugin's own version (its rules and skills are written for that release; a newer tag
- * waits until the plugin is updated: `pluginBehind`). SEMI_UI_SOURCE overrides it (local checkouts, tests).
+ * waits until the plugin is updated: `pluginBehind`). SEMI_UI_SOURCE overrides it (local checkouts, tests): its
+ * version is the source's own (`sourceVersion`), null when it cannot be read; `override` marks it.
  */
 export function resolveTargetSpec({ range } = {}) {
   if (process.env.SEMI_UI_SOURCE) {
-    return { spec: process.env.SEMI_UI_SOURCE, version: "0.1.0" };
+    return { spec: process.env.SEMI_UI_SOURCE, version: sourceVersion(process.env.SEMI_UI_SOURCE), override: true };
   }
   // SEMI_UI_TAGS="v0.24.0,v0.26.0,v1.0.0" replaces the remote tag list (tests).
   const tags = process.env.SEMI_UI_TAGS ? process.env.SEMI_UI_TAGS.split(",").map((t) => t.trim()).filter(Boolean).sort(cmpSemver) : gitTags(REPO_URL);
