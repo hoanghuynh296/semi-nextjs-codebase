@@ -70,7 +70,7 @@ the days of that month. In those grids arrows move, PageUp / PageDown page, Ente
 |---|---|---|---|
 | `min` | `string` |  | Earliest / latest selectable day ("YYYY-MM-DD"). |
 | `max` | `string` |  |  |
-| `defaultMonth` | `string` |  | The month shown while there is no value ("YYYY-MM"), e.g. 20 years back for a birthday. Default: this month. |
+| `defaultMonth` | `string` |  | The month shown while there is no value ("YYYY-MM"), e.g. 20 years back for a birthday. Default: this month; a malformed value ("2006-13") is ignored. |
 | `autoFocus` | `boolean` |  | Move focus into the grid when it mounts (DatePicker does). |
 | `className` | `string` |  |  |
 | `mode` | `'single' \| 'range'` |  |  |

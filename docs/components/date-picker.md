@@ -37,17 +37,26 @@ export default function DatePickerBasic() {
 
 ### Birthday
 
-Opens 20 years back with no value; tap the month heading to pick the year, then the month.
+Opens 20 years back with no value and allows people at least 16 years old (max in the past); tap the month heading to pick the year, then the month.
 
 ```tsx
 "use client";
 
 import { useState } from "react";
-import { DatePicker } from "@semi/ui";
+import { DatePicker, isoDay } from "@semi/ui";
+
+/** Today minus some years. Only read by the calendar, which opens on the client, so server and client markup agree. */
+const yearsAgo = (n: number) => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - n);
+  return d;
+};
 
 export default function DatePickerBirthday() {
   const [birthday, setBirthday] = useState("");
-  return <DatePicker value={birthday} onChange={setBirthday} defaultMonth="2006-01" min="1920-01-01" max="2026-12-31" ariaLabel="Ngày sinh" />;
+  // opens 20 years back; at least 16 years old
+  const [range] = useState(() => ({ defaultMonth: isoDay(yearsAgo(20)).slice(0, 7), max: isoDay(yearsAgo(16)) }));
+  return <DatePicker value={birthday} onChange={setBirthday} defaultMonth={range.defaultMonth} min="1920-01-01" max={range.max} ariaLabel="Ngày sinh" />;
 }
 ```
 
@@ -61,7 +70,7 @@ export default function DatePickerBirthday() {
 | `onChange` * | `(value: string) => void` |  |  |
 | `min` | `string` |  | Earliest / latest selectable day ("YYYY-MM-DD"). |
 | `max` | `string` |  |  |
-| `defaultMonth` | `string` |  | The month the calendar opens on while there is no value ("YYYY-MM"), e.g. 20 years back for a birthday. Default: this month. The month heading jumps to any year and month either way. |
+| `defaultMonth` | `string` |  | The month the calendar opens on while there is no value ("YYYY-MM"), e.g. 20 years back for a birthday. Default: this month; a malformed value is ignored. The month heading jumps to any year and month either way. |
 | `ariaLabel` | `string` |  | Name when there is no `Field` label ("Ngày in"); the button reads "<name>: <date>". |
 | `disabled` | `boolean` | `false` |  |
 | `id` | `string` |  |  |

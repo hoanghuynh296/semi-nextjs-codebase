@@ -5,6 +5,7 @@
 // grid, then a month grid, so a date years away (a birthday) is a few taps by pointer or touch.
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "./Icon";
+import { parseMonth } from "./calendarMonth";
 import { useSemiLocale } from "./locale";
 import { FOCUS_RING, HIT_AREA, cn } from "../styles/utils";
 
@@ -23,12 +24,6 @@ const addMonths = (d: Date, n: number) => {
   return new Date(target.getFullYear(), target.getMonth(), Math.min(d.getDate(), last));
 };
 
-/** "YYYY-MM" → the 1st of that month (null when malformed). */
-const parseMonth = (v?: string | null): Date | null => {
-  const m = v ? /^(\d{4})-(\d{2})$/.exec(v) : null;
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, 1) : null;
-};
-
 const noSubscribe = () => () => {};
 /** Today as "YYYY-MM-DD" on the client; null on the server and during hydration, so the markup never depends on the
  * server's clock or time zone (a server in UTC and a browser in UTC+7 disagree on the day and, near the 1st, the month). */
@@ -45,7 +40,8 @@ interface CalendarBase {
   /** Earliest / latest selectable day ("YYYY-MM-DD"). */
   min?: string;
   max?: string;
-  /** The month shown while there is no value ("YYYY-MM"), e.g. 20 years back for a birthday. Default: this month. */
+  /** The month shown while there is no value ("YYYY-MM"), e.g. 20 years back for a birthday. Default: this month;
+   * a malformed value ("2006-13") is ignored. */
   defaultMonth?: string;
   /** Move focus into the grid when it mounts (DatePicker does). */
   autoFocus?: boolean;
@@ -125,10 +121,12 @@ export function Calendar(props: CalendarProps) {
     moved.current = true;
     setMode(next);
   };
-  /** Month and year grids: arrows by one / by a row of 3, PageUp / PageDown by a page, Enter / Space pick. */
+  /** Month and year grids: arrows by one / by a row of 3, Home / End to the row's ends, PageUp / PageDown by a page,
+   * Enter / Space pick. Like the days, the cursor is clamped into min / max, so it only lands on open cells. */
   const onPickerKey = (e: React.KeyboardEvent) => {
     if (!focus) return;
     const unit = mode === "year" ? 12 : 1;
+    const col = (mode === "year" ? focus.getFullYear() - Math.floor(focus.getFullYear() / 12) * 12 : focus.getMonth()) % 3;
     const step = {
       ArrowLeft: -1,
       ArrowRight: 1,
@@ -136,10 +134,12 @@ export function Calendar(props: CalendarProps) {
       ArrowDown: 3,
       PageUp: -12,
       PageDown: 12,
+      Home: -col,
+      End: 2 - col,
     }[e.key];
-    if (step) {
+    if (step !== undefined) {
       e.preventDefault();
-      go(addMonths(focus, step * unit));
+      if (step) go(addMonths(focus, step * unit));
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       if (mode === "year") pickYear(focus.getFullYear());

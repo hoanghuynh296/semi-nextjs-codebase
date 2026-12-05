@@ -1,9 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { DatePicker } from "@semi/ui";
+import { DatePicker, isoDay } from "@semi/ui";
+
+/** Today minus some years. Only read by the calendar, which opens on the client, so server and client markup agree. */
+const yearsAgo = (n: number) => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - n);
+  return d;
+};
 
 export default function DatePickerBirthday() {
   const [birthday, setBirthday] = useState("");
-  return <DatePicker value={birthday} onChange={setBirthday} defaultMonth="2006-01" min="1920-01-01" max="2026-12-31" ariaLabel="Ngày sinh" />;
+  // opens 20 years back; at least 16 years old
+  const [range] = useState(() => ({ defaultMonth: isoDay(yearsAgo(20)).slice(0, 7), max: isoDay(yearsAgo(16)) }));
+  return <DatePicker value={birthday} onChange={setBirthday} defaultMonth={range.defaultMonth} min="1920-01-01" max={range.max} ariaLabel="Ngày sinh" />;
 }

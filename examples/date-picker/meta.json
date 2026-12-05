@@ -21,7 +21,7 @@
     {
       "file": "birthday",
       "title": "Birthday",
-      "description": "Opens 20 years back with no value; tap the month heading to pick the year, then the month."
+      "description": "Opens 20 years back with no value and allows people at least 16 years old (max in the past); tap the month heading to pick the year, then the month."
     }
   ],
   "instead": [

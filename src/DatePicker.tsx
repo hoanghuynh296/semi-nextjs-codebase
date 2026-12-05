@@ -31,7 +31,7 @@ export function DatePicker({
   min?: string;
   max?: string;
   /** The month the calendar opens on while there is no value ("YYYY-MM"), e.g. 20 years back for a birthday.
-   * Default: this month. The month heading jumps to any year and month either way. */
+   * Default: this month; a malformed value is ignored. The month heading jumps to any year and month either way. */
   defaultMonth?: string;
   /** Name when there is no `Field` label ("Ngày in"); the button reads "<name>: <date>". */
   ariaLabel?: string;
@@ -57,8 +57,9 @@ export function DatePicker({
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      // in the month / year grid Escape goes back to the days first (Calendar handles it)
-      if (popRef.current?.querySelector('[data-view]:not([data-view="day"])')) return;
+      // in the month / year grid Escape goes back to the days first: Calendar handles it while focus is inside it;
+      // with focus elsewhere (a click on the gap between cells) Escape closes, as on the days
+      if (popRef.current?.contains(e.target as Node) && popRef.current.querySelector('[data-view]:not([data-view="day"])')) return;
       e.preventDefault(); // captured before a Modal's focus trap: closes the calendar, not the Modal
       setOpen(false);
       buttonRef.current?.focus();
