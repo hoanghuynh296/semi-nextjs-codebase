@@ -10,7 +10,7 @@ export const MARKETPLACE = "semi-marketplace";
 /**
  * The id this copy of the plugin runs as. Claude Code installs a marketplace plugin at
  * `.../plugins/cache/<marketplace>/<id>/<version>/`, so the install id is the folder above the version folder, whatever
- * the manifest inside says; a checkout or another host falls back to the manifest name. SEMI_PLUGIN_ID overrides (tests).
+ * the manifest inside says (UNVERIFIED: that cache layout is inferred, not checked on a real install); a checkout or another host falls back to the manifest name. SEMI_PLUGIN_ID overrides (tests).
  */
 export function runningPluginId(root) {
   if (process.env.SEMI_PLUGIN_ID) return process.env.SEMI_PLUGIN_ID;
@@ -29,8 +29,9 @@ export function runningPluginId(root) {
 export function renameStep(id) {
   if (!DEPRECATED_IDS.includes(id)) return null;
   return (
-    `Plugin đang cài với tên cũ \`${id}\` (nay là \`${PLUGIN_ID}\`, #317). Một lần, sau khi marketplace \`semi\` đã có \`${PLUGIN_ID}\`: ` +
-    `/plugin uninstall ${id}@${MARKETPLACE}, rồi /plugin install ${PLUGIN_ID}@semi, rồi khởi động lại phiên. ` +
+    `Plugin đang cài với tên cũ \`${id}\` (nay là \`${PLUGIN_ID}\`, #317). Một lần: ` +
+    `/plugin uninstall ${id}@${MARKETPLACE}, rồi /plugin install ${PLUGIN_ID}@${MARKETPLACE}, rồi khởi động lại phiên. ` +
+    `Khi marketplace \`semi\` của nhóm có \`${PLUGIN_ID}\` thì tên là ${PLUGIN_ID}@semi (chưa kiểm chứng). ` +
     `Trước đó \`${id}\` vẫn nhận bản cập nhật (/plugin marketplace update ${MARKETPLACE}).`
   );
 }

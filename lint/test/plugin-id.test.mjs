@@ -51,11 +51,11 @@ test("runningPluginId: the install folder wins over the manifest; a checkout rea
   }
 });
 
-test("renameStep / pluginBehindNotice: the old id gets the uninstall + ui-kit@semi step, never an update loop", () => {
+test("renameStep / pluginBehindNotice: the old id gets the uninstall + ui-kit@semi-marketplace step, never an update loop", () => {
   assert.equal(renameStep("ui-kit"), null);
-  assert.match(renameStep("semi-design"), /\/plugin uninstall semi-design@semi-marketplace, rồi \/plugin install ui-kit@semi,/);
+  assert.match(renameStep("semi-design"), /\/plugin uninstall semi-design@semi-marketplace, rồi \/plugin install ui-kit@semi-marketplace,/);
   const old = pluginBehindNotice({ name: ".", id: "semi-design", newest: "1.9.0", version: "1.8.0" });
-  assert.match(old, /install ui-kit@semi/);
+  assert.match(old, /install ui-kit@semi-marketplace/);
   assert.match(old, /lần này cài 1\.8\.0 và chạy tiếp/);
   const now = pluginBehindNotice({ name: ".", id: "ui-kit", newest: "1.9.0", version: "1.8.0" });
   assert.match(now, /\/plugin update ui-kit@semi-marketplace/);

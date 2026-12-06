@@ -262,11 +262,11 @@ test("update.mjs: ui-kit behind says every step once and that this run goes on; 
   }
 });
 
-test("update.mjs: run as the old id semi-design, it prints the move to ui-kit@semi once, also when behind (#317)", { skip: process.platform === "win32" }, () => {
+test("update.mjs: run as the old id semi-design, it prints the move to ui-kit@semi-marketplace once, also when behind (#317)", { skip: process.platform === "win32" }, () => {
   const root = plainApp("0.24.0");
   try {
     const r = runBrandUpdate(root, fakePm(root, "npm", 0), "0.26.1", { SEMI_PLUGIN_ID: "semi-design" });
-    assert.match(r.stdout, /\/plugin uninstall semi-design@semi-marketplace, rồi \/plugin install ui-kit@semi/);
+    assert.match(r.stdout, /\/plugin uninstall semi-design@semi-marketplace, rồi \/plugin install ui-kit@semi-marketplace/);
     assert.match(r.stdout, /plugin semi-design này viết cho 0\.26\.1: lần này cài 0\.26\.1 và chạy tiếp/);
     assert.doesNotMatch(r.stdout, /\/plugin update semi-design/);
   } finally {
