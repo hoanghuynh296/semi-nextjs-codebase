@@ -3,6 +3,8 @@
 // Searchable multi-select: chosen values show as removable chips, an add button ("Thêm" / "Add") opens a portaled
 // popover with a quiet search field and a checkbox listbox. ↑/↓ move, Enter/Space toggle, Escape closes and returns
 // focus; search is IME-safe (Vietnamese Telex) and diacritic-aware; supports `group` headings like CustomSelect.
+// `single` turns it into a strict searchable single pick: a field-styled button (chosen label + chevron) opens the same
+// popover with a single-select listbox; picking replaces the value, closes and returns focus to the button.
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./Button";
@@ -28,9 +30,16 @@ export interface MultiComboboxOption {
 /** Alias of `MultiComboboxOption`. */
 export type MultiOption = MultiComboboxOption;
 
+const EMPTY_VALUE = "\u0000semi-empty";
+
+// Same quiet field look as CustomSelect's `field` trigger.
+const SINGLE_TRIGGER =
+  "w-full h-field pointer-coarse:max-sm:min-h-11 semi-touch:min-h-(--semi-touch-target) px-3 bg-field border border-field-line rounded-control text-ui text-strong flex items-center justify-between gap-2 text-left outline-none cursor-pointer transition-hover select-none focus:border-field-line-focus focus:bg-field-focus focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-invalid:border-danger-fg disabled:opacity-40 disabled:cursor-not-allowed";
+
 /**
  * Searchable multi-select with removable chips and a portaled search + checkbox popover.
  * Supports option groups (`group`), diacritic-aware search and Vietnamese Telex IME composition.
+ * With `single` it is a strict searchable single pick (values only from the list, never free text).
  */
 export function MultiCombobox({
   value,
@@ -38,6 +47,10 @@ export function MultiCombobox({
   options,
   label,
   addLabel,
+  single = false,
+  placeholder,
+  clearable = false,
+  emptyOption,
   searchPlaceholder,
   empty,
   disabled = false,
@@ -52,6 +65,18 @@ export function MultiCombobox({
   label?: string;
   /** Label on the button that opens the picker (defaults to "Thêm" / "Add"). */
   addLabel?: string;
+  /**
+   * Strict searchable single pick: a field-styled button shows the chosen label and a chevron; picking replaces the
+   * value, closes the popover and returns focus. `value` / `onChange` keep the `string[]` shape with at most one value.
+   * Ignores `addLabel`.
+   */
+  single?: boolean;
+  /** `single` only: shown on the button while nothing is chosen (defaults to "Chọn..." / "Select…"). */
+  placeholder?: string;
+  /** `single` only: show a clear control that calls `onChange([])`. Omit for required fields so they never go empty. */
+  clearable?: boolean;
+  /** `single` only: label of a first option that means "no value" ("Mọi quốc gia"); picking it calls `onChange([])`. */
+  emptyOption?: string;
   /** Placeholder inside the popover's search input. */
   searchPlaceholder?: string;
   /** Shown when nothing matches the search query. */
@@ -75,6 +100,12 @@ export function MultiCombobox({
   const searchRef = useRef<HTMLInputElement | null>(null);
   const pos = useAnchoredPosition(triggerRef, open, { minWidth: 300, gap: 6 });
 
+  const all = useMemo(
+    () => (single && emptyOption ? [{ value: EMPTY_VALUE, label: emptyOption }, ...options] : options),
+    [single, emptyOption, options],
+  );
+  const current = single ? (value[0] ?? (emptyOption ? EMPTY_VALUE : undefined)) : undefined;
+
   const chosen = useMemo(() => {
     const map = new Map(options.map((o) => [o.value, o]));
     return value.map((v) => map.get(v) ?? { value: v, label: v });
@@ -84,14 +115,14 @@ export function MultiCombobox({
   const shown = useMemo(
     () =>
       !needle
-        ? options
-        : options.filter(
+        ? all
+        : all.filter(
             (o) =>
               normalizeSearch(o.label).includes(needle) ||
               normalizeSearch(o.value).includes(needle) ||
               (o.hint ? normalizeSearch(o.hint).includes(needle) : false),
           ),
-    [options, needle],
+    [all, needle],
   );
   const enabledIndices = useMemo(
     () => shown.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0),
@@ -136,11 +167,20 @@ export function MultiCombobox({
 
   const toggle = (v: string) => {
     if (disabled) return;
+    if (single) {
+      onChange(v === EMPTY_VALUE ? [] : [v]);
+      close(true);
+      return;
+    }
     onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
   };
 
   const optionId = (i: number) => `${listId}-opt-${i}`;
   const addText = addLabel ?? t.addShort;
+  const openPicker = () => {
+    setActive(single && current !== undefined ? all.findIndex((o) => o.value === current) : -1);
+    setOpen(true);
+  };
   const fieldName = label ?? t.select;
   const searchLabel = label ? `${t.search.replace(/…$/, "")} ${label.toLocaleLowerCase("vi")}` : t.search.replace(/…$/, "");
 
@@ -165,7 +205,7 @@ export function MultiCombobox({
         e.preventDefault();
         toggle(shown[enabledIndices[0]].value);
       }
-    } else if (e.key === " " && active >= 0 && shown[active] && !shown[active].disabled) {
+    } else if (!single && e.key === " " && active >= 0 && shown[active] && !shown[active].disabled) {
       e.preventDefault();
       toggle(shown[active].value);
     } else if (e.key === "Escape") {
@@ -176,7 +216,7 @@ export function MultiCombobox({
   };
 
   const renderOption = (opt: MultiComboboxOption, i: number) => {
-    const checked = value.includes(opt.value);
+    const checked = single ? opt.value === current : value.includes(opt.value);
     const isActive = i === active;
     return (
       <div
@@ -200,31 +240,81 @@ export function MultiCombobox({
                 : "text-body hover:bg-item-hover active:bg-item-hover hover:text-strong cursor-pointer",
         )}
       >
-        <span
-          aria-hidden
-          className={cn(
-            "w-4 h-4 rounded-chip border flex items-center justify-center shrink-0 transition-hover",
-            checked ? "bg-inverted border-transparent text-on-inverted" : "bg-field border-control-line",
-          )}
-        >
-          {checked && <Icon name="check" size="xs" />}
-        </span>
+        {!single && (
+          <span
+            aria-hidden
+            className={cn(
+              "w-4 h-4 rounded-chip border flex items-center justify-center shrink-0 transition-hover",
+              checked ? "bg-inverted border-transparent text-on-inverted" : "bg-field border-control-line",
+            )}
+          >
+            {checked && <Icon name="check" size="xs" />}
+          </span>
+        )}
         <span className="flex-1 min-w-0">
           <span className="block truncate semi-marks">{opt.label}</span>
           {opt.hint && <span className="block text-chrome text-muted truncate semi-marks">{opt.hint}</span>}
         </span>
+        {single && <span aria-hidden className="w-4 h-4 flex items-center justify-center shrink-0">{checked && <Icon name="check" size="sm" />}</span>}
       </div>
     );
   };
+
+  const selectedOpt = single && current !== undefined ? all.find((o) => o.value === current) ?? { value: current, label: current } : undefined;
+  const hasValue = single && value.length > 0;
+  const singleText = selectedOpt?.label ?? placeholder ?? t.select;
 
   return (
     <div data-semi="MultiCombobox"
       role="group"
       aria-label={field ? undefined : label}
       aria-labelledby={field ? field.labelId : undefined}
-      className={cn("flex flex-wrap items-center gap-2 min-w-0", className)}
+      className={cn(single ? "relative block w-full min-w-0" : "flex flex-wrap items-center gap-2 min-w-0", className)}
     >
-      {chosen.map((o) => (
+      {single && (
+        <>
+          <button
+            ref={triggerRef}
+            id={id ?? field?.id ?? btnId}
+            type="button"
+            disabled={disabled}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-controls={open ? popId : undefined}
+            aria-label={!field && label ? `${label}: ${singleText}` : undefined}
+            aria-describedby={field?.describedBy}
+            aria-invalid={field?.invalid || undefined}
+            onClick={() => (open ? close(false) : openPicker())}
+            onKeyDown={(e) => {
+              if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+                e.preventDefault();
+                openPicker();
+              }
+            }}
+            className={cn(SINGLE_TRIGGER, clearable && hasValue && "pr-16")}
+          >
+            <span className={cn("flex-1 min-w-0 truncate semi-marks", !selectedOpt && "text-muted")}>{singleText}</span>
+            <Icon name="chevronDown" size="sm" className={cn("text-muted shrink-0 [transition:transform_var(--motion-hover)] motion-reduce:transition-none", open && "rotate-180")} />
+          </button>
+          {clearable && hasValue && !disabled && (
+            <span className="absolute right-9 top-1/2 -translate-y-1/2 flex">
+              <button
+                type="button"
+                onClick={() => {
+                  onChange([]);
+                  triggerRef.current?.focus();
+                }}
+                aria-label={label ? `${t.clearSelection} ${label.toLocaleLowerCase("vi")}` : t.clearSelection}
+                title={t.clearSelection}
+                className={cn("relative w-6 h-6 rounded-full inline-flex items-center justify-center text-muted hover:text-strong hover:bg-item-hover transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus shrink-0 cursor-pointer", HIT_AREA)}
+              >
+                <Icon name="close" size="xs" />
+              </button>
+            </span>
+          )}
+        </>
+      )}
+      {!single && chosen.map((o) => (
         <span
           key={o.value}
           className="inline-flex items-center gap-1 h-7 pl-2.5 pr-1 rounded-full bg-raised border border-field-line text-ui text-strong max-w-full"
@@ -242,7 +332,7 @@ export function MultiCombobox({
           </button>
         </span>
       ))}
-      <Button
+      {!single && <Button
         ref={triggerRef}
         id={id ?? field?.id ?? btnId}
         size="sm"
@@ -255,10 +345,10 @@ export function MultiCombobox({
         aria-label={!field && label ? `${addText} ${label.toLocaleLowerCase("vi")}` : undefined}
         aria-describedby={field?.describedBy}
         aria-invalid={field?.invalid || undefined}
-        onClick={() => (open ? close(false) : setOpen(true))}
+        onClick={() => (open ? close(false) : openPicker())}
       >
         {addText}
-      </Button>
+      </Button>}
 
       {open &&
         pos &&
@@ -303,7 +393,7 @@ export function MultiCombobox({
             <div
               id={listId}
               role="listbox"
-              aria-multiselectable="true"
+              aria-multiselectable={single ? undefined : true}
               aria-label={fieldName}
               className="max-h-60 overflow-y-auto overscroll-contain flex flex-col gap-0.5"
             >
@@ -326,7 +416,7 @@ export function MultiCombobox({
                 )
               )}
             </div>
-            <div className="text-chrome text-muted px-2 pt-1.5 border-t border-divider tabular-nums">{t.selectedCount(value.length)}</div>
+            {!single && <div className="text-chrome text-muted px-2 pt-1.5 border-t border-divider tabular-nums">{t.selectedCount(value.length)}</div>}
           </div>,
           document.body,
         )}
