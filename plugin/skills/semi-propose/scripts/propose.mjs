@@ -18,7 +18,7 @@ import path from "node:path";
 import { execFileSync, execSync } from "node:child_process";
 
 const REPO_OWNER = "hoanghuynh296";
-const REPO_NAME = "semi-nextjs-codebase";
+const REPO_NAME = "semi-ui-kit";
 const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
 const GITHUB_API = "https://api.github.com";
 const MAX_PREFILL_URL = 7000; // browsers/GitHub truncate longer prefilled URLs

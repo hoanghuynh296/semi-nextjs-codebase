@@ -24,7 +24,7 @@ const START: { href: string; icon: IconName; title: string; text: string }[] = [
   { href: "/brand/", icon: "sparkles", title: "Brand preview", text: "Xem một thương hiệu trên mọi component trước khi tạo brand kit." },
 ];
 
-const INSTALL = `npm install github:hoanghuynh296/semi-nextjs-codebase#v${pkg.version}
+const INSTALL = `npm install github:hoanghuynh296/semi-ui-kit#v${pkg.version}
 
 /* app/globals.css */
 @import "tailwindcss";

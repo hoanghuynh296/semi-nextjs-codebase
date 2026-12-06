@@ -3,7 +3,7 @@
 Component pages for agents: `docs/components/README.md` → `docs/components/<id>.md` (when to use, what instead, examples,
 API from the types). Cheatsheet of `DESIGN_SYSTEM.md`, which is the **single source of truth for UI rules** across the Semi ecosystem: a new
 or changed rule goes into `docs/DESIGN_SYSTEM.md`, `docs/QUICK_REF.md`, `docs/DECISIONS.md` (+ `lint/semi-lint.mjs` when
-checkable) in the `semi-nextjs-codebase` repo, tagged with a new release. Never record UI rules in agent memory, skills
+checkable) in the `semi-ui-kit` repo, tagged with a new release. Never record UI rules in agent memory, skills
 or per-project `AGENTS.md`.
 
 Look (1.0, `DESIGN_SYSTEM.md` §0): restrained dark & light (`data-theme="dark|light"`), one look for every brand, flat

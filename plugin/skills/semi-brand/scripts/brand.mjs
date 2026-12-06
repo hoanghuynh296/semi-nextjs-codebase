@@ -48,7 +48,7 @@ const kitBin = (sub, extra = []) => runLocal(cwd, "semi-brand", [sub, ...extra])
 
 /** What a kit needs to build and publish its preview site (Next.js runs it; the template ships in @semi/ui). */
 /** Where @semi/ui releases are tagged (the update workflow looks for the newest tag there). */
-const SEMI_REPO = "hoanghuynh296/semi-nextjs-codebase";
+const SEMI_REPO = "hoanghuynh296/semi-ui-kit";
 const PREVIEW_DEPS = { next: "^16.0.0", react: "^19.0.0", "react-dom": "^19.0.0", tailwindcss: "^4.1.0", "@tailwindcss/postcss": "^4.1.0" };
 const SCRIPTS = { build: "semi-brand build", check: "semi-brand check", preview: "semi-brand preview", site: "semi-brand site" };
 const PAGES_WORKFLOW = `# Checks the kit on every pull request; builds the brand preview site (semi-brand site) and publishes it on GitHub

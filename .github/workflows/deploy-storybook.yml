@@ -23,7 +23,7 @@ permissions:
 env:
   # The site is built once with the GitHub Pages path; the browser checks run on that same build
   # (scripts/serve-static.mjs serves requests under this prefix), so what is tested is what is deployed.
-  NEXT_PUBLIC_BASE_PATH: /semi-nextjs-codebase
+  NEXT_PUBLIC_BASE_PATH: /semi-ui-kit
 
 jobs:
   build:
@@ -144,7 +144,7 @@ jobs:
           done
           [ "$live" = "$v" ] || { echo "::error::live site does not serve v$v"; exit 1; }
           page=$(curl -fsS "${URL}components/button/?sha=$GITHUB_SHA")
-          css=$(echo "$page" | grep -o '/semi-nextjs-codebase/_next/static/[^"]*\.css' | head -1)
+          css=$(echo "$page" | grep -o '/semi-ui-kit/_next/static/[^"]*\.css' | head -1)
           [ -n "$css" ] || { echo "::error::doc page has no stylesheet under the Pages path"; exit 1; }
           curl -fsS -o /dev/null "$(echo "$URL" | sed 's#^\(https://[^/]*\).*#\1#')$css"
           echo "live site serves v$v, /components/button/ and $css"

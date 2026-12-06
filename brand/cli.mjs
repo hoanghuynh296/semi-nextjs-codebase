@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { generateBrand } from "./generate.mjs";
 import { compareSamples, comparisonOk, formatComparison } from "./compare.mjs";
 
-const PREVIEW_URL = "https://hoanghuynh296.github.io/semi-nextjs-codebase/brand/"; // the docs site reads #brand= on every page
+const PREVIEW_URL = "https://hoanghuynh296.github.io/semi-ui-kit/brand/"; // the docs site reads #brand= on every page
 const pkgRoot = fileURLToPath(new URL("..", import.meta.url));
 const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
 

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CustomCombobox, Field, type CustomComboboxOption } from "@semi/ui";
 
 const REPOS: CustomComboboxOption[] = [
-  { value: "semi-nextjs-codebase", label: "semi-nextjs-codebase", group: "Nền tảng" },
+  { value: "semi-ui-kit", label: "semi-ui-kit", group: "Nền tảng" },
   { value: "semi-brand", label: "semi-brand", group: "Nền tảng" },
   { value: "sales-hub", label: "sales-hub", group: "Ứng dụng" },
   { value: "data-hub", label: "data-hub", group: "Ứng dụng" },

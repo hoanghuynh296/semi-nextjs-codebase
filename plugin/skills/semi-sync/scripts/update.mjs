@@ -84,11 +84,11 @@ for (const appDir of apps) {
   if (downgrade && target.override)
     console.log(`${name}: SEMI_UI_SOURCE=${target.spec} là @semi/ui ${target.version}, cũ hơn bản đang cài ${from}: KHÔNG hạ cấp, giữ ${from}.`);
   else if (downgrade && !(kit && !satisfies(from, kit.semi)))
-    console.log(`${name}: @semi/ui ${from} mới hơn bản plugin semi-design này hỗ trợ (${target.version}): KHÔNG hạ cấp, giữ ${from}. Cập nhật plugin: /plugin marketplace update semi-marketplace, rồi /semi-sync lại.`);
+    console.log(`${name}: @semi/ui ${from} mới hơn bản plugin design-system này hỗ trợ (${target.version}): KHÔNG hạ cấp, giữ ${from}. Cập nhật plugin: /plugin marketplace update semi-marketplace, rồi /semi-sync lại.`);
   else if (downgrade)
     console.log(`${name}: brand ${kit.name} khai báo @semi/ui ${kit.semi}, thấp hơn bản đang cài ${from}: KHÔNG hạ cấp, giữ ${from} (mới nhất là ${target.newest}). Sửa: chạy /semi-brand update trong repo brand (ghi dải ">=X.Y.0 <1.0.0"), phát hành, rồi /semi-sync lại.`);
   else if (target.limited) console.log(`${name}: brand ${kit.name} chỉ hỗ trợ @semi/ui ${kit.semi}: giữ ${target.version} (mới nhất là ${target.newest}). Chạy /semi-brand update trong repo brand, phát hành, rồi /semi-sync lại.`);
-  else if (target.pluginBehind) console.log(`${name}: đã có @semi/ui ${target.newest}, nhưng plugin semi-design này viết cho ${target.version}: giữ ${target.version}. Cập nhật plugin (/plugin marketplace update semi-marketplace), rồi /semi-sync lại.`);
+  else if (target.pluginBehind) console.log(`${name}: đã có @semi/ui ${target.newest}, nhưng plugin design-system này viết cho ${target.version}: giữ ${target.version}. Cập nhật plugin (/plugin marketplace update semi-marketplace), rồi /semi-sync lại.`);
 
   console.log(`\n=== ${name}: @semi/ui ${from || "?"} → ${downgrade ? from : spec} ===`);
   // On a downgrade guard the installed copy is kept as it is (reinstalled only when it is missing from node_modules).

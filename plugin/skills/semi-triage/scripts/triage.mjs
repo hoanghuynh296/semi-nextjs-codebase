@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * triage.mjs — helper for the /semi-triage skill (run inside hoanghuynh296/semi-nextjs-codebase).
+ * triage.mjs — helper for the /semi-triage skill (run inside hoanghuynh296/semi-ui-kit).
  *
  *   --list [--state open|closed|all] [--label ecosystem-proposal]
  *   --issue <id> [--audit]            Fetch issue + comments; --audit checks the *proposed* design against Semi rules.
@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, execSync } from "node:child_process";
 
-const REPO = "hoanghuynh296/semi-nextjs-codebase";
+const REPO = "hoanghuynh296/semi-ui-kit";
 const GITHUB_API = "https://api.github.com";
 
 const LABELS = {

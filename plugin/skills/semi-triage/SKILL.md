@@ -1,11 +1,11 @@
 ---
 name: semi-triage
-description: Triage proposals and issues filed against the Semi Design System repository (hoanghuynh296/semi-nextjs-codebase), typically created by /semi-propose. Extracts the real underlying need, audits the proposed design against Semi rules, decides ACCEPT / GENERALIZE / EXTENSION / REJECT, posts the report after user approval, and closes the loop after release. Use only inside the semi-nextjs-codebase repo. Triggered by /semi-triage.
+description: Triage proposals and issues filed against the Semi Design System repository (hoanghuynh296/semi-ui-kit), typically created by /semi-propose. Extracts the real underlying need, audits the proposed design against Semi rules, decides ACCEPT / GENERALIZE / EXTENSION / REJECT, posts the report after user approval, and closes the loop after release. Use only inside the semi-ui-kit repo. Triggered by /semi-triage.
 ---
 
 # Semi Design System Issue Triage (`/semi-triage`)
 
-Run in the **core repo** (`hoanghuynh296/semi-nextjs-codebase`; check `git remote -v`). If you are in a consumer project, stop and suggest `/semi-propose` instead.
+Run in the **core repo** (`hoanghuynh296/semi-ui-kit`; check `git remote -v`). If you are in a consumer project, stop and suggest `/semi-propose` instead.
 
 Goal: **meet the proposer's real need in a generic way for every Semi app, without breaking any Semi rule.**
 The rules live in `docs/DESIGN_SYSTEM.md`, `docs/QUICK_REF.md`, `docs/ICONS.md` and `lint/semi-lint.mjs`. Read them; do not rely on memory.

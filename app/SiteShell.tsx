@@ -46,7 +46,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
         productName="Semi Design"
         logoIcon="sparkles"
         sections={START}
-        mainAction={{ label: "GitHub Repository", icon: "external", href: "https://github.com/hoanghuynh296/semi-nextjs-codebase", external: true }}
+        mainAction={{ label: "GitHub Repository", icon: "external", href: "https://github.com/hoanghuynh296/semi-ui-kit", external: true }}
         // the route header's right side: the version, then the theme (Light / Dark / System, keeps "system")
         actions={
           <>

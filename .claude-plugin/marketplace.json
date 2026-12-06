@@ -5,10 +5,10 @@
   },
   "plugins": [
     {
-      "name": "semi-design",
+      "name": "design-system",
       "source": {
         "source": "git-subdir",
-        "url": "https://github.com/hoanghuynh296/semi-nextjs-codebase.git",
+        "url": "https://github.com/hoanghuynh296/semi-ui-kit.git",
         "path": "plugin",
         "ref": "v1.7.0"
       },

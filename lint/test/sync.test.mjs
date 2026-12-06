@@ -136,7 +136,7 @@ const TAGS = "v0.24.0,v0.24.1,v0.26.0,v0.26.1,v1.0.0";
 function brandApp(installed, semi) {
   const root = tmp();
   write(join(root, "package-lock.json"), "{}\n");
-  write(join(root, "package.json"), json({ name: "app", dependencies: { next: "15.0.0", react: "19.0.0", "@semi/ui": `github:hoanghuynh296/semi-nextjs-codebase#v${installed}` } }));
+  write(join(root, "package.json"), json({ name: "app", dependencies: { next: "15.0.0", react: "19.0.0", "@semi/ui": `github:hoanghuynh296/semi-ui-kit#v${installed}` } }));
   write(join(root, "semi-lint.json"), json({ brand: "@acme/brand" }));
   write(join(root, "node_modules/@semi/ui/package.json"), json({ name: "@semi/ui", version: installed }));
   write(join(root, "node_modules/@acme/brand/dist/brand.json"), json({ name: "Acme", package: "@acme/brand", semi }));
@@ -220,7 +220,7 @@ test("update.mjs: brand >=0.24.0 <1.0.0 moves to the latest 0.x, never to 1.0.0"
   try {
     const pm = fakePm(root, "npm", 0);
     runBrandUpdate(root, pm);
-    assert.match(readFileSync(pm.log, "utf8"), /@semi\/ui@github:hoanghuynh296\/semi-nextjs-codebase#v0\.26\.1/);
+    assert.match(readFileSync(pm.log, "utf8"), /@semi\/ui@github:hoanghuynh296\/semi-ui-kit#v0\.26\.1/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -230,7 +230,7 @@ test("update.mjs: brand >=0.24.0 <1.0.0 moves to the latest 0.x, never to 1.0.0"
 function plainApp(installed) {
   const root = tmp();
   write(join(root, "package-lock.json"), "{}\n");
-  write(join(root, "package.json"), json({ name: "app", dependencies: { next: "15.0.0", react: "19.0.0", "@semi/ui": `github:hoanghuynh296/semi-nextjs-codebase#v${installed}` } }));
+  write(join(root, "package.json"), json({ name: "app", dependencies: { next: "15.0.0", react: "19.0.0", "@semi/ui": `github:hoanghuynh296/semi-ui-kit#v${installed}` } }));
   write(join(root, "node_modules/@semi/ui/package.json"), json({ name: "@semi/ui", version: installed }));
   return root;
 }
@@ -242,7 +242,7 @@ test("update.mjs: a plugin pinned to 0.26.1 moves the app to 0.26.1, not 1.0.0, 
     const r = runBrandUpdate(root, pm, "0.26.1");
     assert.match(readFileSync(pm.log, "utf8"), /#v0\.26\.1/);
     assert.doesNotMatch(readFileSync(pm.log, "utf8"), /#v1\.0\.0/);
-    assert.match(r.stdout, /plugin semi-design này viết cho 0\.26\.1/);
+    assert.match(r.stdout, /plugin design-system này viết cho 0\.26\.1/);
     assert.match(r.stdout, /\/plugin marketplace update semi-marketplace/);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -282,7 +282,7 @@ function fakeRemote(root, version) {
   const env = {
     GIT_CONFIG_COUNT: "1",
     GIT_CONFIG_KEY_0: `url.${repo}.insteadOf`,
-    GIT_CONFIG_VALUE_0: "https://github.com/hoanghuynh296/semi-nextjs-codebase.git",
+    GIT_CONFIG_VALUE_0: "https://github.com/hoanghuynh296/semi-ui-kit.git",
   };
   return { sha, env };
 }
@@ -344,7 +344,7 @@ test("update.mjs: 1.3.0 + SEMI_UI_SOURCE=github:…#<sha> of 1.7.0 installs it a
     const r = runOverride(root, pm, `${GITHUB_SPEC_BASE}#${sha}`, env);
     assert.doesNotMatch(r.stdout, /KHÔNG hạ cấp/);
     assert.ok(existsSync(pm.log), r.stdout + r.stderr);
-    assert.match(readFileSync(pm.log, "utf8"), new RegExp(`@semi/ui@github:hoanghuynh296/semi-nextjs-codebase#${sha}`));
+    assert.match(readFileSync(pm.log, "utf8"), new RegExp(`@semi/ui@github:hoanghuynh296/semi-ui-kit#${sha}`));
     assert.match(r.stdout, /migration 1\.5\.0 fixture-1\.5\.0/);
     assert.doesNotMatch(r.stdout, /fixture-1\.2\.0|fixture-1\.8\.0/);
     assert.equal(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies["@semi/ui"], `${GITHUB_SPEC_BASE}#${sha}`);

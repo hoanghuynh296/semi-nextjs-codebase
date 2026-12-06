@@ -1,5 +1,5 @@
 // The Semi docs as an MCP server (stdio, newline-delimited JSON-RPC 2.0; no SDK). Started by `semi mcp`, which the
-// semi-design plugin runs for the agent. Tools answer from the installed @semi/ui, like the CLI.
+// design-system plugin runs for the agent. Tools answer from the installed @semi/ui, like the CLI.
 import { createInterface } from "node:readline";
 import * as core from "./core.mjs";
 

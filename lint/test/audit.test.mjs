@@ -979,7 +979,7 @@ test("#285 semi-version reads the app's own @semi/ui (not a brand kit's) and fou
   // the app pins its own @semi/ui by tag, with no copy in its node_modules
   rmSync(join(web, "node_modules"), { recursive: true });
   const pkg = JSON.parse(readFileSync(join(web, "package.json"), "utf8"));
-  pkg.dependencies["@semi/ui"] = "github:hoanghuynh296/semi-nextjs-codebase#v1.0.0";
+  pkg.dependencies["@semi/ui"] = "github:hoanghuynh296/semi-ui-kit#v1.0.0";
   writeFileSync(join(web, "package.json"), JSON.stringify(pkg));
   assert.ok(auditProject(root).apps[0].issues.some((i) => i.check === "semi-version"));
   // only a brand kit depends on @semi/ui (an old pin in node_modules): not the app's, no finding
