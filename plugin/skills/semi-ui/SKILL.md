@@ -111,9 +111,13 @@ All T1–T9 components, tokens and motion rules are shipped in 1.0.0; never writ
 
 A new screen, a layout change or a multi-step flow starts as a **draft**: an unlinked route (`app/(draft)/<name>/page.tsx`,
 not in the nav) built from Semi components with typed mock fixtures next to it (`fixtures.ts`), and `?state=` to switch
-between its states (`?state=empty`, `loading`, `error`, `many`). Check it at 375px and 1280px in both themes, show it to
-the owner, and build the real page only after they approve it. Then delete the draft route and its fixtures; nothing
-outside the draft imports them. Small changes to an existing screen skip the draft.
+between its states (`?state=empty`, `loading`, `error`, `many`). Check it at 375px and 1280px in both themes (your own
+verification), then review it **live**: run the draft on your worktree's own dev server (offset port) and keep it up while
+the owner reviews. If the screen needs a login, give a fictional seeded account, never a real or production one. End your
+report with the buttons **[Gửi ảnh]** / **[Duyệt]**: screenshots go to the owner only when they ask ([Gửi ảnh]; a local URL does not open away from the Mac, so then screenshots are the default). Build the
+real page only after they approve ([Duyệt]). Then delete the draft route and its fixtures; nothing outside the draft
+imports them. Small changes to an existing screen skip the draft. The owner may also skip the draft phase for a task
+(**[Bỏ qua nháp]**); then the brief has no draft phase and this step does not apply: build the real page directly.
 
 ## Page recipes
 
