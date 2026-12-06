@@ -45,7 +45,7 @@ Sản phẩm (Manager, Store, …)       chỉ dùng: không tự chọn màu / 
 mkdir -p ~/Development/3dnoobs-brand
 ```
 
-Mở thư mục đó bằng Claude Code (hoặc agent có plugin `semi-design`).
+Mở thư mục đó bằng Claude Code (hoặc agent có plugin `ui-kit`).
 👉 *Bạn làm:* tạo thư mục, mở nó. Không cần cài gì.
 
 **Bước 2. Gõ `/semi-brand` và trả lời vài câu**

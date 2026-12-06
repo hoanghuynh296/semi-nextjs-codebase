@@ -1,8 +1,18 @@
 # Changelog
 
-All notable changes to the **Semi Design System** (`@semi/ui` and `semi-design` plugin) are documented in this file.
+All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugin) are documented in this file.
 
 ## Unreleased
+
+### Changed
+- **Renamed: the repo `hoanghuynh296/semi-nextjs-codebase` is now `hoanghuynh296/semi-ui-kit`, the plugin `semi-design` is now `ui-kit` (#317).** Slash commands (`/semi-sync`, `/semi-check`, `/semi-ui`, `/semi-propose`, `/semi-triage`, `/semi-brand`, `/semi-new-app`), the marketplace `semi-marketplace`, the MCP server name `semi`, the package name `@semi/ui` and the `semi-design-system:start` / `:end` block markers do not change. GitHub redirects the old repo URL; nothing in Semi depends on it any more.
+
+  **Migration (what an app sees after `/semi-sync`).**
+  1. **Plugin, an install under the old id `semi-design@semi-marketplace`:** nothing breaks. The marketplace keeps the `semi-design` entry (marked "deprecated: use ui-kit") and moves it with every release, so `/plugin marketplace update semi-marketplace` keeps updating that install; `/semi-sync` run under the old id prints the move once: when the group marketplace `semi` lists the plugin, `/plugin uninstall semi-design@semi-marketplace`, `/plugin install ui-kit@semi`, restart the session. After that move, `enabledPlugins` in `.claude/settings.json` names `ui-kit@semi` instead of `semi-design@semi-marketplace`. MCP tools: Claude Code names them `mcp__plugin_<install id>_semi__*` (seen as `mcp__plugin_semi-design_semi__*` today), so they stay as they are while the install id is `semi-design`; that they become `mcp__plugin_ui-kit_semi__*` after the move is UNVERIFIED (inferred from that pattern): update permission allowlists that name the old prefix after checking. A new `ui-kit` entry in this marketplace comes with the release, not in this change. Antigravity: `scripts/install-plugin.sh` now installs to `~/.gemini/config/plugins/ui-kit`; delete the old `plugins/semi-design` folder by hand.
+  2. **`package.json`:** `/semi-sync` installs `@semi/ui` from `github:hoanghuynh296/semi-ui-kit#vX.Y.Z` (was `github:hoanghuynh296/semi-nextjs-codebase#…`), so the dependency line and the lockfile's `resolved` URL change once. No code change.
+  3. **AGENTS.md:** the Semi rules block keeps its markers and is replaced in place; the rename changes only its repo URL (`https://github.com/hoanghuynh296/semi-ui-kit`).
+  4. **Docs site** moves to `https://hoanghuynh296.github.io/semi-ui-kit/` (GitHub Pages does not redirect the old path), including `llms.txt` and the brand preview link `semi-brand` prints.
+  5. **Brand kits** need no rebuild (nothing in `dist/`, `BRAND.md` or `brand.css` names the repo). Their `package.json` dev dependency `@semi/ui` and `.github/workflows/semi-update.yml` (from `/semi-brand`) still name the old URL, which keeps working through the redirect; change them to `hoanghuynh296/semi-ui-kit` on the kit's next update.
 
 ## 1.7.0 - 2026-12-05
 

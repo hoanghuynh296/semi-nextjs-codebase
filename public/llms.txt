@@ -4,7 +4,7 @@
 
 Install `@semi/ui`, import components from `@semi/ui`, class constants from `@semi/ui/styles`, CSS `@semi/ui/tokens.css` + `@semi/ui/base.css`. Before writing UI read QUICK_REF.md; pick the component from docs/components/README.md, read its page, copy an example; never invent local colours, sizes or wrapper components; check with `npx semi-lint`.
 
-In a project with the package installed, ask the docs instead of reading files: `npx semi search "<need in words>"`, `npx semi docs <Component>`, `npx semi example <id>`, `npx semi add <block>` (dashboard, list-page, settings-page, agent-run), or `npx semi mcp` as an MCP server (tools semi_search, semi_docs, semi_example, semi_props, semi_list, semi_block; the semi-design plugin starts it). Guide: docs/AGENT_TOOLS.md.
+In a project with the package installed, ask the docs instead of reading files: `npx semi search "<need in words>"`, `npx semi docs <Component>`, `npx semi example <id>`, `npx semi add <block>` (dashboard, list-page, settings-page, agent-run), or `npx semi mcp` as an MCP server (tools semi_search, semi_docs, semi_example, semi_props, semi_list, semi_block; the ui-kit plugin starts it). Guide: docs/AGENT_TOOLS.md.
 
 ## Machine-readable
 

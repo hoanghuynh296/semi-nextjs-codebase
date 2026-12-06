@@ -1,6 +1,6 @@
 ---
 name: semi-propose
-description: Propose an enhancement, new component, token, icon or lint fix from a consumer project to the Semi Design System repository (hoanghuynh296/semi-nextjs-codebase). Verifies the gap is real (not already shipped, not app-specific, not a duplicate), drafts a rule-compliant proposal, gets user approval, then files a GitHub issue. Use when @semi/ui cannot express a UI need instead of inventing local primitives. Triggered by /semi-propose.
+description: Propose an enhancement, new component, token, icon or lint fix from a consumer project to the Semi Design System repository (hoanghuynh296/semi-ui-kit). Verifies the gap is real (not already shipped, not app-specific, not a duplicate), drafts a rule-compliant proposal, gets user approval, then files a GitHub issue. Use when @semi/ui cannot express a UI need instead of inventing local primitives. Triggered by /semi-propose.
 ---
 
 # Semi Design System Gap Proposal (`/semi-propose`)

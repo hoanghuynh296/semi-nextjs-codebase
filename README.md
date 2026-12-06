@@ -1,13 +1,13 @@
 # Semi: brand builder cho sản phẩm Next.js
 
-[![Docs deploy](https://github.com/hoanghuynh296/semi-nextjs-codebase/actions/workflows/deploy-storybook.yml/badge.svg?branch=main)](https://github.com/hoanghuynh296/semi-nextjs-codebase/actions/workflows/deploy-storybook.yml)
-[![Latest release](https://img.shields.io/github/v/release/hoanghuynh296/semi-nextjs-codebase?label=%40semi%2Fui)](https://github.com/hoanghuynh296/semi-nextjs-codebase/releases)
+[![Docs deploy](https://github.com/hoanghuynh296/semi-ui-kit/actions/workflows/deploy-storybook.yml/badge.svg?branch=main)](https://github.com/hoanghuynh296/semi-ui-kit/actions/workflows/deploy-storybook.yml)
+[![Latest release](https://img.shields.io/github/v/release/hoanghuynh296/semi-ui-kit?label=%40semi%2Fui)](https://github.com/hoanghuynh296/semi-ui-kit/releases)
 
 > **Định nghĩa thương hiệu một lần, mọi sản phẩm và mọi agent làm theo.** Semi dựng brand kit (logo, màu, font, giọng
 > văn) kèm brand book, rồi dựng sản phẩm Next.js + Tailwind 4 mang sẵn thương hiệu đó, với design system
 > `@semi/ui` làm động cơ bên dưới.
-> Docs: [hoanghuynh296.github.io/semi-nextjs-codebase](https://hoanghuynh296.github.io/semi-nextjs-codebase/) · cho
-> agent: [`llms.txt`](https://hoanghuynh296.github.io/semi-nextjs-codebase/llms.txt) · **bắt đầu từ
+> Docs: [hoanghuynh296.github.io/semi-ui-kit](https://hoanghuynh296.github.io/semi-ui-kit/) · cho
+> agent: [`llms.txt`](https://hoanghuynh296.github.io/semi-ui-kit/llms.txt) · **bắt đầu từ
 > [docs/BRANDS.md](docs/BRANDS.md)**.
 > Trang docs chỉ deploy khi release một phiên bản (khớp đúng bản app cài theo tag). Merge vào main vẫn build và chạy
 > test nhưng không deploy. Badge "Docs deploy" đỏ nghĩa là trang đang đứng ở bản trước.
@@ -31,7 +31,7 @@ chỉ dùng trong repo này).
 ## Repo này có gì
 
 Hai sản phẩm trong cùng một tag phiên bản (semver):
-1. **Plugin cho agent (`semi-design`):** các lệnh trên, quy tắc luôn bật (`rules/AGENTS.md`), hook chạy lint khi sửa
+1. **Plugin cho agent (`ui-kit`):** các lệnh trên, quy tắc luôn bật (`rules/AGENTS.md`), hook chạy lint khi sửa
    file (`hooks.json`) và MCP server `semi` (`semi_search`, `semi_docs`, `semi_example`, `semi_block`, `semi_brand`).
 2. **Package `@semi/ui`:** token (`tokens.css`, `base.css`), class constant (`@semi/ui/styles`), React component và
    page block (danh sách và props: `components.json`), bộ sinh brand kit (`semi-brand`) và công cụ kiểm tra
@@ -46,18 +46,20 @@ Chạy script cài đặt từ repo (hoặc clone1 lần):
 ```bash
 bash scripts/install-plugin.sh
 ```
-Khởi động lại Antigravity để nạp plugin `semi-design`.
+Khởi động lại Antigravity để nạp plugin `ui-kit`.
 
 ### Trên Claude Code
 ```text
-/plugin marketplace add hoanghuynh296/semi-nextjs-codebase
-/plugin install semi-design
+/plugin marketplace add hoanghuynh296/semi-ui-kit
+/plugin install semi-design@semi-marketplace
 ```
 
-Plugin được ghim vào **tag phát hành** (`ref` trong `.claude-plugin/marketplace.json`), không lấy từ `main`: app đang dùng bản `@semi/ui` cũ không nhận luật của bản chưa phát hành. Đã cài plugin trước khi ghim (bản lấy từ `main`): gỡ rồi cài lại một lần (`/plugin uninstall semi-design@semi-marketplace`, `/plugin install semi-design`). Thử plugin từ `main` / nhánh: [`docs/PLUGIN.md`](docs/PLUGIN.md).
+Plugin tên là `ui-kit` (#317). Marketplace của repo này vẫn liệt kê nó dưới tên cũ `semi-design` (đánh dấu deprecated) cho tới khi bản phát hành thêm mục `ui-kit`; khi marketplace chung `semi` có nó thì cài `ui-kit@semi` (gỡ `semi-design@semi-marketplace` trước). `/semi-sync` nhắc bước này khi plugin chạy dưới tên cũ.
+
+Plugin được ghim vào **tag phát hành** (`ref` trong `.claude-plugin/marketplace.json`), không lấy từ `main`: app đang dùng bản `@semi/ui` cũ không nhận luật của bản chưa phát hành. Đã cài plugin trước khi ghim (bản lấy từ `main`): gỡ rồi cài lại một lần (`/plugin uninstall semi-design@semi-marketplace`, `/plugin install semi-design@semi-marketplace`). Thử plugin từ `main` / nhánh: [`docs/PLUGIN.md`](docs/PLUGIN.md).
 
 > **Lưu ý quyền truy cập (Private Repo):**
-> Repo `https://github.com/hoanghuynh296/semi-nextjs-codebase` là **private**. Máy phát triển cần đăng nhập GitHub (`gh auth login && gh auth setup-git` hoặc cấu hình SSH key). Nếu thiếu quyền, `/semi-new-app` sẽ báo đúng 1 lệnh cần chạy rồi dừng.
+> Repo `https://github.com/hoanghuynh296/semi-ui-kit` là **private**. Máy phát triển cần đăng nhập GitHub (`gh auth login && gh auth setup-git` hoặc cấu hình SSH key). Nếu thiếu quyền, `/semi-new-app` sẽ báo đúng 1 lệnh cần chạy rồi dừng.
 
 ---
 
@@ -71,7 +73,7 @@ Sau khi cài plugin, bạn **không cần chạy tay `npm install` hay sửa fil
 ```
 Agent hỏi thương hiệu trước, rồi tự động:
 1. Khởi tạo Next.js 16 + React 19 + Tailwind 4 (`create-next-app`).
-2. Cài đặt `@semi/ui` từ tag mới nhất của `github:hoanghuynh296/semi-nextjs-codebase`.
+2. Cài đặt `@semi/ui` từ tag mới nhất của `github:hoanghuynh296/semi-ui-kit`.
 3. Cấu hình `transpilePackages: ["@semi/ui"]`, nối `@semi/ui/tokens.css` + `@semi/ui/base.css` + `@source` vào `app/globals.css`.
 4. Dựng sẵn `layout.tsx` (font của brand, hoặc Geist khi chưa có brand; `ThemeProvider`, `ToastHost`, `ConfirmHost`) và một trang mẫu (`AppShell`, `PageTitle`, `SubpageToolbar`, `KpiCard`, `CARD`).
 5. Có brand: cài brand kit, nhập `brand.css`, ghi luật của brand vào `AGENTS.md`.
@@ -134,7 +136,7 @@ settings-page, agent-run). Chi tiết: `docs/AGENT_TOOLS.md`.
 Agent sẽ tự động:
 1. Quét dự án xem `@semi/ui` đang thiếu component, token, icon nào hoặc có component tự chế nào cần chuẩn hóa.
 2. Cấu trúc một bản đề xuất chuẩn (Real-world Problem, Current Workaround, Proposed API, Generalization Potential, Rule Compliance).
-3. Đẩy issue trực tiếp lên GitHub repo `hoanghuynh296/semi-nextjs-codebase` qua GitHub API (hoặc sinh file `SEMI_PROPOSAL.md` và link issue tạo sẵn).
+3. Đẩy issue trực tiếp lên GitHub repo `hoanghuynh296/semi-ui-kit` qua GitHub API (hoặc sinh file `SEMI_PROPOSAL.md` và link issue tạo sẵn).
 
 ### Đánh giá & Thiết kế giải pháp tổng quát cho Issue (Dành cho Maintainer)
 ```text

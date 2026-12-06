@@ -536,7 +536,7 @@ Khi lập trình, nếu viết các từ khoá sau thì `semi-lint` hoặc `tsc`
 
 Nếu một dự án mới thực sự cần một icon mới chưa có trong danh mục:
 1. **Không tạo icon cục bộ trong project con.**
-2. Mở repo `@semi/ui` (`semi-nextjs-codebase`).
+2. Mở repo `@semi/ui` (`semi-ui-kit`).
 3. Lấy path SVG chuẩn Lucide (kích thước viewBox `0 0 24 24`).
 4. Thêm key vào `ICONS` trong [`src/Icon.tsx`](../src/Icon.tsx).
 5. Đăng ký metadata vào `ICON_CATALOG` trong [`src/iconCatalog.ts`](../src/iconCatalog.ts) và cập nhật file [`docs/ICONS.md`](ICONS.md) này.

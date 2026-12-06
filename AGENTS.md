@@ -1,8 +1,8 @@
 # Semi Design System — Maintainer Guide (`AGENTS.md`)
 
-This repository (`hoanghuynh296/semi-nextjs-codebase`) is the **single source of truth** for the Semi Design System:
+This repository (`hoanghuynh296/semi-ui-kit`) is the **single source of truth** for the Semi Design System:
 - `@semi/ui` npm package (`src/`, `styles/`, `tokens/`, `lint/`, `docs/`)
-- `semi-design` agent plugin (`plugin/`, `.claude-plugin/`)
+- `ui-kit` agent plugin (`plugin/`, `.claude-plugin/`)
 
 ## Hard Rules for Maintaining This Repo
 

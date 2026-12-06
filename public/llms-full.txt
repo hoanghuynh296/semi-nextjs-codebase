@@ -4,7 +4,7 @@
 
 Install `@semi/ui`, import components from `@semi/ui`, class constants from `@semi/ui/styles`, CSS `@semi/ui/tokens.css` + `@semi/ui/base.css`. Before writing UI read QUICK_REF.md; pick the component from docs/components/README.md, read its page, copy an example; never invent local colours, sizes or wrapper components; check with `npx semi-lint`.
 
-In a project with the package installed, ask the docs instead of reading files: `npx semi search "<need in words>"`, `npx semi docs <Component>`, `npx semi example <id>`, `npx semi add <block>` (dashboard, list-page, settings-page, agent-run), or `npx semi mcp` as an MCP server (tools semi_search, semi_docs, semi_example, semi_props, semi_list, semi_block; the semi-design plugin starts it). Guide: docs/AGENT_TOOLS.md.
+In a project with the package installed, ask the docs instead of reading files: `npx semi search "<need in words>"`, `npx semi docs <Component>`, `npx semi example <id>`, `npx semi add <block>` (dashboard, list-page, settings-page, agent-run), or `npx semi mcp` as an MCP server (tools semi_search, semi_docs, semi_example, semi_props, semi_list, semi_block; the ui-kit plugin starts it). Guide: docs/AGENT_TOOLS.md.
 
 ## Machine-readable
 
@@ -181,7 +181,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 Component pages for agents: `docs/components/README.md` → `docs/components/<id>.md` (when to use, what instead, examples,
 API from the types). Cheatsheet of `DESIGN_SYSTEM.md`, which is the **single source of truth for UI rules** across the Semi ecosystem: a new
 or changed rule goes into `docs/DESIGN_SYSTEM.md`, `docs/QUICK_REF.md`, `docs/DECISIONS.md` (+ `lint/semi-lint.mjs` when
-checkable) in the `semi-nextjs-codebase` repo, tagged with a new release. Never record UI rules in agent memory, skills
+checkable) in the `semi-ui-kit` repo, tagged with a new release. Never record UI rules in agent memory, skills
 or per-project `AGENTS.md`.
 
 Look (1.0, `DESIGN_SYSTEM.md` §0): restrained dark & light (`data-theme="dark|light"`), one look for every brand, flat
@@ -415,7 +415,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 # Semi Design System
 
 **This file is the single source of truth for every UI rule of every Semi app** (3D Noobs Studio, sales-hub and the
-other Semi products). Rules change **only in the semi repo** (`hoanghuynh296/semi-nextjs-codebase`): update this file,
+other Semi products). Rules change **only in the semi repo** (`hoanghuynh296/semi-ui-kit`): update this file,
 `QUICK_REF.md` and `DECISIONS.md` in the same commit as the code, extend `lint/semi-lint.mjs` when the rule can be
 grepped, then release a new version (see the repo README). Apps never keep their own copy of a rule; agent memory,
 skills, AGENTS.md and plan docs only point here. A rule that lives in two places drifts.
@@ -1986,7 +1986,7 @@ lands on `Calendar` even though `DatePicker` mentions dates more.
 ## MCP server
 
 `semi mcp` (also `node node_modules/@semi/ui/cli/mcp.mjs`) speaks MCP over stdio (newline-delimited JSON-RPC, no
-SDK). The `semi-design` plugin registers it as `semi` (`plugin/.mcp.json` → `plugin/mcp/launch.mjs`): the launcher
+SDK). The `ui-kit` plugin registers it as `semi` (`plugin/.mcp.json` → `plugin/mcp/launch.mjs`): the launcher
 finds the project's `node_modules/@semi/ui` (the folder, its parents, `apps/*`, `packages/*`); without it the server
 offers one tool, `semi_status`, that says how to add Semi.
 
@@ -2550,7 +2550,7 @@ Khi lập trình, nếu viết các từ khoá sau thì `semi-lint` hoặc `tsc`
 
 Nếu một dự án mới thực sự cần một icon mới chưa có trong danh mục:
 1. **Không tạo icon cục bộ trong project con.**
-2. Mở repo `@semi/ui` (`semi-nextjs-codebase`).
+2. Mở repo `@semi/ui` (`semi-ui-kit`).
 3. Lấy path SVG chuẩn Lucide (kích thước viewBox `0 0 24 24`).
 4. Thêm key vào `ICONS` trong [`src/Icon.tsx`](../src/Icon.tsx).
 5. Đăng ký metadata vào `ICON_CATALOG` trong [`src/iconCatalog.ts`](../src/iconCatalog.ts) và cập nhật file [`docs/ICONS.md`](ICONS.md) này.
@@ -2616,7 +2616,7 @@ Sản phẩm (Manager, Store, …)       chỉ dùng: không tự chọn màu / 
 mkdir -p ~/Development/3dnoobs-brand
 ```
 
-Mở thư mục đó bằng Claude Code (hoặc agent có plugin `semi-design`).
+Mở thư mục đó bằng Claude Code (hoặc agent có plugin `ui-kit`).
 👉 *Bạn làm:* tạo thư mục, mở nó. Không cần cài gì.
 
 **Bước 2. Gõ `/semi-brand` và trả lời vài câu**
@@ -3570,7 +3570,7 @@ Under `prefers-reduced-motion: reduce` every entrance is opacity only (no transl
 <!-- semi-design-system:start -->
 # Semi Design System — UI Rules
 
-All web UI here follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/hoanghuynh296/semi-nextjs-codebase`). `npx semi-lint` enforces most of this; the full rules are `node_modules/@semi/ui/docs/QUICK_REF.md` (details in `docs/DESIGN_SYSTEM.md`).
+All web UI here follows the **Semi Design System** (`@semi/ui`, repo `https://github.com/hoanghuynh296/semi-ui-kit`). `npx semi-lint` enforces most of this; the full rules are `node_modules/@semi/ui/docs/QUICK_REF.md` (details in `docs/DESIGN_SYSTEM.md`).
 
 **Semi 1.0 in short** (`DESIGN_SYSTEM.md` §0): one look for every brand; neutral grey surfaces; **the brand colour only on the one main button of a page or modal (at most one filled brand button per page or modal), the nav's main action, the active big-tab underline, attention badges / "Mới" tags, or a case the app's owner asks for**, every other action a neutral button; headings 400 / 500, never bold; content text 14px (`text-ui`), meta 12px (`text-chrome`), chrome you press `text-control` (1.5.0+), fields 16px on phones. Upgrading from 0.x: `docs/MIGRATION-1.0.md`.
 
@@ -5046,7 +5046,7 @@ import { useState } from "react";
 import { CustomCombobox, Field, type CustomComboboxOption } from "@semi/ui";
 
 const REPOS: CustomComboboxOption[] = [
-  { value: "semi-nextjs-codebase", label: "semi-nextjs-codebase", group: "Nền tảng" },
+  { value: "semi-ui-kit", label: "semi-ui-kit", group: "Nền tảng" },
   { value: "semi-brand", label: "semi-brand", group: "Nền tảng" },
   { value: "sales-hub", label: "sales-hub", group: "Ứng dụng" },
   { value: "data-hub", label: "data-hub", group: "Ứng dụng" },

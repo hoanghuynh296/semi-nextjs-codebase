@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 import { findSemiGate, workflowRuns } from "./gate.mjs";
 
 export const PLUGIN_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const REPO_URL = "https://github.com/hoanghuynh296/semi-nextjs-codebase.git";
-export const GITHUB_SPEC_BASE = "github:hoanghuynh296/semi-nextjs-codebase";
+const REPO_URL = "https://github.com/hoanghuynh296/semi-ui-kit.git";
+export const GITHUB_SPEC_BASE = "github:hoanghuynh296/semi-ui-kit";
 
 /**
  * The package manager of the app in `cwd`: walks up to the workspace root (stops at the git root or the filesystem
@@ -233,7 +233,7 @@ export function resolveTargetSpec({ range } = {}) {
   const tags = process.env.SEMI_UI_TAGS ? process.env.SEMI_UI_TAGS.split(",").map((t) => t.trim()).filter(Boolean).sort(cmpSemver) : gitTags(REPO_URL);
   if (!tags) {
     console.error(
-      "ERROR: Cannot access private repository https://github.com/hoanghuynh296/semi-nextjs-codebase.\n" +
+      "ERROR: Cannot access private repository https://github.com/hoanghuynh296/semi-ui-kit.\n" +
         "Action required: Run `gh auth login && gh auth setup-git` (or configure your GitHub SSH key), then run the command again.",
     );
     process.exit(2);
@@ -789,7 +789,7 @@ export function wireAgentsMd(rootDir, version, apps = [rootDir]) {
     .sort(([a], [b]) => (a < b ? -1 : 1));
   const gate = new Set(gates.map(([, f]) => f)).size > 1 ? gates.map(([dir, f]) => `\`${f}\` (${dir})`).join(", ") : `\`${gates[0][1]}\``;
   const stampedBlock = baseBlock
-    .replace(/\(`@semi\/ui`[^)]*\)/, `(\`@semi/ui\` v${version}, repo \`https://github.com/hoanghuynh296/semi-nextjs-codebase\`)`)
+    .replace(/\(`@semi\/ui`[^)]*\)/, `(\`@semi/ui\` v${version}, repo \`https://github.com/hoanghuynh296/semi-ui-kit\`)`)
     .replaceAll("`.github/workflows/semi.yml`", () => gate);
 
   const agentsPath = join(rootDir, "AGENTS.md");

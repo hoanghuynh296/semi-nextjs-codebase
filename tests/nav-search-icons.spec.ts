@@ -60,7 +60,7 @@ test("mainAction renders GitHub Repository as a brand primary external link (#17
   const aside = page.locator("aside[data-semi-nav-panel]");
   const ghLink = aside.getByRole("link", { name: "GitHub Repository" });
   await expect(ghLink).toBeVisible();
-  await expect(ghLink).toHaveAttribute("href", "https://github.com/hoanghuynh296/semi-nextjs-codebase");
+  await expect(ghLink).toHaveAttribute("href", "https://github.com/hoanghuynh296/semi-ui-kit");
   await expect(ghLink).toHaveAttribute("target", "_blank");
   await expect(ghLink).toHaveAttribute("rel", /noopener/);
   await expect(ghLink).toHaveClass(/bg-primary/);

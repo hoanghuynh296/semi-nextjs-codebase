@@ -24,7 +24,7 @@ lands on `Calendar` even though `DatePicker` mentions dates more.
 ## MCP server
 
 `semi mcp` (also `node node_modules/@semi/ui/cli/mcp.mjs`) speaks MCP over stdio (newline-delimited JSON-RPC, no
-SDK). The `semi-design` plugin registers it as `semi` (`plugin/.mcp.json` → `plugin/mcp/launch.mjs`): the launcher
+SDK). The `ui-kit` plugin registers it as `semi` (`plugin/.mcp.json` → `plugin/mcp/launch.mjs`): the launcher
 finds the project's `node_modules/@semi/ui` (the folder, its parents, `apps/*`, `packages/*`); without it the server
 offers one tool, `semi_status`, that says how to add Semi.
 

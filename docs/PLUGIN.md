@@ -1,13 +1,20 @@
-# The `semi-design` plugin: pinned to the release tag
+# The `ui-kit` plugin: pinned to the release tag
 
-Apps install the plugin from the marketplace in this repo (`/plugin marketplace add hoanghuynh296/semi-nextjs-codebase`).
+Apps install the plugin from the marketplace in this repo (`/plugin marketplace add hoanghuynh296/semi-ui-kit`).
+
+**Its id is `ui-kit` (#317).** `.claude-plugin/marketplace.json` still lists it only under the old id `semi-design`
+(description "deprecated: use ui-kit"), so installs under that id keep updating; the release that ships the rename
+adds the `ui-kit` entry. Until then install `semi-design@semi-marketplace`. Once the group marketplace `semi` lists it:
+`/plugin uninstall semi-design@semi-marketplace`, `/plugin install ui-kit@semi`, restart the session (`/semi-sync`
+prints this step when it runs under the old id). `npm run bump` moves the version and `ref` of every entry, and
+`check:version` accepts the deprecated `semi-design` entry plus an optional `ui-kit` one, nothing else.
 Claude Code reads `.claude-plugin/marketplace.json` from `main`, but the plugin's files come from the **release tag**,
 not from `main`:
 
 ```json
 "source": {
   "source": "git-subdir",
-  "url": "https://github.com/hoanghuynh296/semi-nextjs-codebase.git",
+  "url": "https://github.com/hoanghuynh296/semi-ui-kit.git",
   "path": "plugin",
   "ref": "v0.36.1"
 }
@@ -47,9 +54,9 @@ The pin only applies to the published marketplace. To try unreleased plugin chan
   `/reload-plugins` after edits).
 - The full install path from a checkout: copy the repo, set `"source": "./plugin"` in the copy's
   `.claude-plugin/marketplace.json`, then `claude plugin marketplace add <copy>` and
-  `claude plugin install semi-design@semi-marketplace`. Never commit `"./plugin"` (`check:version` fails on it).
-- `@semi/ui` from a checkout instead of a tag: `SEMI_UI_SOURCE=file:/path/to/semi-nextjs-codebase` for the skills'
-  scripts, or one commit: `SEMI_UI_SOURCE=github:hoanghuynh296/semi-nextjs-codebase#<sha>`. The scripts read the
+  `claude plugin install semi-design@semi-marketplace` (`ui-kit@semi-marketplace` once the entry exists). Never commit `"./plugin"` (`check:version` fails on it).
+- `@semi/ui` from a checkout instead of a tag: `SEMI_UI_SOURCE=file:/path/to/semi-ui-kit` for the skills'
+  scripts, or one commit: `SEMI_UI_SOURCE=github:hoanghuynh296/semi-ui-kit#<sha>`. The scripts read the
   source's own version from its `package.json` (a commit is fetched with `git fetch --depth 1`), so `/semi-sync` runs
   the migrations between the installed version and that one, and still refuses an older one. A version it cannot read
   (no access, a short sha) is installed as asked. A plugin from `main` still caps the release tag it installs at its

@@ -7,7 +7,7 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hoanghuynh296/semi-nextjs-codebase.git"
+    "url": "git+https://github.com/hoanghuynh296/semi-ui-kit.git"
   },
   "exports": {
     ".": "./src/index.ts",

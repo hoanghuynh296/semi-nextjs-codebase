@@ -1,7 +1,7 @@
 # Semi Design System
 
 **This file is the single source of truth for every UI rule of every Semi app** (3D Noobs Studio, sales-hub and the
-other Semi products). Rules change **only in the semi repo** (`hoanghuynh296/semi-nextjs-codebase`): update this file,
+other Semi products). Rules change **only in the semi repo** (`hoanghuynh296/semi-ui-kit`): update this file,
 `QUICK_REF.md` and `DECISIONS.md` in the same commit as the code, extend `lint/semi-lint.mjs` when the rule can be
 grepped, then release a new version (see the repo README). Apps never keep their own copy of a rule; agent memory,
 skills, AGENTS.md and plan docs only point here. A rule that lives in two places drifts.

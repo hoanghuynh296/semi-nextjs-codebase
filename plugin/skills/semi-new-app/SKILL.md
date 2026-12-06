@@ -47,7 +47,7 @@ The user should **never** have to run `npm install` or config commands: you run 
    node "<path-to-this-skill>/scripts/init.mjs" --cwd "<target-dir>" --app-name "<App Title>" --next-version "<latest|ver>" [--brand "<github:owner/repo | file:../kit>"] --kind tool|app|store|landing [--theme light|dark|system] [--density compact|regular|airy] [--type-scale even|contrast] [--text-size dense|standard|legacy] [--static-export]
    ```
    It runs `create-next-app` (TypeScript, Tailwind 4, App Router), installs `@semi/ui` from the latest tag of
-   `github:hoanghuynh296/semi-nextjs-codebase`, sets `transpilePackages`, wires `tokens.css` + `base.css` + `@source`
+   `github:hoanghuynh296/semi-ui-kit`, sets `transpilePackages`, wires `tokens.css` + `base.css` + `@source`
    into `app/globals.css`, writes `app/layout.tsx` (the brand's fonts, or Semi's Geist, `ThemeScript` / `ThemeProvider`
    with the default theme, `ToastHost`, `ConfirmHost`, `TaskHost`, metadata from the brief) and a starter page for the kind
    (tool / app: `AppShell` in the route-group layout `app/(app)/layout.tsx` with the brand's logo, `href` items and the

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Minimal static file server for the Storybook export (Playwright webServer). No dependencies.
 //   node scripts/serve-static.mjs out 4319
-// With NEXT_PUBLIC_BASE_PATH set (the GitHub Pages build, /semi-nextjs-codebase), requests under it are served from the
+// With NEXT_PUBLIC_BASE_PATH set (the GitHub Pages build, /semi-ui-kit), requests under it are served from the
 // export root too, so the tests run against the very build that is deployed (its pages, links and assets carry the
 // prefix) while still opening /components/… directly.
 import { createReadStream, existsSync, statSync } from "node:fs";
