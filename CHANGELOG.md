@@ -4,6 +4,8 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+- **Marketplace moved (#320):** `.claude-plugin/marketplace.json` is removed; the marketplace `semi` lives in `hoanghuynh296/semi-plugins`. Install `ui-kit@semi` (`/plugin marketplace add hoanghuynh296/semi-plugins`). An install under `semi-marketplace` moves once: `/plugin uninstall <id>@semi-marketplace`, add `semi-plugins`, `/plugin install ui-kit@semi` (`/semi-sync` prints it). `npm run bump` no longer touches a marketplace pin: after the tag, move the `ui-kit` pin in `semi-plugins`.
+
 ## 1.8.0 - 2026-12-06
 
 **Summary.** Minor (#312, #313, #314, #315, #316, #318). New: `Toolbar` (#316, #238), `ColorInput` (#314, #256), and a month and year view on `Calendar` / `DatePicker` with `defaultMonth` (#315, #232). Fixed: DataTable's select-all header row is 44px on any coarse pointer, `legacy` included (#313, #302); `/semi-sync` with a `SEMI_UI_SOURCE` override reads the real version of the source instead of `0.1.0` (#312, #310). Renamed: the repo is `hoanghuynh296/semi-ui-kit` and the plugin is `ui-kit` (#318, #317); the marketplace lists `ui-kit` and the deprecated `semi-design`. One shared change touches every Semi button: an `aria-disabled` button no longer shrinks on press (#316). No prop, export or token is renamed or removed; `tokens/tokens.json` and `brand/generate.mjs` are as in 1.7.0. All new checks are warn-only (group decision C-021): no new hard error.

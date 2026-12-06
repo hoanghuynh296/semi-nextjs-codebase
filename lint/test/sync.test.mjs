@@ -244,7 +244,7 @@ test("update.mjs: a plugin pinned to 0.26.1 moves the app to 0.26.1, not 1.0.0, 
     assert.match(readFileSync(pm.log, "utf8"), /#v0\.26\.1/);
     assert.doesNotMatch(readFileSync(pm.log, "utf8"), /#v1\.0\.0/);
     assert.match(r.stdout, /plugin ui-kit này viết cho 0\.26\.1/);
-    assert.match(r.stdout, /\/plugin marketplace update semi-marketplace/);
+    assert.match(r.stdout, /\/plugin marketplace update semi,/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -255,18 +255,18 @@ test("update.mjs: ui-kit behind says every step once and that this run goes on; 
   try {
     const r = runBrandUpdate(root, fakePm(root, "npm", 0), "0.26.1");
     assert.match(r.stdout, /lần này cài 0\.26\.1 và chạy tiếp/);
-    assert.match(r.stdout, /\/plugin update ui-kit@semi-marketplace, khởi động lại phiên/);
+    assert.match(r.stdout, /\/plugin update ui-kit@semi, khởi động lại phiên/);
     assert.doesNotMatch(r.stdout, /tên cũ/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test("update.mjs: run as the old id semi-design, it prints the move to ui-kit@semi-marketplace once, also when behind (#317)", { skip: process.platform === "win32" }, () => {
+test("update.mjs: run as the old id semi-design, it prints the move to ui-kit@semi once, also when behind (#317)", { skip: process.platform === "win32" }, () => {
   const root = plainApp("0.24.0");
   try {
     const r = runBrandUpdate(root, fakePm(root, "npm", 0), "0.26.1", { SEMI_PLUGIN_ID: "semi-design" });
-    assert.match(r.stdout, /\/plugin uninstall semi-design@semi-marketplace, rồi \/plugin install ui-kit@semi-marketplace/);
+    assert.match(r.stdout, /\/plugin uninstall semi-design@semi-marketplace, rồi \/plugin marketplace add hoanghuynh296\/semi-plugins, \/plugin install ui-kit@semi,/);
     assert.match(r.stdout, /plugin semi-design này viết cho 0\.26\.1: lần này cài 0\.26\.1 và chạy tiếp/);
     assert.doesNotMatch(r.stdout, /\/plugin update semi-design/);
   } finally {
