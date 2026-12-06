@@ -1,32 +1,16 @@
 # The `ui-kit` plugin: pinned to the release tag
 
-Apps install the plugin from the marketplace in this repo (`/plugin marketplace add hoanghuynh296/semi-ui-kit`).
+The marketplace is `semi`, held in the repo `hoanghuynh296/semi-plugins` (#320); this repo has no `marketplace.json`.
+Apps install the plugin from it: `/plugin marketplace add hoanghuynh296/semi-plugins`, `/plugin install ui-kit@semi`.
 
-**Its id is `ui-kit` (#317).** Install it as `ui-kit@semi-marketplace`. `.claude-plugin/marketplace.json` lists it under
-`ui-kit` (since v1.8.0) and, with the same version and pin, under the old id `semi-design` (description "deprecated: use
-ui-kit"), so installs under the old id keep updating (UNVERIFIED: not tried on a real old install). To move an old install:
-`/plugin uninstall semi-design@semi-marketplace`, `/plugin install ui-kit@semi-marketplace`, restart the session
-(`/semi-sync` prints this step when it runs under the old id). `npm run bump` moves the version and `ref` of every entry, and
-`check:version` accepts the deprecated `semi-design` entry plus an optional `ui-kit` one, nothing else.
-Claude Code reads `.claude-plugin/marketplace.json` from `main`, but the plugin's files come from the **release tag**,
-not from `main`:
+**Its id is `ui-kit` (#317).** Installed under the old id `semi-design` or from the old marketplace `semi-marketplace`
+(removed with this repo's `marketplace.json`)? Move once: `/plugin uninstall <id>@semi-marketplace`,
+`/plugin marketplace add hoanghuynh296/semi-plugins`, `/plugin install ui-kit@semi`, restart the session
+(`/semi-sync` prints this step when it runs under the old id).
 
-```json
-"source": {
-  "source": "git-subdir",
-  "url": "https://github.com/hoanghuynh296/semi-ui-kit.git",
-  "path": "plugin",
-  "ref": "v0.36.1"
-}
-```
-
-So rules, skills and scripts that are merged into `main` but not released never reach apps that still use the last
-release of `@semi/ui`. (Before #160 the source was `"./plugin"`, which installed whatever was on `main`.)
-
-**Installed before the pin?** A plugin installed from `main` while the source was `"./plugin"` is also labelled
-0.36.1, and `/plugin marketplace update` / `claude plugin update` compare versions, so they keep that copy. Reinstall
-once to get the tag: `claude plugin uninstall semi-design@semi-marketplace`, then
-`claude plugin install ui-kit@semi-marketplace` (or the same in `/plugin`), then restart the session.
+The plugin's files come from the **release tag** pinned by the `ui-kit` entry in `semi-plugins` (a `git-subdir` source of
+this repo, `path: plugin`, `ref: vX.Y.Z`), not from `main`. So rules, skills and scripts that are merged into `main` but
+not released never reach apps that still use the last release of `@semi/ui`.
 
 ## What follows the pin
 
@@ -34,17 +18,16 @@ once to get the tag: `claude plugin uninstall semi-design@semi-marketplace`, the
 - **The `@semi/ui` the plugin installs** (`/semi-new-app`, `/semi-check`, `/semi-sync`, `/semi-brand`) is the newest
   release tag **no newer than the plugin's own version** (`plugin/.claude-plugin/plugin.json`, `resolveTargetSpec` in
   `plugin/skills/semi-new-app/scripts/setup.mjs`). A user with an older plugin is told to run
-  `/plugin marketplace update semi-marketplace` and is never moved to a release whose rules they do not have; an app
+  `/plugin marketplace update semi` and is never moved to a release whose rules they do not have; an app
   already on a newer `@semi/ui` is never downgraded.
 - **The docs the MCP server answers with** come from the app's installed `@semi/ui` (`plugin/mcp/launch.mjs`), so
   they already match the app.
 
 ## Releasing
 
-`npm run bump -- X.Y.Z` writes the version to every manifest **and** moves `ref` to `vX.Y.Z`. `npm run check`
-(`check:version`) fails when `ref` is not `v<package.json version>` or the source is not pinned to a tag. Merge the
-release commit and push the tag `vX.Y.Z` right away: between the merge and the tag, installs of the plugin fail
-because the ref does not exist yet.
+`npm run bump -- X.Y.Z` writes the version to every manifest in this repo; `npm run check` (`check:version`) fails
+when they disagree. Merge the release commit and push the tag `vX.Y.Z` right away, then move the `ui-kit` pin
+(`version` and `ref`) in `semi-plugins` to it. Installs of the plugin fail if the pin names a tag that does not exist.
 
 ## Testing the plugin from `main` or a branch (maintainers)
 
@@ -52,16 +35,15 @@ The pin only applies to the published marketplace. To try unreleased plugin chan
 
 - One session, no install, from a checkout: `claude --plugin-dir ./plugin` (point it at `plugin/`, not the repo root;
   `/reload-plugins` after edits).
-- The full install path from a checkout: copy the repo, set `"source": "./plugin"` in the copy's
-  `.claude-plugin/marketplace.json`, then `claude plugin marketplace add <copy>` and
-  `claude plugin install ui-kit@semi-marketplace`. Never commit `"./plugin"` (`check:version` fails on it).
+- The full install path: a local copy of `semi-plugins` with the `ui-kit` source set to this checkout's `plugin/`,
+  then `claude plugin marketplace add <copy>` and `claude plugin install ui-kit@semi`. Never commit that to `semi-plugins`.
 - `@semi/ui` from a checkout instead of a tag: `SEMI_UI_SOURCE=file:/path/to/semi-ui-kit` for the skills'
   scripts, or one commit: `SEMI_UI_SOURCE=github:hoanghuynh296/semi-ui-kit#<sha>`. The scripts read the
   source's own version from its `package.json` (a commit is fetched with `git fetch --depth 1`), so `/semi-sync` runs
   the migrations between the installed version and that one, and still refuses an older one. A version it cannot read
   (no access, a short sha) is installed as asked. A plugin from `main` still caps the release tag it installs at its
   own version until the bump.
-- Validate the marketplace and the plugin: `claude plugin validate .` and `claude plugin validate ./plugin`.
+- Validate the plugin: `claude plugin validate ./plugin` (the marketplace is validated in `semi-plugins`).
 
 ## Plugin scripts run on Windows too
 
