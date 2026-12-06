@@ -4,7 +4,23 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
-- **Marketplace moved (#320):** `.claude-plugin/marketplace.json` is removed; the marketplace `semi` lives in `hoanghuynh296/semi-plugins`. Install `ui-kit@semi` (`/plugin marketplace add hoanghuynh296/semi-plugins`). An install under `semi-marketplace` moves once: `/plugin uninstall <id>@semi-marketplace`, add `semi-plugins`, `/plugin install ui-kit@semi` (`/semi-sync` prints it). `npm run bump` no longer touches a marketplace pin: after the tag, move the `ui-kit` pin in `semi-plugins`.
+## 1.9.0 - 2026-12-06
+
+**Summary.** Minor (#321, #322; group "strict single pick"). New: `MultiCombobox` `single` mode, a strict searchable single pick (`single`, `placeholder`, `clearable`, `emptyOption`; #322, #311). Changed: the marketplace `semi` now lives in `hoanghuynh296/semi-plugins`, `.claude-plugin/marketplace.json` is removed from this repo, and `npm run bump` no longer touches a marketplace pin (#321, #320). No prop, export or token is renamed or removed; `tokens/tokens.json`, `brand/generate.mjs` and `styles/` are as in 1.8.0, and no semi-lint rule changed.
+
+**What apps must do.** Nothing for the component: `single` is additive, and multi mode and its markup are unchanged. An app that wrote its own strict wrapper around `CustomCombobox` / `MultiCombobox` can replace it with `<MultiCombobox single>`; no migration. There is no `1.9.0` migration script. For the plugin: an install under `semi-marketplace` moves once to `ui-kit@semi`: `/plugin uninstall <id>@semi-marketplace`, `/plugin marketplace add hoanghuynh296/semi-plugins`, `/plugin install ui-kit@semi`, restart the session (`/semi-sync` prints the step). Run `/semi-sync` as usual to take the release.
+
+**Verified.** `npm run check` (exit 0, 424 tests, 0 fail) with `PW_CHROMIUM` set, and `npm run build:storybook` (exit 0), run locally on this release's tree. #321 and #322 each passed the 9 CI checks of their PRs; #322 also ran `tests/multi-combobox-single.spec.ts` (pick, Escape, Space, IME Enter, `clearable`, `emptyOption`, ARIA, strict, 375px in both themes, multi mode unchanged). On the 7 consumer apps with `@semi/ui` and a `semi-lint.json` on their default branch (copies, read only): semi-lint v1.8.0 and this tree (`--json`): the output is byte-identical on all 7 (hard errors 0; ratchet growth unchanged). A consumer trial of this tree on the smallest app that builds without secrets (on 1.5.1): `/semi-sync` with `SEMI_UI_SOURCE=github:…#<head>` installed 1.9.0; typecheck and build exit 0 before and after; semi-lint hard errors 0, ratchet growth 0.
+
+**UNVERIFIED:** the plugin move on a real old install (uninstall, add `hoanghuynh296/semi-plugins`, install `ui-kit@semi`); a real iPhone, iPad or Android phone; Safari and Firefox; `semi density` on a consumer app (it needs a running app; not run in the trial); `MultiCombobox single` in a consumer app's own pages.
+
+### Added
+
+- **`MultiCombobox` `single` mode (#322, #311):** a strict searchable single pick in one component, no `SearchSelect`. New props `single`, `placeholder`, `clearable`, `emptyOption`; `value` / `onChange` keep the `string[]` shape with at most one value. The trigger is a field-styled button with the chosen label (or `placeholder`) and a chevron, with no chips and no add button. A pick replaces the value, closes the popover and returns focus; the listbox has no `aria-multiselectable` and no checkboxes, the chosen option has `aria-selected="true"` and a check icon. Enter picks, Space types in the search, Escape closes with no change. Search, groups, hints, IME handling, `Field` wiring and `aria-invalid` are shared with multi mode. `clearable` shows a clear control that calls `onChange([])`; `emptyOption="Mọi quốc gia"` adds a first option meaning no value. Values come only from the list, never free text. New examples `multi-combobox/single` and `single-filter`. Additive: multi mode is unchanged.
+
+### Changed
+
+- **Marketplace moved (#321, #320):** `.claude-plugin/marketplace.json` is removed; the marketplace `semi` lives in `hoanghuynh296/semi-plugins`. Install `ui-kit@semi` (`/plugin marketplace add hoanghuynh296/semi-plugins`). An install under `semi-marketplace` moves once (see "What apps must do"). `npm run bump` no longer touches a marketplace pin: after the tag, move the `ui-kit` pin in `semi-plugins`.
 
 ## 1.8.0 - 2026-12-06
 
