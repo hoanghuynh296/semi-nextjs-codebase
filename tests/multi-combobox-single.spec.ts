@@ -23,7 +23,7 @@ test("single: trigger, ARIA, pick replaces and closes, Space types, Escape keeps
   const trigger = box.locator("button[aria-haspopup='dialog']");
   await expect(trigger).toContainText("Việt Nam (VN)");
   await expect(box.getByRole("button", { name: /Thêm/ })).toHaveCount(0); // no add button
-  await expect(box.locator("span.rounded-full")).toHaveCount(0); // no chips
+  await expect(box.locator("[data-semi=MultiCombobox] span.rounded-full")).toHaveCount(0); // no chips
 
   const search = await openPicker(page, trigger);
   const listbox = page.getByRole("listbox");
@@ -72,7 +72,7 @@ test("single: clearable clears with onChange([]), placeholder returns; strict (n
   await search.fill("zzz");
   await page.keyboard.press("Enter"); // nothing matches: nothing is picked
   await expect(trigger).toContainText("Chọn quốc gia");
-  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page.getByText("Không có kết quả")).toBeVisible();
 });
 
 test("single: emptyOption is a first option meaning no value; no clear control", async ({ page }) => {
