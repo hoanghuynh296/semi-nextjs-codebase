@@ -29,8 +29,9 @@ export function runningPluginId(root) {
 export function renameStep(id) {
   if (!DEPRECATED_IDS.includes(id)) return null;
   return (
-    `Plugin đang cài với tên cũ \`${id}\` (nay là \`${PLUGIN_ID}\`, #317). Một lần, sau khi marketplace \`semi\` đã có \`${PLUGIN_ID}\`: ` +
-    `/plugin uninstall ${id}@${MARKETPLACE}, rồi /plugin install ${PLUGIN_ID}@semi, rồi khởi động lại phiên. ` +
+    `Plugin đang cài với tên cũ \`${id}\` (nay là \`${PLUGIN_ID}\`, #317). Một lần: ` +
+    `/plugin uninstall ${id}@${MARKETPLACE}, rồi /plugin install ${PLUGIN_ID}@${MARKETPLACE}, rồi khởi động lại phiên. ` +
+    `Khi marketplace \`semi\` của nhóm có \`${PLUGIN_ID}\` thì tên là ${PLUGIN_ID}@semi (chưa kiểm chứng). ` +
     `Trước đó \`${id}\` vẫn nhận bản cập nhật (/plugin marketplace update ${MARKETPLACE}).`
   );
 }
