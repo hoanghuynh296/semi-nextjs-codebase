@@ -1,14 +1,14 @@
 # Changelog
 
-All notable changes to the **Semi Design System** (`@semi/ui` and `design-system` plugin) are documented in this file.
+All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugin) are documented in this file.
 
 ## Unreleased
 
 ### Changed
-- **Renamed: the repo `hoanghuynh296/semi-nextjs-codebase` is now `hoanghuynh296/semi-ui-kit`, the plugin `semi-design` is now `design-system` (#317).** Slash commands (`/semi-sync`, `/semi-check`, `/semi-ui`, `/semi-propose`, `/semi-triage`, `/semi-brand`, `/semi-new-app`), the marketplace `semi-marketplace`, the MCP server name `semi`, the package name `@semi/ui` and the `semi-design-system:start` / `:end` block markers do not change. GitHub redirects the old repo URL; nothing in Semi depends on it any more.
+- **Renamed: the repo `hoanghuynh296/semi-nextjs-codebase` is now `hoanghuynh296/semi-ui-kit`, the plugin `semi-design` is now `ui-kit` (#317).** Slash commands (`/semi-sync`, `/semi-check`, `/semi-ui`, `/semi-propose`, `/semi-triage`, `/semi-brand`, `/semi-new-app`), the marketplace `semi-marketplace`, the MCP server name `semi`, the package name `@semi/ui` and the `semi-design-system:start` / `:end` block markers do not change. GitHub redirects the old repo URL; nothing in Semi depends on it any more.
 
   **Migration (what an app sees after `/semi-sync`).**
-  1. **Plugin:** `/plugin marketplace update semi-marketplace`, then `/plugin uninstall semi-design@semi-marketplace` and `/plugin install design-system@semi-marketplace`, then restart the session. The old name is no longer in the marketplace, so an install under it stays on its last version. In `.claude/settings.json`, `enabledPlugins` `semi-design@semi-marketplace` becomes `design-system@semi-marketplace`; the MCP tools are now `mcp__plugin_design-system_semi__*` (update any permission allowlist naming `mcp__plugin_semi-design_semi__*`). Antigravity: `scripts/install-plugin.sh` now installs to `~/.gemini/config/plugins/design-system`; delete the old `plugins/semi-design` folder by hand.
+  1. **Plugin:** `/plugin marketplace update semi-marketplace`, then `/plugin uninstall semi-design@semi-marketplace` and `/plugin install ui-kit@semi-marketplace`, then restart the session (once the group marketplace `semi` lists it, the same plugin installs as `ui-kit@semi`). The old name is no longer in the marketplace, so an install under it stays on its last version. In `.claude/settings.json`, `enabledPlugins` `semi-design@semi-marketplace` becomes `ui-kit@semi-marketplace`; the MCP tools are now `mcp__plugin_ui-kit_semi__*` (update any permission allowlist naming `mcp__plugin_semi-design_semi__*`). Antigravity: `scripts/install-plugin.sh` now installs to `~/.gemini/config/plugins/ui-kit`; delete the old `plugins/semi-design` folder by hand.
   2. **`package.json`:** `/semi-sync` installs `@semi/ui` from `github:hoanghuynh296/semi-ui-kit#vX.Y.Z` (was `github:hoanghuynh296/semi-nextjs-codebase#…`), so the dependency line and the lockfile's `resolved` URL change once. No code change.
   3. **AGENTS.md:** the Semi rules block keeps its markers and is replaced in place; the rename changes only its repo URL (`https://github.com/hoanghuynh296/semi-ui-kit`).
   4. **Docs site** moves to `https://hoanghuynh296.github.io/semi-ui-kit/` (GitHub Pages does not redirect the old path), including `llms.txt` and the brand preview link `semi-brand` prints.

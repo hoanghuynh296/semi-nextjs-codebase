@@ -5,7 +5,7 @@
   },
   "plugins": [
     {
-      "name": "design-system",
+      "name": "ui-kit",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/hoanghuynh296/semi-ui-kit.git",

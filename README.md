@@ -31,7 +31,7 @@ chỉ dùng trong repo này).
 ## Repo này có gì
 
 Hai sản phẩm trong cùng một tag phiên bản (semver):
-1. **Plugin cho agent (`design-system`):** các lệnh trên, quy tắc luôn bật (`rules/AGENTS.md`), hook chạy lint khi sửa
+1. **Plugin cho agent (`ui-kit`):** các lệnh trên, quy tắc luôn bật (`rules/AGENTS.md`), hook chạy lint khi sửa
    file (`hooks.json`) và MCP server `semi` (`semi_search`, `semi_docs`, `semi_example`, `semi_block`, `semi_brand`).
 2. **Package `@semi/ui`:** token (`tokens.css`, `base.css`), class constant (`@semi/ui/styles`), React component và
    page block (danh sách và props: `components.json`), bộ sinh brand kit (`semi-brand`) và công cụ kiểm tra
@@ -46,15 +46,15 @@ Chạy script cài đặt từ repo (hoặc clone1 lần):
 ```bash
 bash scripts/install-plugin.sh
 ```
-Khởi động lại Antigravity để nạp plugin `design-system`.
+Khởi động lại Antigravity để nạp plugin `ui-kit`.
 
 ### Trên Claude Code
 ```text
 /plugin marketplace add hoanghuynh296/semi-ui-kit
-/plugin install design-system
+/plugin install ui-kit
 ```
 
-Plugin được ghim vào **tag phát hành** (`ref` trong `.claude-plugin/marketplace.json`), không lấy từ `main`: app đang dùng bản `@semi/ui` cũ không nhận luật của bản chưa phát hành. Đã cài plugin trước khi ghim (bản lấy từ `main`): gỡ rồi cài lại một lần (`/plugin uninstall design-system@semi-marketplace`, `/plugin install design-system`). Thử plugin từ `main` / nhánh: [`docs/PLUGIN.md`](docs/PLUGIN.md).
+Plugin được ghim vào **tag phát hành** (`ref` trong `.claude-plugin/marketplace.json`), không lấy từ `main`: app đang dùng bản `@semi/ui` cũ không nhận luật của bản chưa phát hành. Đã cài plugin trước khi ghim (bản lấy từ `main`): gỡ rồi cài lại một lần (`/plugin uninstall ui-kit@semi-marketplace`, `/plugin install ui-kit`). Thử plugin từ `main` / nhánh: [`docs/PLUGIN.md`](docs/PLUGIN.md).
 
 > **Lưu ý quyền truy cập (Private Repo):**
 > Repo `https://github.com/hoanghuynh296/semi-ui-kit` là **private**. Máy phát triển cần đăng nhập GitHub (`gh auth login && gh auth setup-git` hoặc cấu hình SSH key). Nếu thiếu quyền, `/semi-new-app` sẽ báo đúng 1 lệnh cần chạy rồi dừng.

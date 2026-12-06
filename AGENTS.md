@@ -2,7 +2,7 @@
 
 This repository (`hoanghuynh296/semi-ui-kit`) is the **single source of truth** for the Semi Design System:
 - `@semi/ui` npm package (`src/`, `styles/`, `tokens/`, `lint/`, `docs/`)
-- `design-system` agent plugin (`plugin/`, `.claude-plugin/`)
+- `ui-kit` agent plugin (`plugin/`, `.claude-plugin/`)
 
 ## Hard Rules for Maintaining This Repo
 

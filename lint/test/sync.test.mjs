@@ -242,7 +242,7 @@ test("update.mjs: a plugin pinned to 0.26.1 moves the app to 0.26.1, not 1.0.0, 
     const r = runBrandUpdate(root, pm, "0.26.1");
     assert.match(readFileSync(pm.log, "utf8"), /#v0\.26\.1/);
     assert.doesNotMatch(readFileSync(pm.log, "utf8"), /#v1\.0\.0/);
-    assert.match(r.stdout, /plugin design-system này viết cho 0\.26\.1/);
+    assert.match(r.stdout, /plugin ui-kit này viết cho 0\.26\.1/);
     assert.match(r.stdout, /\/plugin marketplace update semi-marketplace/);
   } finally {
     rmSync(root, { recursive: true, force: true });

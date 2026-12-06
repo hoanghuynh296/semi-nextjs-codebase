@@ -15,9 +15,9 @@ const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
 const write = (p, data) => writeFileSync(join(root, p), JSON.stringify(data, null, 2) + "\n");
 
 // [file, get, set]
-const designSystem = (d) => d.plugins.find((p) => p.name === "design-system");
+const uiKit = (d) => d.plugins.find((p) => p.name === "ui-kit");
 const pinnedVersion = (d) => {
-  const src = designSystem(d).source;
+  const src = uiKit(d).source;
   return src?.ref ? src.ref.replace(/^v/, "") : `${JSON.stringify(src)}, not pinned to a release tag (docs/PLUGIN.md)`;
 };
 const MANIFESTS = [
@@ -25,9 +25,9 @@ const MANIFESTS = [
   ["package-lock.json", (d) => d.version, (d, v) => ((d.version = v), (d.packages[""].version = v))],
   ["plugin/plugin.json", (d) => d.version, (d, v) => (d.version = v)],
   ["plugin/.claude-plugin/plugin.json", (d) => d.version, (d, v) => (d.version = v)],
-  [".claude-plugin/marketplace.json", (d) => designSystem(d).version, (d, v) => (designSystem(d).version = v)],
+  [".claude-plugin/marketplace.json", (d) => uiKit(d).version, (d, v) => (uiKit(d).version = v)],
   // the pin: the plugin comes from the tag of this version
-  [".claude-plugin/marketplace.json (source.ref)", pinnedVersion, (d, v) => (designSystem(d).source.ref = `v${v}`)],
+  [".claude-plugin/marketplace.json (source.ref)", pinnedVersion, (d, v) => (uiKit(d).source.ref = `v${v}`)],
 ];
 const fileOf = (p) => p.replace(/ \(.*\)$/, "");
 

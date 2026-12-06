@@ -1,4 +1,4 @@
-# The `design-system` plugin: pinned to the release tag
+# The `ui-kit` plugin: pinned to the release tag
 
 Apps install the plugin from the marketplace in this repo (`/plugin marketplace add hoanghuynh296/semi-ui-kit`).
 Claude Code reads `.claude-plugin/marketplace.json` from `main`, but the plugin's files come from the **release tag**,
@@ -18,8 +18,8 @@ release of `@semi/ui`. (Before #160 the source was `"./plugin"`, which installed
 
 **Installed before the pin?** A plugin installed from `main` while the source was `"./plugin"` is also labelled
 0.36.1, and `/plugin marketplace update` / `claude plugin update` compare versions, so they keep that copy. Reinstall
-once to get the tag: `claude plugin uninstall design-system@semi-marketplace`, then
-`claude plugin install design-system@semi-marketplace` (or the same in `/plugin`), then restart the session.
+once to get the tag: `claude plugin uninstall ui-kit@semi-marketplace`, then
+`claude plugin install ui-kit@semi-marketplace` (or the same in `/plugin`), then restart the session.
 
 ## What follows the pin
 
@@ -47,7 +47,7 @@ The pin only applies to the published marketplace. To try unreleased plugin chan
   `/reload-plugins` after edits).
 - The full install path from a checkout: copy the repo, set `"source": "./plugin"` in the copy's
   `.claude-plugin/marketplace.json`, then `claude plugin marketplace add <copy>` and
-  `claude plugin install design-system@semi-marketplace`. Never commit `"./plugin"` (`check:version` fails on it).
+  `claude plugin install ui-kit@semi-marketplace`. Never commit `"./plugin"` (`check:version` fails on it).
 - `@semi/ui` from a checkout instead of a tag: `SEMI_UI_SOURCE=file:/path/to/semi-ui-kit` for the skills'
   scripts, or one commit: `SEMI_UI_SOURCE=github:hoanghuynh296/semi-ui-kit#<sha>`. The scripts read the
   source's own version from its `package.json` (a commit is fetched with `git fetch --depth 1`), so `/semi-sync` runs
