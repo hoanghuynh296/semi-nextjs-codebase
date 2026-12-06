@@ -144,9 +144,10 @@ function brandApp(installed, semi) {
   return root;
 }
 
-function runBrandUpdate(root, pm, pluginVersion = "1.0.0") {
-  const env = { ...process.env, PATH: `${pm.bin}:${process.env.PATH}`, SEMI_UI_TAGS: TAGS, SEMI_PLUGIN_VERSION: pluginVersion };
+function runBrandUpdate(root, pm, pluginVersion = "1.0.0", extra = {}) {
+  const env = { ...process.env, PATH: `${pm.bin}:${process.env.PATH}`, SEMI_UI_TAGS: TAGS, SEMI_PLUGIN_VERSION: pluginVersion, ...extra };
   delete env.SEMI_UI_SOURCE;
+  if (!extra.SEMI_PLUGIN_ID) delete env.SEMI_PLUGIN_ID;
   return spawnSync(process.execPath, [UPDATE, "--cwd", root], { encoding: "utf8", env });
 }
 
@@ -244,6 +245,30 @@ test("update.mjs: a plugin pinned to 0.26.1 moves the app to 0.26.1, not 1.0.0, 
     assert.doesNotMatch(readFileSync(pm.log, "utf8"), /#v1\.0\.0/);
     assert.match(r.stdout, /plugin ui-kit này viết cho 0\.26\.1/);
     assert.match(r.stdout, /\/plugin marketplace update semi-marketplace/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("update.mjs: ui-kit behind says every step once and that this run goes on; no rename step (#317)", { skip: process.platform === "win32" }, () => {
+  const root = plainApp("0.24.0");
+  try {
+    const r = runBrandUpdate(root, fakePm(root, "npm", 0), "0.26.1");
+    assert.match(r.stdout, /lần này cài 0\.26\.1 và chạy tiếp/);
+    assert.match(r.stdout, /\/plugin update ui-kit@semi-marketplace, khởi động lại phiên/);
+    assert.doesNotMatch(r.stdout, /tên cũ/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("update.mjs: run as the old id semi-design, it prints the move to ui-kit@semi once, also when behind (#317)", { skip: process.platform === "win32" }, () => {
+  const root = plainApp("0.24.0");
+  try {
+    const r = runBrandUpdate(root, fakePm(root, "npm", 0), "0.26.1", { SEMI_PLUGIN_ID: "semi-design" });
+    assert.match(r.stdout, /\/plugin uninstall semi-design@semi-marketplace, rồi \/plugin install ui-kit@semi/);
+    assert.match(r.stdout, /plugin semi-design này viết cho 0\.26\.1: lần này cài 0\.26\.1 và chạy tiếp/);
+    assert.doesNotMatch(r.stdout, /\/plugin update semi-design/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

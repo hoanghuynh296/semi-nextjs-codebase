@@ -9,25 +9,25 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { marketplaceProblems, PLUGIN_ID } from "../plugin/skills/semi-sync/scripts/plugin-id.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
 const write = (p, data) => writeFileSync(join(root, p), JSON.stringify(data, null, 2) + "\n");
 
-// [file, get, set]
-const uiKit = (d) => d.plugins.find((p) => p.name === "ui-kit");
-const pinnedVersion = (d) => {
-  const src = uiKit(d).source;
-  return src?.ref ? src.ref.replace(/^v/, "") : `${JSON.stringify(src)}, not pinned to a release tag (docs/PLUGIN.md)`;
-};
+// [file, get, set]. The marketplace lists the plugin as `ui-kit` and, deprecated, as `semi-design` (#317): every entry
+// carries the same version and pin, and a bump moves all of them.
+const entries = (d) => d.plugins;
+const same = (vals) => (vals.every((v) => v === vals[0]) ? vals[0] : vals.join(" / "));
+const pinOf = (e) => (e.source?.ref ? e.source.ref.replace(/^v/, "") : `${e.name}: ${JSON.stringify(e.source)}, not pinned to a release tag (docs/PLUGIN.md)`);
 const MANIFESTS = [
   ["package.json", (d) => d.version, (d, v) => (d.version = v)],
   ["package-lock.json", (d) => d.version, (d, v) => ((d.version = v), (d.packages[""].version = v))],
   ["plugin/plugin.json", (d) => d.version, (d, v) => (d.version = v)],
   ["plugin/.claude-plugin/plugin.json", (d) => d.version, (d, v) => (d.version = v)],
-  [".claude-plugin/marketplace.json", (d) => uiKit(d).version, (d, v) => (uiKit(d).version = v)],
+  [".claude-plugin/marketplace.json", (d) => same(entries(d).map((e) => e.version)), (d, v) => entries(d).forEach((e) => (e.version = v))],
   // the pin: the plugin comes from the tag of this version
-  [".claude-plugin/marketplace.json (source.ref)", pinnedVersion, (d, v) => (uiKit(d).source.ref = `v${v}`)],
+  [".claude-plugin/marketplace.json (source.ref)", (d) => same(entries(d).map(pinOf)), (d, v) => entries(d).forEach((e) => (e.source.ref = `v${v}`))],
 ];
 const fileOf = (p) => p.replace(/ \(.*\)$/, "");
 
@@ -36,6 +36,12 @@ if (!arg || arg === "--check") {
   const versions = MANIFESTS.map(([p, get]) => [p, get(read(fileOf(p)))]);
   const expected = versions[0][1];
   const off = versions.filter(([, v]) => v !== expected);
+  const names = [read("plugin/plugin.json").name, read("plugin/.claude-plugin/plugin.json").name];
+  const ids = [...marketplaceProblems(read(".claude-plugin/marketplace.json")), ...names.filter((n) => n !== PLUGIN_ID).map((n) => `plugin manifest name "${n}", expected "${PLUGIN_ID}"`)];
+  if (ids.length) {
+    console.error(`plugin ids (#317):\n  ${ids.join("\n  ")}`);
+    process.exit(1);
+  }
   if (off.length) {
     console.error(`version mismatch (package.json is ${expected}):\n${off.map(([p, v]) => `  ${p}: ${v}`).join("\n")}`);
     process.exit(1);

@@ -51,10 +51,12 @@ Khởi động lại Antigravity để nạp plugin `ui-kit`.
 ### Trên Claude Code
 ```text
 /plugin marketplace add hoanghuynh296/semi-ui-kit
-/plugin install ui-kit
+/plugin install semi-design@semi-marketplace
 ```
 
-Plugin được ghim vào **tag phát hành** (`ref` trong `.claude-plugin/marketplace.json`), không lấy từ `main`: app đang dùng bản `@semi/ui` cũ không nhận luật của bản chưa phát hành. Đã cài plugin trước khi ghim (bản lấy từ `main`): gỡ rồi cài lại một lần (`/plugin uninstall ui-kit@semi-marketplace`, `/plugin install ui-kit`). Thử plugin từ `main` / nhánh: [`docs/PLUGIN.md`](docs/PLUGIN.md).
+Plugin tên là `ui-kit` (#317). Marketplace của repo này vẫn liệt kê nó dưới tên cũ `semi-design` (đánh dấu deprecated) cho tới khi bản phát hành thêm mục `ui-kit`; khi marketplace chung `semi` có nó thì cài `ui-kit@semi` (gỡ `semi-design@semi-marketplace` trước). `/semi-sync` nhắc bước này khi plugin chạy dưới tên cũ.
+
+Plugin được ghim vào **tag phát hành** (`ref` trong `.claude-plugin/marketplace.json`), không lấy từ `main`: app đang dùng bản `@semi/ui` cũ không nhận luật của bản chưa phát hành. Đã cài plugin trước khi ghim (bản lấy từ `main`): gỡ rồi cài lại một lần (`/plugin uninstall semi-design@semi-marketplace`, `/plugin install semi-design@semi-marketplace`). Thử plugin từ `main` / nhánh: [`docs/PLUGIN.md`](docs/PLUGIN.md).
 
 > **Lưu ý quyền truy cập (Private Repo):**
 > Repo `https://github.com/hoanghuynh296/semi-ui-kit` là **private**. Máy phát triển cần đăng nhập GitHub (`gh auth login && gh auth setup-git` hoặc cấu hình SSH key). Nếu thiếu quyền, `/semi-new-app` sẽ báo đúng 1 lệnh cần chạy rồi dừng.
