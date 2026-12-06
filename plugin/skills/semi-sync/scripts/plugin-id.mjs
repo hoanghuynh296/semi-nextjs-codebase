@@ -10,7 +10,7 @@ export const MARKETPLACE = "semi-marketplace";
 /**
  * The id this copy of the plugin runs as. Claude Code installs a marketplace plugin at
  * `.../plugins/cache/<marketplace>/<id>/<version>/`, so the install id is the folder above the version folder, whatever
- * the manifest inside says; a checkout or another host falls back to the manifest name. SEMI_PLUGIN_ID overrides (tests).
+ * the manifest inside says (UNVERIFIED: that cache layout is inferred, not checked on a real install); a checkout or another host falls back to the manifest name. SEMI_PLUGIN_ID overrides (tests).
  */
 export function runningPluginId(root) {
   if (process.env.SEMI_PLUGIN_ID) return process.env.SEMI_PLUGIN_ID;
