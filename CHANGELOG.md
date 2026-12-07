@@ -4,6 +4,27 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+## 1.9.1 - 2026-12-07
+
+**Summary.** Patch (#325, #327; group "draft-live"). Changed, agent guidance only: the Semi rules block that `/semi-sync` writes into a product's `AGENTS.md` goes from 18,388 to 5,622 characters, the rules for choosing and building move to the `semi-ui` skill (now also shipped in the package), the brand block is capped at 2,500 characters (#327, #326), and the skill's draft review is live on a dev server instead of screenshots (#325, #324). No component, style, token or semi-lint rule changed: `src/`, `styles/`, `tokens/tokens.json`, `lint/semi-lint.mjs` and `brand/generate.mjs` are as in 1.9.0.
+
+**What apps must do.** Run `/semi-sync`. There is no `1.9.1` migration script and no code change.
+1. **Rules block.** The block is replaced where it already is. A repo with no block yet gets it in the web app's own `AGENTS.md` when the app folder has one, else in the root's. A repo whose root `AGENTS.md` also serves backend agents: move the `semi-design-system` and `semi-brand` blocks, markers included, into the web app's `AGENTS.md` once. When both files hold the Semi block, `/semi-sync` says so.
+2. **Agents without the `ui-kit` plugin** read the skill at `node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`; the block says so.
+3. **Brand kits:** run `/semi-brand update` and release a tag to get the short brand block. Until then `semi-brand check` reports `AGENTS.brand.md` stale; colours and CSS are unchanged. `semi-brand build` now fails when the fixed brand facts alone (name, package, fonts, logo, voice) pass 2,500 characters.
+4. **The old repo name.** The repo was renamed to `hoanghuynh296/semi-ui-kit` in 1.8.0. A pin on `github:hoanghuynh296/semi-nextjs-codebase` fails a fresh `pnpm install`; `/semi-sync` rewrites the `@semi/ui` line to the new name.
+
+**Verified.** TRIAL_PENDING
+
+**UNVERIFIED:** TRIAL_UNVERIFIED
+
+### Changed
+
+- **Smaller agent rules (#327, #326):** the Semi block keeps what applies to any UI edit and `semi-lint` cannot check (at most 6,000 characters, tested); shell, layouts, button variants, tabs, forms and page recipes are in the `semi-ui` skill, which the block tells agents to load before UI work and which the package now ships. Details that lint checks are left to the lint messages, token lists and version history to the docs. A rule moved to the skill now depends on the agent loading it.
+- **Brand block capped at 2,500 characters (#327):** `AGENTS.brand.md` holds only the brand's own facts and no longer repeats the Semi block. Voice and content lines are added while they fit, the brand's own before the rules a tone shares; what is left out is named, to be read from `BRAND.md` or `semi_brand`.
+- **Where a new block goes (#327):** `/semi-sync` and `/semi-check` refresh a block where it is; a new one prefers the web app's own `AGENTS.md`. Documented in `docs/AGENT_TOOLS.md`.
+- **`semi-ui` skill, "Draft first" (#325, #324):** the draft is reviewed live on the worktree's own dev server with a fictional seeded account, and the report ends with [Gửi ảnh] / [Duyệt]; screenshots are sent on request (they are the default when the owner is away from the machine). The owner may skip the draft for a task ([Bỏ qua nháp]).
+
 ## 1.9.0 - 2026-12-06
 
 **Summary.** Minor (#321, #322; group "strict single pick"). New: `MultiCombobox` `single` mode, a strict searchable single pick (`single`, `placeholder`, `clearable`, `emptyOption`; #322, #311). Changed: the marketplace `semi` now lives in `hoanghuynh296/semi-plugins`, `.claude-plugin/marketplace.json` is removed from this repo, and `npm run bump` no longer touches a marketplace pin (#321, #320). No prop, export or token is renamed or removed; `tokens/tokens.json`, `brand/generate.mjs` and `styles/` are as in 1.8.0, and no semi-lint rule changed.
