@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { auditFileState, auditProject, formatDetails, formatSummary, isListPage, totals, writeAuditFile } from "../../plugin/skills/semi-check/scripts/audit.mjs";
 import { findSemiGate } from "../../plugin/skills/semi-new-app/scripts/gate.mjs";
-import { agentRuleDirs, wireAgentsMd, wireBrandAgents, wireLintGate } from "../../plugin/skills/semi-new-app/scripts/setup.mjs";
+import { agentRuleDirs, rulesInBoth, wireAgentsMd, wireBrandAgents, wireLintGate } from "../../plugin/skills/semi-new-app/scripts/setup.mjs";
 
 const FIX = new URL("../../plugin/skills/semi-check/scripts/fix.mjs", import.meta.url).pathname;
 const LOOK = new URL("../../plugin/skills/semi-new-app/scripts/look.mjs", import.meta.url).pathname;
@@ -1488,6 +1488,10 @@ test("rules blocks stay where they are; a new one prefers the web app's own AGEN
     wireBrandAgents(root, kit, web);
     assert.match(readFileSync(join(root, "AGENTS.md"), "utf8"), /semi-brand:start/);
     assert.equal(readFileSync(join(web, "AGENTS.md"), "utf8"), "# Web\n");
+    assert.equal(rulesInBoth(root, web), false);
+    wireAgentsMd(web, "1.9.0", [web]);
+    assert.equal(rulesInBoth(root, web), true, "both files hold it: /semi-sync says so");
+    assert.equal(rulesInBoth(web, web), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

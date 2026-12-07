@@ -206,7 +206,8 @@ const AGENTS_BRAND_MAX = 2500;
 /**
  * What is this brand's own, for every agent working in a product of it. It never repeats the Semi rules block beside it
  * (colour roles, tokens, type, the generic AI look). Facts always fit; voice and content are added in order while the
- * block stays under AGENTS_BRAND_MAX, and what is left out is named with where to read it.
+ * block stays under AGENTS_BRAND_MAX, line by line, the brand's own before the rules every brand of a tone shares; what is
+ * left out is named with where to read it.
  */
 function agentsMd({ tokens: t }) {
   const g = t.guide;
@@ -226,20 +227,22 @@ function agentsMd({ tokens: t }) {
   ];
   const sample = g.brief?.sample;
   const quoted = (list) => list.map((x) => `“${x}”`).join(", ");
+  // In the order they are printed (voice lines sit under the voice bullet). `rank`: who gets room first, 0 = first.
   const optional = [
-    // loading is a skeleton: the Semi rules block says it
-    ["voice rules", v.rules.filter((r) => !/Đang tải/.test(r)).map((r) => `  - ${r}`)],
-    ["don'ts", v.dont.map((r) => `  - Don't: ${r}`)],
-    ["dos", v.do.map((r) => `  - Do: ${r}`)],
-    ["audience", g.brief?.audience || g.brief?.personality?.length ? [`- For: ${[g.brief.audience, g.brief.personality?.length ? `personality: ${g.brief.personality.join(", ")}` : null].filter(Boolean).join("; ")}.`] : []],
-    [
-      "sample content",
-      sample
+    { name: "don'ts", rank: 0, lines: v.dont.map((r) => `  - Don't: ${r}`) },
+    { name: "dos", rank: 1, lines: v.do.map((r) => `  - Do: ${r}`) },
+    { name: "examples", rank: 2, lines: Object.entries(v.examples).map(([k, x]) => `  - Example (${k}): ${(Array.isArray(x) ? x : [x]).map((y) => `“${y}”`).join(" · ")}`) },
+    // the tone's and Semi's shared microcopy rules; loading is a skeleton: the Semi rules block says it
+    { name: "voice rules", rank: 6, lines: v.rules.filter((r) => !/Đang tải/.test(r)).map((r) => `  - ${r}`) },
+    { name: "audience", rank: 3, lines: g.brief?.audience || g.brief?.personality?.length ? [`- For: ${[g.brief.audience, g.brief.personality?.length ? `personality: ${g.brief.personality.join(", ")}` : null].filter(Boolean).join("; ")}.`] : [] },
+    {
+      name: "sample content",
+      rank: 4,
+      lines: sample
         ? [`- **Sample content**: ${[sample.list ? `main list “${sample.list}”` : null, sample.items?.length ? `items ${quoted(sample.items)}` : null, sample.metric ? `main figure “${sample.metric.label}” (${sample.metric.value})` : null].filter(Boolean).join("; ")}.`]
         : [],
-    ],
-    ["examples", Object.entries(v.examples).map(([k, x]) => `  - Example (${k}): ${(Array.isArray(x) ? x : [x]).map((y) => `“${y}”`).join(" · ")}`)],
-    ["imagery", g.imagery ? [`- Imagery: ${g.imagery}`] : []],
+    },
+    { name: "imagery", rank: 5, lines: g.imagery ? [`- Imagery: ${g.imagery}`] : [] },
   ];
   const wrap = (lines, left) =>
     [
@@ -253,18 +256,22 @@ function agentsMd({ tokens: t }) {
       "<!-- semi-brand:end -->",
       "",
     ].join("\n");
-  // Voice lines sit under the voice bullet, the other facts after them.
-  const kept = new Map();
-  const left = [];
-  const body = () => [...core, ...optional.flatMap(([name]) => kept.get(name) ?? [])];
-  const allNames = optional.map(([name]) => name);
-  for (const [name, lines] of optional) {
-    if (!lines.length) continue;
-    kept.set(name, lines);
-    // room is kept for the longest "More in BRAND.md" line, so a later left-out part cannot push past the cap
-    if (wrap(body(), allNames).length > AGENTS_BRAND_MAX) kept.delete(name), left.push(name);
+  const allNames = optional.map((o) => o.name);
+  const kept = optional.map(() => []);
+  const left = new Set();
+  const body = () => [...core, ...kept.flat()];
+  // room is kept for the longest "More in BRAND.md" line, so a part left out later cannot push past the cap
+  const fits = () => wrap(body(), allNames).length <= AGENTS_BRAND_MAX;
+  if (!fits()) {
+    const message = `brand.json: phần cố định của khối luật brand (tên, package, font, logo, giọng) đã quá ${AGENTS_BRAND_MAX} ký tự (${wrap(core, allNames).length}): rút ngắn name, voice.we, voice.address hoặc đường dẫn logo`;
+    throw Object.assign(new Error(message), { errors: [message] });
   }
-  return wrap(body(), left);
+  for (const i of optional.map((_, i) => i).sort((x, y) => optional[x].rank - optional[y].rank))
+    for (const line of optional[i].lines) {
+      kept[i].push(line);
+      if (!fits()) kept[i].pop(), left.add(optional[i].name);
+    }
+  return wrap(body(), allNames.filter((n) => left.has(n)));
 }
 
 function main(argv) {

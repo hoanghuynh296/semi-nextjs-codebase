@@ -137,6 +137,30 @@ test("the brand block stays within 2.5k, keeps the brand's facts and does not re
   assert.doesNotMatch(block, /bg-item-selected|brand-override|data-density|generic AI|font-display/);
 });
 
+test("brand block: the brand's own lines get room before the shared voice rules, line by line", () => {
+  const dir = mkdtempSync(join(tmpdir(), "semi-brand-order-"));
+  const line = (i) => `Gọi đúng tên máy in, vật liệu và khổ in mà người mua đang xem trên màn hình (${i})`;
+  const voice = { tone: "friendly", do: [1, 2, 3, 4, 5, 9, 11, 12, 10].map(line), dont: [6, 7, 8].map(line), examples: { error: "Máy in mất kết nối. Thử lại nhé." } };
+  const imagery = "Ảnh sản phẩm thật trên bàn gỗ sáng, ánh sáng tự nhiên, không ảnh kho, không minh hoạ 3D bóng.";
+  const brief = { product: "In 3D", audience: "Người mới chơi in 3D", sample: { list: "Bản in", items: ["Móc khoá", "Giá đỡ"] } };
+  writeFileSync(join(dir, "brand.json"), JSON.stringify(brand({ voice, imagery, brief }), null, 2));
+  execFileSync("node", [CLI, "build"], { cwd: dir });
+  const block = readFileSync(join(dir, "AGENTS.brand.md"), "utf8");
+  assert.ok(block.length <= 2500, `brand block is ${block.length} characters`);
+  for (const own of [...voice.do, ...voice.dont, voice.examples.error, imagery, brief.audience, "Móc khoá"]) assert.ok(block.includes(own), own);
+  assert.match(block, /Do: [^\n]*\(10\)\n  - Example \(error\)/, "examples sit right after the dos, under the voice bullet");
+  assert.match(block, /- More in BRAND\.md: voice rules\./, "only shared rules are left out");
+  assert.match(block, /  - Nói chuyện trực tiếp/, "dropped line by line: the shared rules that fit stay");
+  rmSync(dir, { recursive: true });
+});
+
+test("brand block: facts that alone pass the 2.5k cap fail the build", () => {
+  const dir = mkdtempSync(join(tmpdir(), "semi-brand-core-"));
+  writeFileSync(join(dir, "brand.json"), JSON.stringify(brand({ voice: { we: "x".repeat(2600) } })));
+  assert.throws(() => execFileSync("node", [CLI, "build"], { cwd: dir, stdio: "pipe" }), /2500/);
+  rmSync(dir, { recursive: true });
+});
+
 test("semi-brand build writes the kit, check catches a stale file, storybook encodes brand.json", () => {
   const dir = mkdtempSync(join(tmpdir(), "semi-brand-"));
   writeFileSync(join(dir, "brand.json"), JSON.stringify(brand({ name: "3D Noobs", package: "@3dnoobs/brand" }), null, 2));

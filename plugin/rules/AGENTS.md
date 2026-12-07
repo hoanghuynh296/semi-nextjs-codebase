@@ -17,19 +17,19 @@ Web UI here follows the **Semi Design System** (`@semi/ui`, repo `https://github
 
 ## Colour
 - **Brand fill** (`bg-primary text-on-primary`, `bg-secondary`) only on the one main button of a page or modal, the nav's `mainAction`, the active big-tab underline, attention badges / "Mới" tags, or where the app's owner asks. Other buttons, selection, links, check marks, active tabs and focus are neutral.
-- Tokens only, by meaning: card in content `bg-card` (`bg-panel` is the nav's step); `text-strong|body|muted`, `text-faint` only for group labels and kbd hints; `bg-item-selected` = open / active, `bg-item-checked` = checked rows; status `bg-*-bg border-*-border text-*-fg`; category `tone` only on tags, tiles, dots. Pages separate by tone, not borders (`<Card bordered>` only for a dense data view). Every text / background pair reaches 4.5:1 in both themes.
+- Tokens only, by meaning: card in content `bg-card` (`bg-panel` is the nav's step); `text-strong|body|muted`, `text-faint` only for group labels and kbd hints; `bg-item-selected` = open / active, `bg-item-checked` = checked rows; status `bg-*-bg border-*-border text-*-fg`; category `tone` only on tags, tiles, dots; a checkbox or radio of your own is edged `border-control-line`. Pages separate by tone, not borders (`<Card bordered>` only for a dense data view). Every text / background pair reaches 4.5:1 in both themes.
 
 ## Type, space, shape
 - Content (rows, labels, fields, buttons, menus, sentences) is `text-ui`; chrome you press (nav, toolbar, tab, chip) `text-control`; meta (time, count, hint) `text-chrome`; typed fields `max-sm:text-input`. Headings 400 / 500, never bold; titles `font-title`, big numbers `font-figure`. One `h1` per page. Numbers `tabular-nums`. Sentence case; `text-overline` only on a group or section label.
-- `p-card` inside cards, popovers and panel sections, `gap-stack` within, `gap-group` between cards, `gap-section` between sections; `px-2` / `py-1` only inside a control.
-- `rounded-chip|control|card|panel`, `h-control` / `h-field`, never a pixel height. Layers: `z-*` tokens.
+- `p-card` inside cards, popovers and panel sections, `gap-stack` within, `gap-group` between cards, `gap-section` between sections; `gap-1`, `gap-2`, `px-2`, `py-1` only inside one control or row.
+- `rounded-chip|control|card|panel`, `h-control` / `h-field`, never a pixel height. Layers `z-sticky` < `z-drawer` < `z-modal` < `z-dialog` < `z-popover` < `z-toast` < `z-tooltip`, never `z-10`…`z-50`.
 - Icons by role, never `w-*` / `h-*`: `<Icon size>` `xs` tag, check · `sm` chevron, close, in-field, meta · `md` beside `text-ui`, and an icon-only action in content · `md-control` beside `text-control` · `lg` alone in a bar's button · `xl` empty state.
 - Your own `truncate` / `line-clamp-*` adds `pt-[0.12em] -mt-[0.12em]` (stacked capitals Ẫ, Ổ).
 - Controls already carry hover and press: no `active:scale-*`, `duration-*` or `transition-*` of your own on them.
 - Density, type scale and text size are the product's settings: never tune paddings or text sizes by hand for them.
 
 ## Words and access
-- When `semi-lint.json` has `"brand"`: ask `semi_brand` (`npx semi brand voice|color|logo`) before writing UI text or placing colour. Sample data and empty states come from this product.
+- When `semi-lint.json` has `"brand"`: ask `semi_brand` (`npx semi brand voice|color|logo`) before writing UI text or placing colour. Sample data and empty states come from this product, never "Lorem" or "John Doe".
 - A field's name comes from `Field` (a placeholder is not a label); icon-only controls have `aria-label`; images `alt`; custom controls keep `FOCUS_RING`; under 24px add `HIT_AREA`, on touch every target is 44px; a row of your own icon buttons gets `TOUCH_ROW`. Never block zoom; no `contrast-more:` variants (tokens follow the system). Escape closes, Enter submits, Back works.
 
 ## Process

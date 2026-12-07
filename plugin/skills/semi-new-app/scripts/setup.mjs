@@ -762,6 +762,9 @@ export function agentRuleDirs(rootDir, apps = [rootDir], mark = SEMI_MARK) {
   return [...dirs];
 }
 
+/** True when the Semi block is in the repo root's AGENTS.md and in the app's own: agents then read it twice. */
+export const rulesInBoth = (rootDir, appDir) => resolve(rootDir) !== resolve(appDir) && holds(rootDir, SEMI_MARK) && holds(appDir, SEMI_MARK);
+
 /** Write the brand's rules block (AGENTS.brand.md of the kit) beside the Semi one, replacing an older one. */
 export function wireBrandAgents(rootDir, kitDir, appDir = rootDir) {
   const src = join(kitDir, "AGENTS.brand.md");
