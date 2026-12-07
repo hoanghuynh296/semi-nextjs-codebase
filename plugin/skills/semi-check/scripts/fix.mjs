@@ -32,6 +32,7 @@ import {
   readLookState,
   resolveTargetSpec,
   runLocal,
+  agentRuleDirs,
   wireAgentsMd,
   wireBrand,
   wireGlobalsCss,
@@ -185,7 +186,7 @@ if (mode === "foundation") {
     const look = readLookState(app.cwd);
     const missing = missingFonts(app.cwd);
     if (look.layout && missing.length) console.log(`${name}: ${fontHint(look.layout, appFonts(app.cwd))}`);
-    wireAgentsMd(root, installedSemiVersion(app.cwd) || "latest", appsOf(report).map((a) => a.cwd));
+    for (const d of agentRuleDirs(root, [app.cwd])) wireAgentsMd(d, installedSemiVersion(app.cwd) || "latest", d === app.cwd ? [app.cwd] : appsOf(report).map((a) => a.cwd));
     if (todo.has("providers")) {
       const layout = app.issues.find((i) => i.check === "providers").file;
       const theme = appTheme(app, name);

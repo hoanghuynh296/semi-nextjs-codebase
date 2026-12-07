@@ -94,7 +94,7 @@ dist/brand.json     sinh ra: toàn bộ giá trị + font để sản phẩm n�
 assets/             logo (bạn đưa vào)
 dist/logo/          sinh ra: logo để sản phẩm import (@3dnoobs/brand/dist/logo/full.svg)
 BRAND.md            sinh ra: guideline thương hiệu (brief, logo, cách dùng màu, giọng văn, hình ảnh, màu, đọc rõ)
-AGENTS.brand.md     sinh ra: luật cho agent ở mọi sản phẩm (màu, font, logo, giọng văn, câu mẫu)
+AGENTS.brand.md     sinh ra: phần riêng của brand cho agent ở mọi sản phẩm (font, logo, giọng văn, nội dung mẫu), tối đa 2.500 ký tự; phần không đủ chỗ nằm trong BRAND.md
 package.json        "@3dnoobs/brand", phụ thuộc "@semi/ui" (+ Next.js cho trang preview)
 .github/workflows/brand-pages.yml   kiểm tra mỗi pull request; build trang preview và đăng lên GitHub Pages mỗi lần push lên main
 .github/workflows/semi-update.yml   mỗi thứ Hai build lại kit với @semi/ui mới nhất; mở pull request khi màu, guideline hay luật đổi

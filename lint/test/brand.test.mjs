@@ -125,6 +125,42 @@ test("report: a fill that blends into the page is a soft finding with a warning,
   assert.ok(r.report.filter((x) => !x.soft).every((x) => x.ok));
 });
 
+test("the brand block stays within 2.5k, keeps the brand's facts and does not repeat the Semi rules", () => {
+  const long = "Viết ngắn gọn, nói thẳng việc người dùng cần làm tiếp theo và không dùng từ chuyên môn";
+  const dir = mkdtempSync(join(tmpdir(), "semi-brand-size-"));
+  const voice = { do: Array.from({ length: 20 }, (_, i) => `${long} (${i})`), dont: [long] };
+  writeFileSync(join(dir, "brand.json"), JSON.stringify(brand({ name: "3D Noobs", package: "@3dnoobs/brand", voice }), null, 2));
+  execFileSync("node", [CLI, "build"], { cwd: dir });
+  const block = readFileSync(join(dir, "AGENTS.brand.md"), "utf8");
+  assert.ok(block.length <= 2500, `brand block is ${block.length} characters`);
+  assert.match(block, /\*\*Voice \(UI text\)\*\*[\s\S]*Don't: [\s\S]*- More in BRAND\.md: [^\n]*dos[\s\S]*\/semi-brand[\s\S]*semi-brand:end/);
+  assert.doesNotMatch(block, /bg-item-selected|brand-override|data-density|generic AI|font-display/);
+});
+
+test("brand block: the brand's own lines get room before the shared voice rules, line by line", () => {
+  const dir = mkdtempSync(join(tmpdir(), "semi-brand-order-"));
+  const line = (i) => `Gọi đúng tên máy in, vật liệu và khổ in mà người mua đang xem trên màn hình (${i})`;
+  const voice = { tone: "friendly", do: [1, 2, 3, 4, 5, 9, 11, 12, 10].map(line), dont: [6, 7, 8].map(line), examples: { error: "Máy in mất kết nối. Thử lại nhé." } };
+  const imagery = "Ảnh sản phẩm thật trên bàn gỗ sáng, ánh sáng tự nhiên, không ảnh kho, không minh hoạ 3D bóng.";
+  const brief = { product: "In 3D", audience: "Người mới chơi in 3D", sample: { list: "Bản in", items: ["Móc khoá", "Giá đỡ"] } };
+  writeFileSync(join(dir, "brand.json"), JSON.stringify(brand({ voice, imagery, brief }), null, 2));
+  execFileSync("node", [CLI, "build"], { cwd: dir });
+  const block = readFileSync(join(dir, "AGENTS.brand.md"), "utf8");
+  assert.ok(block.length <= 2500, `brand block is ${block.length} characters`);
+  for (const own of [...voice.do, ...voice.dont, voice.examples.error, imagery, brief.audience, "Móc khoá"]) assert.ok(block.includes(own), own);
+  assert.match(block, /Do: [^\n]*\(10\)\n  - Example \(error\)/, "examples sit right after the dos, under the voice bullet");
+  assert.match(block, /- More in BRAND\.md: voice rules\./, "only shared rules are left out");
+  assert.match(block, /  - Nói chuyện trực tiếp/, "dropped line by line: the shared rules that fit stay");
+  rmSync(dir, { recursive: true });
+});
+
+test("brand block: facts that alone pass the 2.5k cap fail the build", () => {
+  const dir = mkdtempSync(join(tmpdir(), "semi-brand-core-"));
+  writeFileSync(join(dir, "brand.json"), JSON.stringify(brand({ voice: { we: "x".repeat(2600) } })));
+  assert.throws(() => execFileSync("node", [CLI, "build"], { cwd: dir, stdio: "pipe" }), /2500/);
+  rmSync(dir, { recursive: true });
+});
+
 test("semi-brand build writes the kit, check catches a stale file, storybook encodes brand.json", () => {
   const dir = mkdtempSync(join(tmpdir(), "semi-brand-"));
   writeFileSync(join(dir, "brand.json"), JSON.stringify(brand({ name: "3D Noobs", package: "@3dnoobs/brand" }), null, 2));
@@ -156,7 +192,8 @@ test("kit with a logo and a voice: logo files land in dist/logo, BRAND.md and AG
   const agents = readFileSync(join(dir, "AGENTS.brand.md"), "utf8");
   assert.match(agents, /\*\*Voice \(UI text\)\*\* — Thân thiện/);
   assert.match(agents, /Chưa lưu được\. Thử lại nhé\./);
-  assert.match(agents, /at most one filled brand button per page or dialog/);
+  assert.match(agents, /@test\/brand\/dist\/logo\/full\.svg/);
+  assert.doesNotMatch(agents, /filled brand button|Đang tải/); // the Semi rules block says these
   execFileSync("node", [CLI, "check"], { cwd: dir });
   writeFileSync(join(dir, "assets", "logo.svg"), '<svg xmlns="http://www.w3.org/2000/svg"><rect/></svg>');
   assert.throws(() => execFileSync("node", [CLI, "check"], { cwd: dir, stdio: "pipe" }), "a changed logo makes the kit stale");

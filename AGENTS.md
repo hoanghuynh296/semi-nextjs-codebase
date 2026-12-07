@@ -23,7 +23,7 @@ This repository (`hoanghuynh296/semi-ui-kit`) is the **single source of truth** 
 |---|---|
 | A component's props or behaviour | TSDoc on the props (it becomes the API table), its examples / `meta.json` in `examples/<id>/`, its section in `docs/DESIGN_SYSTEM.md`, `CHANGELOG.md` |
 | Added / removed / renamed an export | The above, plus the `src/index.ts` export, the doc that lists it (`"components"` of a `meta.json`; a new component gets its own `examples/<id>/`) and the §16 / §17 tables of `DESIGN_SYSTEM.md` |
-| A UI rule | `docs/DESIGN_SYSTEM.md`, `docs/QUICK_REF.md`, `docs/DECISIONS.md` (why), `plugin/rules/AGENTS.md` when consumer agents must follow it, `lint/semi-lint.mjs` when a regex can check it |
+| A UI rule | `docs/DESIGN_SYSTEM.md`, `docs/QUICK_REF.md`, `docs/DECISIONS.md` (why), `plugin/rules/AGENTS.md` (applies to any UI edit and lint cannot check it; at most 6k characters) or `plugin/skills/semi-ui/SKILL.md` (choosing and building) when consumer agents must follow it, never both, `lint/semi-lint.mjs` when a regex can check it |
 | A component doc | `examples/<id>/meta.json` (`when` and `instead` first: they are how agents pick) and its example files, `docs/COMPONENT_DOCS.md` if the format changes |
 | A breaking change (renamed / removed component, prop, constant, token) | A release migration `migrations/<version>-<id>.mjs` (`migrations/README.md`) + its test in `lint/test/migrations.test.mjs`, and a CHANGELOG "Migration" note for what it cannot do |
 | Tokens or lint | `npm run build:tokens` / `npm run sync:vendor` |

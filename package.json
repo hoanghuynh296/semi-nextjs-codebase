@@ -38,6 +38,7 @@
     "site",
     "docs",
     "migrations",
+    "plugin/skills/semi-ui/SKILL.md",
     "scripts/token-css.mjs",
     "CHANGELOG.md",
     "components.json"

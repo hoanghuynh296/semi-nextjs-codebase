@@ -15,7 +15,7 @@ refactor (that is `/semi-check`, which is also how an app without `@semi/ui` ado
    ```bash
    node "<path-to-this-skill>/scripts/update.mjs" --cwd "<workspace-or-app-dir>"
    ```
-   Per app it installs the latest tag, refreshes the managed Semi block in `AGENTS.md`, prints the CHANGELOG sections
+   Per app it installs the latest tag, refreshes the managed Semi block in `AGENTS.md` (where it already is; a new one goes to the web app's own `AGENTS.md` when it has one, else the root's, so move the `semi-design-system` and `semi-brand` blocks into the app's file when the root one also serves backend agents), prints the CHANGELOG sections
    between the old and the new version, runs the migrations of those releases
    (`node_modules/@semi/ui/migrations/<version>-<id>.mjs`, in version order) and runs `tsc`.
 2. Read the diff of the migrations. If `tsc` still fails, the CHANGELOG "Migration" notes say what the migrations

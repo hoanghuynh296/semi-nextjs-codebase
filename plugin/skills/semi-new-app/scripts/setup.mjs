@@ -741,18 +741,44 @@ export function installPackage(appDir, spec) {
   return { ok: Boolean(name), name, spec: resolved };
 }
 
-/** Write the brand's rules block (AGENTS.brand.md of the kit) into AGENTS.md, replacing an older one. */
-export function wireBrandAgents(rootDir, kitDir) {
+const SEMI_MARK = "<!-- semi-design-system:start -->";
+const BRAND_MARK = "<!-- semi-brand:start -->";
+const holds = (dir, mark) => existsSync(join(dir, "AGENTS.md")) && readFileSync(join(dir, "AGENTS.md"), "utf8").includes(mark);
+
+/**
+ * The folders whose AGENTS.md carries a managed block. A block that is already somewhere stays there (the web app's own
+ * AGENTS.md, the repo root's, or both). A new one goes to the web app's own AGENTS.md when it has one, so a root file
+ * that backend agents read does not grow, else to the root. `mark` follows the Semi block when it is nowhere yet.
+ */
+export function agentRuleDirs(rootDir, apps = [rootDir], mark = SEMI_MARK) {
+  const dirs = new Set();
+  for (const app of apps) {
+    const near = [...new Set([app, rootDir])];
+    let found = near.filter((d) => holds(d, mark));
+    if (!found.length && mark !== SEMI_MARK) found = near.filter((d) => holds(d, SEMI_MARK));
+    if (!found.length) found = [existsSync(join(app, "AGENTS.md")) ? app : rootDir];
+    for (const d of found) dirs.add(d);
+  }
+  return [...dirs];
+}
+
+/** True when the Semi block is in the repo root's AGENTS.md and in the app's own: agents then read it twice. */
+export const rulesInBoth = (rootDir, appDir) => resolve(rootDir) !== resolve(appDir) && holds(rootDir, SEMI_MARK) && holds(appDir, SEMI_MARK);
+
+/** Write the brand's rules block (AGENTS.brand.md of the kit) beside the Semi one, replacing an older one. */
+export function wireBrandAgents(rootDir, kitDir, appDir = rootDir) {
   const src = join(kitDir, "AGENTS.brand.md");
   if (!existsSync(src)) return null;
   const blockText = readFileSync(src, "utf8").trim();
-  const agentsPath = join(rootDir, "AGENTS.md");
-  let content = existsSync(agentsPath) ? readFileSync(agentsPath, "utf8") : "";
-  content = content.includes("<!-- semi-brand:start -->")
-    ? content.replace(/<!-- semi-brand:start -->[\s\S]*?<!-- semi-brand:end -->/, blockText)
-    : `${content.trimEnd()}\n\n${blockText}\n`;
-  writeFileSync(agentsPath, content.trimStart());
-  return agentsPath;
+  const paths = agentRuleDirs(rootDir, [appDir], BRAND_MARK).map((dir) => join(dir, "AGENTS.md"));
+  for (const agentsPath of paths) {
+    let content = existsSync(agentsPath) ? readFileSync(agentsPath, "utf8") : "";
+    content = content.includes(BRAND_MARK)
+      ? content.replace(/<!-- semi-brand:start -->[\s\S]*?<!-- semi-brand:end -->/, () => blockText)
+      : `${content.trimEnd()}\n\n${blockText}\n`;
+    writeFileSync(agentsPath, content.trimStart());
+  }
+  return paths;
 }
 
 /**
@@ -770,7 +796,7 @@ export function wireBrand(appDir, rootDir, pkg) {
   // An app moving in stages keeps Semi out of globals.css (#184): the brand goes into the sheet that imports Semi.
   const sheets = findSemiSheets(appDir);
   const css = sheets.length ? sheets.map((s) => wireSheetBrand(s, pkg)) : [wireGlobalsCss(appDir, pkg)];
-  wireBrandAgents(rootDir, dir);
+  wireBrandAgents(rootDir, dir, appDir);
   return { ok: true, message: `${css.map((c) => relative(appDir, c)).join(", ")} ← @import "${pkg}/dist/brand.css", semi-lint.json ← "brand": "${pkg}", AGENTS.md ← luật của brand` };
 }
 

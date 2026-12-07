@@ -23,6 +23,8 @@ import {
   resolveTargetSpec,
   runLocal,
   satisfies,
+  agentRuleDirs,
+  rulesInBoth,
   wireAgentsMd,
   textSizeDefaultNote,
   wireBrand,
@@ -110,9 +112,10 @@ for (const appDir of apps) {
   }
   const to = installed ? installedSemiVersion(appDir) : target.version;
 
-  // Rules block in the app's AGENTS.md (and the workspace's, when the block lives there).
-  const targets = [appDir, cwd].filter((d, i, a) => a.indexOf(d) === i && existsSync(join(d, "AGENTS.md")));
-  for (const d of targets.length ? targets : [cwd]) wireAgentsMd(d, to, d === appDir ? [appDir] : apps);
+  // Rules block: where it already is (the app's own AGENTS.md or the workspace's), else agentRuleDirs picks one.
+  for (const d of agentRuleDirs(cwd, [appDir])) wireAgentsMd(d, to, d === appDir ? [appDir] : apps);
+  if (rulesInBoth(cwd, appDir))
+    console.log(`${name}: khối luật Semi có ở cả AGENTS.md gốc và ${name}/AGENTS.md, nên agent đọc hai lần. Giữ một bản: xoá khối semi-design-system (và semi-brand) ở file gốc nếu không app nào khác cần.`);
 
   // Everything below needs the new @semi/ui on disk.
   if (!installed) continue;

@@ -28,6 +28,25 @@ SDK). The `ui-kit` plugin registers it as `semi` (`plugin/.mcp.json` → `plugin
 finds the project's `node_modules/@semi/ui` (the folder, its parents, `apps/*`, `packages/*`); without it the server
 offers one tool, `semi_status`, that says how to add Semi.
 
+## Rules blocks in a product's `AGENTS.md`
+
+Two managed blocks, re-read by every agent call, so both stay small:
+
+| Block | Markers | Source | Budget |
+|---|---|---|---|
+| Semi rules | `semi-design-system` | `plugin/rules/AGENTS.md` | 6,000 characters |
+| Brand | `semi-brand` | the kit's `AGENTS.brand.md` (`semi-brand build`) | 2,500 characters |
+
+The Semi block holds the rules that apply to any UI edit and that `semi-lint` cannot check; the rules for choosing and
+building (shell, layouts, buttons, tabs, forms, page recipes) are the `semi-ui` skill, also shipped in the package at
+`node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`. A rule has one home between the two.
+
+**Where they live.** `/semi-sync` and `/semi-check` refresh a block where it already is. A new block goes to the web
+app's own `AGENTS.md` when the app folder has one, else to the repo root's. So in a repo whose root `AGENTS.md` also
+serves backend agents, keep both blocks in the web app's `AGENTS.md` (e.g. `apps/web/AGENTS.md`): move them there once,
+markers included, and they stay. The sync puts `@AGENTS.md` in a `CLAUDE.md` beside them; Claude Code reads it when it
+works on files in that folder.
+
 ## Blocks
 
 Page-level compositions in the docs group **Blocks** (`examples/<id>/`, one `page.tsx`-shaped example each):

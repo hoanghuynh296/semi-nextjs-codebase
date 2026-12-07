@@ -7,6 +7,10 @@ description: Build or change UI in an app that uses the Semi Design System (@sem
 
 This skill runs on its own whenever you build or change UI in a Semi app; users are not told to type `/semi-ui`.
 
+The always-on rules (compose from `@semi/ui`, colour and the brand fill, type and spacing roles, screen states, words
+and access, lint, what to run before finishing) are the Semi block in the app's `AGENTS.md` (no block: `/semi-check`).
+This skill holds the rest: how to choose and build. Both apply.
+
 The docs answer from the installed `@semi/ui`, so they match the version the app uses. Two equal ways in:
 
 | Step | MCP tool (preferred) | Terminal |
@@ -22,90 +26,81 @@ If neither works (`semi_status` answers, or `npx semi` is missing), the app has 
 
 ## Workflow
 
-0. **Brand first:** when `semi-lint.json` has `"brand"`, ask `semi_brand` (or `npx semi brand voice|color|logo`)
-   before writing UI text or choosing where colour goes, and write every label, error and empty state in that voice.
-   Its brief says who the product is for: sample data, placeholders and empty states come from that product, never
-   "Lorem", "John Doe", "Acme" or another domain.
 1. **Split the request into needs** in plain words ("filter orders by status", "pick a date range", "agent asks before
    sending"). Search each one; Vietnamese or English both work. Read `why` lines: they come from another component's
    "use something else when" table and usually name the right pick.
 2. **Read the page of every component you will use** (`semi_docs`), at least *When to use*, *Use something else when*
-   and *Accessibility*. Pick by meaning, not by look: `SegmentedControl` filters 2–5 values, `PillTabs` switches 5+
-   sections or sections with icons, big `TextTabs` switches 2–4 top-level views, `Tabs` switches sections of one record,
-   `ToggleGroup` picks a mode; `Menu` for actions, `NavigationMenu` for site links, `Menubar` for tool commands.
+   and *Accessibility*. Pick by meaning, not by look.
 3. **A whole page:** start from a block (`semi add dashboard` writes `app/dashboard/page.tsx`; `--out <path>` to
    choose, never `--force` over the user's file without asking). Replace the sample data with the app's data and
-   types; keep the Semi components and their order.
-   Then make it this product's screen, not the generic AI one (`DESIGN_SYSTEM.md` §19): decide the one block the
-   user came for and make it the biggest (`KpiCard featured` for the main number, not four equal cards); keep KPI and
-   card icons neutral (colour only for a status); no row of three icon feature cards with vague promises (use a real
-   number, a quote, a product shot); icons only where they help scanning; plain sections and white space next to
-   cards. Keep the density budgets (`DESIGN_SYSTEM.md` §4c): three frames deep at most, four text sizes and three
-   colours per box, one filled button per view, rows a control tall, text 12px from a box's sides.
-   Group the actions (`DESIGN_SYSTEM.md` §9, G1–G12; page recipe D2): the title or toolbar row holds search, at most
-   one secondary button, a ⋯ `Menu` for the rest and one primary (a `SplitButton` when there are other ways to start
-   the same job: "Thêm khách hàng" | ▾ Nhập từ file, Tìm trong Data Hub); rows get one inline action + a row ⋯, cards
-   `CardActions`, bulk bars one primary + ⋯, danger last everywhere. A record of a list opens in a `DetailOverlay`
-   (`useDetailParam`, `npx semi example detail-overlay`) with its actions in the side panel (D10: one primary + ⋯).
-   Build every state of the screen, not only the filled one (`DESIGN_SYSTEM.md` §19b), from `EmptyState` (`first-use`,
-   `no-results`), `ErrorState`, `NotFound`, `Forbidden` and `PageSkeleton shape` (`npx semi example states`; each route
-   group gets `loading.tsx`, `error.tsx`, `not-found.tsx`): loading (a skeleton of the
-   real shape), empty (the action that fills it) and "no result" for a search or filter, error (what failed, a
-   retry, the loaded data kept), no permission, and too much data (long names, many rows). A destructive action is
-   undoable (`toast.undo(title, restore)`, Hoàn tác) when reversible, or, when irreversible, confirmed with
-   `confirmDelete({ name })` (names the object, red Xoá, Huỷ). Feedback is one toast API (`toast.success|error|warning|info`, `toast.promise`),
-   shown once and never as a modal, no toast library or local wrapper: `npx semi example toast` (lint warns: `local-toast`).
-   Forms are built from `FormActions` (Huỷ ghost then Lưu / Tạo, sticky on a page, `placement="modal"` in a Modal footer),
-   `useUnsavedGuard(dirty)`, `Field kind="email|tel|number|money|url|search|password"` and `useFormValidation` +
-   `FormErrorSummary` (error on blur then change, under the field, never a toast; `max-w-2xl`): `npx semi example form-actions`
-   (lint warns: `form-no-guard`, `action-order`, `toast-for-validation`, `field-input-mode`).
-   List pages: loading rows are skeletons, never a `Spinner` in the list; filter chips are one `FilterChipRow`; a record
-   opens in a `DetailOverlay` driven by `useDetailParam`; round icon buttons are `<Button iconOnly shape="round">`;
-   `text-overline` only on section labels (lint warns: `no-spinner-in-list`, `filter-chip-wrap`, `detail-overlay-url`,
-   `raw-pill-button`, `overline-place`; `CardActions` without `label` fails: `card-hover-actions-touch`).
+   types; keep the Semi components and their order. Decide the one block the user came for and make it the biggest
+   (`KpiCard featured` for the main number); plain sections and white space next to cards (`DESIGN_SYSTEM.md` §19).
 4. **A part:** copy the closest example and adapt it. Examples import from `@semi/ui` only and type-check, so keep
    their props and structure; change data, labels and handlers.
-5. **Compose, do not invent.** No local wrappers (`components/ui.tsx`), no raw `<select>` / `<table>` / `<dialog>`,
-   no colours, sizes or radii outside the tokens. A real gap goes to `/semi-propose`, with a minimal compliant
-   workaround marked `// TODO(semi#<issue>)` meanwhile.
-6. **AI and agents:** every AI conversation is `AIChat` (or the chat parts); agent work uses `Reasoning`,
-   `TaskList`, `ToolCall`, `Terminal`, `FileTree`, `Sources` + `Citation` and `ContextMeter`. Any outward-facing,
-   paid or irreversible agent action waits for `ActionConfirmation`. The *Agent workspace* block shows them together.
-7. **Check:** `npx semi-lint` must be clean (the plugin hook also lints each edited file); `npx tsc --noEmit`; open
-   the page in both themes and at phone width if the app runs, and measure it: `npx semi density <url>` and
-   `npx semi a11y <url>` (Playwright from the app; `a11y` checks contrast, field edges, names, focus rings and target
-   size in both themes), or evaluate the output of their `--snippet` on the page with a browser tool. Fix every hit
-   before finishing. Report what you used and any gap you filed.
+5. **AI and agents:** also `FileTree`, `Citation` and `ContextMeter`; the *Agent workspace* block shows them together.
+6. **Check** as the AGENTS block says (`semi a11y` checks contrast, field edges, names, focus rings and target size in
+   both themes), fix every hit, and report what you used and any gap you filed.
 
-## Semi 1.0 rules to hold while you build
+## Rules while you build
 
-Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` §0 (the 1.0 look, the brand colour rule, when to use which).
-All T1–T9 components, tokens and motion rules are shipped in 1.0.0; never write a local stand-in.
+Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
 
-- **Brand colour:** `bg-primary` (or `bg-secondary`) only on the one main button of a page or modal (its commit action;
-  at most one filled brand button per page or modal), the nav's main action, the active big-tab underline and attention
-  badges / "Mới" tags, or a case the app's owner asks for. Every other action is a neutral button; selection, links, check marks, active tabs and focus are
-  neutral (`bg-item-selected`, `bg-item-checked`, `bg-inverted`, `text-strong`, `ring-focus`).
-- **Colour tokens:** surfaces `bg-canvas|app|panel|card|field|raised`, text `text-strong|body|muted|faint`, status
-  `bg-*-bg border-*-border text-*-fg`; tones only on tags, tiles and dots. No hex, no palette shade, no `dark:` pair.
-- **Type:** content is `text-ui` (14: rows, labels, help, field values, buttons, menu items, dialogs, body); chrome you
-  press is `text-control` (12; 1.5.0+; older: `text-chrome`): nav, breadcrumb links, toolbar compact buttons, tabs; meta is
-  `text-chrome` (12: times, counts, hints); fields `max-sm:text-input` (16) on phones. Headings 400 / 500 (`font-title`), never bold. `text-overline` only as a group or
-  section label. `font-display` only for the hero, a reading page's title, big tabs, editorial heads.
+- **Shell** (`DESIGN_SYSTEM.md` §4): a page sits in `AppShell` (a one-screen tool: `AppHeader`) with `PageTitle`, or
+  the title on the toolbar row (`SubpageToolbar title`, `TextTabs` for 2–4 sub-pages); a detail page opens with
+  `MinimalHeader`. `AppShell` renders once in a `layout.tsx`, items route by `href` (not `onSelect` + `router.push`),
+  the session check runs once in that layout (best on the server) with `BootLoader` as the only centred spinner, and
+  content loading is a `loading.tsx` with `PageSkeleton` inside the shell, never a skeleton gate around it. The nav's
+  one brand action is `mainAction`, its bottom row `tools` / `toolsMenu`; the account and the theme are the route
+  header's avatar menu (`header.account`; the nav has no account); phones use its drawer. Sub-views of one area are nav
+  `children` (closed until the parent is chosen, optional grey icon, no colour or count; when
+  `useAppShell().submenuVisible` is false, add a page picker). A detail page names its record with
+  `useRecordCrumb(label)`; never draw a breadcrumb of your own at the top.
 - **Which button** (`DESIGN_SYSTEM.md` §9): `subtle` (default) for ordinary actions, `surface` for toolbar actions,
   `inverse` for a card's or a list title row's main action (`size="xs" shape="round"` for the pill), `outline` beside
-  it, `ghost` for icon buttons, `primary` / `secondary` (brand) for the page's or modal's commit, `danger` for a
-  destructive confirm. Attention counts: `CountBadge` / Button `badge`; a new item: `NewTag`.
-- **Shell** (`AppShell`): the nav's one brand action is `mainAction`, its bottom row `tools` / `toolsMenu`; the account
-  and the theme are the route header's avatar menu (`header.account`); a detail page names its record with
-  `useRecordCrumb(label)`; never draw a breadcrumb of your own at the top.
+  it, `ghost` for icon buttons, `primary` / `secondary` (the brand fills; `secondary` is the primary when the brand has
+  none) for the commit of a page or modal, `danger` (solid red) for destructive, `danger-subtle` for a destructive
+  action that is not the main one. Sizes: `md` by default, `lg` only for the one call to action of a page header, `sm`
+  in dense rows, `pill` for a small pill CTA. Attention counts: `CountBadge` / Button `badge`; a new item: `NewTag`.
 - **Which tabs** (`DESIGN_SYSTEM.md` §4h): `PillTabs` for 5+ sections or sections with icons,
-  `SegmentedControl` for 2–5 filter values shown in full with counts, big `TextTabs` for 2–4 top-level views as the
-  heading, `FilterChipRow` for filters, `Tabs` for sections of one record, `useTabParam` for `?tab=` URL state.
-- **Which layout** (`Page`, `SubNav`, `ListReaderLayout`): work (flush) for lists, tables and workspaces; reading (one column, centred 1536px)
-  for settings, explore and articles; two-column (240px `SubNav` card + 4px gap + main card) for an area with sub-pages; list +
-  reader (`ListReaderLayout` + `ReaderHeader`) for mail, tickets and chat (1.5.0+: `hideList` / `Page hideSubNav` when people need the room of a
-  pane; opt-in). Rhythm 32 / 28 / 32 / 16 / 8 from the card top.
+  `SegmentedControl` for 2–5 filter values shown in full with counts (not the deprecated `Pills`), big `TextTabs` for
+  2–4 top-level views of a discovery or reading page as its heading, `FilterChipRow` for filters, `Tabs` for sections of
+  one record, `ToggleGroup` for a mode; `useTabParam` for `?tab=` URL state. `Menu` for actions, `NavigationMenu` for
+  site links, `Menubar` for tool commands.
+- **Which layout** (`DESIGN_SYSTEM.md` §4a; `Page`, `SubNav`, `ListReaderLayout`, `ReaderHeader`): **work** for lists,
+  tables and workspaces (flush, no centred max-width, padding 16 / 24); **reading** for settings, explore and articles
+  (one column centred at 1536px, 16px padding + 64px bottom); **two-column** for an area with sub-pages (240px `SubNav`
+  card + 4px gap + main card, padding 24, stacking below `md`); **list + reader** for mail, tickets and chat
+  (`hideList` / `Page hideSubNav` when people need the room of a pane, 1.5.0+, never a hide button of your own). Rhythm
+  32 / 28 / 32 / 16 / 8 (`PageSection`, `PageGrid`). A work page's `PageTitle` is 18 / 400 on the row of its main action;
+  `variant="reading"` (44 / 500 display) only on reading pages. `font-display` only for the hero, a reading page's
+  title, big tabs, editorial heads.
+- **Actions** (`DESIGN_SYSTEM.md` §9, G1–G12): other ways to start the main job go under it in a `SplitButton`
+  ("Thêm khách hàng" | ▾ Nhập từ file); `ButtonGroup` only for toggles or steps of one control; a table row has one
+  inline action + ⋯, a card `CardActions` (always with `label`), a bulk bar one primary + ⋯; three or more icon-only
+  buttons in a row go into ⋯; a round icon button is `<Button iconOnly shape="round">`; a clickable card is
+  `<Card onClick>`. A record of a list opens in a `DetailOverlay` with `useDetailParam` (`?open=`,
+  `npx semi example detail-overlay`), not a new page, its actions in the side panel (one primary + ⋯). The ⌘K box is one
+  `CommandPalette` in the root layout (pages add items with `useRegisterCommands`).
+- **Hover & press** (`DESIGN_SYSTEM.md` §4g): `PRESS` for a custom control, `PRESSABLE` for the app's own clickable tile
+  or row on a link; rows, cards and tiles never shrink.
+- **States** (`DESIGN_SYSTEM.md` §19b, §13c): `EmptyState` (`first-use`, `no-results`), `ErrorState`, `NotFound`,
+  `Forbidden`, `PageSkeleton shape`; each route group gets `loading.tsx`, `error.tsx`, `not-found.tsx`
+  (`npx semi example states`). A list, grid or table never swaps its rows for a `Spinner`.
+- **Feedback** (`DESIGN_SYSTEM.md` §14c): one toast API (`toast.success|error|warning|info`, `toast.undo(title, restore)`,
+  `toast.promise`), no toast library or local wrapper; `confirmDelete({ name })` names the object; other dialogs are
+  `Modal` / `Drawer` / `confirmDialog` (`npx semi example toast`).
+- **Forms** (`DESIGN_SYSTEM.md` §9b): `FormActions` (Huỷ ghost, then Lưu / Tạo, destructive on the left, sticky on a
+  page, `placement="modal"` in a Modal footer), `Field kind="email|tel|number|money|url|search|password"`,
+  `useFormValidation` + `FormErrorSummary` (error on blur then change, never a toast), page forms `max-w-2xl`
+  (`npx semi example form-actions`).
+- **List pages** (`DESIGN_SYSTEM.md` §4d): a list people search and filter opens with `StickyContextBar` (`SearchPill`
+  with `BarActions` in `trailing`, `FilterChipRow` with `sort` and `selection` on `md+`, `PhoneFilterBar` +
+  `FilterPanel` on phones), no `ResultLine`, filter and sort state in the URL (`useFilterParams`), chips on one line,
+  never wrapped rows; bulk actions swap in place on the filter row at the same height (`useListSelection`).
+- **Density budgets** (`DESIGN_SYSTEM.md` §4c, measured by `semi density`): at most three frames inside each other, four
+  text sizes and three colours (brand + status) in one box, text 12px from a box's sides and 8px from its top and
+  bottom, a list row at least `h-control` tall, 8px or more between boxes, one line between two things (no `border-b` on
+  a card's last row).
 
 ## Draft first
 
@@ -137,11 +132,8 @@ sample data. Every page has its loading (`loading.tsx` → `PageSkeleton` of its
 | **Empty state** | `EmptyState` `first-use` (one sentence, the action that fills the page; hide the title row's main action while it shows) or `no-results` (with "Xoá lọc") · `GuidedEmptyState` when the first use needs steps | compact, at most 40% of the screen |
 
 **Boring defaults** (do these without being asked): a status is a `<Badge tone>` from one status → tone mapping for the
-whole app (never a tone picked per screen); numbers, money and dates formatted in one app helper (`Intl` with `vi-VN`)
-and shown with `tabular-nums`; create and edit in a `Modal` for a few fields, a page for a long form; a reversible destructive action
-done at once with `toast.undo`, an irreversible one confirmed with `confirmDelete`; copy in the brand's voice, in
-Vietnamese, sentence case; an error says what failed and offers a retry, keeping loaded data; each route group has
-`loading.tsx`, `error.tsx`, `not-found.tsx`.
+whole app (never a tone picked per screen); numbers, money and dates formatted in one app helper (`Intl` with `vi-VN`);
+create and edit in a `Modal` for a few fields, a page for a long form; copy in the brand's voice, in Vietnamese.
 
 **Final check** for every page you built: screenshot it at 375 and 1280, in dark and light. Is the first record visible
 without scrolling? Is there one `h1`? Is there at most one filled brand button? Does every colour mean something?
@@ -160,12 +152,8 @@ hơn" for the whole product ("chữ trên điện thoại nhỏ quá") is the sa
 `data-text-size` on `<html>` (the opt-out works only there, in the server-rendered tag; set after mount the app shows dense
 first). Take `dense` unless the user wants larger content or the product is read on a phone (a store, a landing page):
 `standard`. Never change an existing app's text size unasked; on 1.5.x nothing set is still the v1.4.0 sizes.
-Under a text size fields are 17px and controls 44px on touch, labels take a second line, and Semi's rows grow: check every page at 390, 820
-(touch) and 1440. In the app's own code: chrome you press (a nav item, a toolbar button, a tab, a segment, a small chip) is
-`text-control` (1.5.0+), never a form label (`text-ui`); meta stays `text-chrome` (`text-chrome-pressed` and `text-control-place` warn);
-icons take their role (1.5.0+): `<Icon size="md">` beside `text-ui`, `md-control` beside `text-control`, `sm` for a chevron, a close or a meta
-icon, `lg` alone in a button of a bar, `md` for an icon-only action in the content, never `w-* h-*` or `strokeWidth` (`icon-size`
-warns; a size that was not its role's: `icon-unset-<n>` keeps it under `legacy`);
-the app's own `truncate` / `line-clamp-*` box cuts the top mark of a stacked capital (Ẫ, Ổ): give it
-`pt-[0.12em] -mt-[0.12em]` and no other top margin or padding (the pair passes the lint from 1.5.1, in one class string, not in
-`@apply`). An app's own `text-control` / `--color-control` must be renamed first.
+Under a text size fields are 17px and controls 44px on touch, labels take a second line, and Semi's rows grow: check
+every page at 390, 820 (touch) and 1440. The type, icon and `truncate` rules of the AGENTS block are what make the app's
+own code follow it (`docs/TOKENS.md` "Text size", "Icon sizes"; the `truncate` pair passes the lint from 1.5.1, in one
+class string, not in `@apply`; `text-control` is 1.5.0+, older: `text-chrome`; a hand size that was not its role's:
+`icon-unset-<n>` keeps it under `legacy`). An app's own `text-control` / `--color-control` must be renamed first.
