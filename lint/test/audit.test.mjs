@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { auditFileState, auditProject, formatDetails, formatSummary, isListPage, totals, writeAuditFile } from "../../plugin/skills/semi-check/scripts/audit.mjs";
 import { findSemiGate } from "../../plugin/skills/semi-new-app/scripts/gate.mjs";
-import { wireAgentsMd, wireLintGate } from "../../plugin/skills/semi-new-app/scripts/setup.mjs";
+import { agentRuleDirs, wireAgentsMd, wireBrandAgents, wireLintGate } from "../../plugin/skills/semi-new-app/scripts/setup.mjs";
 
 const FIX = new URL("../../plugin/skills/semi-check/scripts/fix.mjs", import.meta.url).pathname;
 const LOOK = new URL("../../plugin/skills/semi-new-app/scripts/look.mjs", import.meta.url).pathname;
@@ -1462,4 +1462,38 @@ test("#304 review: tab-url recognises useMemo / .map href tab arrays and segChro
   put(web, "app/docs/page.tsx", `export default function D() { return <p>Tài liệu</p>; }\n`);
   assert.deepEqual(checkIssues(root, "tab-url"), []);
   rmSync(root, { recursive: true });
+});
+
+test("rules blocks stay where they are; a new one prefers the web app's own AGENTS.md (#326)", () => {
+  const root = mkdtempSync(join(tmpdir(), "semi-rules-place-"));
+  try {
+    const web = join(root, "apps/web");
+    const kit = join(root, "kit");
+    mkdirSync(web, { recursive: true });
+    mkdirSync(kit, { recursive: true });
+    writeFileSync(join(kit, "AGENTS.brand.md"), "<!-- semi-brand:start -->\n## Brand\n<!-- semi-brand:end -->\n");
+    writeFileSync(join(root, "AGENTS.md"), "# Backend and web\n");
+    assert.deepEqual(agentRuleDirs(root, [web]), [root], "no file of its own: the root");
+
+    writeFileSync(join(web, "AGENTS.md"), "# Web\n");
+    assert.deepEqual(agentRuleDirs(root, [web]), [web]);
+    for (const d of agentRuleDirs(root, [web])) wireAgentsMd(d, "1.9.0", [web]);
+    wireBrandAgents(root, kit, web);
+    assert.match(readFileSync(join(web, "AGENTS.md"), "utf8"), /semi-design-system:start[\s\S]*semi-brand:start/);
+    assert.equal(readFileSync(join(root, "AGENTS.md"), "utf8"), "# Backend and web\n", "the root file does not grow");
+
+    writeFileSync(join(root, "AGENTS.md"), "<!-- semi-design-system:start -->\n<!-- semi-design-system:end -->\n");
+    writeFileSync(join(web, "AGENTS.md"), "# Web\n");
+    assert.deepEqual(agentRuleDirs(root, [web]), [root], "a block that is in the root stays there");
+    wireBrandAgents(root, kit, web);
+    assert.match(readFileSync(join(root, "AGENTS.md"), "utf8"), /semi-brand:start/);
+    assert.equal(readFileSync(join(web, "AGENTS.md"), "utf8"), "# Web\n");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the rules block stays within 6k characters (#326)", () => {
+  const block = readFileSync(new URL("../../plugin/rules/AGENTS.md", import.meta.url), "utf8");
+  assert.ok(block.length <= 6000, `plugin/rules/AGENTS.md is ${block.length} characters`);
 });

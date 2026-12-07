@@ -92,15 +92,7 @@ export function buildKit(cwd) {
   return { files, assets, result };
 }
 
-/** The patterns every AI-made screen shares; the brand rules ask agents to avoid them (docs/DESIGN_SYSTEM.md §19). */
-const GENERIC_UI = [
-  "Not every screen is sidebar + title + four equal KPI cards + a table: give each screen one main block (the thing the user came for) and make it bigger than the rest.",
-  "KPI icons stay neutral or are left out; colour on a KPI means something (`tone=\"good\"|\"danger\"`), never one decorative colour per card.",
-  "No row of three feature cards with an icon, a one-word title and a vague promise (“Fast”, “Secure”, “Dedicated”). Show proof instead: a product shot, a real number, a customer quote.",
-  "No icon in front of every label: icons where they help scanning (navigation, actions, status), not as decoration.",
-  "Sample and empty-state text comes from this brand's product and voice, never generic (“Lorem”, “John Doe”, “Acme”, orders for a product the brand does not sell).",
-  "Vary the rhythm: not every block a card with the same padding; use plain sections, dividers and white space too.",
-];
+/** The patterns every AI-made screen shares, for BRAND.md; agents have them in the Semi rules block (§19). */
 const GENERIC_UI_VI = [
   "Không phải màn nào cũng là sidebar + tiêu đề + bốn thẻ KPI bằng nhau + bảng: mỗi màn có một khối chính (việc người dùng đến để làm), lớn hơn phần còn lại",
   "Icon trên thẻ KPI để trung tính hoặc bỏ; màu trên KPI phải có nghĩa (tốt / xấu), không mỗi thẻ một màu trang trí",
@@ -208,58 +200,71 @@ ${report.map((r) => `| ${r.check} | ${r.pair} | ${r.ratio.toFixed(2)} | ${r.min}
 ${warnings.length ? `\n## Lưu ý\n\n${warnings.map((w) => `- ${w}`).join("\n")}\n` : ""}`;
 }
 
-/** Rules for every agent working in a product of this brand: decisions, not only prohibitions. */
+/** The most the brand block may take in a product's AGENTS.md (every agent call reads it). */
+const AGENTS_BRAND_MAX = 2500;
+
+/**
+ * What is this brand's own, for every agent working in a product of it. It never repeats the Semi rules block beside it
+ * (colour roles, tokens, type, the generic AI look). Facts always fit; voice and content are added in order while the
+ * block stays under AGENTS_BRAND_MAX, and what is left out is named with where to read it.
+ */
 function agentsMd({ tokens: t }) {
   const g = t.guide;
   const v = g.voice;
-  const lines = [
-    `This product belongs to the **${t.name}** brand. Colours, fonts, logo and voice come only from \`${t.package}\` (full guideline: \`node_modules/${t.package}/BRAND.md\`; with the Semi MCP server, \`semi_brand\` answers from it).`,
+  const display = t.fonts.some((f) => f.roles.includes("display"));
+  const core = [
+    `This product belongs to the **${t.name}** brand: colours, fonts, logo and voice come only from \`${t.package}\`. Full guideline: \`node_modules/${t.package}/BRAND.md\` or \`semi_brand\`.`,
     "",
-    "**Colour**",
-    `- The brand colour is only for the main button of a page, a dialog or the nav (\`Button variant="primary"\`, \`bg-primary\` + \`text-on-primary\`; at most one filled brand button per page or dialog), attention count badges, "New" tags and the active big-tab underline.`,
-    ...(g.color.secondaryRule ? ["- Secondary colour (`bg-secondary` + `text-on-secondary`) only for a second main button. Never text, backgrounds or decoration."] : ["- This brand has no secondary colour: do not add one."]),
-    "- Ordinary buttons, selected items, links and focus are Semi's neutrals (`bg-subtle-button`, `bg-item-selected`, `text-strong`, `ring-focus`); status (success, error, warning) keeps Semi's status tokens, never the brand colour.",
-    `- Never define brand colours or override Semi tokens in this app (\`--semi-*\`, \`@theme\` colours, hex values): \`semi-lint\` blocks it (\`brand-override\`).`,
-    "",
-    "**Type**",
-    `- Fonts: ${t.fonts.map((f) => f.family).join(" + ")}, loaded with \`next/font\` in the root layout (\`${t.fonts.map((f) => f.variable).join("`, `")}\`). \`font-display\` only for the hero, a reading-page title, big tabs and editorial section heads${t.fonts.some((f) => f.roles.includes("display")) ? "" : " (this brand has no display face: it is the UI sans)"}; everything else \`font-sans\`. Headings are not bold (400 / 500).`,
-    "",
+    g.color.secondaryRule ? "- Colour: primary and a secondary (`bg-secondary`, only for a second main button)." : "- Colour: primary only; do not add a secondary.",
+    `- Fonts: ${t.fonts.map((f) => f.family).join(" + ")}, loaded with \`next/font\` in the root layout (\`${t.fonts.map((f) => f.variable).join("`, `")}\`)${display ? "" : "; no display face"}.`,
     ...(g.logo
       ? [
-          "**Logo**",
-          `- Import from \`${t.package}/${g.logo.fullDist}\`${g.logo.fullDark ? ` (dark theme: \`${t.package}/${g.logo.fullDarkDist}\`)` : ""}${g.logo.mark ? `; favicon, app icon and collapsed sidebar: \`${t.package}/${g.logo.markDist}\`` : ""}. Never redraw, recolour or stretch it.`,
-          `- Clear space ${g.logo.clearspace} × its height; full logo at least ${g.logo.minWidth}px wide.`,
-          "",
+          `- Logo: import \`${t.package}/${g.logo.fullDist}\`${g.logo.fullDark ? ` (dark: \`${t.package}/${g.logo.fullDarkDist}\`)` : ""}${g.logo.mark ? `; favicon, app icon, rail: \`${t.package}/${g.logo.markDist}\`` : ""}. Never redraw, recolour or stretch it; clear space ${g.logo.clearspace} × its height; at least ${g.logo.minWidth}px wide.`,
         ]
       : []),
-    `**Voice (UI text)** — ${v.toneLabel}. Address the user as “${v.address}”; the brand says “${v.we}”. Emoji: ${v.emoji ? "allowed sparingly, never in errors" : "none"}. Write UI text in the product's language (Vietnamese unless the product says otherwise).`,
-    ...v.rules.map((r) => `- ${r}`),
-    ...v.do.map((r) => `- Do: ${r}`),
-    ...v.dont.map((r) => `- Don't: ${r}`),
-    ...Object.entries(v.examples).map(([k, x]) => `- Example (${k}): ${(Array.isArray(x) ? x : [x]).map((y) => `“${y}”`).join(" · ")}`),
-    ...(g.brief?.audience || g.brief?.personality?.length ? ["", `**Who it is for** — ${[g.brief.audience, g.brief.personality?.length ? `personality: ${g.brief.personality.join(", ")}` : null].filter(Boolean).join("; ")}. Choose words and imagery for them.`] : []),
-    ...(g.brief?.sample
-      ? [
-          "",
-          `**Sample content** — placeholders, seed data and empty states use this product's own things: ${[
-            g.brief.sample.list ? `main list “${g.brief.sample.list}”` : null,
-            g.brief.sample.items?.length ? `items ${g.brief.sample.items.map((x) => `“${x}”`).join(", ")}` : null,
-            g.brief.sample.metric ? `main figure “${g.brief.sample.metric.label}” (${g.brief.sample.metric.value})` : null,
-          ]
-            .filter(Boolean)
-            .join("; ")}. Never "Lorem", "John Doe" or another domain.`,
-        ]
-      : []),
-    ...(g.imagery ? ["", `**Imagery** — ${g.imagery}`] : []),
-    "",
-    "**Density, type scale and text size** are this product's own choice (`data-density`, `data-type-scale`, `data-text-size` on `<html>`, mirrored in `semi-lint.json`), not the brand's. Big numbers: `<KpiCard featured>`.",
-    "",
-    "**Avoid the generic AI look**",
-    ...GENERIC_UI.map((r) => `- ${r}`),
-    "",
-    "A change to the brand happens in the brand repo (`/semi-brand`), then `/semi-sync` here.",
+    `- **Voice (UI text)** — ${v.toneLabel}. Address the user as “${v.address}”; the brand says “${v.we}”. Emoji: ${v.emoji ? "sparingly, never in errors" : "none"}. UI text in the product's language (Vietnamese unless it says otherwise).`,
   ];
-  return `<!-- semi-brand:start -->\n## Brand: ${t.name} (\`${t.package}\`)\n\n${lines.join("\n")}\n<!-- semi-brand:end -->\n`;
+  const sample = g.brief?.sample;
+  const quoted = (list) => list.map((x) => `“${x}”`).join(", ");
+  const optional = [
+    // loading is a skeleton: the Semi rules block says it
+    ["voice rules", v.rules.filter((r) => !/Đang tải/.test(r)).map((r) => `  - ${r}`)],
+    ["don'ts", v.dont.map((r) => `  - Don't: ${r}`)],
+    ["dos", v.do.map((r) => `  - Do: ${r}`)],
+    ["audience", g.brief?.audience || g.brief?.personality?.length ? [`- For: ${[g.brief.audience, g.brief.personality?.length ? `personality: ${g.brief.personality.join(", ")}` : null].filter(Boolean).join("; ")}.`] : []],
+    [
+      "sample content",
+      sample
+        ? [`- **Sample content**: ${[sample.list ? `main list “${sample.list}”` : null, sample.items?.length ? `items ${quoted(sample.items)}` : null, sample.metric ? `main figure “${sample.metric.label}” (${sample.metric.value})` : null].filter(Boolean).join("; ")}.`]
+        : [],
+    ],
+    ["examples", Object.entries(v.examples).map(([k, x]) => `  - Example (${k}): ${(Array.isArray(x) ? x : [x]).map((y) => `“${y}”`).join(" · ")}`)],
+    ["imagery", g.imagery ? [`- Imagery: ${g.imagery}`] : []],
+  ];
+  const wrap = (lines, left) =>
+    [
+      "<!-- semi-brand:start -->",
+      `## Brand: ${t.name} (\`${t.package}\`)`,
+      "",
+      ...lines,
+      ...(left.length ? [`- More in BRAND.md: ${left.join(", ")}.`] : []),
+      "",
+      "A change to the brand happens in the brand repo (`/semi-brand`), then `/semi-sync` here.",
+      "<!-- semi-brand:end -->",
+      "",
+    ].join("\n");
+  // Voice lines sit under the voice bullet, the other facts after them.
+  const kept = new Map();
+  const left = [];
+  const body = () => [...core, ...optional.flatMap(([name]) => kept.get(name) ?? [])];
+  const allNames = optional.map(([name]) => name);
+  for (const [name, lines] of optional) {
+    if (!lines.length) continue;
+    kept.set(name, lines);
+    // room is kept for the longest "More in BRAND.md" line, so a later left-out part cannot push past the cap
+    if (wrap(body(), allNames).length > AGENTS_BRAND_MAX) kept.delete(name), left.push(name);
+  }
+  return wrap(body(), left);
 }
 
 function main(argv) {
