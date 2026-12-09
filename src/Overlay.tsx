@@ -3,8 +3,9 @@
 // Floating layers anchored to a trigger: Tooltip (hint on hover / focus), Menu (action list, WAI-ARIA menu button) and
 // ContextMenu (the same list opened at the pointer).
 // Both render in a portal with fixed positioning, so scrolling panels and modals never clip them.
-import React, { isValidElement, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { MenuWrapContext } from "./menuWrap";
 import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import { Spinner } from "./Button";
@@ -269,6 +270,7 @@ function MenuPanel({
     it.onSelect?.();
   };
   const menuRole = { id, role: "menu", "aria-label": label, onKeyDown: onKey };
+  const wrap = useContext(MenuWrapContext);
   const rowCls = (it: MenuItem) =>
     cn(
       "w-full semi-touch:min-h-(--semi-touch-target) text-left px-3 py-2 max-sm:py-3 rounded-control text-ui flex items-center gap-2 transition-hover outline-none",
@@ -286,6 +288,7 @@ function MenuPanel({
         style={{ left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.minWidth, maxHeight: pos.maxHeight }}
         className={cn(
           "fixed z-popover overflow-y-auto overscroll-contain bg-panel border border-line rounded-card shadow-overlay p-1 flex flex-col gap-0.5",
+          wrap && "max-w-[min(360px,calc(100vw-16px))] max-sm:max-w-none",
           // below sm: a bottom sheet (P6); !important beats the anchored inline position
           sheet && "max-sm:!left-0 max-sm:!right-0 max-sm:!top-auto max-sm:!bottom-0 max-sm:!min-w-0 max-sm:!max-h-[75dvh] max-sm:rounded-b-none max-sm:rounded-t-panel max-sm:border-x-0 max-sm:border-b-0 max-sm:p-2 max-sm:pb-[max(8px,env(safe-area-inset-bottom))]",
         )}
@@ -324,7 +327,7 @@ function MenuPanel({
               <>
                 {lead}
                 <span className="flex-1 min-w-0">
-                  <span data-label className="block truncate semi-marks">
+                  <span data-label className={wrap ? "block break-words semi-marks" : "block truncate semi-marks"}>
                     {it.label}
                   </span>
                   {(it.description || reason) && (

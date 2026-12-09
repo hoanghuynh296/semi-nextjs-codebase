@@ -1,11 +1,11 @@
 # Filter chip row
 
-A list page's filters as one line of chips (icon, label, chevron; solid with the value or count when on). Each chip opens a small multi-select popover, a single-choice chip a radio menu (“Hộp thư: Tất cả”), a switch chip toggles; the page's views (SegmentedControl) can lead the row; the row scrolls sideways with ‹ › when it overflows, shows “Xoá lọc” while a filter is on and ends with `sort`, zero-shift `selection` (“Chọn” via `useListSelection`) and `ViewSwitch`. State in the URL with useFilterParams or the filterParams helpers.
+A list page's filters as one line of chips (icon, label, chevron; solid with the value or count when on). Each chip opens a small multi-select popover, a single-choice chip a radio menu (“Hộp thư: Tất cả”), a switch chip toggles; a `searchable` filter gets a search field over its options (a single one then opens a combobox + listbox); the page's views (SegmentedControl) can lead the row; the row scrolls sideways with ‹ › when it overflows, shows “Xoá lọc” while a filter is on and ends with `sort`, zero-shift `selection` (“Chọn” via `useListSelection`) and `ViewSwitch`. State in the URL with useFilterParams or the filterParams helpers.
 
 ## When to use
 
 - The filters of a list, grid or table page on desktop and iPad (md+), under its SearchPill in a StickyContextBar.
-- Facets with a few to a few dozen values each (status, channel, owner, country), more than one value at a time.
+- Facets with a few to a few hundred values each (status, channel, owner, country), more than one value at a time; turn on `searchable` for the long ones.
 - A single-choice facet (mailbox, folder, warehouse, workspace) with a default option: FilterSpec kind "single" with clearValue.
 
 ## Use something else when
@@ -14,7 +14,7 @@ A list page's filters as one line of chips (icon, label, chevron; solid with the
 |---|---|
 | Filters on phones (below md) | PhoneFilterBar + FilterPanel |
 | One choice among 2–5 views of the same list | SegmentedControl in FilterChipRow leading (PhoneFilterBar typeItems on phones), or TextTabs as the heading |
-| A facet with hundreds of values (a customer, a product) | a Combobox in FilterPanel's children |
+| Picking a value in a form field, not filtering a list | MultiCombobox (single for one value) |
 
 ## Import
 
@@ -174,6 +174,59 @@ export default function FilterChipRowMany() {
 }
 ```
 
+### Search in long lists (searchable)
+
+```tsx
+"use client";
+
+import { useEffect, useState } from "react";
+import { FilterChipRow, type FilterDef, type FilterOption } from "@semi/ui";
+
+const ISO =
+  "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+
+// about 250 countries, named by the browser (after mount, so the server render and hydration agree)
+function useCountries(): FilterOption[] | undefined {
+  const [list, setList] = useState<FilterOption[]>();
+  useEffect(() => {
+    const names = new Intl.DisplayNames(["vi"], { type: "region" });
+    setList(ISO.map((c, i) => ({ value: c, label: names.of(c) ?? c, count: (i * 13) % 29 })).sort((a, b) => a.label.localeCompare(b.label, "vi")));
+  }, []);
+  return list;
+}
+
+// 1300 made-up goods codes; some labels are long and wrap
+const GOODS = ["Cà phê", "Hồ tiêu", "Hạt điều", "Gạo", "Chè", "Quế", "Hoa hồi", "Cao su", "Gỗ dán", "Sợi bông", "Giày thể thao", "Áo len", "Gốm sứ", "Thép cuộn", "Dây cáp điện", "Máy bơm", "Linh kiện nhựa", "Bao bì giấy", "Nước mắm", "Tôm đông lạnh", "Cá tra phi lê", "Thanh long", "Xoài sấy", "Dừa nạo", "Mật ong", "Đồ nội thất"];
+const FORMS = ["nguyên hạt", "đã xay", "đã rang", "đông lạnh", "sấy khô", "đóng hộp", "dạng rời", "chưa gia công", "đã gia công", "loại khác"];
+const CODES: FilterOption[] = [
+  { value: "all", label: "Tất cả" },
+  ...Array.from({ length: 1300 }, (_, i) => {
+    const code = `${String(Math.floor(i / 20) + 1).padStart(2, "0")}${String((i % 20) + 1).padStart(2, "0")}`;
+    const tail = i % 17 === 3 ? ", kể cả mảnh vụn và phụ phẩm, đã hoặc chưa đóng gói để bán lẻ" : "";
+    return { value: code, label: `${code} · ${GOODS[i % GOODS.length]} ${FORMS[(i + Math.floor(i / 26)) % FORMS.length]}${tail}`, count: (i * 7) % 43 };
+  }),
+];
+
+export default function FilterChipRowSearchable() {
+  const countries = useCountries();
+  const [sel, setSel] = useState<Record<string, string[]>>({});
+  const filters: FilterDef[] = [
+    // turn search on for long lists only
+    { key: "country", label: "Quốc gia", icon: "mapPin", options: countries, searchable: (countries?.length ?? 0) > 10, selected: sel.country ?? [] },
+    { key: "code", label: "Mã hàng", icon: "package", kind: "single", clearValue: "all", options: CODES, searchable: true, selected: sel.code ?? [] },
+    { key: "status", label: "Trạng thái", icon: "activity", options: [{ value: "new", label: "Mới" }, { value: "won", label: "Đã chốt" }], selected: sel.status ?? [] },
+  ];
+  return (
+    <div className="flex flex-col gap-2 w-full min-w-0">
+      <FilterChipRow filters={filters} onChange={(key, selected) => setSel({ ...sel, [key]: selected })} onClear={() => setSel({})} />
+      <p className="text-ui text-muted tabular-nums">
+        {Object.entries(sel).filter(([, v]) => v.length).map(([k, v]) => `${k}: ${v.join(", ")}`).join(" · ") || "Chưa lọc"}
+      </p>
+    </div>
+  );
+}
+```
+
 ## API
 
 ### FilterChipRow
@@ -210,7 +263,8 @@ value or the count.
 
 ### FilterOptions
 
-The checkbox list of one multi filter (FilterChip's popover, FilterPanel's accordion).
+The checkbox list of one multi filter (FilterChip's popover, FilterPanel's accordion). With `def.searchable` a search
+field sits above it: ↑/↓ walk the field and the boxes; Escape clears the query first (the next one closes).
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -224,6 +278,7 @@ The checkbox list of one multi filter (FilterChip's popover, FilterPanel's accor
 - A single chip has aria-haspopup=menu; its options are menuitemradio with aria-checked, the menu opens on the checked one (↑/↓, Enter / Space pick, Escape returns to the chip). Its visible name is the filter and its value (“Hộp thư: Tất cả”).
 - An active chip's name says the filter and its value (“Quốc gia: Đức”, or “Quốc gia · 2”); the options are named checkboxes in a group named after the filter.
 - The ‹ › buttons are for the pointer only (aria-hidden, out of the tab order): Tab reaches every chip and scrolls it into view.
+- A searchable filter's field is named “Tìm kiếm <filter>”. In a multi popover the field gets focus (on a device with a physical keyboard; on touch the popover holds it until the field is tapped), ↑/↓ walk the field and the checkboxes. A searchable single chip has aria-haspopup=dialog: its field is a combobox (aria-controls, aria-activedescendant) over a listbox of options (aria-selected on the chosen one), it opens on the chosen option, ↑/↓ Home End move, Enter picks the active option, closes and returns to the chip (with an empty query the chosen option is active; with none, Enter closes with no change). Escape clears the query first, the next one closes. Keys of an input method (Telex) never pick or close.
 
 ## Notes
 
@@ -234,5 +289,6 @@ The checkbox list of one multi filter (FilterChip's popover, FilterPanel's accor
 - URL format: one repeated param per filter (?f.status=new&f.status=won&f.big=1); unknown values from an old link are dropped. useFilterParams reads the URL after hydration (prerender-safe, no useSearchParams), writes with history.pushState(null, …) so Next's useSearchParams and router.refresh() keep the filters, pushes one history entry per change (Back undoes a filter) and follows Back / Forward, other hooks on the page and (with the Navigation API, or on the next render) a Link or router.push to the same route.
 - With Next's router of your own: readFilters(useSearchParams(), specs) in, router.push(`?${writeFilters(params, { status: [...] }, specs)}`) out.
 - Without the Navigation API (Firefox, Safari before 26) the hook re-reads the URL on Back / Forward, on its own writes and whenever its component renders. A hook in a component that stays mounted and does not re-render (a layout) can then miss a Link or router.push to the same route: there, read the filters with useSearchParams + readFilters (inside Suspense) and write them with writeFilters + router.push instead.
+- `searchable` (FilterSpec, default off): matching ignores case and Vietnamese marks (normalizeSearch) on the label and the value; what is typed is never written to the URL and is dropped when the popover closes. Checked options stay listed while they match. Turn it on where a list is long (`searchable: options.length > 10`); short lists stay as they are. Searchable popovers are 320px wide (at most the screen less 16px); long labels wrap, as they do in a single chip's menu (at most 360px).
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/filter-chip-row/ and the types in src/ -->

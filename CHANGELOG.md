@@ -4,6 +4,15 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+### Added
+
+- **`FilterSpec.searchable` (#332):** a search field over a long filter option list, default off. A `multi` chip's popover gets the field above its checkboxes (↑/↓ walk the field and the boxes); a `single` chip opens a combobox + listbox instead of its radio menu (opens on the chosen option, ↑/↓ Home End, Enter picks, closes and returns to the chip); `FilterPanel` pins the field at the top of the facet's accordion over its checkboxes or radios. The field takes focus on open only on a device with a physical keyboard: on touch devices (phones, iPads) the popover holds focus until the field is tapped, and in `FilterPanel` it never takes focus. Matching ignores case and Vietnamese marks (`normalizeSearch`) on the label and the value and is IME-safe; checked options stay listed while they match; "Không có kết quả" when nothing does; Escape clears the query, then closes. The query is never written to the URL. Searchable popovers are 320px wide. New examples `filter-chip-row/searchable` and `filter-panel/searchable` (about 250 countries, 1300 codes). Turn it on where a list is long: `searchable: options.length > 10`.
+
+### Fixed
+
+- **`Popover` keeps focus where the user took it (#332):** it moved focus back to its first field whenever it was placed again (a scroll or a resize while open), so a scroll could pull focus off a checkbox, and an Escape right after a list change could leave focus on the page instead of the trigger. Focus now moves in once per opening.
+- **Long labels in filter popovers and single-choice menus (#332):** a single chip's radio menu grew with its longest label (852px on a 1280px screen, past its right edge); its labels now wrap at 360px (at most the screen less 16px). A multi chip's popover is capped the same way. Short labels look as before.
+
 ## 1.9.1 - 2026-12-07
 
 **Summary.** Patch (#325, #327; group "draft-live"). Changed, agent guidance only: the Semi rules block that `/semi-sync` writes into a product's `AGENTS.md` goes from 18,388 to 5,622 characters, the rules for choosing and building move to the `semi-ui` skill (now also shipped in the package), the brand block is capped at 2,500 characters (#327, #326), and the skill's draft review is live on a dev server instead of screenshots (#325, #324). No component, style, token or semi-lint rule changed: `src/`, `styles/`, `tokens/tokens.json`, `lint/semi-lint.mjs` and `brand/generate.mjs` are as in 1.9.0.

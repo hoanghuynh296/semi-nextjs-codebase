@@ -11,6 +11,7 @@ import { Icon } from "./Icon";
 import { Menu, type MenuItem } from "./Overlay";
 import { RadioGroup, Switch } from "./Choice";
 import { FilterOptions, type ListSelection } from "./FilterChipRow";
+import { composing, NoResults, PANEL_SEARCH, SearchField, SearchPlacement, useOptionSearch } from "./FilterSearch";
 import { useDialog } from "./a11y";
 import { useSemiLocale } from "./locale";
 import type { FilterDef } from "./filterParams";
@@ -204,6 +205,40 @@ export function PhoneFilterBar({
   return idleRow(false);
 }
 
+function PanelRadios({ name, def, value, onChange }: { name: string; def: FilterDef; value: string; onChange: (value: string) => void }) {
+  const { query, setQuery, shown } = useOptionSearch(def.options);
+  return (
+    <>
+      {def.searchable && (
+        <SearchField
+          className={PANEL_SEARCH}
+          label={def.label}
+          value={query}
+          onChange={setQuery}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape" || !query || composing(e)) return;
+            e.preventDefault(); // clears the search, the panel stays
+            setQuery("");
+          }}
+        />
+      )}
+      <RadioGroup
+        name={name}
+        aria-label={def.label}
+        value={value}
+        onChange={onChange}
+        options={(def.searchable ? shown : (def.options ?? [])).map((o) => ({ value: o.value, label: o.label }))}
+        className="px-4 pb-4 pt-1 [&>div]:gap-4"
+      />
+      {def.searchable && shown.length === 0 && (
+        <div className="px-1.5 pb-3">
+          <NoResults />
+        </div>
+      )}
+    </>
+  );
+}
+
 /**
  * The full filter set in a modal panel: full screen on phones, a right side sheet from `sm` (also the "Bộ lọc" panel
  * of a desktop page with more filters than its chip row shows). Changes apply at once (the list behind updates);
@@ -336,16 +371,11 @@ export function FilterPanel({
                   {isOpen && (
                     <div id={bodyId}>
                       {single ? (
-                        <RadioGroup
-                          name={bodyId}
-                          aria-label={f.label}
-                          value={current ?? ""}
-                          onChange={(v) => onChange(f.key, v === f.clearValue ? [] : [v], "replace")}
-                          options={(f.options ?? []).map((o) => ({ value: o.value, label: o.label }))}
-                          className="px-4 pb-4 pt-1 [&>div]:gap-4"
-                        />
+                        <PanelRadios name={bodyId} def={f} value={current ?? ""} onChange={(v) => onChange(f.key, v === f.clearValue ? [] : [v], "replace")} />
                       ) : (
-                        <FilterOptions def={f} onChange={(s) => onChange(f.key, s)} className="max-h-none px-2.5 pb-3 pt-0" />
+                        <SearchPlacement.Provider value={PANEL_SEARCH}>
+                          <FilterOptions def={f} onChange={(s) => onChange(f.key, s)} className="max-h-none px-2.5 pb-3 pt-0" />
+                        </SearchPlacement.Provider>
                       )}
                     </div>
                   )}

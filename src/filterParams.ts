@@ -36,6 +36,12 @@ export interface FilterSpec {
    * `selected[0] ?? clearValue`. Picking it clears the filter.
    */
   clearValue?: string;
+  /**
+   * `multi` / `single`: a search field over the options (label and value, Vietnamese marks ignored) in the chip's popover
+   * and in FilterPanel; a searchable `single` chip opens a combobox + listbox instead of the radio menu. Default off:
+   * turn it on for long lists (`searchable: options.length > 10`). What is typed is never written to the URL.
+   */
+  searchable?: boolean;
 }
 
 /**

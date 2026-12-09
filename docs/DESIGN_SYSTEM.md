@@ -487,7 +487,14 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   never an active filter) or a switch chip; the row scrolls sideways with ‹ › and never wraps (`filter-chip-wrap`);
   "Xoá lọc" shows while one is on; the page's views lead it in `leading`, a `ViewSwitch` ends it in `trailing`. Below
   `md` a `PhoneFilterBar` (views · "Bộ lọc · N" · settings) opens a `FilterPanel` (full screen, sort first, one
-  accordion per filter, "Xem N kết quả" at the bottom). State lives in the URL: `useFilterParams(specs)` (or
+  accordion per filter, "Xem N kết quả" at the bottom). **Long option lists (#332):** `searchable: true` on a
+  `FilterSpec` (default off; turn it on where a list is long, `searchable: options.length > 10`) puts a search field
+  over its options: at the top of a multi popover (↑/↓ walk the field and the checkboxes), in a single chip's popover,
+  which is then a combobox over a listbox instead of the radio `Menu` (opens on the chosen option, Enter picks), and
+  pinned at the top of the facet's accordion in `FilterPanel` (checkboxes or radios). The field takes focus on open only with a physical keyboard (`(hover: hover) and (pointer: fine)`); on touch devices (phones, iPads) the popover holds focus until the field is tapped, and in `FilterPanel` it never takes focus. Matching
+  is `normalizeSearch` on the label and the value; checked options stay listed while they match; "Không có kết quả"
+  when nothing does; Escape clears the query, then closes; the query is never in the URL. Searchable popovers are
+  320px (at most the screen less 16px); long labels wrap there and in a single chip's menu (at most 360px). State lives in the URL: `useFilterParams(specs)` (or
   `readFilters` / `writeFilters` / `clearFilters` / `activeFilterCount`); a filter change is a history entry, so Back
   undoes it.
 - **1.0 list calm & selection (#149, #173):** no result-count row: the list sits

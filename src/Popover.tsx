@@ -52,8 +52,16 @@ export function Popover({
   const id = useId();
   const pos = useAnchoredPosition(triggerRef, open, { align, minWidth: width, gap: 6 });
 
+  // focus moves in once per opening: a new position (a scroll, a resize) must not pull it back from where the user
+  // took it, nor from the trigger that Escape just focused (#332)
+  const focusedIn = useRef(false);
   useEffect(() => {
-    if (!open || !pos) return;
+    if (!open) {
+      focusedIn.current = false;
+      return;
+    }
+    if (!pos || focusedIn.current) return;
+    focusedIn.current = true;
     const panel = panelRef.current;
     (panel?.querySelector<HTMLElement>("[data-autofocus]") ?? panel?.querySelector<HTMLElement>(FOCUSABLE) ?? panel)?.focus();
   }, [open, pos]);

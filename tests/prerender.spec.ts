@@ -571,3 +571,28 @@ test("List selection & List + reader under Next's App Router: keyboard selection
   await expect(page).toHaveURL(/\/layouts\/reader$/);
   await expect(readerPane).toContainText("Chọn một mục để xem.");
 });
+
+test("a searchable single chip renders on the server and picks under Next's router (#332)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/filters/a`);
+  const bar = page.getByRole("search", { name: "Search orders" }).filter({ visible: true });
+  const chip = bar.getByRole("button", { name: "Warehouse: All" });
+  await expect(chip).toHaveAttribute("aria-haspopup", "dialog");
+  await expect(async () => {
+    if (!(await page.getByRole("combobox").isVisible())) await chip.click();
+    await expect(page.getByRole("combobox", { name: "Tìm kiếm warehouse" })).toBeFocused({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  await page.keyboard.type("12");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/filters\/a\?f\.wh=w12$/);
+  const on = bar.getByRole("button", { name: "Warehouse: Warehouse 12" });
+  await expect(on).toBeFocused();
+  // the query is never in the URL; Escape closes with no change
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("3");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Warehouse" })).toBeHidden();
+  await expect(page).toHaveURL(/\/filters\/a\?f\.wh=w12$/);
+  await expect(on).toBeFocused();
+});

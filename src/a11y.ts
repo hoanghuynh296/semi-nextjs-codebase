@@ -6,16 +6,14 @@ import type React from "react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { dialogStack, isTopDialog, notifyDialogs } from "./dialogStack";
 import { refreshInert } from "./inertBehind";
+import { hasPhysicalKeyboard } from "./keyboard";
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),[contenteditable="true"]';
 
-const KEYBOARD_MEDIA = "(hover: hover) and (pointer: fine)";
 const FIRST_FIELD =
   'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly]), [role="combobox"]:not([disabled]):not([aria-disabled="true"])';
 
-const hasPhysicalKeyboard = () =>
-  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(KEYBOARD_MEDIA).matches;
 
 /**
  * Focus the first text-like field inside `root` on devices with a physical keyboard (`(hover: hover) and (pointer: fine)`),
