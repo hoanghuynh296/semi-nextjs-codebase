@@ -114,4 +114,6 @@ changes the brand's choices, so every change it brings comes from Semi: write it
 apart from **"Thương hiệu"** changes made with `set`, so people in the products know why their screens moved. The
 `semi-update.yml` workflow needs Settings → Actions → General → "Allow GitHub Actions to create and approve pull
 requests" turned on once (ask the user; it is a repository setting). When it opens a pull request, review it with the
-user, merge, then run `update` + bump + tag as above.
+user, merge, then run `update` + bump + tag as above. A red run means nothing was delivered or the rebuilt kit fails
+`semi-brand check` / `site` (that pull request does not trigger the Pages workflow's check, so this run is its check):
+read the log.

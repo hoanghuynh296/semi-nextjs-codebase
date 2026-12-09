@@ -165,7 +165,7 @@ hay `--semi-…` trong CSS của app, `semi-lint` chặn (`brand-override`): mà
 | Làm thêm app **Store** | `/semi-new-app --brand github:3dnoobs/brand` | Thư mục mới |
 | 3D Noobs **đổi màu chính** | `/semi-brand` → "đổi primary sang `#00C853`" → xem trước → tag mới | Repo brand |
 | … rồi đưa vào các app | `/semi-sync` (đổi màu thấy rõ: agent hỏi trước) | Từng app |
-| **Semi** ra bản mới | Workflow `semi-update.yml` mở pull request nếu kit đổi (chỉ đổi số phiên bản thì không); duyệt rồi `/semi-brand update` để phát hành. Không có PR nghĩa là kit vẫn đúng, không cần phát hành | Repo brand |
+| **Semi** ra bản mới | Workflow `semi-update.yml` mở pull request nếu kit đổi (chỉ đổi số phiên bản thì không); duyệt rồi `/semi-brand update` để phát hành. Không có PR và lần chạy xanh nghĩa là kit vẫn đúng, không cần phát hành. Lần chạy đỏ (build lỗi, kit không qua `semi-brand check` / `site`, hoặc không mở được PR): đọc log. Lần chạy này cũng là bước kiểm tra của PR đó (PR do workflow mở không chạy `brand-pages.yml`) | Repo brand |
 | … rồi đưa vào các app | `/semi-sync` | Từng app |
 | Kiểm tra định kỳ | `/semi-check` | Từng app |
 
