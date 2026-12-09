@@ -4,10 +4,22 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+## 1.10.1 - 2026-12-09
+
+**Summary.** Patch (#345, #346; group "v1.10.1"). Fixed: `AppShell` keeps its padding and max-width when a kept-alive hidden `Page` sits beside a visible plain view under Next 16 `cacheComponents` (#343); `CommandPalette` / `CommandDialog` search row follows the panel's rounded top corners, closing returns focus to the opener, and a picked item that focuses a field or opens a `Drawer` keeps focus there (#342). Added: the `/semi-check` `page-wrapper` warning (warn-only, #343). No export, prop or token is renamed or removed; `tokens/tokens.json`, `lint/semi-lint.mjs` and `brand/generate.mjs` are as in 1.10.0.
+
+**What apps must do.** Run `/semi-sync`. There is no `1.10.1` migration script and no code change is required.
+1. **`AppShell` routes:** a route that draws `PageTitle` / `SubpageToolbar` without `Page` gets the shell padding back when a hidden `Page` is kept alive beside it; `/semi-check` flags such a route (`page-wrapper`, warn-only, not in `--ci` / `--verify`). Wrapping it in `Page` is optional.
+2. **Command palettes:** nothing. An item whose `onSelect` focuses a field or opens a `Drawer` now keeps that focus, because the palette is already closed when `onSelect` runs.
+
+**Verified.** `npm run check` (exit 0, 440 tests, 0 fail) with `PW_CHROMIUM` set, and `npm run build:storybook` (exit 0), `build:brand-book` and `build:prerender-test` (exit 0), run locally on this release's tree. Browser specs of the included PRs: `tests/command-focus.spec.ts` and `tests/prerender.spec.ts`, 31 passed, 2 skipped (dev-server only). On the 7 consumer apps with `@semi/ui` and a `semi-lint.json` on their default branch (copies, read only): semi-lint v1.10.0 and this tree (`--json`): the output is byte-identical on all 7 (hard errors 0; warnings 1, 284, 15, 0, 46, 1553 and 127; ratchet growth 14 on one app, 0 on the others, in both). The new `page-wrapper` (a `/semi-check` finding, not a semi-lint rule) flags 0, 35, 4, 6, 0, 0 and 3 routes on the 7 apps. A consumer trial of this tree on the smallest app that builds without secrets (npm, on 1.9.0 with a brand kit): `/semi-sync` with `SEMI_UI_SOURCE=github:…#<commit>` installed 1.10.1, found no migration, moved the brand kit 3.0.0 to 3.0.1; typecheck exit 0 and `next build` exit 0 before and after, semi-lint clean (0 hard, 0 warnings).
+
+**UNVERIFIED:** Safari and Firefox; a real touch device; VoiceOver on the palette and its returned focus; a real Next app on `cacheComponents` (only the prerender app with `Activity`); consumer pages in a browser; the full `npm run test:ui` (CI runs it).
+
 ### Fixed
 
 - **`CommandPalette` and `CommandDialog` focus (#342):** the search row's focus ring is no longer clipped at the panel's rounded top corners (the row follows `rounded-t-panel`); closing returns focus to the button that opened the palette (WCAG 2.4.3; it went to the page body, because React's `autoFocus` ran before the focus trap recorded the opener, so the input was taken for it). The input is now marked `data-autofocus`, the trap's own convention, and an inline `<Command autoFocus>` still focuses itself on mount. A pick closes the palette before its `onSelect` runs (`flushSync`), so an item that focuses a field or opens a `Drawer` keeps focus there, and closing that `Drawer` returns to the palette's opener. No prop, export or token changes; no migration.
-- **`AppShell` padding with a hidden `Page` (#343):** under Next 16 `cacheComponents` (React `Activity`) a kept-alive hidden `Page` beside a visible plain view stripped the shell container's padding and max-width (`:has()` matched the `display: none` element). The rules now skip a hidden one. Apps whose routes are all `Page` do not change. **What apps must do:** nothing; a route that draws `PageTitle` / `SubpageToolbar` without `Page` gets the shell padding back and is flagged by `/semi-check` (`page-wrapper`, warn-only).
+- **`AppShell` padding with a hidden `Page` (#343):** under Next 16 `cacheComponents` (React `Activity`) a kept-alive hidden `Page` beside a visible plain view stripped the shell container's padding and max-width (`:has()` matched the `display: none` element). The rules, the `--semi-sheet-inset` ones included, now skip a hidden one. Apps whose routes are all `Page` do not change. **What apps must do:** nothing; a route that draws `PageTitle` / `SubpageToolbar` without `Page` gets the shell padding back and is flagged by `/semi-check` (`page-wrapper`, warn-only).
 
 ### Added
 
