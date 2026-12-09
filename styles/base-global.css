@@ -266,21 +266,23 @@
 
 /* Page layout inside AppShell (#149): a Page component as the content card's child owns padding, max-width, two-column
    panel split and fixed-height scrolling without requiring layout-level pathname checks. Also matches through PageEnter
-   (display: contents, [data-motion-enter]). */
-[data-shell-container]:has(> [data-page-layout]),
-[data-shell-container]:has(> [data-motion-enter] > [data-page-layout]) {
+   (display: contents, [data-motion-enter]).
+   A kept-alive hidden route (Next 16 cacheComponents / React Activity) stays in the DOM with an inline `display: none`,
+   and `:has()` still matches it: a hidden Page must not strip the padding of the visible view beside it (#343). */
+[data-shell-container]:has(> [data-page-layout]:not([style*="display: none"])),
+[data-shell-container]:has(> [data-motion-enter]:not([style*="display: none"]) > [data-page-layout]:not([style*="display: none"])) {
   max-width: none;
   margin: 0;
   padding: 0;
   min-height: 0;
 }
-[data-shell-card]:has(> [data-shell-container] > [data-page-layout="two-column"]),
-[data-shell-card]:has(> [data-shell-container] > [data-motion-enter] > [data-page-layout="two-column"]) {
+[data-shell-card]:has(> [data-shell-container] > [data-page-layout="two-column"]:not([style*="display: none"])),
+[data-shell-card]:has(> [data-shell-container] > [data-motion-enter]:not([style*="display: none"]) > [data-page-layout="two-column"]:not([style*="display: none"])) {
   background-color: transparent;
   border-radius: initial;
 }
-[data-shell-card]:has(> [data-shell-container] > [data-page-fixed]),
-[data-shell-card]:has(> [data-shell-container] > [data-motion-enter] > [data-page-fixed]) {
+[data-shell-card]:has(> [data-shell-container] > [data-page-fixed]:not([style*="display: none"])),
+[data-shell-card]:has(> [data-shell-container] > [data-motion-enter]:not([style*="display: none"]) > [data-page-fixed]:not([style*="display: none"])) {
   overflow: hidden;
 }
 
