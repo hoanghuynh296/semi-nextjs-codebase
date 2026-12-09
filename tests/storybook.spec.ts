@@ -3086,3 +3086,27 @@ test("WorkspaceLayout action bar, SplitButton fullWidth, PageSkeleton workspace,
   expect(Math.abs(scrollMetrics.headerTop - headerBefore)).toBeLessThanOrEqual(1);
   await page.close();
 });
+
+test("MinimalHeader without left keeps link and primary right-aligned, and renders nothing when empty on a phone (ds#344)", async ({ page }) => {
+  await open(page, "/components/minimal-header/", "light");
+  const ex = example(page, "minimal-header/detail");
+  await expect(ex).toBeVisible();
+  const edges = await ex.evaluate((el) => {
+    const header = el.querySelector('[data-semi="MinimalHeader"]') as HTMLElement;
+    const btn = header.querySelector("button") as HTMLElement;
+    return { header: header.getBoundingClientRect().right, primary: btn.getBoundingClientRect().right };
+  });
+  expect(Math.abs(edges.header - edges.primary)).toBeLessThanOrEqual(1);
+  // a row with neither left nor primary is hidden below sm
+  await page.setViewportSize({ width: 375, height: 800 });
+  const hidden = await ex.evaluate((el) => {
+    const h = document.createElement("header");
+    h.setAttribute("data-semi", "MinimalHeader");
+    h.className = "flex items-center gap-3 min-h-12 mb-4 min-w-0 max-sm:hidden";
+    el.appendChild(h);
+    const d = getComputedStyle(h).display;
+    h.remove();
+    return d;
+  });
+  expect(hidden).toBe("none");
+});

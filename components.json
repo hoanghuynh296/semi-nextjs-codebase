@@ -2008,7 +2008,7 @@
       "kind": "component",
       "module": "src/MinimalHeader.tsx",
       "client": true,
-      "summary": "Minimal page header (#96, L18 of the #94 study): where the page sits on the left (a Breadcrumb, or a title), and at most one text link plus one primary action on the right.",
+      "summary": "Minimal page header (#96, L18 of the #94 study): optionally a short title on the left, and at most one text link plus one primary action on the right.",
       "props": [
         "left",
         "link",

@@ -1,11 +1,12 @@
 "use client";
 
-import { Breadcrumb, Button, MinimalHeader } from "@semi/ui";
+import { Button, MinimalHeader } from "@semi/ui";
 
+// Under AppShell the route header already shows the trail: name the record with useRecordCrumb("DH-1042") in the real
+// page (not called here: the docs site runs inside an AppShell and its own crumb must not change). No `left`.
 export default function MinimalHeaderDetail() {
   return (
     <MinimalHeader
-      left={<Breadcrumb items={[{ label: "Đơn hàng", href: "#" }, { label: "DH-1042" }]} />}
       link={<a href="#" className="text-strong hover:underline">Xem lịch sử</a>}
       primary={
         <Button variant="primary" icon="check">

@@ -1,7 +1,7 @@
 {
   "title": "Minimal header",
   "group": "Navigation & layout",
-  "description": "The top row of a detail or settings page inside AppShell: where the page sits on the left (a Breadcrumb), one text link and one primary action on the right. The page's own heading follows it.",
+  "description": "The top row of a detail or settings page inside AppShell: one text link and one primary action on the right. Under AppShell it has no `left` (the route header already shows the Breadcrumb via useRecordCrumb); `left` is a short title when no PageTitle follows, or a Breadcrumb in a frame without AppShell. The page's own heading follows it.",
   "components": [
     "MinimalHeader"
   ],
@@ -10,6 +10,10 @@
     "A page with one main action and at most one secondary link."
   ],
   "instead": [
+    {
+      "need": "A Breadcrumb for the page under AppShell",
+      "use": "useRecordCrumb(name) (the route header shows it); no left on MinimalHeader"
+    },
     {
       "need": "A list page: its title, create action and refresh",
       "use": "PageTitle actions (then StickyContextBar or SubpageToolbar)"
@@ -24,17 +28,23 @@
     }
   ],
   "a11y": [
-    "A header element; the Breadcrumb is its own nav landmark.",
-    "The link is hidden below sm: never make it the only way to reach something."
+    "A header element; a Breadcrumb in `left` (frame without AppShell) is its own nav landmark.",
+    "The link is hidden below sm: never make it the only way to reach something.",
+    "Without `left` pass `primary`: a row with neither renders nothing below sm."
   ],
   "notes": [
+    "Under AppShell never put a Breadcrumb in `left`: the trail would show twice (`/semi-check` duplicate-breadcrumb warns).",
     "One primary (Button variant=\"primary\") at most: a second filled button on the screen breaks the one-primary rule (§4b, §4c).",
     "It sits above the page heading (PageTitle or TextTabs), inside AppShell's content container."
   ],
   "examples": [
     {
       "file": "detail",
-      "title": "Detail page"
+      "title": "Detail page under AppShell (no left)"
+    },
+    {
+      "file": "own-frame",
+      "title": "Frame without AppShell (Breadcrumb left)"
     }
   ]
 }

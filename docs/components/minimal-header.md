@@ -1,6 +1,6 @@
 # Minimal header
 
-The top row of a detail or settings page inside AppShell: where the page sits on the left (a Breadcrumb), one text link and one primary action on the right. The page's own heading follows it.
+The top row of a detail or settings page inside AppShell: one text link and one primary action on the right. Under AppShell it has no `left` (the route header already shows the Breadcrumb via useRecordCrumb); `left` is a short title when no PageTitle follows, or a Breadcrumb in a frame without AppShell. The page's own heading follows it.
 
 ## When to use
 
@@ -11,6 +11,7 @@ The top row of a detail or settings page inside AppShell: where the page sits on
 
 | Need | Use |
 |---|---|
+| A Breadcrumb for the page under AppShell | useRecordCrumb(name) (the route header shows it); no left on MinimalHeader |
 | A list page: its title, create action and refresh | PageTitle actions (then StickyContextBar or SubpageToolbar) |
 | A stand-alone tool app (no sidebar) | AppHeader |
 | Several actions of a record | MinimalHeader primary + Menu in the page |
@@ -23,18 +24,41 @@ import { MinimalHeader } from "@semi/ui";
 
 ## Examples
 
-### Detail page
+### Detail page under AppShell (no left)
+
+```tsx
+"use client";
+
+import { Button, MinimalHeader } from "@semi/ui";
+
+// Under AppShell the route header already shows the trail: name the record with useRecordCrumb("DH-1042") in the real
+// page (not called here: the docs site runs inside an AppShell and its own crumb must not change). No `left`.
+export default function MinimalHeaderDetail() {
+  return (
+    <MinimalHeader
+      link={<a href="#" className="text-strong hover:underline">Xem lịch sử</a>}
+      primary={
+        <Button variant="primary" icon="check">
+          Xác nhận đơn
+        </Button>
+      }
+    />
+  );
+}
+```
+
+### Frame without AppShell (Breadcrumb left)
 
 ```tsx
 "use client";
 
 import { Breadcrumb, Button, MinimalHeader } from "@semi/ui";
 
-export default function MinimalHeaderDetail() {
+// A frame without AppShell has no route header, so here `left` may be the Breadcrumb.
+export default function MinimalHeaderOwnFrame() {
   return (
     <MinimalHeader
       left={<Breadcrumb items={[{ label: "Đơn hàng", href: "#" }, { label: "DH-1042" }]} />}
-      link={<a href="#" className="text-strong hover:underline">Xem lịch sử</a>}
       primary={
         <Button variant="primary" icon="check">
           Xác nhận đơn
@@ -51,18 +75,20 @@ export default function MinimalHeaderDetail() {
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `left` * | `React.ReactNode` |  | Left side: a `Breadcrumb` (usual) or a short title. Truncates, never wraps the row. |
+| `left` | `React.ReactNode` |  | Left side, optional. Under `AppShell` leave it out (the route header shows the trail via `useRecordCrumb`) or pass a short title when no `PageTitle` follows; a `Breadcrumb` here is for a frame without `AppShell`. Truncates, never wraps the row. Without `left`, pass `primary` (a row with neither renders nothing below `sm`). |
 | `link` | `React.ReactNode` |  | One text link (a `Link` / `ExternalLink`: "Hướng dẫn", "Xem lịch sử"). Hidden below `sm`, so do not put the only way to something here. |
 | `primary` | `React.ReactNode` |  | One primary action (`<Button variant="primary">`); a second action belongs in the page or a `Menu`. |
 | `className` | `string` |  |  |
 
 ## Accessibility
 
-- A header element; the Breadcrumb is its own nav landmark.
+- A header element; a Breadcrumb in `left` (frame without AppShell) is its own nav landmark.
 - The link is hidden below sm: never make it the only way to reach something.
+- Without `left` pass `primary`: a row with neither renders nothing below sm.
 
 ## Notes
 
+- Under AppShell never put a Breadcrumb in `left`: the trail would show twice (`/semi-check` duplicate-breadcrumb warns).
 - One primary (Button variant="primary") at most: a second filled button on the screen breaks the one-primary rule (§4b, §4c).
 - It sits above the page heading (PageTitle or TextTabs), inside AppShell's content container.
 
