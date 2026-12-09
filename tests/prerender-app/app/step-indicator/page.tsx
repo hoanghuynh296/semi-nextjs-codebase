@@ -2,6 +2,7 @@
 
 // StepIndicator (#339): server-rendered, then hydrated; the spec checks buttons, focus and the phone view.
 import { useState } from "react";
+import "../text-size/text-size.css";
 import { StepIndicator } from "@semi/ui";
 
 const ITEMS = [
