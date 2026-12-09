@@ -4,6 +4,10 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+### Changed
+
+- **`MinimalHeader` `left` is now optional** (ds#344). Under `AppShell` the route header already shows the trail, so leave `left` out (or pass a short title); with neither `left` nor `primary` the row renders nothing below `sm`. Docs and examples no longer show a `Breadcrumb` under `AppShell` (a second example covers a frame without it). `/semi-check` gains `duplicate-breadcrumb` (warn-only, not in `--ci`): a `Breadcrumb` in the `left` of a `MinimalHeader` under an `AppShell` that shows the trail; silence with `keep`. No migration: existing code keeps working; what apps should do: drop that `left` Breadcrumb.
+
 ### Added
 - `DescriptionList` and `DescriptionItem` (#340): a record's read-only label / value pairs as a real `<dl>` (`label`, `labelWidth` sm / md / lg, `card`, `numeric`). Side by side by the list's own width, term above value below it; an empty value shows "—" (read as `emptyValue`). Example and doc `examples/description-list/`.
 - Locale key `emptyValue` ("không có" / "none").
