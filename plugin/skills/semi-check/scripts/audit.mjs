@@ -1277,6 +1277,18 @@ export function auditSingleApp(cwd) {
       }
     }
 
+    // 11. page-wrapper (#343): inside an AppShell every route view is a `Page`. A view that draws PageTitle /
+    // SubpageToolbar by hand has no Page owning the card padding, and a kept-alive hidden Page (Next 16
+    // cacheComponents / Activity) beside it used to strip that padding (fixed in 1.10.1; the mix is still wrong).
+    if (!redirectOnly && !interceptOrSlot && !AUTH_OR_UTILITY_ROUTE_RX.test(gp.rel) && pagesWithShell.includes(gp)) {
+      const codes = allPageFiles.map((f) => ({ f, code: cleanOf(f) }));
+      const hasPage = codes.some(({ code }) => /<Page(?![A-Za-z0-9_$])/.test(code));
+      const bare = hasPage ? null : codes.find(({ code }) => /<(?:PageTitle|SubpageToolbar)(?![A-Za-z0-9_$])/.test(code));
+      if (bare) {
+        decide("page-wrapper", gp.rel, "trang trong AppShell vẽ PageTitle / SubpageToolbar mà không có <Page>", "bọc view trong <Page> (Page lo padding và layout; không trộn PageTitle với div)", { where: relOf(bare.f), warnOnly: true });
+      }
+    }
+
     // 4. detail-header: dynamic last segment (not [locale]/[lang], and not a [category] list route per #285) or
     // static-export `?id=` detail view without a detail header.
     const parentSeg = basename(dirname(gp.abs));
@@ -1983,6 +1995,7 @@ const CHECK_NAMES = {
   "ui-wrappers": "wrapper UI riêng",
   "kpi-card": "KPICard riêng",
   "subpage-toolbar": "trang thiếu SubpageToolbar / StickyContextBar",
+  "page-wrapper": "trang trong AppShell không bọc <Page>",
   "list-filter-url": "lọc / tìm kiếm giữ trong useState thay vì URL",
   "tab-url": "tab trang không gắn URL (?tab=)",
   "table-fold": "DataTable nhiều cột chưa đặt priority gập cột",

@@ -4,6 +4,14 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+### Fixed
+
+- **`AppShell` padding with a hidden `Page` (#343):** under Next 16 `cacheComponents` (React `Activity`) a kept-alive hidden `Page` beside a visible plain view stripped the shell container's padding and max-width (`:has()` matched the `display: none` element). The rules now skip a hidden one. Apps whose routes are all `Page` do not change. **What apps must do:** nothing; a route that draws `PageTitle` / `SubpageToolbar` without `Page` gets the shell padding back and is flagged by `/semi-check` (`page-wrapper`, warn-only).
+
+### Added
+
+- **`/semi-check` `page-wrapper` (#343):** a warning for a route under an `AppShell` layout that renders `PageTitle` or `SubpageToolbar` with no `Page` in its rendered files (not in `--ci` / `--verify` in 1.x).
+
 ## 1.10.0 - 2026-12-09
 
 **Summary.** Minor (#333, #334, #335, #337; group "searchable filters"). New: `FilterSpec.searchable`, a search field over a long filter option list in `FilterChipRow` (multi popover, single chip as a combobox) and `FilterPanel` (#337, #332). Changed: `Tabs` passes `{ via }` to `onChange` and no longer calls it for the current tab (#335, #330). Fixed: `Popover` moves focus in once per opening, long single-menu labels wrap at 360px (#337), the `semi-ui` skill in the package ships its `look.mjs` (#333, #329), and the brand kit's `semi-update.yml` fails instead of ending green with nothing delivered (#334, #331). No export, token or semi-lint rule is renamed or removed; `tokens/tokens.json`, `styles/`, `brand/generate.mjs` and `lint/semi-lint.mjs` are as in 1.9.1.

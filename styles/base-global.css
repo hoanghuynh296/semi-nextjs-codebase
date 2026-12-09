@@ -268,7 +268,7 @@
    panel split and fixed-height scrolling without requiring layout-level pathname checks. Also matches through PageEnter
    (display: contents, [data-motion-enter]).
    A kept-alive hidden route (Next 16 cacheComponents / React Activity) stays in the DOM with an inline `display: none`,
-   and `:has()` still matches it: a hidden Page must not strip the padding of the visible view beside it (#343). */
+   and `:has()` still matches it: a hidden Page must not strip the padding of the visible view beside it (issue 343). */
 [data-shell-container]:has(> [data-page-layout]:not([style*="display: none"])),
 [data-shell-container]:has(> [data-motion-enter]:not([style*="display: none"]) > [data-page-layout]:not([style*="display: none"])) {
   max-width: none;

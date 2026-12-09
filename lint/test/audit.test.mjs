@@ -1501,3 +1501,19 @@ test("the rules block stays within 6k characters (#326)", () => {
   const block = readFileSync(new URL("../../plugin/rules/AGENTS.md", import.meta.url), "utf8");
   assert.ok(block.length <= 6000, `plugin/rules/AGENTS.md is ${block.length} characters`);
 });
+
+test("#343 page-wrapper: PageTitle / SubpageToolbar under an AppShell layout with no <Page> in the rendered files fires warnOnly; a Page (page or imported view), a page outside a shell and a kept page stay clean", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/orders/page.tsx", `import { PageTitle } from "@semi/ui";\nexport default function P() { return <><PageTitle title="Đơn hàng" /><div /></>; }\n`);
+  put(web, "app/tools/page.tsx", `import { SubpageToolbar } from "@semi/ui";\nexport default function P() { return <><SubpageToolbar title="Công cụ" /><div /></>; }\n`);
+  put(web, "app/ok/page.tsx", `import { Page } from "@semi/ui";\nexport default function P() { return <Page title="Ổn"><div /></Page>; }\n`);
+  put(web, "app/view/page.tsx", `import { View } from "@/components/View";\nexport default function P() { return <View />; }\n`);
+  put(web, "components/View.tsx", `import { Page, PageTitle } from "@semi/ui";\nexport function View() { return <Page><PageTitle title="V" /></Page>; }\n`);
+  const hits = checkIssues(root, "page-wrapper");
+  assert.deepEqual(hits.map((h) => h.file).sort(), ["app/orders/page.tsx", "app/tools/page.tsx"]);
+  assert.ok(hits.every((h) => h.warnOnly === true && h.where));
+  // `keep` silences it
+  writeFileSync(join(web, "semi-lint.json"), JSON.stringify({ scan: ["app"], keep: { "page-wrapper": "legacy screens" } }));
+  assert.deepEqual(checkIssues(root, "page-wrapper"), []);
+  rmSync(root, { recursive: true });
+});
