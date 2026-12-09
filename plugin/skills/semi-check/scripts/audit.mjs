@@ -607,6 +607,73 @@ function allowReason(sources) {
   return null;
 }
 
+/** `[start, end)` of the declaration of the local component `name` (`function X(…) {…}`, `const X = (…) => {…} | (…)`), or null. */
+function componentSpan(code, name) {
+  const m = new RegExp(String.raw`\b(?:function\s+|(?:const|let)\s+)${name.replace(/\$/g, "\\$")}\b`).exec(code);
+  if (!m) return null;
+  let i = m.index + m[0].length;
+  const skipWs = () => {
+    while (/\s/.test(code[i] || "")) i++;
+  };
+  const balanced = (open, close) => {
+    const e = scanBalanced(code, i, open, close);
+    return e < 0 ? -1 : e + 1;
+  };
+  if (m[0].startsWith("function")) {
+    skipWs();
+    if (code[i] === "<") {
+      const e = scanBalanced(code, i, "<", ">");
+      if (e < 0) return null;
+      i = e + 1;
+      skipWs();
+    }
+    if (code[i] !== "(") return null;
+    const pe = balanced("(", ")");
+    if (pe < 0) return null;
+    i = pe;
+    const b = code.indexOf("{", i);
+    const be = b < 0 ? -1 : scanBalanced(code, b, "{", "}");
+    return be < 0 ? null : [m.index, be + 1];
+  }
+  // const X[: Type] = value: the first `=` that is neither `==` nor `=>`
+  const eq = /=(?![=>])/.exec(code.slice(i));
+  if (!eq) return null;
+  i += eq.index + 1;
+  skipWs();
+  if (/^async\b/.test(code.slice(i, i + 6))) {
+    i += 5;
+    skipWs();
+  }
+  if (code[i] === "(") {
+    const pe = balanced("(", ")");
+    if (pe < 0) return null;
+    i = pe;
+  } else {
+    const id = /^[A-Za-z_$][\w$]*/.exec(code.slice(i));
+    if (!id) return null;
+    i += id[0].length;
+    if (code[i] === "(") {
+      // memo(...) / forwardRef(...)
+      const pe = balanced("(", ")");
+      return pe < 0 ? null : [m.index, pe];
+    }
+  }
+  const arrow = code.indexOf("=>", i);
+  if (arrow < 0) return null;
+  i = arrow + 2;
+  skipWs();
+  if (code[i] === "{") {
+    const e = balanced("{", "}");
+    return e < 0 ? null : [m.index, e];
+  }
+  if (code[i] === "(") {
+    const e = balanced("(", ")");
+    return e < 0 ? null : [m.index, e];
+  }
+  const end = code.indexOf(";", i);
+  return [m.index, end < 0 ? code.length : end];
+}
+
 /**
  * A form page (#341): the file holds a JSX `<form` or `<FormActions`, or calls `useUnsavedGuard(`, outside Modal /
  * Drawer / Dialog / overlay components. Read on the real apps, three more pieces of the first reading were dropped:
@@ -618,21 +685,17 @@ function allowReason(sources) {
 function hasFormSignal(src) {
   const code = stripComments(src);
   const spans = [...jsxSpans(code, /^(?:Modal|Drawer|Dialog|Popover|DetailOverlay)$/), ...overlayComponentSpans(code)];
-  // a component of this file rendered inside an overlay is overlay content too (`<Modal><CreateForm /></Modal>`), also nested
-  const comps = [];
-  const compRx = /\b(?:function\s+([A-Z]\w*)\s*\([^)]*\)\s*\{|(?:const|let)\s+([A-Z]\w*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$]\w*)\s*(?::[^=]*)?=>\s*\{)/g;
-  for (let m; (m = compRx.exec(code)); ) {
-    const open = m.index + m[0].length - 1;
-    const close = scanBalanced(code, open, "{", "}");
-    if (close > open) comps.push({ name: m[1] || m[2], span: [m.index, close + 1] });
-  }
+  // a component of this file rendered inside an overlay is overlay content too (`<Modal><CreateForm /></Modal>`), also
+  // nested, whatever its signature (typed props, a return type, `React.FC`, an expression body in parentheses)
+  const seen = new Set();
   for (let grew = true; grew; ) {
     grew = false;
-    for (const c of comps) {
-      if (spans.includes(c.span)) continue;
-      const used = [...code.matchAll(new RegExp(`<${c.name}\\b`, "g"))].some((u) => inSpans(spans, u.index) && !inSpans([c.span], u.index));
-      if (used) {
-        spans.push(c.span);
+    for (const u of [...code.matchAll(/<([A-Z]\w*)\b/g)]) {
+      if (seen.has(u[1]) || !inSpans(spans, u.index)) continue;
+      seen.add(u[1]);
+      const span = componentSpan(code, u[1]);
+      if (span && !inSpans([span], u.index)) {
+        spans.push(span);
         grew = true;
       }
     }

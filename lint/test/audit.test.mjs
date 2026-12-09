@@ -1622,17 +1622,29 @@ test("#341 subpage-toolbar: a form page with a table is no list page; search <fo
   // a create form written as a component of the same file and rendered inside an overlay
   put(web, "app/staff/page.tsx", pageOf("@/components/Staff", "Staff"));
   put(web, "components/Staff.tsx", `import { DataTable, FormActions, Modal } from "@semi/ui";\nfunction CreateForm() { return <form><FormActions /></form>; }\nexport function Staff({ rows }) { return <><Modal open onClose={() => {}} title="Tạo"><CreateForm /></Modal><DataTable label="Nhân viên" rows={rows} columns={[]} /></>; }\n`);
+  // the same create form with other signatures: `() => (` body, inline-typed props, a return type, React.FC
+  const forms = {
+    arrow: `const CreateForm = () => (<form><FormActions /></form>);`,
+    typed: `function CreateForm({ onDone }: { onDone: () => void }) { return <form><FormActions /></form>; }`,
+    ret: `function CreateForm(p: Props): JSX.Element { return <form><FormActions /></form>; }`,
+    fc: `const CreateForm: React.FC = () => { return <form><FormActions /></form>; };`,
+    memo: `const CreateForm = memo(function CreateForm() { return <form><FormActions /></form>; });`,
+  };
+  for (const [k, decl] of Object.entries(forms)) {
+    put(web, `app/s-${k}/page.tsx`, pageOf(`@/components/S${k}`, "S"));
+    put(web, `components/S${k}.tsx`, `import { DataTable, FormActions, Modal } from "@semi/ui";\ntype Props = { a?: string };\n${decl}\nexport function S({ rows }) { return <><Modal open onClose={() => {}} title="Tạo"><CreateForm /></Modal><DataTable label="x" rows={rows} columns={[]} /></>; }\n`);
+  }
   // a Field type or identifier is no form signal
   put(web, "app/fields/page.tsx", pageOf("@/components/Fields", "Fields"));
   put(web, "components/Fields.tsx", `import { DataTable } from "@semi/ui";\ntype Field = { id: string };\nexport function Fields({ rows }: { rows: Field[] }) { return <DataTable label="Trường" rows={rows} columns={[]} />; }\n`);
   // a legacy list in page.tsx: <form alone does not clear it, it stays blocking
   put(web, "app/legacy/page.tsx", `export default function P({ rows = [] }) { return <form><ul>{rows.map((r) => <li key={r} />)}</ul></form>; }\n`);
   const issues = toolbarIssues(root);
-  assert.deepEqual(issues.map((i) => i.file).sort(), ["app/fields/page.tsx", "app/keys/page.tsx", "app/legacy/page.tsx", "app/orders/page.tsx", "app/people/page.tsx", "app/staff/page.tsx", "app/trade/page.tsx"]);
+  assert.deepEqual(issues.map((i) => i.file).sort(), ["app/fields/page.tsx", "app/keys/page.tsx", "app/legacy/page.tsx", "app/orders/page.tsx", "app/people/page.tsx", "app/s-arrow/page.tsx", "app/s-fc/page.tsx", "app/s-memo/page.tsx", "app/s-ret/page.tsx", "app/s-typed/page.tsx", "app/staff/page.tsx", "app/trade/page.tsx"]);
   assert.equal(issues.find((i) => i.file === "app/legacy/page.tsx").warnOnly, undefined, "legacy floor: still blocking");
   const a = auditProject(root).apps[0];
-  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /7\/7 list pages without/, "the form pages leave the question's counts");
-  assert.ok(a.structure.listPagesCount >= 9, "list / isList stay: the form pages are still list pages for the other checks");
+  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /12\/12 list pages without/, "the form pages leave the question's counts");
+  assert.ok(a.structure.listPagesCount >= 14, "list / isList stay: the form pages are still list pages for the other checks");
   rmSync(root, { recursive: true });
 });
 
