@@ -751,6 +751,16 @@
     ]
   },
   {
+    "id": "description-list",
+    "title": "Description list",
+    "group": "Data display",
+    "description": "A record's read-only attributes as label / value pairs in a real <dl>: one label width per page, term above value in a narrow list, an empty value shown as a dash.",
+    "components": [
+      "DescriptionList",
+      "DescriptionItem"
+    ]
+  },
+  {
     "id": "icon",
     "title": "Icon",
     "group": "Data display",

@@ -1345,6 +1345,35 @@
       "doc": "docs/components/date-picker.md"
     },
     {
+      "name": "DescriptionList",
+      "kind": "component",
+      "module": "src/DescriptionList.tsx",
+      "client": true,
+      "summary": "Label / value pairs as a `<dl>`. It is a container query root (`@container` gives it inline-size containment), so put it in a block with a width, never in a `w-fit` / content-sized flex child.",
+      "props": [
+        "label",
+        "labelWidth",
+        "card",
+        "children",
+        "className"
+      ],
+      "doc": "docs/components/description-list.md"
+    },
+    {
+      "name": "DescriptionItem",
+      "kind": "component",
+      "module": "src/DescriptionList.tsx",
+      "client": true,
+      "summary": "Read-only attributes of one record as label / value pairs (a real <dl>): order, customer, device or job details.",
+      "props": [
+        "term",
+        "children",
+        "numeric",
+        "className"
+      ],
+      "doc": "docs/components/description-list.md"
+    },
+    {
       "name": "DetailOverlay",
       "kind": "component",
       "module": "src/DetailOverlay.tsx",

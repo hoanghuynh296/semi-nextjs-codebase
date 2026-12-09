@@ -4,6 +4,12 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+### Added
+- `DescriptionList` and `DescriptionItem` (#340): a record's read-only label / value pairs as a real `<dl>` (`label`, `labelWidth` sm / md / lg, `card`, `numeric`). Side by side by the list's own width, term above value below it; an empty value shows "—" (read as `emptyValue`). Example and doc `examples/description-list/`.
+- Locale key `emptyValue` ("không có" / "none").
+
+**What apps must do.** An app with a complete `SemiStrings` object (a full custom locale, not a partial override) adds `emptyValue` (TS2739 names it). Everything else: nothing.
+
 ## 1.10.1 - 2026-12-09
 
 **Summary.** Patch (#345, #346; group "v1.10.1"). Fixed: `AppShell` keeps its padding and max-width when a kept-alive hidden `Page` sits beside a visible plain view under Next 16 `cacheComponents` (#343); `CommandPalette` / `CommandDialog` search row follows the panel's rounded top corners, closing returns focus to the opener, and a picked item that focuses a field or opens a `Drawer` keeps focus there (#342). Added: the `/semi-check` `page-wrapper` warning (warn-only, #343). No export, prop or token is renamed or removed; `tokens/tokens.json`, `lint/semi-lint.mjs` and `brand/generate.mjs` are as in 1.10.0.
