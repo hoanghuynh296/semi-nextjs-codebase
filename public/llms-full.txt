@@ -240,7 +240,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
 - **Layout & Structure (`@semi/ui`):**
   - `ThemeProvider`, `useTheme`, `ThemeToggle`: Zero-runtime-overhead dual-theme management via `data-theme` attribute and CSS variables.
   - `AppShell` (+ `MobileTabBar`, `TAB_BAR_PAD` for `mobileNav="tabs"`), 1.0 (#144): a `bg-canvas` frame with the nav panel (224px or the 72px rail; the rail is the default between `lg` and 1280px, `railBelow`, and always between `md` and `lg`) and the content column, which holds the `RouteHeader` (three slot containers, always rendered: crumbs left (`header.left` replaces them), the centre `header.middle` or `header.banner` (a `RouteHeaderBanner` announcement, closed per id; below `md` it is the first row of the page content instead), right `header.actions` icon buttons and the account avatar menu `header.account: { name, detail, items, onSignOut }` with the theme (`header.right` replaces both)) above the content card (`page="fixed"`, `flush`). Nav top to bottom: logo + collapse, `mainAction` (the nav's one brand-filled action), `sections` / `pinned` (labels `text-nav-label`), the bottom row `tools` (32×32 icon buttons, `count` badges, `toolsMenu` •••). No account in the nav. ⌥ / Alt + 1–9 opens the nth item (`navShortcutKeys`). A detail page names its record with `useRecordCrumb(label)`. Phones: the route header's menu button opens a full-screen drawer. A nav item with `mega` opens a `MegaMenu`. Items may carry `children` (one level, optional grey icon, no colour or count): closed by default, open only while the parent or a child is active; hidden in the rail / below `lg` / phones, so pages check `useAppShell().submenuVisible` and offer their own picker.
-  - `PillTabs`, `SegmentedControl`, `TextTabs`, `useTabParam` (§4h, #147): `PillTabs` for 5+ sections or sections with icons (no track, h30 round pills, sliding `item-hover` pill, `tabpanel`); `SegmentedControl` for 2–5 filter values shown in full with tabular-nums counts (`raised` track, sliding `raised-2` pill, `radiogroup` / `radio`; replaces deprecated `Pills`); big `TextTabs` for 2–4 top-level views of a discovery or reading page (`font-display text-tab-xl font-normal`, inactive `opacity-20`, active 2px brand underline at 6px offset; replaces deprecated `PageTabsTitle`). All three share overflow edge cues, `activation="manual"`, sync/async `onBeforeChange` on button and `href` tabs, `useTabParam` (`?tab=` without history spam per arrow key), and reduced-motion support.
+  - `PillTabs`, `SegmentedControl`, `TextTabs`, `useTabParam` (§4h, #147): `PillTabs` for 5+ sections or sections with icons (no track, h30 round pills, sliding `item-hover` pill, `tabpanel`); `SegmentedControl` for 2–5 filter values shown in full with tabular-nums counts (`raised` track, sliding `raised-2` pill, `radiogroup` / `radio`; replaces deprecated `Pills`); big `TextTabs` for 2–4 top-level views of a discovery or reading page (`font-display text-tab-xl font-normal`, inactive `opacity-20`, active 2px brand underline at 6px offset; replaces deprecated `PageTabsTitle`). All three share overflow edge cues, `activation="manual"`, sync/async `onBeforeChange` on button and `href` tabs, `useTabParam` (`?tab=` without history spam per arrow key), and reduced-motion support. Underline `Tabs` (sections of one record) passes the same `{ via }` and skips the current tab (#330): `useTabParam(..., { history: "push" })` plugs in directly.
   - `Page`, `SubNav`, `PageSection`, `PageGrid`, `ListReaderLayout`, `ReaderHeader`, `PageEnter` (§4a, §4g): `Page` (`layout="work"` flush, `"reading"` centred max 1536px, `"two-column"` 240px `SubNav` + main card; `fixed`; `enter` runs once-per-route `PageEnter` stagger). `ListReaderLayout` + sticky `ReaderHeader` for list + reader pages (`?open=`, `useRecordCrumb`). 1.5.0+, opt-in: `hideList` / `Page hideSubNav` let people hide the list / the sub-nav (toggle in the pane that stays, Alt / ⌥ + `\` / `[`).
   - `PageTitle`, `PageTabsTitle` (deprecated → `TextTabs`): `PageTitle` (`variant="work"` default) is 18 / 400 UI sans on the action row (`actions`: `inverse` or `primary` + `•••`), a plain-text title two lines at most, then a toggle shows it in full (no prop; a title with a component or a class is cut on one line, two on touch under a text size); `variant="reading"` opts into 44 / 500 `text-title-xl` display on one-column reading pages; `largeTitle` (also on `Page`, opt-in, 1.5.0+) is `text-hero` on touch and collapses into the route header, `barTitle` its text there (a title with a `Badge`); `DetailOverlay` has both too: there the title is a large `h2` on top of the content that collapses into the overlay's own header.
   - `SubpageToolbar`: sticky toolbar (`STICKY_TOOLBAR`) with `left` filters and `right` icon-only `BTN_PRIMARY BTN_ICON` + `SearchInput` + `RefreshButton`; `title` puts the page title on the same row (then no `PageTitle`).
@@ -1044,6 +1044,9 @@ Choose the tab or filter control mechanically from §0 "When to use which":
     Next 16 App Router safe: `null` history state, `queueMicrotask` listeners, no `useSearchParams`). Arrow-key stepping
     always replaces (`history.replaceState`), so pressing ←/→ never pushes a history entry per key. Pages already using
     `useFilterParams` can call `setParams({ tab: next === defaultTab ? null : next }, "replace")`.
+  - **Underline `Tabs` too (#330):** `onChange(key, { via })` fires only for another tab, so
+    `useTabParam(first, { values, history: "push" })` plugs in directly: Back walks the tabs chosen by click or Enter /
+    Space, never one per arrow key. A re-click on the current tab is not an action.
   - **Reduced motion:** sliding pills and edge-cue fades turn off under `prefers-reduced-motion` (opacity only, no slide).
 
 ## 5. Card
@@ -13248,7 +13251,7 @@ Switch between panels of content inside a card or dialog with underline tabs, ic
 ## Import
 
 ```tsx
-import { Tabs } from "@semi/ui";
+import { Tabs, useTabParam } from "@semi/ui";
 ```
 
 ## Examples
@@ -13278,6 +13281,33 @@ export default function TabsUnderline() {
 }
 ```
 
+### Linked tabs (?record=, Back returns to the previous tab)
+
+```tsx
+"use client";
+
+import { Tabs, useTabParam } from "@semi/ui";
+
+const KEYS = ["overview", "activity", "settings"] as const;
+
+export default function TabsLinked() {
+  // history "push": Back returns to the previous tab; arrow keys replace the entry instead of stacking one per key
+  const [tab, setTab] = useTabParam("overview", { param: "record", values: KEYS, history: "push" });
+  return (
+    <Tabs
+      label="Chi tiết đơn hàng"
+      value={tab}
+      onChange={setTab}
+      items={[
+        { key: "overview", label: "Tổng quan", content: <p className="text-ui text-body">Khách hàng, tổng tiền và trạng thái.</p> },
+        { key: "activity", label: "Hoạt động", content: <p className="text-ui text-body">Lịch sử thay đổi của đơn.</p> },
+        { key: "settings", label: "Cài đặt", content: <p className="text-ui text-body">Người phụ trách và thông báo.</p> },
+      ]}
+    />
+  );
+}
+```
+
 ## API
 
 ### Tabs
@@ -13286,7 +13316,7 @@ export default function TabsUnderline() {
 |---|---|---|---|
 | `items` * | `TabItem<T>[]` |  |  |
 | `value` * | `T` |  |  |
-| `onChange` * | `(key: T) => void` |  |  |
+| `onChange` * | `(key: T, meta: TabChangeMeta) => void` |  | Called when another tab is chosen, never for the current one. `meta.via` is `"keyboard"` for ←/→/Home/End and `"click"` for a click or Enter / Space, so `useTabParam`'s setter can be passed as is. |
 | `label` | `string` |  | Accessible name of the tab list. |
 | `className` | `string` |  |  |
 | `panelClassName` | `string` | `"pt-4"` |  |
@@ -13294,6 +13324,11 @@ export default function TabsUnderline() {
 ## Accessibility
 
 - tablist / tab / tabpanel; ←/→, Home, End move; the panel is linked to its tab.
+
+## Notes
+
+- `onChange(key, { via })` runs only when another tab is chosen: a click on the current tab does not call it, so do not use a re-click as an action (refresh, scroll up).
+- Linkable tabs: `const [tab, setTab] = useTabParam("overview", { values, history: "push" })` and `onChange={setTab}`. Click, Enter and Space push an entry for Back; arrow keys replace it.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/tabs/ and the types in src/ -->
 

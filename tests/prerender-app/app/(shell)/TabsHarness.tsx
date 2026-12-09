@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { PillTabs } from "../../../../src/PillTabs";
 import { SegmentedControl } from "../../../../src/SegmentedControl";
+import { Tabs } from "../../../../src/Tabs";
 import { TextTabs } from "../../../../src/TextTabs";
 import { useTabParam } from "../../../../src/useTabParam";
 
@@ -11,6 +12,12 @@ const SECTIONS = [
   { key: "mail", label: "Mail", icon: "mail" },
   { key: "groups", label: "Groups", icon: "layers" },
   { key: "sources", label: "Sources", icon: "filter" },
+] as const;
+
+const RECORD = [
+  { key: "info", label: "Info" },
+  { key: "history", label: "History" },
+  { key: "files", label: "Files" },
 ] as const;
 
 const STATUSES = [
@@ -35,6 +42,8 @@ type GuardMode = "allow" | "refuse" | "reject" | "race";
 export function TabsHarness() {
   const [tab, setTab] = useTabParam("mail", { values: ["mail", "groups", "sources"] as const });
   const [status, setStatus] = useTabParam("all", { param: "status", values: ["all", "open", "done"] as const });
+  const [record, setRecord] = useTabParam("info", { param: "record", values: ["info", "history", "files"] as const, history: "push" });
+  const [recordCalls, setRecordCalls] = useState<string[]>([]);
   const [mode, setMode] = useState<GuardMode>("allow");
   const [refusedCount, setRefusedCount] = useState(0);
 
@@ -73,6 +82,17 @@ export function TabsHarness() {
       </PillTabs>
 
       <SegmentedControl label="Order status" value={status} onChange={setStatus} onBeforeChange={asyncGuard} options={[...STATUSES]} />
+
+      <span data-testid="record-calls">{recordCalls.join(" ")}</span>
+      <Tabs
+        label="Record sections"
+        value={record}
+        onChange={(key, meta) => {
+          setRecordCalls((calls) => [...calls, `${key}:${meta.via}`]);
+          setRecord(key, meta);
+        }}
+        items={RECORD.map((r) => ({ ...r, content: <p data-testid="record-panel">Record: {r.key}</p> }))}
+      />
 
       <TextTabs
         label="Explore views"

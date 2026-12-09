@@ -630,6 +630,9 @@ Choose the tab or filter control mechanically from §0 "When to use which":
     Next 16 App Router safe: `null` history state, `queueMicrotask` listeners, no `useSearchParams`). Arrow-key stepping
     always replaces (`history.replaceState`), so pressing ←/→ never pushes a history entry per key. Pages already using
     `useFilterParams` can call `setParams({ tab: next === defaultTab ? null : next }, "replace")`.
+  - **Underline `Tabs` too (#330):** `onChange(key, { via })` fires only for another tab, so
+    `useTabParam(first, { values, history: "push" })` plugs in directly: Back walks the tabs chosen by click or Enter /
+    Space, never one per arrow key. A re-click on the current tab is not an action.
   - **Reduced motion:** sliding pills and edge-cue fades turn off under `prefers-reduced-motion` (opacity only, no slide).
 
 ## 5. Card

@@ -460,6 +460,59 @@ test("useTabParam and async onBeforeChange under Next's App Router: arrow keys r
   expect(pageErrors).toEqual([]);
 });
 
+test("Tabs with useTabParam history push: click and Enter push, arrow keys replace, the current tab does nothing (#330)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/tabs/a`);
+  const list = page.getByRole("tablist", { name: "Record sections" }).filter({ visible: true });
+  const tab = (name: string) => list.getByRole("tab", { name });
+  const calls = page.getByTestId("record-calls").filter({ visible: true });
+  const entries = () => page.evaluate(() => history.length);
+  const start = await entries();
+
+  // A click pushes one entry. Retried until hydrated; a repeat click on the current tab adds nothing.
+  await expect(async () => {
+    await tab("History").click();
+    await expect(page).toHaveURL(/\?record=history$/, { timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(calls).toHaveText("history:click");
+  expect(await entries()).toBe(start + 1);
+
+  // Click, Enter and Space on the current tab: no onChange, no duplicate entry.
+  await tab("History").click();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Space");
+  await expect(calls).toHaveText("history:click");
+  expect(await entries()).toBe(start + 1);
+
+  // Arrow / Home / End replace the current entry.
+  for (const [key, name, url] of [
+    ["ArrowRight", "Files", /\?record=files$/],
+    ["Home", "Info", /\/tabs\/a$/],
+    ["End", "Files", /\?record=files$/],
+    ["ArrowLeft", "History", /\?record=history$/],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect(page).toHaveURL(url);
+    await expect(tab(name)).toBeFocused();
+    await expect(tab(name)).toHaveAttribute("aria-selected", "true");
+  }
+  await expect(calls).toHaveText("history:click files:keyboard info:keyboard files:keyboard history:keyboard");
+  expect(await entries()).toBe(start + 1);
+
+  // Enter on a focused tab that is not current is a commit: it pushes. Back returns to the previous choice.
+  await tab("Files").focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\?record=files$/);
+  await expect(calls).toContainText("history:keyboard files:click");
+  expect(await entries()).toBe(start + 2);
+  await page.goBack();
+  await expect(page).toHaveURL(/\?record=history$/);
+  await expect(tab("History")).toHaveAttribute("aria-selected", "true");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/tabs\/a$/);
+  await expect(tab("Info")).toHaveAttribute("aria-selected", "true");
+});
+
 test("Page layouts prerender cleanly under Next's App Router: work, reading, two-column and reader (#149)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const [path, layout, heading] of [
