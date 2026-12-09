@@ -1553,6 +1553,11 @@ test("#341 tab-url: a project hook that wraps useTabParam counts (shared file, p
   put(web, "components/a2View.tsx", TABS_VIEW(`import { useLinkedTab } from "@/hooks/useLinkedTab";`, `useLinkedTab("a")`));
   put(web, "components/cView.tsx", TABS_VIEW(`import { useTab } from "@/hooks";`, `useTab("a")`));
   deepTabs(web, "b", `import useDefaultTab from "@/hooks/useDefaultTab";`, `useDefaultTab("a")`);
+  // a generic call, `useTabParam<(typeof TABS)[number]>(...)`, directly and in a wrapper (a real app wrote both)
+  put(web, "app/h/page.tsx", viewPage("@/components/hView"));
+  put(web, "components/hView.tsx", TABS_VIEW(`import { useTabParam } from "@semi/ui";`, `useTabParam<(typeof TABS)[number]>("a", { values: [...TABS] })`));
+  put(web, "hooks/useGenericTab.ts", `import { useTabParam } from "@semi/ui";\nexport function useGenericTab<T extends string>(values: readonly [T, ...T[]]) {\n  return useTabParam<T>(values[0], { values });\n}\n`);
+  deepTabs(web, "i", `import { useGenericTab } from "@/hooks/useGenericTab";`, `useGenericTab(["a"] as const)`);
   // negative: a wrapper that does not call useTabParam
   put(web, "app/d/page.tsx", viewPage("@/components/dView"));
   put(web, "components/dView.tsx", TABS_VIEW(`import { useLocalTab } from "@/hooks/useLocalTab";`, `useLocalTab("a")`));
@@ -1601,17 +1606,22 @@ test("#341 subpage-toolbar: a form page with a table is no list page; search <fo
   put(web, "components/People.tsx", `import { DataTable } from "@semi/ui";\nexport function People({ rows }) { return <><form role="search"><input name="q" /></form><DataTable label="Người" rows={rows} columns={[]} /></>; }\n`);
   put(web, "app/orders/page.tsx", pageOf("@/components/Orders", "Orders"));
   put(web, "components/Orders.tsx", `import { DataTable, FormActions, Modal } from "@semi/ui";\nexport function Orders({ rows }) { return <><Modal open onClose={() => {}} title="Tạo"><FormActions /></Modal><DataTable label="Đơn" rows={rows} columns={[]} /></>; }\n`);
+  // a Field row is a filter bar as often as a form; a useUnsavedGuard next to a create Drawer guards the Drawer's form
+  put(web, "app/trade/page.tsx", pageOf("@/components/Trade", "Trade"));
+  put(web, "components/Trade.tsx", `import { DataTable, Field } from "@semi/ui";\nexport function Trade({ rows }) { return <><Field label="Quốc gia"><input /></Field><DataTable label="Đối tác" rows={rows} columns={[]} /></>; }\n`);
+  put(web, "app/keys/page.tsx", pageOf("@/components/Keys", "Keys"));
+  put(web, "components/Keys.tsx", `import { DataTable, Drawer, Field, FormActions, useUnsavedGuard } from "@semi/ui";\nexport function Keys({ rows }) { useUnsavedGuard(false); return <><Drawer open onClose={() => {}} title="Tạo"><Field label="Tên"><input /></Field><FormActions /></Drawer><DataTable label="Key" rows={rows} columns={[]} /></>; }\n`);
   // a Field type or identifier is no form signal
   put(web, "app/fields/page.tsx", pageOf("@/components/Fields", "Fields"));
   put(web, "components/Fields.tsx", `import { DataTable } from "@semi/ui";\ntype Field = { id: string };\nexport function Fields({ rows }: { rows: Field[] }) { return <DataTable label="Trường" rows={rows} columns={[]} />; }\n`);
   // a legacy list in page.tsx: <form alone does not clear it, it stays blocking
   put(web, "app/legacy/page.tsx", `export default function P({ rows = [] }) { return <form><ul>{rows.map((r) => <li key={r} />)}</ul></form>; }\n`);
   const issues = toolbarIssues(root);
-  assert.deepEqual(issues.map((i) => i.file).sort(), ["app/fields/page.tsx", "app/legacy/page.tsx", "app/orders/page.tsx", "app/people/page.tsx"]);
+  assert.deepEqual(issues.map((i) => i.file).sort(), ["app/fields/page.tsx", "app/keys/page.tsx", "app/legacy/page.tsx", "app/orders/page.tsx", "app/people/page.tsx", "app/trade/page.tsx"]);
   assert.equal(issues.find((i) => i.file === "app/legacy/page.tsx").warnOnly, undefined, "legacy floor: still blocking");
   const a = auditProject(root).apps[0];
-  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /4\/4 list pages without/, "the form pages leave the question's counts");
-  assert.ok(a.structure.listPagesCount >= 6, "list / isList stay: the form pages are still list pages for the other checks");
+  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /6\/6 list pages without/, "the form pages leave the question's counts");
+  assert.ok(a.structure.listPagesCount >= 8, "list / isList stay: the form pages are still list pages for the other checks");
   rmSync(root, { recursive: true });
 });
 

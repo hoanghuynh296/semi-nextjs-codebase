@@ -608,15 +608,22 @@ function allowReason(sources) {
 }
 
 /**
- * A form page (#341): the file holds a JSX `<form`, `<FormActions` or `<Field`, or calls `useUnsavedGuard(`, outside
- * Modal / Drawer / Dialog / overlay components. A search `<form role="search">` is no form page; a `Field` type or
- * identifier does not count (JSX only).
+ * A form page (#341): the file holds a JSX `<form` or `<FormActions`, or calls `useUnsavedGuard(`, outside Modal /
+ * Drawer / Dialog / overlay components. Read on the real apps, three more pieces of the first reading were dropped:
+ * a `useUnsavedGuard(` call in a file that also renders an overlay guards that overlay's form (a list with a create
+ * Drawer), and a `<Field` alone is a filter row as often as a form, so it never counts by itself (a form page has
+ * `<form`, `<FormActions` or the guard next to its fields). A search `<form role="search">` is no form page; a `Field`
+ * type or identifier does not count (JSX only).
  */
 function hasFormSignal(src) {
   const code = stripComments(src);
-  const skip = [...jsxSpans(code, /^(?:Modal|Drawer|Dialog|Popover|DetailOverlay)$/), ...overlayComponentSpans(code)];
-  for (const m of code.matchAll(/\buseUnsavedGuard\s*\(|<(?:form|FormActions|Field)\b/g)) {
-    if (inSpans(skip, m.index)) continue;
+  const spans = [...jsxSpans(code, /^(?:Modal|Drawer|Dialog|Popover|DetailOverlay)$/), ...overlayComponentSpans(code)];
+  for (const m of code.matchAll(/\buseUnsavedGuard\s*\(|<(?:form|FormActions)\b/g)) {
+    if (inSpans(spans, m.index)) continue;
+    if (m[0].startsWith("use")) {
+      if (spans.length) continue;
+      return true;
+    }
     if (m[0] === "<form") {
       const { attrs } = jsxOpenTag(code, m.index);
       if (/\brole\s*=\s*\{?["']search["']/.test(attrs)) continue;
@@ -630,7 +637,7 @@ function hasFormSignal(src) {
 }
 
 /** A call of the URL-state hooks of @semi/ui (tabs and filters live in the URL). */
-const URL_STATE_RX = /\b(?:useTabParam|useFilterParams)\s*\(/;
+const URL_STATE_RX = /\b(?:useTabParam|useFilterParams)\s*(?:<[^>;{}]*>)?\s*\(/;
 
 /**
  * The text of what a name is defined as in one file (stripped code): a function / arrow body, a default export, an

@@ -188,7 +188,7 @@ prefixes) and only appear as one "Giữ nguyên" line.
 A single list page that is not a list (a wizard's result table, a report) says so in the code instead:
 `// semi-check-allow subpage-toolbar: <reason>` in its `page.tsx` or in the file that holds the list. The reason is
 required, it clears the page like `keep` does (a 1.6.0 blocking finding too), and the summary and `semi-check.md` print
-it. Form pages (`<form`, `<FormActions`, `<Field`, `useUnsavedGuard(` outside a Modal / Drawer) need no comment. A
+it. Form pages (`<form` or `<FormActions` outside a Modal / Drawer, or `useUnsavedGuard(` in a file with no overlay) need no comment. A
 tab strip whose URL state is in the app's own hook that wraps `useTabParam` needs none either.
 
 Options: `--no-write` (summary only), `--ci` (summary only, exit 1 while issues are left: a periodic check in the
