@@ -10,8 +10,8 @@ import { BAR_ICON } from "./barIcon";
 import { Icon } from "./Icon";
 import { Menu, type MenuItem } from "./Overlay";
 import { RadioGroup, Switch } from "./Choice";
-import { FilterOptions, type ListSelection } from "./FilterChipRow";
-import { NoResults, SearchField, useOptionSearch } from "./FilterSearch";
+import type { ListSelection } from "./FilterChipRow";
+import { composing, FilterOptionsList, NoResults, PANEL_SEARCH, SearchField, useOptionSearch } from "./FilterSearch";
 import { useDialog } from "./a11y";
 import { useSemiLocale } from "./locale";
 import type { FilterDef } from "./filterParams";
@@ -205,24 +205,22 @@ export function PhoneFilterBar({
   return idleRow(false);
 }
 
-// pinned to the top of the panel's scroller while its facet is in view
-const PANEL_SEARCH = "sticky top-0 z-10 bg-panel px-4 py-2 [&>svg]:left-7";
-
 function PanelRadios({ name, def, value, onChange }: { name: string; def: FilterDef; value: string; onChange: (value: string) => void }) {
   const { query, setQuery, shown } = useOptionSearch(def.options);
   return (
     <>
       {def.searchable && (
-        <div
-          className="contents"
+        <SearchField
+          className={PANEL_SEARCH}
+          label={def.label}
+          value={query}
+          onChange={setQuery}
           onKeyDown={(e) => {
-            if (e.key !== "Escape" || !query || e.nativeEvent.isComposing) return;
+            if (e.key !== "Escape" || !query || composing(e)) return;
             e.preventDefault(); // clears the search, the panel stays
             setQuery("");
           }}
-        >
-          <SearchField className={PANEL_SEARCH} label={def.label} value={query} onChange={setQuery} />
-        </div>
+        />
       )}
       <RadioGroup
         name={name}
@@ -375,7 +373,7 @@ export function FilterPanel({
                       {single ? (
                         <PanelRadios name={bodyId} def={f} value={current ?? ""} onChange={(v) => onChange(f.key, v === f.clearValue ? [] : [v], "replace")} />
                       ) : (
-                        <FilterOptions def={f} onChange={(s) => onChange(f.key, s)} className="max-h-none px-2.5 pb-3 pt-0" searchClassName={PANEL_SEARCH} />
+                        <FilterOptionsList def={f} onChange={(s) => onChange(f.key, s)} className="max-h-none px-2.5 pb-3 pt-0" searchClassName={PANEL_SEARCH} />
                       )}
                     </div>
                   )}

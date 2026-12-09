@@ -1,7 +1,7 @@
 {
   "title": "Filter panel",
   "group": "Forms",
-  "description": "Filters on phones: one segmented pill (the page's views · Bộ lọc with the count · sort and view settings) that opens a full-screen panel: sort first, booleans as switches, one accordion per filter (a radio group for a single-choice one), “Xem N kết quả” at the bottom. From sm the panel is a side sheet, also the “Bộ lọc” panel of a page with more filters than its chip row shows.",
+  "description": "Filters on phones: one segmented pill (the page's views · Bộ lọc with the count · sort and view settings) that opens a full-screen panel: sort first, booleans as switches, one accordion per filter (a radio group for a single-choice one, with a search field over it when `searchable`), “Xem N kết quả” at the bottom. From sm the panel is a side sheet, also the “Bộ lọc” panel of a page with more filters than its chip row shows.",
   "components": [
     "PhoneFilterBar",
     "FilterPanel"
@@ -23,7 +23,8 @@
   "a11y": [
     "The panel is a modal dialog named “Bộ lọc”: focus moves in, Tab stays inside, Escape closes and focus returns to the button that opened it.",
     "The Bộ lọc button's name is its text and the count (“Bộ lọc 2”); it has aria-haspopup=dialog and aria-expanded (filtersOpen).",
-    "Each accordion is a heading with a button (aria-expanded, aria-controls); the sort is a group of toggle buttons (aria-pressed). A single-choice filter's accordion holds a radio group; its heading shows the current value."
+    "Each accordion is a heading with a button (aria-expanded, aria-controls); the sort is a group of toggle buttons (aria-pressed). A single-choice filter's accordion holds a radio group; its heading shows the current value.",
+    "A searchable filter's accordion starts with a field named “Tìm kiếm <filter>”, pinned to the top while its list scrolls; it does not take focus when the accordion opens (no keyboard pops up). Escape in it clears the query first; the panel stays open."
   ],
   "notes": [
     "Changes apply at once (the list behind updates); “Xem N kết quả” only closes. Keep the open state in the URL (?filters=1) when Back should close it.",
@@ -35,6 +36,10 @@
     {
       "file": "phone",
       "title": "Phone bar and panel"
+    },
+    {
+      "file": "searchable",
+      "title": "Search in long lists (searchable)"
     }
   ]
 }

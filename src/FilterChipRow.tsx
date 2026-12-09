@@ -10,9 +10,8 @@ import { BAR_ICON } from "./barIcon";
 import { Icon, type IconName } from "./Icon";
 import { Popover } from "./Popover";
 import { Menu, type MenuItem } from "./Overlay";
-import { Checkbox } from "./Choice";
 import { useSemiLocale } from "./locale";
-import { composing, FilterSingleSearch, NoResults, SearchField, useOptionSearch } from "./FilterSearch";
+import { FilterOptionsList, FilterSingleSearch } from "./FilterSearch";
 import { MenuWrapContext } from "./menuWrap";
 import {
   activeFilterCount,
@@ -209,56 +208,8 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
 }
 
 /** The checkbox list of one multi filter (FilterChip's popover, FilterPanel's accordion). */
-export function FilterOptions({ def, onChange, className, searchClassName }: { def: FilterDef; onChange: (selected: string[]) => void; className?: string; /** Spacing of the search field of a `searchable` filter. */ searchClassName?: string }) {
-  const toggle = (value: string, checked: boolean) =>
-    onChange(checked ? [...def.selected, value] : def.selected.filter((s) => s !== value));
-  const { query, setQuery, shown } = useOptionSearch(def.options);
-  const searchable = def.searchable;
-  const list = (
-    <div data-semi="FilterOptions" role="group" aria-label={def.label} className={cn("flex flex-col gap-0.5 p-1.5 max-h-72 overflow-y-auto overscroll-contain", searchable && "flex-1 min-h-0 pt-0.5", className)}>
-      {(searchable ? shown : def.options)?.map((o) => (
-        <div key={o.value} className="flex items-center gap-2 min-h-9 px-2 rounded-control hover:bg-tint transition-hover">
-          <Checkbox
-            checked={def.selected.includes(o.value)}
-            onChange={(c) => toggle(o.value, c)}
-            label={
-              <span className="inline-flex items-center gap-2">
-                {o.icon && <Icon name={o.icon} size="md" className="text-muted shrink-0" />}
-                {o.label}
-              </span>
-            }
-            className="flex-1 min-w-0 py-1.5"
-          />
-          {o.count !== undefined && <span className="text-chrome text-muted tabular-nums">{o.count}</span>}
-        </div>
-      ))}
-      {searchable && shown.length === 0 && <NoResults />}
-    </div>
-  );
-  if (!searchable) return list;
-  return (
-    <div
-      className="flex flex-col min-h-0"
-      // ↑/↓ walk the field and the boxes; Escape clears the query first (the next one closes)
-      onKeyDown={(e) => {
-        if (composing(e)) return;
-        const items = [...e.currentTarget.querySelectorAll<HTMLElement>("input")];
-        const at = items.indexOf(e.target as HTMLElement);
-        if ((e.key === "ArrowDown" || e.key === "ArrowUp") && at >= 0) {
-          e.preventDefault();
-          items[Math.max(0, Math.min(items.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
-        } else if (e.key === "Escape" && query) {
-          e.preventDefault();
-          e.stopPropagation();
-          setQuery("");
-          items[0]?.focus();
-        }
-      }}
-    >
-      <SearchField className={searchClassName ?? "p-1.5 pb-1 [&>svg]:left-4.5"} label={def.label} value={query} onChange={setQuery} data-autofocus="" />
-      {list}
-    </div>
-  );
+export function FilterOptions({ def, onChange, className }: { def: FilterDef; onChange: (selected: string[]) => void; className?: string }) {
+  return <FilterOptionsList def={def} onChange={onChange} className={className} />;
 }
 
 /**
