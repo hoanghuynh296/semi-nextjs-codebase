@@ -14,6 +14,9 @@ export default function DescriptionListOrder() {
             {0}
           </DescriptionItem>
           <DescriptionItem term="Ghi chú" />
+          <DescriptionItem term="Mã giảm giá">{null}</DescriptionItem>
+          <DescriptionItem term="Bảo hành">{false}</DescriptionItem>
+          <DescriptionItem term="Người duyệt">{""}</DescriptionItem>
           <DescriptionItem term="Liên kết theo dõi">
             https://example.com/tracking/DH20260412VANPHATXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
           </DescriptionItem>

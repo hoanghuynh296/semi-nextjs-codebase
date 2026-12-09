@@ -33,9 +33,13 @@ test("DescriptionList · dl semantics, empty value and 0", async ({ page }) => {
   expect(await first.evaluate((el) => el.tagName)).toBe("DL");
   expect(await first.getAttribute("aria-label")).toBe("Chi tiết đơn hàng");
   expect(await first.evaluate((el) => [...el.children].every((c) => c.getAttribute("data-semi") === "DescriptionItem" && [...c.children].map((x) => x.tagName).join() === "DT,DD"))).toBe(true);
-  const note = first.locator("dd").filter({ hasText: "không có" });
-  await expect(note).toHaveCount(1);
-  expect(await note.locator("[aria-hidden=true]").textContent()).toBe("—");
+  // undefined, null, false and "" all show the dash and the screen-reader string
+  const empties = first.locator("dd").filter({ hasText: "không có" });
+  await expect(empties).toHaveCount(4);
+  for (const dd of await empties.all()) {
+    expect(await dd.locator("[aria-hidden=true]").textContent()).toBe("—");
+    await expect(dd.locator(".sr-only")).toHaveText("không có");
+  }
   await expect(first.locator("dd").nth(3)).toHaveText("0");
 });
 
@@ -72,4 +76,9 @@ test("DescriptionList · a long unbroken value wraps without overflow at 320px",
   await page.setViewportSize({ width: 320, height: 800 });
   await open(page, "dark");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  // the example preview scrolls sideways by itself, so check it and every value too
+  const preview = page.locator('[data-example="description-list/order"] [data-example-preview]');
+  expect(await preview.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  const over = await lists(page).locator("dd").evaluateAll((dds) => dds.filter((d) => d.scrollWidth > d.clientWidth + 1).length);
+  expect(over).toBe(0);
 });

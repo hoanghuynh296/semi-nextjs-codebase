@@ -8,7 +8,7 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 - `DescriptionList` and `DescriptionItem` (#340): a record's read-only label / value pairs as a real `<dl>` (`label`, `labelWidth` sm / md / lg, `card`, `numeric`). Side by side by the list's own width, term above value below it; an empty value shows "—" (read as `emptyValue`). Example and doc `examples/description-list/`.
 - Locale key `emptyValue` ("không có" / "none").
 
-**What apps must do.** An app with a complete `SemiStrings` object (a full custom locale, not a partial override) adds `emptyValue` (TS2739 names it). Everything else: nothing.
+**What apps must do.** An app with a complete `SemiStrings` object (a full custom locale, not a partial override) adds `emptyValue` (TS2741; TS2739 if other new keys are missing too). Everything else: nothing.
 
 ## 1.10.1 - 2026-12-09
 
