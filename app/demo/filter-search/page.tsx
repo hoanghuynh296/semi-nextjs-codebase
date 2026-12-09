@@ -51,7 +51,7 @@ export default function FilterSearchDraft() {
 
   return (
     <main className="min-h-screen bg-canvas p-4 sm:p-8">
-      <div className="mx-auto flex max-w-4xl flex-col gap-4">
+      <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-title font-semibold text-strong">Công ty (bản nháp #332)</h1>
           <ThemeToggle />
