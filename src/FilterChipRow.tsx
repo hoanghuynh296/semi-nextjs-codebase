@@ -12,6 +12,8 @@ import { Popover } from "./Popover";
 import { Menu, type MenuItem } from "./Overlay";
 import { Checkbox } from "./Choice";
 import { useSemiLocale } from "./locale";
+import { composing, FilterSingleSearch, NoResults, SearchField, useOptionSearch } from "./FilterSearch";
+import { MenuWrapContext } from "./menuWrap";
 import {
   activeFilterCount,
   clearFilters,
@@ -99,6 +101,9 @@ export function useListSelection(initial: string[] = []) {
 
 const CHIP =
   "shrink-0 inline-flex items-center gap-1.5 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-3 rounded-full text-ui font-medium whitespace-nowrap transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer";
+// a fixed width, so the popover does not jump while the list is filtered
+const SEARCH_WIDTH = 320;
+const SEARCH_PANEL = "p-0 flex flex-col overflow-hidden w-80 max-w-[calc(100vw-16px)]";
 const CHIP_ON = "bg-inverted text-on-inverted hover:bg-inverted-hover";
 const CHIP_OFF = "bg-subtle-button text-body hover:text-strong hover:bg-tint-hover";
 
@@ -111,6 +116,8 @@ const CHIP_OFF = "bg-subtle-button text-body hover:text-strong hover:bg-tint-hov
 export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selected: string[]) => void }) {
   const t = useSemiLocale();
   const on = def.selected.length > 0;
+  const [open, setOpen] = useState(false);
+  const chipRef = useRef<HTMLButtonElement>(null);
   const icon = def.icon && <Icon name={def.icon} size="md" className="icon-unset-3.5 shrink-0" />;
   if (def.kind === "switch") {
     return (
@@ -137,7 +144,22 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
       </button>
     );
     if (disabled) return trigger;
+    if (def.searchable) {
+      return (
+        <Popover data-semi="FilterChip" label={def.label} width={SEARCH_WIDTH} className={SEARCH_PANEL} open={open} onOpenChange={setOpen} trigger={React.cloneElement(trigger, { ref: chipRef })}>
+          <FilterSingleSearch
+            def={def}
+            onPick={(v) => {
+              onChange(v === def.clearValue ? [] : [v]);
+              setOpen(false);
+              chipRef.current?.focus();
+            }}
+          />
+        </Popover>
+      );
+    }
     return (
+      <MenuWrapContext.Provider value>
       <Menu data-semi="FilterChip"
         align="left"
         label={def.label}
@@ -151,6 +173,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
         }))}
         trigger={trigger}
       />
+      </MenuWrapContext.Provider>
     );
   }
   const first = def.options?.find((o) => o.value === def.selected[0]);
@@ -159,8 +182,8 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
   return (
     <Popover data-semi="FilterChip"
       label={def.label}
-      width={240}
-      className="p-0"
+      width={def.searchable ? SEARCH_WIDTH : 240}
+      className={def.searchable ? SEARCH_PANEL : "p-0 max-w-[min(360px,calc(100vw-16px))]"}
       trigger={
         <button type="button" aria-label={single ? `${def.label}: ${text}` : undefined} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}>
           {icon}
@@ -171,7 +194,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
     >
       <FilterOptions def={def} onChange={onChange} />
       {on && (
-        <div className="border-t border-divider p-1.5">
+        <div className="shrink-0 border-t border-divider p-1.5">
           <button
             type="button"
             onClick={() => onChange([])}
@@ -186,12 +209,14 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
 }
 
 /** The checkbox list of one multi filter (FilterChip's popover, FilterPanel's accordion). */
-export function FilterOptions({ def, onChange, className }: { def: FilterDef; onChange: (selected: string[]) => void; className?: string }) {
+export function FilterOptions({ def, onChange, className, searchClassName }: { def: FilterDef; onChange: (selected: string[]) => void; className?: string; /** Spacing of the search field of a `searchable` filter. */ searchClassName?: string }) {
   const toggle = (value: string, checked: boolean) =>
     onChange(checked ? [...def.selected, value] : def.selected.filter((s) => s !== value));
-  return (
-    <div data-semi="FilterOptions" role="group" aria-label={def.label} className={cn("flex flex-col gap-0.5 p-1.5 max-h-72 overflow-y-auto overscroll-contain", className)}>
-      {def.options?.map((o) => (
+  const { query, setQuery, shown } = useOptionSearch(def.options);
+  const searchable = def.searchable;
+  const list = (
+    <div data-semi="FilterOptions" role="group" aria-label={def.label} className={cn("flex flex-col gap-0.5 p-1.5 max-h-72 overflow-y-auto overscroll-contain", searchable && "flex-1 min-h-0 pt-0.5", className)}>
+      {(searchable ? shown : def.options)?.map((o) => (
         <div key={o.value} className="flex items-center gap-2 min-h-9 px-2 rounded-control hover:bg-tint transition-hover">
           <Checkbox
             checked={def.selected.includes(o.value)}
@@ -207,6 +232,31 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
           {o.count !== undefined && <span className="text-chrome text-muted tabular-nums">{o.count}</span>}
         </div>
       ))}
+      {searchable && shown.length === 0 && <NoResults />}
+    </div>
+  );
+  if (!searchable) return list;
+  return (
+    <div
+      className="flex flex-col min-h-0"
+      // ↑/↓ walk the field and the boxes; Escape clears the query first (the next one closes)
+      onKeyDown={(e) => {
+        if (composing(e)) return;
+        const items = [...e.currentTarget.querySelectorAll<HTMLElement>("input")];
+        const at = items.indexOf(e.target as HTMLElement);
+        if ((e.key === "ArrowDown" || e.key === "ArrowUp") && at >= 0) {
+          e.preventDefault();
+          items[Math.max(0, Math.min(items.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
+        } else if (e.key === "Escape" && query) {
+          e.preventDefault();
+          e.stopPropagation();
+          setQuery("");
+          items[0]?.focus();
+        }
+      }}
+    >
+      <SearchField className={searchClassName ?? "p-1.5 pb-1 [&>svg]:left-4.5"} label={def.label} value={query} onChange={setQuery} data-autofocus="" />
+      {list}
     </div>
   );
 }
