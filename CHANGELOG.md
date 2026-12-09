@@ -15,12 +15,15 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 ### Added
 
 - `DescriptionList` and `DescriptionItem` (#340): a record's read-only label / value pairs as a real `<dl>` (`label`, `labelWidth` sm / md / lg, `card`, `numeric`). Side by side by the list's own width, term above value below it; an empty value shows "—" (read as `emptyValue`). Example and doc `examples/description-list/`.
+- **`StepIndicator` (#339):** where the user is in an ordered multi-step flow (checkout, onboarding, device pairing, import): `<StepIndicator label value onChange? items={[{ id, label, disabled?, skipped? }]} />`. Before `value` = done, after = upcoming; `onChange` makes done and upcoming steps buttons (never called for the current step, which stays a focusable `aria-current="step"` button); omit it for read-only. `disabled` = not reachable (on a done step: cannot be reopened); `skipped` is a visible reason, said once to screen readers. One line that wraps from `sm`; below `sm` "Bước n / N · label" plus a hairline bar. Examples in `examples/step-indicator/`; the §19b screen review now points to it instead of "a hand-made stepper".
 - Locale key `emptyValue` ("không có" / "none").
 - **`// semi-check-allow subpage-toolbar: <reason>` (#341):** in a page's `page.tsx` or the file that holds its list, it keeps that page out of `subpage-toolbar` (a wizard's result table, a report), also a 1.6.0 blocking finding, like `keep` in `semi-lint.json`. The reason is required and is printed in the summary and in `semi-check.md`.
 
 **What apps must do.** An app with a complete `SemiStrings` object (a full custom locale, not a partial override) adds `emptyValue` (TS2741; TS2739 if other new keys are missing too). Everything else: nothing.
 
 **What apps must do (#341).** Nothing. Run `/semi-sync` for the new audit; a finding that went away was a false positive. A page that is a real exception and not a form adds the comment with its reason.
+
+**What apps must do (#339).** nothing, it is additive. An app that passes a **full `SemiStrings` object** (not a `Partial`) to `SemiLocaleProvider` gets TS2739 until it adds **2** keys: `stepDone` (`"đã xong"` / `"done"`) and `stepSkipped(reason)` (`` `bỏ qua: ${reason}` `` / `` `skipped: ${reason}` ``); same as the 1.8.0 and 1.5.0 entries. No migration script.
 
 ## 1.10.1 - 2026-12-09
 

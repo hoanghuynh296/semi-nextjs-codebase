@@ -86,6 +86,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Section header](section-header.md) | `SectionHeader` | Above a rail or a grid of MediaCards on a discovery, home or gallery page. |
 | [Segmented control](segmented-control.md) | `SegmentedControl` | 2–5 filter values shown in full, often with counts (Tất cả · Đang mở · Đang báo giá · Đã chốt). |
 | [Side panel](side-panel.md) | `SidePanel`, `SidePanelToggle` | Settings or layers beside a 3D view, map or editor. |
+| [StepIndicator](step-indicator.md) | `StepIndicator` | A flow of 3–8 ordered steps the user walks through: checkout, onboarding, device pairing, print job setup, data import. |
 | [Sticky context bar](sticky-context-bar.md) | `StickyContextBar`, `BarActions` | A list, grid or table page with a search and filters people change while they scroll (customers, suppliers, products). |
 | [Subpage toolbar](subpage-toolbar.md) | `SubpageToolbar`, `RefreshButton` | Every list or grid page. |
 | [Tabs](tabs.md) | `Tabs` | Sections of one object inside a card or dialog: Tổng quan / Hoạt động / Cài đặt. |

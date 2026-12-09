@@ -81,6 +81,7 @@ export * from "./CardActions";
 export * from "./WorkspaceLayout";
 export * from "./GuidedEmptyState";
 export * from "./FeatureIntro";
+export * from "./StepIndicator";
 export * from "./HintTextarea";
 export * from "./DetailOverlay";
 export * from "./InputGroup";

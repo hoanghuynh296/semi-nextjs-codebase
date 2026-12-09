@@ -17,6 +17,10 @@
     {
       "need": "A value on a continuous range",
       "use": "Slider"
+    },
+    {
+      "need": "An ordered multi-step flow",
+      "use": "StepIndicator"
     }
   ],
   "a11y": [

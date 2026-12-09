@@ -606,6 +606,15 @@
     ]
   },
   {
+    "id": "step-indicator",
+    "title": "StepIndicator",
+    "group": "Navigation & layout",
+    "description": "Where the user is in an ordered multi-step flow: done steps (reopenable), the current step, steps not reachable yet and an optional skipped one. One line that wraps from sm up; below sm \"Bước 2 / 6 · Ghép cột\" with a hairline bar.",
+    "components": [
+      "StepIndicator"
+    ]
+  },
+  {
     "id": "sticky-context-bar",
     "title": "Sticky context bar",
     "group": "Navigation & layout",
