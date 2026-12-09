@@ -11,10 +11,6 @@
   ],
   "instead": [
     {
-      "need": "An ordered multi-step flow",
-      "use": "StepIndicator"
-    },
-    {
       "need": "A small whole number to nudge (− value +)",
       "use": "Stepper"
     },
@@ -34,8 +30,9 @@
   "a11y": [
     "A <nav aria-label> with an <ol>; the current step has aria-current=\"step\" (at most one; none when value matches no id).",
     "Done and skipped are said in text for screen readers (\"đã xong\", \"bỏ qua: <lý do>\", the reason once), never by colour alone; the skipped reason is also visible caption text.",
-    "Reachable steps are buttons (Tab, Enter, Space; 44px hit area on a touch phone); the current step stays a focusable button and does not call onChange. Disabled and skipped steps are not tab stops. Without onChange nothing is focusable.",
-    "Below sm the list is replaced by one text line and a decorative bar (aria-hidden); the <nav> keeps its name."
+    "Reachable steps are buttons (Tab, Enter, Space; 24px marker target, passes WCAG 2.5.8 (the list is hidden below sm, so there is no 44px phone target)); the current step stays a focusable button and does not call onChange. Disabled and skipped steps are not tab stops. Without onChange nothing is focusable.",
+    "Below sm the list is replaced by one text line and a decorative bar (aria-hidden); the <nav> keeps its name.",
+    "When value matches no id, a phone (below sm) shows the plain read-only list of labels instead of the current-step line, so the named nav is never empty."
   ],
   "examples": [
     {
@@ -46,5 +43,12 @@
       "file": "states",
       "title": "Skipped, disabled and read-only"
     }
+  ],
+  "notes": [
+    "States, one row per step (position is relative to value). done (before value): check marker, text-body, sr \"đã xong\", a button when onChange is set and not disabled, calls onChange(id). done + disabled: same look, not a button, never calls onChange.",
+    "current (id === value): number marker on bg-inverted, text-strong, aria-current=\"step\", sr text none; with onChange a focusable button that does NOT call onChange (focus stays on it when value changes); without onChange plain text, no tab stop.",
+    "upcoming (after value): number marker, text-muted, a button when onChange is set and not disabled (calls onChange(id)); disabled = not reachable yet: not focusable, no onChange.",
+    "skipped (a string, before or after value): minus marker, text-muted, visible caption with the reason (aria-hidden) and sr \"bỏ qua: <reason>\" once; never a button or tab stop, never calls onChange. A skipped step that is value is current (aria-current, caption stays).",
+    "Read-only (onChange omitted): 0 buttons, 0 tab stops, the same text and markers. value matching no id: no current step, no aria-current. Empty items: renders nothing. A reachable step's label turns text-strong on hover."
   ]
 }

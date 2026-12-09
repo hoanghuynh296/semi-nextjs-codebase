@@ -33,6 +33,9 @@ export default function Page() {
       <div data-testid="skipped">
         <StepIndicator label="Skipped steps" value="c" onChange={(id) => setCalls((c) => [...c, "s:" + id])} items={ITEMS} />
       </div>
+      <div data-testid="skippedcurrent">
+        <StepIndicator label="Skipped current" value="a" onChange={(id) => setCalls((c) => [...c, "k:" + id])} items={ITEMS} />
+      </div>
       <div data-testid="readonly">
         <StepIndicator label="Read-only steps" value="b" items={[{ id: "a", label: "Find" }, { id: "b", label: "Pair" }, { id: "c", label: "Name" }]} />
       </div>

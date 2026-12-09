@@ -116,6 +116,33 @@ test("skipped: visible reason, said once, not a tab stop, never calls onChange",
   await expect(s.getByRole("button")).toHaveCount(2);
 });
 
+test("value on a skipped step: it is current, its caption and sr text stay, one aria-current, not a tab stop", async ({ page }) => {
+  await open(page);
+  const s = box(page, "skippedcurrent");
+  await expect(s.locator('[aria-current="step"]')).toHaveCount(1);
+  const li = s.locator("li").first();
+  await expect(li.locator('[aria-current="step"]')).toHaveCount(1);
+  await expect(li.getByText("Đã đăng nhập", { exact: true })).toBeVisible();
+  await expect(li).toContainText("bỏ qua: Đã đăng nhập");
+  await expect(li.getByRole("button")).toHaveCount(0);
+});
+
+test("a reachable step's label turns strong on hover", async ({ page }) => {
+  await open(page);
+  const label = box(page, "interactive").getByRole("button", { name: /^Five/ }).locator("span.font-medium");
+  const before = await label.evaluate((el) => getComputedStyle(el).color);
+  await label.hover();
+  await expect.poll(() => label.evaluate((el) => getComputedStyle(el).color)).not.toBe(before);
+});
+
+test("320px, value matches no id: the phone view is the plain list, not an empty nav", async ({ page }) => {
+  await open(page, { width: 320, height: 720 });
+  const n = box(page, "nomatch");
+  await expect(n.locator("ol.sm\\:hidden li", { hasText: "Alpha" })).toBeVisible();
+  await expect(n.locator("ol.sm\\:hidden li", { hasText: "Beta" })).toBeVisible();
+  await expect(n.getByRole("button")).toHaveCount(0);
+});
+
 for (const theme of ["dark", "light"] as const) {
   test(`docs examples: axe and contrast · ${theme}`, async ({ page }) => {
     await page.addInitScript((t) => localStorage.setItem("semi-theme", t), theme);
@@ -138,7 +165,7 @@ test("320px: one text line and no progressbar in the a11y tree; nothing spills",
   await expect(w.getByRole("progressbar")).toHaveCount(0);
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await expect(box(page, "nomatch").locator("li")).toHaveCount(2); // markup kept; the list is hidden below sm, the nav stays named
+  
 });
 
 test("long labels (8 steps) wrap from sm up: never scroll, never truncate", async ({ page }) => {
