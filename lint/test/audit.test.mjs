@@ -592,6 +592,14 @@ test("#145 audit detects 0.x brand.json schema, sales-hub-style semi-pending sta
   const structQ = a2.questions.find((q) => q.id === "page-headers-and-wrappers");
   assert.match(structQ.question, /1\/2 list pages without SubpageToolbar \/ StickyContextBar/);
   assert.deepEqual(a2.issues.filter((i) => i.check === "subpage-toolbar").map((i) => i.file), ["app/page.tsx"], "the question and the issues agree");
+  // an allowed page leaves both the issues and the question's counts (#341)
+  const pg = readFileSync(join(web, "app/page.tsx"), "utf8");
+  writeFileSync(join(web, "app/page.tsx"), `// semi-check-allow subpage-toolbar: a single-page tool\n${pg}`);
+  const a3 = auditProject(root).apps[0];
+  assert.deepEqual(a3.issues.filter((i) => i.check === "subpage-toolbar").map((i) => i.file), [], "the allowed page is no issue");
+  assert.ok(a3.kept.some((k) => k.allow && k.file === "app/page.tsx"));
+  const q3 = a3.questions.find((q) => q.id === "page-headers-and-wrappers");
+  assert.ok(!q3 || /(?:^|[^\d])0\/(?:0|1) list pages|\b0\/\d+ list pages/.test(q3.question) || !/ 1\/\d+ list pages/.test(q3.question), "and not in the question's counts");
 
   rmSync(root, { recursive: true });
 });
