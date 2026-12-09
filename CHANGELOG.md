@@ -4,7 +4,7 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
-## 1.11.0 - 2026-12-09
+## 1.11.0 - 2026-12-10
 
 **Summary.** Minor (#339, #340, #341, #344; group "v1.11.0"). New: `StepIndicator` (where the user is in an ordered multi-step flow, #339) and `DescriptionList` / `DescriptionItem` (a record's read-only label / value pairs, #340). Changed: `MinimalHeader` `left` is optional and docs no longer show a `Breadcrumb` under `AppShell`; `/semi-check` gains the warn-only `duplicate-breadcrumb` (#344). Fixed: `/semi-check` false positives of `tab-url` and `subpage-toolbar`, plus the `// semi-check-allow subpage-toolbar: <reason>` comment (#341). No export, prop or token is renamed or removed; `tokens/tokens.json`, `styles/`, `brand/generate.mjs` and `lint/semi-lint.mjs` are as in 1.10.1.
 
@@ -19,8 +19,8 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ### Added
 
-- **`StepIndicator` (#339):** where the user is in an ordered multi-step flow (checkout, onboarding, device pairing, import): `<StepIndicator label value onChange? items={[{ id, label, disabled?, skipped? }]} />`. Before `value` = done, after = upcoming; `onChange` makes done and upcoming steps buttons (never called for the current step, which stays a focusable `aria-current="step"` button); omit it for read-only. `disabled` = not reachable (on a done step: cannot be reopened); `skipped` is a visible reason, said once to screen readers. One line that wraps from `sm`; below `sm` "Bước n / N · label" plus a hairline bar. Examples in `examples/step-indicator/`; the §19b screen review now points to it instead of "a hand-made stepper". Locale keys `stepDone` and `stepSkipped(reason)`.
-- **`DescriptionList` and `DescriptionItem` (#340):** a record's read-only label / value pairs as a real `<dl>` (`label`, `labelWidth` sm / md / lg, `card`, `numeric`). Side by side by the list's own width, term above value below it; an empty value shows "—" (read as `emptyValue`). Example and doc `examples/description-list/`. Locale key `emptyValue` ("không có" / "none").
+- **`StepIndicator` (#339):** where the user is in an ordered multi-step flow (checkout, onboarding, device pairing, import): `<StepIndicator label value onChange? items={[{ id, label, disabled?, skipped? }]} />`. Before `value` = done, after = upcoming; `onChange` makes done and upcoming steps buttons (never called for the current step, which stays a focusable `aria-current="step"` button); omit it for read-only. `disabled` = not reachable (on a done step: cannot be reopened); `skipped` is a visible reason, said once to screen readers. One line that wraps from `sm`; below `sm` "Bước n / N · label" plus a hairline bar. Examples in `examples/step-indicator/`; the §19b screen review now points to it instead of "a hand-made stepper".
+- **`DescriptionList` and `DescriptionItem` (#340):** a record's read-only label / value pairs as a real `<dl>` (`label`, `labelWidth` sm / md / lg, `card`, `numeric`). Side by side by the list's own width, term above value below it; an empty value shows "—" (read as `emptyValue`). Example and doc `examples/description-list/`.
 - **`// semi-check-allow subpage-toolbar: <reason>` (#341):** in a page's `page.tsx` or the file that holds its list, it keeps that page out of `subpage-toolbar` (a wizard's result table, a report), also a 1.6.0 blocking finding, like `keep` in `semi-lint.json`. The reason is required and is printed in the summary and in `semi-check.md`.
 - **`/semi-check` `duplicate-breadcrumb` (#344):** warn-only, not in `--ci`: a `Breadcrumb` in the `left` of a `MinimalHeader` under an `AppShell` that shows the trail; silence with `keep`.
 
