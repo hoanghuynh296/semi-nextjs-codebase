@@ -266,13 +266,15 @@ test("FilterPanel at 375px: reopened with a searchable section left open, no fie
   await opener.click();
   const panel = page.getByRole("dialog", { name: "Bộ lọc" });
   await panel.getByRole("button", { name: "Quốc gia" }).click();
-  await expect(panel.getByRole("textbox", { name: "Tìm kiếm quốc gia" })).toBeVisible();
-  await panel.getByRole("button", { name: "Mã hàng" }).click();
-  await expect(panel.getByRole("textbox", { name: "Tìm kiếm mã hàng" })).toBeVisible();
-  await page.keyboard.press("Escape");
+  const field = panel.getByRole("textbox", { name: "Tìm kiếm quốc gia" });
+  await field.fill("duc");
+  // a section with a selection opens again with the panel
+  await panel.getByRole("checkbox", { name: "Đức" }).check();
+  await page.keyboard.press("Escape"); // clears the query
+  await page.keyboard.press("Escape"); // closes
   await expect(panel).toBeHidden();
   await opener.click();
-  await expect(panel).toBeVisible();
+  await expect(field).toBeVisible();
   await page.waitForTimeout(200);
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("INPUT");
 });
