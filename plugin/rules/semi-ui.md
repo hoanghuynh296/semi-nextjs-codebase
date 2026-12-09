@@ -13,7 +13,7 @@ Web UI here follows the **Semi Design System** (`@semi/ui`, repo `https://github
 - Each has its states: loading (skeleton of the real shape), empty (with the action that fills it), no result, error (what failed + retry, loaded data kept), no permission, too much data (long names, many rows).
 - A reversible destructive action runs at once with `toast.undo`; an irreversible one asks first (`confirmDelete`). Success is one toast, never a modal. Typed work is never lost (`useUnsavedGuard`); field errors sit under the field.
 - One way to start one job; one filled button per view; at most one secondary button beside it, the rest in a ⋯ `Menu`, danger last.
-- In a dialog, drawer or palette the first control to focus is `data-autofocus`, never React's `autoFocus` (it hides the opener, so closing loses focus).
+- In a dialog, never React's `autoFocus` (it hides the opener, so closing loses focus). `data-autofocus` opens the phone keyboard too: only where typing is the point (the palette); other fields leave it to `autoFocusFirstField`.
 - Not the generic AI screen: one main block (not four equal KPI cards); icons neutral unless they mean a status, only where they help scanning; proof (a real number, quote, product shot), not three icon feature cards.
 
 ## Colour

@@ -121,11 +121,12 @@ export function Command({
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   // Inside a dialog the focus trap focuses `data-autofocus` after it has recorded the opener (React's own `autoFocus`
-  // runs before it, so the trap took the input for the opener and gave focus back to the page body). Inline there is
-  // no trap: focus the input here.
+  // runs before it, so the trap took the input for the opener and gave focus back to the page body). The trap focuses
+  // it on every device, touch too: a palette exists to type (decision #342). Outside any dialog (inline) no trap
+  // does it: focus the input here.
   useEffect(() => {
     const el = inputRef.current;
-    if (autoFocus && el && !el.closest('[aria-modal="true"]')) el.focus({ preventScroll: true });
+    if (autoFocus && el && !el.closest('[role="dialog"]')) el.focus({ preventScroll: true });
   }, [autoFocus]);
   const results = useMemo(() => filterCommands(items, query), [items, query]);
   const enabled = results.map((r, i) => (r.disabled ? -1 : i)).filter((i) => i >= 0);

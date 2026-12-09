@@ -74,6 +74,34 @@ for (const kind of ["dialog", "palette"] as const) {
   });
 }
 
+test("Modal: Escape returns focus to the button that opened it (#342)", async ({ page }) => {
+  await open(page);
+  const opener = page.getByRole("button", { name: "Open modal", exact: true });
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  const modal = page.getByRole("dialog", { name: "Modal of the page" });
+  await expect(modal).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(modal).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
+test.describe("touch pointer", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test("the palette input still takes focus on open, and Escape returns to the opener (#342, deliberate: a palette is for typing)", async ({ page }) => {
+    await open(page);
+    expect(await page.evaluate(() => matchMedia("(pointer: fine)").matches)).toBe(false);
+    const opener = page.getByRole("button", { name: "Open palette", exact: true });
+    await opener.focus();
+    await opener.dispatchEvent("click");
+    const dlg = page.locator('[data-semi="CommandPalette"] [role="dialog"]');
+    await expect(dlg.getByRole("combobox")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dlg).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+});
+
 test("inline Command with autoFocus takes focus on mount (#342)", async ({ page }) => {
   await open(page);
   await expect(page.getByRole("combobox", { name: "Inline search" })).toBeFocused();
