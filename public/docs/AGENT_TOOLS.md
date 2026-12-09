@@ -39,7 +39,8 @@ Two managed blocks, re-read by every agent call, so both stay small:
 
 The Semi block holds the rules that apply to any UI edit and that `semi-lint` cannot check; the rules for choosing and
 building (shell, layouts, buttons, tabs, forms, page recipes) are the `semi-ui` skill, also shipped in the package at
-`node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`. A rule has one home between the two.
+`node_modules/@semi/ui/plugin/skills/semi-ui/SKILL.md`, with the scripts it runs (`look.mjs` and its imports; a test
+fails when the skill points to a file the package does not ship). A rule has one home between the two.
 
 **Where they live.** `/semi-sync` and `/semi-check` refresh a block where it already is. A new block goes to the web
 app's own `AGENTS.md` when the app folder has one, else to the repo root's. So in a repo whose root `AGENTS.md` also
