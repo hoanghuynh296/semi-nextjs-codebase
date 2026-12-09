@@ -5928,7 +5928,8 @@ value or the count.
 
 ### FilterOptions
 
-The checkbox list of one multi filter (FilterChip's popover, FilterPanel's accordion).
+The checkbox list of one multi filter (FilterChip's popover, FilterPanel's accordion). With `def.searchable` a search
+field sits above it: ↑/↓ walk the field and the boxes; Escape clears the query first (the next one closes).
 
 | Prop | Type | Default | Description |
 |---|---|---|---|

@@ -10,8 +10,8 @@ import { BAR_ICON } from "./barIcon";
 import { Icon } from "./Icon";
 import { Menu, type MenuItem } from "./Overlay";
 import { RadioGroup, Switch } from "./Choice";
-import type { ListSelection } from "./FilterChipRow";
-import { composing, FilterOptionsList, NoResults, PANEL_SEARCH, SearchField, useOptionSearch } from "./FilterSearch";
+import { FilterOptions, type ListSelection } from "./FilterChipRow";
+import { composing, NoResults, PANEL_SEARCH, SearchField, SearchPlacement, useOptionSearch } from "./FilterSearch";
 import { useDialog } from "./a11y";
 import { useSemiLocale } from "./locale";
 import type { FilterDef } from "./filterParams";
@@ -373,7 +373,9 @@ export function FilterPanel({
                       {single ? (
                         <PanelRadios name={bodyId} def={f} value={current ?? ""} onChange={(v) => onChange(f.key, v === f.clearValue ? [] : [v], "replace")} />
                       ) : (
-                        <FilterOptionsList def={f} onChange={(s) => onChange(f.key, s)} className="max-h-none px-2.5 pb-3 pt-0" searchClassName={PANEL_SEARCH} />
+                        <SearchPlacement.Provider value={PANEL_SEARCH}>
+                          <FilterOptions def={f} onChange={(s) => onChange(f.key, s)} className="max-h-none px-2.5 pb-3 pt-0" />
+                        </SearchPlacement.Provider>
                       )}
                     </div>
                   )}

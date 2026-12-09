@@ -231,3 +231,21 @@ test("a single chip without searchable keeps its radio menu", async ({ page }) =
   await expect(page.getByRole("menu", { name: "Hộp thư" }).getByRole("menuitemradio")).toHaveCount(4);
   await expect(page.getByRole("combobox")).toHaveCount(0);
 });
+
+test("Popover: a scroll while it is open does not pull focus back to its first field", async ({ page }) => {
+  await open(page, "/components/filter-chip-row/", "dark");
+  const chip = example(page, "filter-chip-row/searchable").getByRole("button", { name: "Quốc gia" });
+  await expect(async () => {
+    await chip.click();
+    await expect(page.getByRole("checkbox", { name: "Đức" })).toBeAttached({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  const pop = page.getByRole("dialog", { name: "Quốc gia" });
+  await page.keyboard.press("ArrowDown");
+  const first = pop.getByRole("checkbox").first();
+  await expect(first).toBeFocused();
+  // the list scrolls (the popover is placed again on every scroll)
+  await pop.locator('[data-semi="FilterOptions"]').evaluate((el) => el.scrollBy(0, 200));
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  await page.waitForTimeout(150);
+  await expect(first).toBeFocused();
+});

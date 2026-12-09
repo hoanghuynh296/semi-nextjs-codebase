@@ -327,7 +327,7 @@ function MenuPanel({
               <>
                 {lead}
                 <span className="flex-1 min-w-0">
-                  <span data-label className={cn("block semi-marks", wrap ? "break-words" : "truncate")}>
+                  <span data-label className={wrap ? "block break-words semi-marks" : "block truncate semi-marks"}>
                     {it.label}
                   </span>
                   {(it.description || reason) && (

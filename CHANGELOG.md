@@ -10,6 +10,7 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ### Fixed
 
+- **`Popover` keeps focus where the user took it (#332):** it moved focus back to its first field whenever it was placed again (a scroll or a resize while open), so a scroll could pull focus off a checkbox, and an Escape right after a list change could leave focus on the page instead of the trigger. Focus now moves in once per opening.
 - **Long labels in filter popovers and single-choice menus (#332):** a single chip's radio menu grew with its longest label (852px on a 1280px screen, past its right edge); its labels now wrap at 360px (at most the screen less 16px). A multi chip's popover is capped the same way. Short labels look as before.
 
 ## 1.9.1 - 2026-12-07
