@@ -116,4 +116,5 @@ apart from **"Thương hiệu"** changes made with `set`, so people in the produ
 requests" turned on once (ask the user; it is a repository setting). When it opens a pull request, review it with the
 user, merge, then run `update` + bump + tag as above. A red run means nothing was delivered or the rebuilt kit fails
 `semi-brand check` / `site` (that pull request does not trigger the Pages workflow's check, so this run is its check):
-read the log.
+read the log. Its `build` job runs npm with a read-only token; only the `pr` job, which runs no npm, can write. A pull
+request closed without merging is not opened again for that release.
