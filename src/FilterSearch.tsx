@@ -89,12 +89,14 @@ const Option = React.memo(function Option({ id, index, option, checked, active, 
 });
 
 /** The single-choice popover: a combobox over a listbox (↑/↓, Home/End, Enter picks, Escape clears then closes). */
-export function FilterSingleSearch({ def, onPick }: { def: FilterDef; onPick: (value: string) => void }) {
+export function FilterSingleSearch({ def, onPick, onClose }: { def: FilterDef; onPick: (value: string) => void; onClose: () => void }) {
   const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
   const current = def.selected[0] ?? def.clearValue;
   const { query, setQuery, shown } = useOptionSearch(def.options);
-  const [active, setActive] = useState(() => (def.options ?? []).findIndex((o) => o.value === current));
+  // with an empty query the chosen option is the active one (-1 when it is not in the list)
+  const chosen = (def.options ?? []).findIndex((o) => o.value === current);
+  const [active, setActive] = useState(chosen);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
   const pick = React.useCallback((v: string) => pickRef.current(v), []);
@@ -123,7 +125,7 @@ export function FilterSingleSearch({ def, onPick }: { def: FilterDef; onPick: (v
         value={query}
         onChange={(v) => {
           setQuery(v);
-          setActive(v.trim() ? 0 : -1);
+          setActive(v.trim() ? 0 : chosen);
           listRef.current?.scrollTo({ top: 0 });
         }}
         onKeyDown={(e) => {
@@ -135,14 +137,16 @@ export function FilterSingleSearch({ def, onPick }: { def: FilterDef; onPick: (v
             e.preventDefault();
             move(e.key === "Home" ? 0 : n - 1);
           } else if (e.key === "Enter") {
+            // picks the active option only: with nothing active and no query it closes and leaves the value as it is
             e.preventDefault();
-            const o = shown[active] ?? shown[0];
+            const o = active >= 0 ? shown[active] : undefined;
             if (o) pick(o.value);
+            else if (!query) onClose();
           } else if (e.key === "Escape" && query) {
             e.preventDefault();
             e.stopPropagation();
             setQuery("");
-            setActive(-1);
+            setActive(chosen);
           }
         }}
       />

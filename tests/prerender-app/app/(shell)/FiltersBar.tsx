@@ -13,6 +13,15 @@ export function FiltersBar() {
   const f = useFilterParams([
     { key: "status", label: "Status", options: [{ value: "new", label: "New" }, { value: "done", label: "Done" }] },
     { key: "paid", label: "Paid", kind: "switch" },
+    // a searchable single chip is a controlled Popover with a combobox + listbox (#332)
+    {
+      key: "wh",
+      label: "Warehouse",
+      kind: "single",
+      clearValue: "all",
+      searchable: true,
+      options: [{ value: "all", label: "All" }, ...Array.from({ length: 12 }, (_, i) => ({ value: `w${i + 1}`, label: `Warehouse ${i + 1}` }))],
+    },
   ]);
   const [view, setView] = useState<ViewMode>("list");
   const [open, setOpen] = useState(false);

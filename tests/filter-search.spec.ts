@@ -223,6 +223,60 @@ for (const theme of THEMES) {
   });
 }
 
+test("single: Enter with nothing active keeps the chosen value; Escape makes it active again", async ({ page }) => {
+  await open(page, "/components/filter-chip-row/", "dark");
+  const ex = example(page, "filter-chip-row/searchable");
+  await ex.getByRole("button", { name: "Mã hàng: Tất cả" }).click();
+  const pop = page.getByRole("dialog", { name: "Mã hàng" });
+  const field = pop.getByRole("combobox");
+  await field.fill("0102");
+  await page.keyboard.press("Enter");
+  const chip = ex.getByRole("button", { name: /^Mã hàng: 0102/ });
+  await expect(chip).toBeFocused();
+  // reopen, type, clear with Escape: the chosen option is active again, and Enter keeps it
+  await page.keyboard.press("Enter");
+  await field.fill("ca");
+  await page.keyboard.press("Escape");
+  await expect(field).toHaveValue("");
+  const chosen = pop.getByRole("option", { name: /^0102/ });
+  await expect(field).toHaveAttribute("aria-activedescendant", (await chosen.getAttribute("id"))!);
+  await page.keyboard.press("Enter");
+  await expect(pop).toBeHidden();
+  await expect(chip).toBeFocused();
+  // an erased query: the same
+  await page.keyboard.press("Enter");
+  await field.fill("tom");
+  await field.fill("");
+  await page.keyboard.press("Enter");
+  await expect(pop).toBeHidden();
+  await expect(chip).toBeVisible();
+  // a query with no match: Enter picks nothing and keeps the popover
+  await page.keyboard.press("Enter");
+  await field.fill("zzz");
+  await page.keyboard.press("Enter");
+  await expect(pop).toBeVisible();
+  await expect(ex.getByRole("button", { name: /^Mã hàng: 0102/ })).toBeVisible();
+});
+
+test("FilterPanel at 375px: reopened with a searchable section left open, no field takes focus", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 });
+  await open(page, "/components/filter-panel/", "light");
+  const ex = example(page, "filter-panel/searchable");
+  const opener = ex.getByRole("button", { name: "Bộ lọc" });
+  await opener.click();
+  const panel = page.getByRole("dialog", { name: "Bộ lọc" });
+  await panel.getByRole("button", { name: "Quốc gia" }).click();
+  await expect(panel.getByRole("textbox", { name: "Tìm kiếm quốc gia" })).toBeVisible();
+  await panel.getByRole("button", { name: "Mã hàng" }).click();
+  await expect(panel.getByRole("textbox", { name: "Tìm kiếm mã hàng" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await opener.click();
+  await expect(panel).toBeVisible();
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("INPUT");
+});
+
 test("a single chip without searchable keeps its radio menu", async ({ page }) => {
   await open(page, "/components/filter-chip-row/", "dark");
   const chip = example(page, "filter-chip-row/views").getByRole("button", { name: "Hộp thư: Tất cả" });

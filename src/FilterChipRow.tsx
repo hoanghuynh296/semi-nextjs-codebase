@@ -11,7 +11,7 @@ import { Icon, type IconName } from "./Icon";
 import { Popover } from "./Popover";
 import { Menu, type MenuItem } from "./Overlay";
 import { useSemiLocale } from "./locale";
-import { composing, FilterSingleSearch, NoResults, SearchField, SearchPlacement, useOptionSearch } from "./FilterSearch";
+import { composing, FilterSingleSearch, NoResults, POPOVER_SEARCH, SearchField, SearchPlacement, useOptionSearch } from "./FilterSearch";
 import { Checkbox } from "./Choice";
 import { MenuWrapContext } from "./menuWrap";
 import {
@@ -143,7 +143,11 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
         <Icon name="chevronDown" size="sm" className="shrink-0 opacity-70" />
       </button>
     );
-    if (disabled) return trigger;
+    if (disabled) {
+      // options gone while open (a reload): it must not open by itself when they are back
+      if (open) setOpen(false);
+      return trigger;
+    }
     if (def.searchable) {
       return (
         <Popover data-semi="FilterChip" label={def.label} width={SEARCH_WIDTH} className={SEARCH_PANEL} open={open} onOpenChange={setOpen} trigger={React.cloneElement(trigger, { ref: chipRef })}>
@@ -151,6 +155,10 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
             def={def}
             onPick={(v) => {
               onChange(v === def.clearValue ? [] : [v]);
+              setOpen(false);
+              chipRef.current?.focus();
+            }}
+            onClose={() => {
               setOpen(false);
               chipRef.current?.focus();
             }}
@@ -258,7 +266,8 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
         }
       }}
     >
-      <SearchField className={searchClassName} label={def.label} value={query} onChange={setQuery} data-autofocus="" />
+      {/* the popover's field takes focus; in FilterPanel it never does (no keyboard pops up on a phone) */}
+      <SearchField className={searchClassName} label={def.label} value={query} onChange={setQuery} data-autofocus={searchClassName === POPOVER_SEARCH ? "" : undefined} />
       {list}
     </div>
   );
