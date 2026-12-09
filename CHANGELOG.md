@@ -4,6 +4,16 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+### Fixed
+
+- **`/semi-check` false positives (#341):** `tab-url` no longer reports a tab strip whose URL state is in the app's own `use*` hook wrapping `useTabParam` / `useFilterParams` (one level: the hook is found from its import at any depth, also when its file is shared or past depth 3; a hook in a sibling file of the tab strip the page renders counts too). `subpage-toolbar` no longer reports a form page (JSX `<form`, `<FormActions`, `<Field` or `useUnsavedGuard(` in the file that holds the list, outside Modal / Drawer): such a page leaves the finding and the structure question's counts. Both change a warning's reach only; nothing new in `--ci` / `--verify` (a 1.6.0 blocking `subpage-toolbar` finding stays blocking after form signals).
+
+### Added
+
+- **`// semi-check-allow subpage-toolbar: <reason>` (#341):** in a page's `page.tsx` or the file that holds its list, it keeps that page out of `subpage-toolbar` (a wizard's result table, a report), also a 1.6.0 blocking finding, like `keep` in `semi-lint.json`. The reason is required and is printed in the summary and in `semi-check.md`.
+
+**What apps must do.** Nothing. Run `/semi-sync` for the new audit; a finding that went away was a false positive. A page that is a real exception and not a form adds the comment with its reason.
+
 ## 1.10.1 - 2026-12-09
 
 **Summary.** Patch (#345, #346; group "v1.10.1"). Fixed: `AppShell` keeps its padding and max-width when a kept-alive hidden `Page` sits beside a visible plain view under Next 16 `cacheComponents` (#343); `CommandPalette` / `CommandDialog` search row follows the panel's rounded top corners, closing returns focus to the opener, and a picked item that focuses a field or opens a `Drawer` keeps focus there (#342). Added: the `/semi-check` `page-wrapper` warning (warn-only, #343). No export, prop or token is renamed or removed; `tokens/tokens.json`, `lint/semi-lint.mjs` and `brand/generate.mjs` are as in 1.10.0.

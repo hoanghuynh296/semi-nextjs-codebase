@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { auditFileState, auditProject, formatDetails, formatSummary, isListPage, totals, writeAuditFile } from "../../plugin/skills/semi-check/scripts/audit.mjs";
+import { auditFileState, auditProject, fingerprint, formatDetails, formatSummary, isListPage, totals, writeAuditFile } from "../../plugin/skills/semi-check/scripts/audit.mjs";
 import { findSemiGate } from "../../plugin/skills/semi-new-app/scripts/gate.mjs";
 import { agentRuleDirs, rulesInBoth, wireAgentsMd, wireBrandAgents, wireLintGate } from "../../plugin/skills/semi-new-app/scripts/setup.mjs";
 
@@ -1525,5 +1525,110 @@ test("#343 page-wrapper: an AppHeader-only app and an app with no shell stay cle
   assert.deepEqual(checkIssues(root, "page-wrapper"), []);
   writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\n` + LAYOUT);
   assert.deepEqual(checkIssues(root, "page-wrapper"), []);
+  rmSync(root, { recursive: true });
+});
+
+// ---- #341: tab-url follows one wrapper hook; subpage-toolbar leaves form pages and allow comments out ----
+const TABS_VIEW = (hookImport, hookCall) =>
+  `import { PillTabs } from "@semi/ui";\n${hookImport}\nexport function View() {\n  const [tab, setTab] = ${hookCall};\n  return <PillTabs label="Mục" value={tab} onChange={setTab} items={[{ key: "a", label: "A" }]} />;\n}\n`;
+const viewPage = (view) => `import { View } from "${view}";\nexport default function P() { return <View />; }\n`;
+
+/** page -> V1 -> V2 -> V3 (the tab strip, depth 3) -> the hook file (depth 4, past MAX_DEPTH). */
+function deepTabs(web, route, hookImport, hookCall) {
+  put(web, `app/${route}/page.tsx`, viewPage(`@/components/${route}/V1`));
+  put(web, `components/${route}/V1.tsx`, `import { V2 } from "./V2";\nexport function View() { return <V2 />; }\n`);
+  put(web, `components/${route}/V2.tsx`, `import { V3 } from "./V3";\nexport function V2() { return <V3 />; }\n`);
+  put(web, `components/${route}/V3.tsx`, TABS_VIEW(hookImport, hookCall).replace("function View", "function V3"));
+}
+
+test("#341 tab-url: a project hook that wraps useTabParam counts (shared file, past depth 3, default arrow, renamed barrel re-export); one that does not stays reported", () => {
+  const { root, web } = cleanApp();
+  put(web, "hooks/useLinkedTab.ts", `import { useTabParam } from "@semi/ui";\nexport function useLinkedTab(d: string) {\n  const x = useTabParam("tab", d);\n  return x;\n}\n`);
+  put(web, "hooks/useDefaultTab.ts", `import { useTabParam } from "@semi/ui";\nconst useDefaultTab = (d: string) => useTabParam("tab", d);\nexport default useDefaultTab;\n`);
+  put(web, "hooks/index.ts", `export { useLinkedTab as useTab } from "./useLinkedTab";\n`);
+  put(web, "hooks/useLocalTab.ts", `import { useState } from "react";\nexport function useLocalTab(d: string) { return useState(d); }\n`);
+  // the wrapper's file is reached by 3 pages of 6: shared, so the page's own files no longer hold it
+  for (const n of ["a", "a2", "c"]) put(web, `app/${n}/page.tsx`, viewPage(`@/components/${n}View`));
+  put(web, "components/aView.tsx", TABS_VIEW(`import { useLinkedTab } from "@/hooks/useLinkedTab";`, `useLinkedTab("a")`));
+  put(web, "components/a2View.tsx", TABS_VIEW(`import { useLinkedTab } from "@/hooks/useLinkedTab";`, `useLinkedTab("a")`));
+  put(web, "components/cView.tsx", TABS_VIEW(`import { useTab } from "@/hooks";`, `useTab("a")`));
+  deepTabs(web, "b", `import useDefaultTab from "@/hooks/useDefaultTab";`, `useDefaultTab("a")`);
+  // negative: a wrapper that does not call useTabParam
+  put(web, "app/d/page.tsx", viewPage("@/components/dView"));
+  put(web, "components/dView.tsx", TABS_VIEW(`import { useLocalTab } from "@/hooks/useLocalTab";`, `useLocalTab("a")`));
+  const hits = checkIssues(root, "tab-url");
+  assert.deepEqual(hits.map((h) => h.file), ["app/d/page.tsx"]);
+  assert.equal(hits[0].warnOnly, true);
+  rmSync(root, { recursive: true });
+});
+
+test("#341 tab-url: a hook in a sibling file the page renders counts; an unimported sibling does not; a wrapper past depth 3 is read and hashed", () => {
+  const { root, web } = cleanApp();
+  put(web, "hooks/useLinkedTab.ts", `import { useTabParam } from "@semi/ui";\nexport const useLinkedTab = (d: string) => useTabParam("tab", d);\n`);
+  // e1 renders ETabs (own) + EShell (shared by e1..e3, so not part of e1's own files); the hook is called in EShell
+  put(web, "components/e/EShell.tsx", `import { useLinkedTab } from "@/hooks/useLinkedTab";\nexport function EShell({ children }) { useLinkedTab("a"); return <section>{children}</section>; }\n`);
+  put(web, "components/e/ETabs.tsx", `import { PillTabs } from "@semi/ui";\nexport function ETabs({ tab, setTab }) { return <PillTabs label="Mục" value={tab} onChange={setTab} items={[{ key: "a", label: "A" }]} />; }\n`);
+  put(web, "app/e1/page.tsx", `import { EShell } from "@/components/e/EShell";\nimport { ETabs } from "@/components/e/ETabs";\nexport default function P() { return <EShell><ETabs tab="a" setTab={() => {}} /></EShell>; }\n`);
+  for (const n of ["e2", "e3"]) put(web, `app/${n}/page.tsx`, `import { EShell } from "@/components/e/EShell";\nexport default function P() { return <EShell />; }\n`);
+  // negative: the hook is in a file of the folder that nothing imports
+  put(web, "components/f/Orphan.tsx", `import { useTabParam } from "@semi/ui";\nexport function Orphan() { useTabParam("tab", "a"); return null; }\n`);
+  put(web, "components/f/FTabs.tsx", `import { PillTabs } from "@semi/ui";\nexport function FTabs({ tab, setTab }) { return <PillTabs label="Mục" value={tab} onChange={setTab} items={[{ key: "a", label: "A" }]} />; }\n`);
+  put(web, "app/f/page.tsx", `import { FTabs } from "@/components/f/FTabs";\nexport default function P() { return <FTabs tab="a" setTab={() => {}} />; }\n`);
+  assert.deepEqual(checkIssues(root, "tab-url").map((h) => h.file), ["app/f/page.tsx"]);
+  // depth: page -> V1 -> V2 -> V3 (the tab strip, depth 3) -> hook (depth 4, past MAX_DEPTH, read as the definition)
+  deepTabs(web, "g", `import { useDeep } from "@/hooks/useDeep";`, `useDeep("a")`);
+  put(web, "hooks/useDeep.ts", `import { useTabParam } from "@semi/ui";\nexport const useDeep = (d: string) => useTabParam("tab", d);\n`);
+  assert.deepEqual(checkIssues(root, "tab-url").map((h) => h.file), ["app/f/page.tsx"]);
+  const before = fingerprint(web);
+  put(web, "hooks/useDeep.ts", `import { useState } from "react";\nexport const useDeep = (d: string) => useState(d);\n`);
+  assert.notEqual(fingerprint(web), before, "the definition file read past depth 3 is hashed");
+  assert.deepEqual(checkIssues(root, "tab-url").map((h) => h.file).sort(), ["app/f/page.tsx", "app/g/page.tsx"], "and the audit follows the edit");
+  rmSync(root, { recursive: true });
+});
+
+const FORM_VIEW = `import { DataTable, Field, FormActions } from "@semi/ui";\nexport function NewTaskForm({ rows }) {\n  return <form><Field label="Tên" /><DataTable label="Đã chọn" rows={rows} columns={[]} /><FormActions /></form>;\n}\n`;
+const pageOf = (view, name) => `import { ${name} } from "${view}";\nexport default function P() { return <${name} rows={[]} />; }\n`;
+
+test("#341 subpage-toolbar: a form page with a table is no list page; search <form>, a create Modal with FormActions, a legacy list with <form> stay reported", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/tasks/new/page.tsx", pageOf("@/components/NewTaskForm", "NewTaskForm"));
+  put(web, "components/NewTaskForm.tsx", FORM_VIEW);
+  // a useUnsavedGuard call alone is a form signal
+  put(web, "app/tasks/edit/page.tsx", pageOf("@/components/EditTask", "EditTask"));
+  put(web, "components/EditTask.tsx", `import { DataTable, useUnsavedGuard } from "@semi/ui";\nexport function EditTask({ rows }) { useUnsavedGuard(true); return <DataTable label="x" rows={rows} columns={[]} />; }\n`);
+  // negatives
+  put(web, "app/people/page.tsx", pageOf("@/components/People", "People"));
+  put(web, "components/People.tsx", `import { DataTable } from "@semi/ui";\nexport function People({ rows }) { return <><form role="search"><input name="q" /></form><DataTable label="Người" rows={rows} columns={[]} /></>; }\n`);
+  put(web, "app/orders/page.tsx", pageOf("@/components/Orders", "Orders"));
+  put(web, "components/Orders.tsx", `import { DataTable, FormActions, Modal } from "@semi/ui";\nexport function Orders({ rows }) { return <><Modal open onClose={() => {}} title="Tạo"><FormActions /></Modal><DataTable label="Đơn" rows={rows} columns={[]} /></>; }\n`);
+  // a Field type or identifier is no form signal
+  put(web, "app/fields/page.tsx", pageOf("@/components/Fields", "Fields"));
+  put(web, "components/Fields.tsx", `import { DataTable } from "@semi/ui";\ntype Field = { id: string };\nexport function Fields({ rows }: { rows: Field[] }) { return <DataTable label="Trường" rows={rows} columns={[]} />; }\n`);
+  // a legacy list in page.tsx: <form alone does not clear it, it stays blocking
+  put(web, "app/legacy/page.tsx", `export default function P({ rows = [] }) { return <form><ul>{rows.map((r) => <li key={r} />)}</ul></form>; }\n`);
+  const issues = toolbarIssues(root);
+  assert.deepEqual(issues.map((i) => i.file).sort(), ["app/fields/page.tsx", "app/legacy/page.tsx", "app/orders/page.tsx", "app/people/page.tsx"]);
+  assert.equal(issues.find((i) => i.file === "app/legacy/page.tsx").warnOnly, undefined, "legacy floor: still blocking");
+  const a = auditProject(root).apps[0];
+  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /4\/4 list pages without/, "the form pages leave the question's counts");
+  assert.ok(a.structure.listPagesCount >= 6, "list / isList stay: the form pages are still list pages for the other checks");
+  rmSync(root, { recursive: true });
+});
+
+test("#341 subpage-toolbar: // semi-check-allow subpage-toolbar: <reason> moves the page to kept with its reason (also a legacy one); no reason does not count", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/import/page.tsx", pageOf("@/components/import/Report", "Report"));
+  put(web, "components/import/Report.tsx", `import { DataTable } from "@semi/ui";\n// semi-check-allow subpage-toolbar: wizard result step, a toolbar would be wrong\nexport function Report({ rows }) { return <DataTable label="Kết quả" rows={rows} columns={[]} />; }\n`);
+  put(web, "app/people/page.tsx", pageOf("@/components/People", "People"));
+  put(web, "components/People.tsx", `import { DataTable } from "@semi/ui";\n// semi-check-allow subpage-toolbar:\nexport function People({ rows }) { return <DataTable label="Người" rows={rows} columns={[]} />; }\n`);
+  // a legacy page.tsx list: the allow comment, like keep, clears the blocking finding too
+  put(web, "app/old/page.tsx", `// semi-check-allow subpage-toolbar: one-off import log\nexport default function P({ rows = [] }) { return <ul>{rows.map((r) => <li key={r} />)}</ul>; }\n`);
+  const r = auditProject(root);
+  const a = r.apps[0];
+  assert.deepEqual(toolbarIssues(root).map((i) => i.file), ["app/people/page.tsx"], "an empty reason does not count");
+  assert.deepEqual(a.kept.filter((k) => k.allow).map((k) => `${k.file}|${k.reason}`).sort(), ["app/import/page.tsx|wizard result step, a toolbar would be wrong", "app/old/page.tsx|one-off import log"]);
+  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /1\/1 list pages without/, "two allowed pages leave the count");
+  assert.match(formatSummary(r), /semi-check-allow subpage-toolbar.*app\/import\/page\.tsx.*wizard result step/);
+  assert.match(formatDetails(r), /`subpage-toolbar` `app\/import\/page\.tsx`: wizard result step, a toolbar would be wrong/);
   rmSync(root, { recursive: true });
 });
