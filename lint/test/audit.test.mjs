@@ -1517,3 +1517,13 @@ test("#343 page-wrapper: PageTitle / SubpageToolbar under an AppShell layout wit
   assert.deepEqual(checkIssues(root, "page-wrapper"), []);
   rmSync(root, { recursive: true });
 });
+
+test("#343 page-wrapper: an AppHeader-only app and an app with no shell stay clean", () => {
+  const { root, web } = cleanApp();
+  writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\nimport { AppHeader } from "@semi/ui";\n` + LAYOUT.replace("<body>", "<body><ThemeProvider><AppHeader title=\"Studio\" />").replace("</body>", "</ThemeProvider></body>"));
+  put(web, "app/studio/page.tsx", `import { PageTitle } from "@semi/ui";\nexport default function P() { return <><PageTitle title="Studio" /><canvas /></>; }\n`);
+  assert.deepEqual(checkIssues(root, "page-wrapper"), []);
+  writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\n` + LAYOUT);
+  assert.deepEqual(checkIssues(root, "page-wrapper"), []);
+  rmSync(root, { recursive: true });
+});

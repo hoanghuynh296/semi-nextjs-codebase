@@ -192,8 +192,8 @@ page or modal), the nav's main action, the active big-tab underline, attention b
 action is a neutral button. **When to use which** (buttons, tabs, page layouts): `DESIGN_SYSTEM.md` §0. Moving from
 0.x: `MIGRATION-1.0.md`. All T1–T9 1.0 components, tokens, lint rules and motion are shipped; never build a local stand-in.
 Shell: `AppShell` (the nav panel and the content column on `bg-canvas`; the route header with crumbs and the account
-avatar menu above the content card), pages with `PageTitle` (+ `actions`) or
-`SubpageToolbar title`, list pages with `StickyContextBar`. Phones (`< md`) get the route header's menu button and the full-screen
+avatar menu above the content card), every route view a `Page` (title and `actions` through `Page`; a `SubpageToolbar title`
+inside it), list pages with `StickyContextBar`. Phones (`< md`) get the route header's menu button and the full-screen
 drawer; never a hand-made slide-over. `mobileNav="tabs"` keeps `MobileTabBar`, with `mobileTabIds` naming its items.
 
 **Tokens (1.0, full list and values: `docs/TOKENS.md`):** one look, pure neutral surfaces the same for every brand.

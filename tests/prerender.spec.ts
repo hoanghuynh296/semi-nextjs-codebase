@@ -614,3 +614,30 @@ test("a hidden Page (Activity) beside a visible plain view keeps the shell paddi
   await expect(page.locator("[data-page-layout]")).toBeHidden(); // the Page is mounted and hidden, not absent
   await expect(page.locator("[data-page-layout]")).toHaveCount(1);
 });
+
+test("a hidden Page inside PageEnter keeps the shell padding; a visible Page, two-column and fixed Page still own the shell (#343)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const box = () =>
+    page.locator("[data-shell-container]").first().evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { pad: [s.paddingTop, s.paddingLeft, s.paddingRight, s.paddingBottom].join(" "), max: s.maxWidth };
+    });
+  const open = async (path: string) => {
+    await page.goto(`${BASE}/${path}`);
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(300);
+  };
+  await open("shell-plain-view");
+  const plain = await box();
+  await open("shell-hidden-enter");
+  await expect(page.locator("[data-page-layout]")).toBeHidden();
+  await expect(page.locator("[data-page-layout]")).toHaveCount(1);
+  expect(await box()).toEqual(plain);
+  // a visible Page: the shell container is zeroed, as before
+  await open("shell-visible-page");
+  expect(await box()).toEqual({ pad: "0px 0px 0px 0px", max: "none" });
+  await open("shell-visible-two-column");
+  expect(await page.locator("[data-shell-card]").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  await open("shell-visible-fixed");
+  expect(await page.locator("[data-shell-card]").evaluate((el) => getComputedStyle(el).overflowY)).toBe("hidden");
+});

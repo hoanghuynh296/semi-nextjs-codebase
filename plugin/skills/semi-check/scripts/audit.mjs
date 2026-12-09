@@ -1277,10 +1277,10 @@ export function auditSingleApp(cwd) {
       }
     }
 
-    // 11. page-wrapper (#343): inside an AppShell every route view is a `Page`. A view that draws PageTitle /
+    // 11. page-wrapper (#343): inside an AppShell (not AppHeader-only apps, §4b) every route view is a `Page`. A view that draws PageTitle /
     // SubpageToolbar by hand has no Page owning the card padding, and a kept-alive hidden Page (Next 16
     // cacheComponents / Activity) beside it used to strip that padding (fixed in 1.10.1; the mix is still wrong).
-    if (!redirectOnly && !interceptOrSlot && !AUTH_OR_UTILITY_ROUTE_RX.test(gp.rel) && pagesWithShell.includes(gp)) {
+    if (!redirectOnly && !interceptOrSlot && !AUTH_OR_UTILITY_ROUTE_RX.test(gp.rel) && allPageFiles.some((f) => /\bAppShell\b/.test(cleanOf(f)))) {
       const codes = allPageFiles.map((f) => ({ f, code: cleanOf(f) }));
       const hasPage = codes.some(({ code }) => /<Page(?![A-Za-z0-9_$])/.test(code));
       const bare = hasPage ? null : codes.find(({ code }) => /<(?:PageTitle|SubpageToolbar)(?![A-Za-z0-9_$])/.test(code));
