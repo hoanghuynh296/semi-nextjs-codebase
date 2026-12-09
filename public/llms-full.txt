@@ -8,7 +8,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 ## Machine-readable
 
-- [components.json](./components.json): all 181 components, hooks and constants with props, summaries and their doc page
+- [components.json](./components.json): all 183 components, hooks and constants with props, summaries and their doc page
 - [docs/components/README.md](./docs/components/README.md): every component doc by group, with when to use it
 - [QUICK_REF.md](./docs/QUICK_REF.md): Quick reference: the rules and imports to read before any UI change
 - [DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md): Full design system rules (layout, colour, components, accessibility, anti-patterns)
@@ -92,7 +92,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [List + reader](./components/list-reader/) ([markdown](./docs/components/list-reader.md)): A list card beside a reader card (`ListReaderLayout`) with a sticky one-row `ReaderHeader` (wrapping title left, [•••] then one main action right, top-aligned, identical button height). Each panel scrolls independently on `AppShell page="fixed"` / `Page fixed` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`) and `RouteHeader` breadcrumbs (`useRecordCrumb`); when the layout is too narrow for the list and a 360px reader (its own width, not the viewport), the reader replaces the list with a Back button. Components: ListReaderLayout, ReaderHeader.
 - [Mega menu](./components/mega-menu/) ([markdown](./docs/components/mega-menu.md)): A flyout of links in category columns: a text-overline header per column, links with a grey icon, a hint and a New badge, and a See all link. AppShell opens it beside the sidebar from a nav item with mega; an app can open it from its own trigger. Components: MegaMenu.
 - [Menubar](./components/menubar/) ([markdown](./docs/components/menubar.md)): The menu bar of a desktop-style tool (Tệp · Sửa · Xem): menus that open from a bar and behave like Menu. Components: Menubar.
-- [Minimal header](./components/minimal-header/) ([markdown](./docs/components/minimal-header.md)): The top row of a detail or settings page inside AppShell: where the page sits on the left (a Breadcrumb), one text link and one primary action on the right. The page's own heading follows it. Components: MinimalHeader.
+- [Minimal header](./components/minimal-header/) ([markdown](./docs/components/minimal-header.md)): The top row of a detail or settings page inside AppShell: one text link and one primary action on the right. Under AppShell it has no `left` (the route header already shows the Breadcrumb via useRecordCrumb); `left` is a short title when no PageTitle follows, or a Breadcrumb in a frame without AppShell. The page's own heading follows it. Components: MinimalHeader.
 - [Navigation menu](./components/navigation-menu/) ([markdown](./docs/components/navigation-menu.md)): Top navigation of a website or landing page: links, and items that open a panel of links with descriptions. Below md it becomes one menu button with a sheet. Components: NavigationMenu.
 - [Page actions](./components/page-actions/) ([markdown](./docs/components/page-actions.md)): Lets a page put its actions into a slot of the shared header: PageActionsProvider wraps the layout, PageActionsSlot marks where they render, PageActions sends them from the page. Components: PageActions, PageActionsProvider, PageActionsSlot.
 - [Page layouts](./components/page/) ([markdown](./docs/components/page.md)): Shared 1.0 page anatomy and three layouts inside AppShell's content card: work (flush, padding 16 / 24), reading (centred max 1536px inside 16px card padding, 64px bottom), and two-column (240px sub-nav card + 4px gap + main card, stacking below md). Owns vertical rhythm (32 / 28 / 32 / 16 / 8). Components: Page, PageEnter, SubNav, PageSection, PageGrid.
@@ -124,6 +124,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Code block](./components/code-block/) ([markdown](./docs/components/code-block.md)): Code to read or copy: a mono block with a copy button and an optional title (file name); long lines scroll sideways. Plain text, no highlighting. Components: CodeBlock.
 - [Collapsible](./components/collapsible/) ([markdown](./docs/components/collapsible.md)): One section that opens and closes under its trigger row (advanced options, details of a log line). Components: Collapsible.
 - [Data table](./components/data-table/) ([markdown](./docs/components/data-table.md)): A table that sorts, filters, selects and pages rows on the client, built on Table: give it rows and columns, it keeps the state (or you control it). Components: DataTable.
+- [Description list](./components/description-list/) ([markdown](./docs/components/description-list.md)): A record's read-only attributes as label / value pairs in a real <dl>: one label width per page, term above value in a narrow list, an empty value shown as a dash. Components: DescriptionList, DescriptionItem.
 - [Icon](./components/icon/) ([markdown](./docs/components/icon.md)): The semantic icon registry (24px grid), sized by role (1.5.0+): box and stroke follow the text beside the icon under a text size (nothing set is dense from 1.6.0); under data-text-size="legacy" a role draws its 1.x size at stroke 1.75. IconTile is the rounded tinted square that leads cards and dialogs. Components: Icon, IconTile.
 - [Item](./components/item/) ([markdown](./docs/components/item.md)): A list row — leading icon / avatar / image, title and description, meta on the right, actions — and ItemGroup, which stacks rows in a card with dividers. Components: Item, ItemGroup.
 - [Kbd](./components/kbd/) ([markdown](./docs/components/kbd.md)): A key or a shortcut (⌘ K, Ctrl Enter) as key caps, for menus, tooltips, the command palette and help text. Components: Kbd.
@@ -248,6 +249,7 @@ The tokens follow the system's increase-contrast setting by themselves (1.5.0+):
   - Overlay and actions (§4, §9, #102): a list record opens in `<DetailOverlay open onClose index total onPrev onNext side related>` driven by `useDetailParam()` (`?open=`, Back closes, ‹ › replace; over a `DataTable` its results are `sortRows(searchRows(rows, columns, q), columns, sort)` or `onResultsChange`, never a copied comparator); a `DataTable` with many columns gives the minor ones `priority` 1–3 (they fold into the first column when the table's own box is narrow, e.g. 834 px beside the rail) and `stickyFirstColumn` when it can still scroll, `colSpan(row)` for one message over several columns, plus `activeRowId` (`bg-item-selected`); cards get `<CardActions label actions menu>` inside a `group relative` card (`label` is required: lint `card-hover-actions-touch`, hard); round icon buttons are `<Button iconOnly shape="round">` (`raw-pill-button`); a `DetailOverlay` without `useDetailParam` warns (`detail-overlay-url`); one `<CommandPalette items>` in the root layout (⌘K; pages add `useRegisterCommands(items)`, a button calls `openCommandPalette()`). Grouping (G1–G12): alternatives of the main action → `<SplitButton label onClick items menuLabel>` (`fullWidth` for workspace action bars); secondary page / row actions → ⋯ `Menu` (items: `group`, `description`, `checked`, `loading`, `href`, `hidden`, `disabled: "reason"`; danger always last; bottom sheet below `sm`); `ButtonGroup` only for toggles / steps of one control; one filled primary per view.
   - Search and filters (§4d, §4e): `<StickyContextBar>` (layout-pin & focus-pin from `md+`, independent overscroll-contained list scroller) with `<SearchPill trailing={<BarActions … />} />`, `<FilterChipRow className="max-md:hidden" leading={<SegmentedControl … />} sort={…} selection={…} trailing={<ViewSwitch/>} />` (views in `leading`; `FilterSpec kind: "single"` + `clearValue` for one-of-N facets; `searchable: true` for long option lists; `sort` and in-place zero-shift `selection` via `useListSelection`), `<PhoneFilterBar className="md:hidden">` (opens `<FilterPanel>`). No `ResultLine` on 1.0 list pages. One line of chips, never wrapped rows; state in the URL with `useFilterParams(specs, { legacy, sort })` (`patch`, `sort`, `setSort`, `sortDef`) or `readFilters` / `writeFilters` / `replaceFilters` / `writeSearch` / `clearFilters` / `readSort` / `writeSort`.
   - `KpiCard`: metric card with a `tabular-nums` value in the style's figure font (`font-figure`), optional neutral icon (`iconTone` only for a status), `featured` for the screen's main number, shimmer `loading` state.
+  - `DescriptionList` + `DescriptionItem` (1.11.0+): a record's read-only label / value pairs as a `<dl>`; `label` required, `labelWidth` sm / md / lg (one per page), `card={false}` inside a card panel, `numeric`; term above value in a narrow list; empty value "—".
   - `Modal`: portal dialog with `MODAL_BACKDROP`, `MODAL_PANEL`, `MODAL_HEAD`, `MODAL_CLOSE`, and `footer` (`MODAL_FOOT`).
 - **Controls (`@semi/ui`):**
   - `Icon` by role (1.5.0+; older: `w-4 h-4`): `size="xs"` tag, check 12 · `"sm"` chevron, close, in-field, meta 14 · `"md"` beside `text-ui` 16 · `"md-control"` beside `text-control` 16 · `"lg"` alone in a bar's button, tab bar 20 · `"xl"` empty state 24, stroke 1.75; under a text size box and stroke follow the text (`docs/TOKENS.md` Icon sizes); an icon-only action in the content stays `md`; no `w-* h-*` class or `strokeWidth` (`icon-size` warns unless the app set `"textSize": "legacy"`). `IconTile` (`size="sm|md|lg"`). Follow semantic icon mapping in `docs/ICONS.md` (e.g. `trash` for delete, `close` for dialog dismiss, `refresh` for sync, `sliders` for parameters, `user` for profiles, `filter` for lists, `sun`/`moon` for theme). New icons go into `ICONS` in `@semi/ui` (never inline `<svg><path>`; no ✕ ✓ ✗ glyphs).
@@ -304,7 +306,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 ## Component inventory
 
 <!-- generated:components:start (scripts/build-manifest.mjs) -->
-**Components (181)** — full props / summaries in `node_modules/@semi/ui/components.json`:
+**Components (183)** — full props / summaries in `node_modules/@semi/ui/components.json`:
 
 - `Agent`: `Reasoning`, `ToolCall`, `Sources`, `Citation`, `TaskList`, `ActionConfirmation`, `FileTree`, `ContextMeter`
 - `AppHeader`: `AppHeader`
@@ -330,6 +332,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 - `CustomSelect`: `CustomSelect`
 - `DataTable`: `DataTable`
 - `DatePicker`: `DatePicker`
+- `DescriptionList`: `DescriptionList`, `DescriptionItem`
 - `DetailOverlay`: `DetailOverlay`
 - `Disclosure`: `Collapsible`, `Accordion`
 - `Drawer`: `Drawer`
@@ -825,6 +828,8 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 - **Hidden panes** (1.5.0+, #250; `ListReaderLayout hideList`, `Page hideSubNav`, type `PaneHideOptions`): opt-in, off by default, for pages where people read or write long records. One ghost toggle (`sidebar` icon, named "Ẩn / Hiện danh sách", "Ẩn / Hiện menu phụ") sits at the start of the pane that stays and never moves pane: in `ReaderHeader` (a row of its own without one), before the page title (a row of its own without a title). Keys: Alt / ⌥ + `\` the list, Alt / ⌥ + `[` the sub-nav, matched by key position; ignored in fields and contenteditable, while composing, in popovers, menus and open selects (also while the focus is on their trigger; an expanded disclosure does not count), while a dialog the layout is not in is open, and when the app already took the key. With several layouts on a page the one that holds the focus takes the key, the first one that shows both panes only when none holds it; one change per key press. Both work only while the panes sit side by side: narrower, Back, the stacked sub-nav and the sheet trigger are as without the prop, also when a pane was hidden before. A hidden pane is `display: none` (out of the tab order); hidden from inside (the shortcut, an option that arrives late), focus moves to the toggle; when a resize or a layout that mounts hides the focused toggle, Back, sheet trigger or a focused element of the pane, focus moves to what took its place; a focused toggle that changes its place (a title or `ReaderHeader` comes or goes) keeps the focus. The props may change while a page is open (a flag, a role, `subNav` that loads): nothing the app draws mounts again, and `defaultHidden` applies until the person or a remembered choice decides. Only when the prop itself turns off while its toggle is focused, focus is not handed over. With nothing open the list always shows and the next opening hides it again; closing a record focuses its row. Not remembered, unless the app gives a `storageKey` (per device, read after mount: a hard load of a page that stays hidden shifts once). Do not bind these keys to something else on such a page, and do not add a hide button of your own.
 
 **Every route view inside `AppShell` is a `Page`** (#343): never `PageTitle` / `SubpageToolbar` beside plain `div`s. A direct-child `Page` removes the shell container's padding and max-width in CSS (`:has()`); `/semi-check` warns (`page-wrapper`, warn-only) on a route under an `AppShell` layout that renders `PageTitle` or `SubpageToolbar` with no `Page` in its rendered files. With Next 16 `cacheComponents` the previous route stays mounted but hidden (React `Activity`, inline `display: none`); the shell ignores such a hidden `Page` (1.10.1), so the visible view keeps its padding. Still one `Page` per visible route view.
+
+**No `Breadcrumb` in a `MinimalHeader` under `AppShell`** (ds#344): the route header already shows the trail (`useRecordCrumb(name)` names the record), so a second one repeats it. Leave `left` out (the `PageTitle` that follows names the record), or pass a short title when no `PageTitle` follows; without `left`, pass `primary`. A frame without `AppShell` may put the `Breadcrumb` in `left`. `/semi-check` flags it (`duplicate-breadcrumb`, warn-only; not flagged when the `AppShell` has `header={false}` or its own `header.left`; `left={crumbs}` through a variable is not seen; `keep` silences it).
 
 **Vertical rhythm** (owned by `Page`, `PageSection` and `PageGrid`, so pages set no margins on these joins): 32px from the card top to the header block · 28px from the title or tabs to the intro (or toolbar) · 16px from the filter row to the list · 32px between blocks · 16px from a section heading (`PageSection`) to its content · 8px inside grids (`PageGrid`) and cards.
 
@@ -1486,7 +1491,7 @@ and is listed in `semi-lint.json` → `skip.inline-svg-path`.
 | Import | Exports |
 |---|---|
 | `@semi/ui` → `AppShell.tsx`, `RouteHeader.tsx`, `RouteHeaderBanner.tsx`, `LargeTitleScope.tsx`, `MobileTabBar.tsx` | `AppShell` (1.0 frame: nav panel with main action, groups, pinned, bottom row of tools; 224px or the 72px rail; RouteHeader; content card; phone drawer; nav shortcuts), `useAppShell` (sub-items shown, rail, shortcuts), `navShortcutKeys`, `RouteHeader` (three slots: crumbs or `left`, middle, actions + account or `right`), `RouteHeaderBanner` (the centre slot's announcement, `localBannerStore`, types `RouteHeaderBannerProps`, `RouteHeaderBannerStore`), `AccountMenu` (the account avatar menu), `useRecordCrumb` (a detail page names its record), `LargeTitleScope` (a frame of your own whose `RouteHeader` takes a large title, §4a), `MobileTabBar`, `TAB_BAR_PAD` (opt-in `mobileNav="tabs"`) (§4) |
-| `MegaMenu.tsx`, `MinimalHeader.tsx`, `TextTabs.tsx`, `PillTabs.tsx`, `SegmentedControl.tsx`, `useTabParam.ts` | `MegaMenu` (flyout of category columns, `text-overline` headers, New badges, See all), `MinimalHeader` (breadcrumb left, one link + one primary right), `TextTabs` (big display tabs for 2–4 top-level views, brand underline, `href`, `onBeforeChange`, `activation`), `PillTabs` (default section tabs for 5+ sections or sections with icons, sliding `item-hover` pill, `tabpanel`, `href`, `onBeforeChange`, `activation`), `SegmentedControl` (2–5 filter values with counts, sliding `raised-2` pill, `radiogroup`), `useTabParam` (`?tab=` URL state without history spam per arrow key) (§4, §4h) |
+| `MegaMenu.tsx`, `MinimalHeader.tsx`, `TextTabs.tsx`, `PillTabs.tsx`, `SegmentedControl.tsx`, `useTabParam.ts` | `MegaMenu` (flyout of category columns, `text-overline` headers, New badges, See all), `MinimalHeader` (optional short title left, one link + one primary right; under `AppShell` no Breadcrumb: the route header has the trail), `TextTabs` (big display tabs for 2–4 top-level views, brand underline, `href`, `onBeforeChange`, `activation`), `PillTabs` (default section tabs for 5+ sections or sections with icons, sliding `item-hover` pill, `tabpanel`, `href`, `onBeforeChange`, `activation`), `SegmentedControl` (2–5 filter values with counts, sliding `raised-2` pill, `radiogroup`), `useTabParam` (`?tab=` URL state without history spam per arrow key) (§4, §4h) |
 | `Page.tsx`, `PageEnter.tsx`, `ListReader.tsx` | `Page` (shared 1.0 page anatomy and `work` / `reading` / `two-column` layouts + vertical rhythm + `enter`), `PageEnter` (`display: contents` route-level `motion-enter` + `motion-stagger` wrapper for top blocks and first ~10 rows / cards, once per route), `SubNav` (240px sub-nav card with `text-nav-label` groups and h32 items), `PageSection` (20/500 heading + 16px content gap), `PageGrid` (8px `@container` grid), `ListReaderLayout` (two independent scrollers on `fixed` mode, `?open=`, `useRecordCrumb`, phone swap, `hideList` 1.5.0+), type `PaneHideOptions` (`hideList`, `Page hideSubNav`: a pane people can hide), `ReaderHeader` (sticky one-row reader header: wrapping title left, `[•••]` + one main action right) (§4a, §4g) |
 | `PageTitle.tsx`, `SubpageToolbar.tsx` | `PageTitle` (18/400 UI sans on the action row, plain text takes two lines then a toggle; `variant="reading"` 44/500 display title for one-column reading pages; `largeTitle` / `barTitle`: large on touch, collapsing into the route header), `SubpageToolbar` (`STICKY_TOOLBAR` + icon-only CTA + search + refresh; phone layout with `filters` / `collapseFilters` / `secondaryActions`), `ToolbarFilters` (§4a) |
 | `SearchPill.tsx`, `FilterChipRow.tsx`, `ViewSwitch.tsx`, `FilterPanel.tsx`, `filterParams.ts`, `urlState.ts` | `StickyContextBar` (trackpad-proven layout-pin search + filter bar, focus-pin, `data-stuck` / `data-searching`, `--sticky-pin` / `--sticky-view`), `BarActions` + `BarAction` (pinned in-field actions slot, ≤ 2 slots `[•••][main]`), `SearchPill` (wide pill search, debounce, `/`, `trailing`), `SortDef`, `FilterChipRow` (one-line chips, ‹ ›, Xoá lọc, leading views, trailing `sort` + `selection` in-place bulk bar + `ViewSwitch`), `useListSelection` (selection-mode state hook), `BulkAction`, `ListSelection`, `FilterChip`, `FilterOptions`, `useFilterParams` (URL filter + `?sort=key.dir` state, `legacy` rewrite, `patch`, Back / Forward), `FilterParamsOptions`, `FilterParamsSortOptions`, `LegacyParamsMap`, `replaceFilters`, `writeSearch`, `ViewSwitch` (list ↔ grid, density), `PhoneFilterBar` (views · Bộ lọc · sort · Chọn / in-place selection bar), `FilterPanel` (full-screen / side-sheet filters); URL helpers `readFilters`, `readFilterValues`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`, types `FilterSpec`, `FilterDef`, `FilterOption`, `FilterValues` (§4, §4d, §4e) |
@@ -1494,6 +1499,7 @@ and is listed in `semi-lint.json` → `skip.inline-svg-path`.
 | `WorkspaceLayout.tsx`, `GuidedEmptyState.tsx`, `FeatureIntro.tsx`, `HintTextarea.tsx` | `WorkspaceLayout` (page type workspace: control panel + sticky main action, result), `WorkspaceHeader` (back + tool name, tabs), `WorkspaceSection` (`text-overline` label + counter), `Stepper` (− value +, spinbutton), `GuidedEmptyState` (EmptyState variant guided: step carousel or numbered steps, starting points), `FeatureIntro` (once-per-user feature dialog, `localIntroStore`), `HintTextarea` (@ / `/` hints and suggestions), types `GuideStep`, `GuideTemplate`, `GuideTemplateGroup`, `FeatureIntroSlide`, `FeatureIntroStore`, `HintToken`, `HintTrigger` (§4, §9b, §13, §14) |
 | `SectionHeader.tsx`, `MediaCard.tsx` | `SectionHeader` (discovery / gallery section head: 20 / 500 title, description, `actions`, ‹ › `pager` of subtle icon Buttons over a rail or handlers; types `SectionHeaderProps`, `SectionHeaderPager`, `SectionHeaderPagerHandlers`, `SectionHeaderPagerTarget`), `MediaCard` (16:9 media card, caption + overline meta, optional `topLeft` / `bottomRight` slots, one link or button, hover scale; type `MediaCardProps`) (§8) |
 | `KpiCard.tsx`, `Modal.tsx` | `KpiCard` (metric card in the brand's figure font, neutral icon, `featured` for the screen's main number, shimmer), `Modal` (shared portal dialog with `MODAL_HEAD` + `MODAL_FOOT`) (§13, §14) |
+| `DescriptionList.tsx` | `DescriptionList` (`label` = `aria-label`, `labelWidth` sm 9rem / md 12rem / lg 14rem, `card`), `DescriptionItem` (`term`, value, `numeric`): a record's read-only label / value pairs as a real `<dl>`; stacks by the list's own width (container query), empty value "—" (§17) |
 | `Icon.tsx` | `Icon`, `ICONS`, `IconName`, `IconTile`, `TILE_TONES`, `TONE_TEXT`, `TileTone` |
 | `AppHeader.tsx` | `AppHeader` (stand-alone app top bar, §4b) |
 | `PageActions.tsx` | `PageActions` (a tab's header buttons), `PageActionsSlot` + `PageActionsProvider` |
@@ -1549,6 +1555,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Other ways to start the main action | `SplitButton` (Thêm khách hàng \| ▾ Nhập từ file, Tìm trong Data Hub) (§9 G1) |
 | Quick actions on a card or media tile | `CardActions` (inside a `group relative` card; `label` names the item) |
 | Open a record from a list and step through it | `DetailOverlay` + `useDetailParam` (§4) |
+| A record's read-only attributes (label / value pairs) | `DescriptionList` + `DescriptionItem` (1.11.0+; `label` required, `labelWidth` `sm` / `md` / `lg` = 9 / 12 / 14rem, one per page; `card={false}` inside a panel that is already a card, e.g. `DetailOverlay`'s 360px column). Real `<dl>` / `<dt>` / `<dd>`; the term sits above the value until the list's own width is label + 16rem (a container query, not the viewport, so a side column stacks too); values wrap (`break-words`); an empty value (`null`, `undefined`, `false`, `""`; `0` is a value) shows an `aria-hidden` "—" and the `emptyValue` locale string for screen readers; `numeric` = `tabular-nums`. Not `Item` (an interactive row), `KpiCard` (one number), `Field` (editable). Put it in a block with a width, never a `w-fit` flex child (`@container` = inline-size containment). No `SkeletonDetail` pairing: its skeleton has the label above the value and would jump |
 | Hint for an icon-only control | `Tooltip` (never essential text: touch screens do not show it) |
 | Feedback after an action | `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` after a reversible destructive action, `toast.promise(p, { loading, success, error })` (§14c) + `<ToastHost />` in the layout (`label` when a page section is also called "Thông báo"). Irreversible: `confirmDelete({ name })` first |
 | A job the user must wait for | `startTask({ label, onCancel, timer })` + `<TaskHost />` in the layout |
@@ -1557,7 +1564,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Save / Cancel under a form; losing typed work; field errors | `FormActions`, `useUnsavedGuard`, `useFormValidation` + `FormErrorSummary` (§9b) |
 | Secondary task beside the page | `Drawer` (right / left / bottom / top sheet; `detents` on a bottom sheet for phones, 1.5.0+, §14) |
 | Sections of one page (5+, or with icons); 2–5 filter values with counts; 2–4 top-level views; sections of one record | `PillTabs` (5+ sections / icons) · `SegmentedControl` (2–5 filter values with counts) · big `TextTabs` (2–4 top-level views as the page heading, display face + brand underline) · `Tabs` (underline, sections of one record inside a card) · `useTabParam` (`?tab=` in the URL) (§4h) |
-| Top row of a detail / settings page | `MinimalHeader` (`Breadcrumb` left, one link + one primary right) |
+| Top row of a detail / settings page | `MinimalHeader` (under `AppShell` no `left`, the route header has the trail; one link + one primary right) |
 | Title row of a list page (title + create action + refresh) | `PageTitle actions` above the `StickyContextBar` (block `list-page`) |
 | Many destinations of one area in a few groups | `MegaMenu` (AppShell item `mega`, or its own trigger) |
 | Compared rows | `Table` + `THead` / `TBody` / `TR` / `TH` / `TD numeric`; cells stay on one line and the table scrolls sideways on phones (`TD wrap` for a long-text column); entity overviews stay Bento `Card`s |
@@ -11174,7 +11181,7 @@ open, the menus behave like Menu. For page navigation use NavigationMenu or AppS
 
 # Minimal header
 
-The top row of a detail or settings page inside AppShell: where the page sits on the left (a Breadcrumb), one text link and one primary action on the right. The page's own heading follows it.
+The top row of a detail or settings page inside AppShell: one text link and one primary action on the right. Under AppShell it has no `left` (the route header already shows the Breadcrumb via useRecordCrumb); `left` is a short title when no PageTitle follows, or a Breadcrumb in a frame without AppShell. The page's own heading follows it.
 
 ## When to use
 
@@ -11185,6 +11192,7 @@ The top row of a detail or settings page inside AppShell: where the page sits on
 
 | Need | Use |
 |---|---|
+| A Breadcrumb for the page under AppShell | useRecordCrumb(name) (the route header shows it); no left on MinimalHeader |
 | A list page: its title, create action and refresh | PageTitle actions (then StickyContextBar or SubpageToolbar) |
 | A stand-alone tool app (no sidebar) | AppHeader |
 | Several actions of a record | MinimalHeader primary + Menu in the page |
@@ -11197,18 +11205,41 @@ import { MinimalHeader } from "@semi/ui";
 
 ## Examples
 
-### Detail page
+### Detail page under AppShell (no left)
+
+```tsx
+"use client";
+
+import { Button, MinimalHeader } from "@semi/ui";
+
+// Under AppShell the route header already shows the trail: name the record with useRecordCrumb("DH-1042") in the real
+// page (not called here: the docs site runs inside an AppShell and its own crumb must not change). No `left`.
+export default function MinimalHeaderDetail() {
+  return (
+    <MinimalHeader
+      link={<a href="#" className="text-strong hover:underline">Xem lịch sử</a>}
+      primary={
+        <Button variant="primary" icon="check">
+          Xác nhận đơn
+        </Button>
+      }
+    />
+  );
+}
+```
+
+### Frame without AppShell (Breadcrumb left)
 
 ```tsx
 "use client";
 
 import { Breadcrumb, Button, MinimalHeader } from "@semi/ui";
 
-export default function MinimalHeaderDetail() {
+// A frame without AppShell has no route header, so here `left` may be the Breadcrumb.
+export default function MinimalHeaderOwnFrame() {
   return (
     <MinimalHeader
       left={<Breadcrumb items={[{ label: "Đơn hàng", href: "#" }, { label: "DH-1042" }]} />}
-      link={<a href="#" className="text-strong hover:underline">Xem lịch sử</a>}
       primary={
         <Button variant="primary" icon="check">
           Xác nhận đơn
@@ -11225,18 +11256,20 @@ export default function MinimalHeaderDetail() {
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `left` * | `React.ReactNode` |  | Left side: a `Breadcrumb` (usual) or a short title. Truncates, never wraps the row. |
+| `left` | `React.ReactNode` |  | Left side, optional. Under `AppShell` leave it out (the route header shows the trail via `useRecordCrumb`) or pass a short title when no `PageTitle` follows; a `Breadcrumb` here is for a frame without `AppShell`. Truncates, never wraps the row. Without `left`, pass `primary` (a row with neither renders nothing below `sm`). |
 | `link` | `React.ReactNode` |  | One text link (a `Link` / `ExternalLink`: "Hướng dẫn", "Xem lịch sử"). Hidden below `sm`, so do not put the only way to something here. |
 | `primary` | `React.ReactNode` |  | One primary action (`<Button variant="primary">`); a second action belongs in the page or a `Menu`. |
 | `className` | `string` |  |  |
 
 ## Accessibility
 
-- A header element; the Breadcrumb is its own nav landmark.
+- A header element; a Breadcrumb in `left` (frame without AppShell) is its own nav landmark.
 - The link is hidden below sm: never make it the only way to reach something.
+- Without `left` pass `primary`: a row with neither renders nothing below sm.
 
 ## Notes
 
+- Under AppShell never put a Breadcrumb in `left`: the trail would show twice (`/semi-check` duplicate-breadcrumb warns).
 - One primary (Button variant="primary") at most: a second filled button on the screen breaks the one-primary rule (§4b, §4c).
 - It sits above the page heading (PageTitle or TextTabs), inside AppShell's content container.
 
@@ -15218,6 +15251,114 @@ The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort
 - A table wider than its box draws a 2px strong line (outline-line) on each edge that has columns past it (in every table; with `stickyFirstColumn` the left line is the pinned column's edge) and keeps the first column (and the checkbox column) in place with `stickyFirstColumn`; the table then sits on `bg-card`. The sorted column never folds: its header is the only sort control.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/data-table/ and the types in src/ -->
+
+
+---
+
+<!-- docs/components/description-list.md -->
+
+# Description list
+
+A record's read-only attributes as label / value pairs in a real <dl>: one label width per page, term above value in a narrow list, an empty value shown as a dash.
+
+## When to use
+
+- Show the details of one record (order, customer, invoice, device, print job settings, product specs) as label / value pairs.
+- Details inside DetailOverlay's side column: card={false}.
+
+## Use something else when
+
+| Need | Use |
+|---|---|
+| One number or metric | KpiCard |
+| A row people open, tick or act on | Item |
+| Many records with columns to sort or filter | DataTable |
+| Editable fields | Field |
+
+## Import
+
+```tsx
+import { DescriptionList, DescriptionItem } from "@semi/ui";
+```
+
+## Examples
+
+### Order details with an empty value, a long value and a bare list
+
+```tsx
+import { DescriptionItem, DescriptionList, PageSection } from "@semi/ui";
+
+export default function DescriptionListOrder() {
+  return (
+    <div className="flex flex-col gap-section">
+      <PageSection title="Đơn hàng">
+        <DescriptionList label="Chi tiết đơn hàng">
+          <DescriptionItem term="Mã đơn">DH-2026-0412</DescriptionItem>
+          <DescriptionItem term="Khách hàng">Công ty TNHH Vạn Phát</DescriptionItem>
+          <DescriptionItem term="Tổng tiền" numeric>
+            48.200.000 ₫
+          </DescriptionItem>
+          <DescriptionItem term="Số lượng" numeric>
+            {0}
+          </DescriptionItem>
+          <DescriptionItem term="Ghi chú" />
+          <DescriptionItem term="Mã giảm giá">{null}</DescriptionItem>
+          <DescriptionItem term="Bảo hành">{false}</DescriptionItem>
+          <DescriptionItem term="Người duyệt">{""}</DescriptionItem>
+          <DescriptionItem term="Liên kết theo dõi">
+            https://example.com/tracking/DH20260412VANPHATXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+          </DescriptionItem>
+        </DescriptionList>
+      </PageSection>
+      <PageSection title="Giao hàng">
+        <DescriptionList label="Thông tin giao hàng" card={false}>
+          <DescriptionItem term="Địa chỉ">12 Nguyễn Huệ, Quận 1</DescriptionItem>
+          <DescriptionItem term="Email">van.phat@example.com</DescriptionItem>
+        </DescriptionList>
+      </PageSection>
+      <PageSection title="Thanh toán">
+        <DescriptionList label="Thông tin thanh toán" labelWidth="lg">
+          <DescriptionItem term="Phương thức">Chuyển khoản</DescriptionItem>
+          <DescriptionItem term="Hạn thanh toán" numeric>
+            30/12/2026
+          </DescriptionItem>
+        </DescriptionList>
+      </PageSection>
+    </div>
+  );
+}
+```
+
+## API
+
+### DescriptionList
+
+Label / value pairs as a `<dl>`. It is a container query root (`@container` gives it inline-size containment), so
+put it in a block with a width, never in a `w-fit` / content-sized flex child.
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `label` * | `string` |  | Accessible name of the list ("Chi tiết đơn hàng"). Required: it becomes `aria-label` of the `<dl>`. |
+| `labelWidth` | `'sm' \| 'md' \| 'lg'` | `"md"` | Width of the term column once the list is wide enough for two columns: `sm` 9rem, `md` 12rem (default), `lg` 14rem. Use one value per page. |
+| `card` | `boolean` | `true` | `true` (default): inside a `Card` with dividers. `false`: bare rows with dividers, for a panel that is already a card (DetailOverlay's side column). |
+| `children` * | `React.ReactNode` |  | `DescriptionItem` children only. |
+| `className` | `string` |  |  |
+
+### DescriptionItem
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `term` * | `React.ReactNode` |  | The term (label) of the pair. |
+| `children` | `React.ReactNode` |  | The value. `null`, `undefined`, `false` and `""` show "—" (read as "không có" / "none"); `0` shows `0`. |
+| `numeric` | `boolean` | `false` | Figures (amounts, counts, dates): the value uses `tabular-nums`. |
+| `className` | `string` |  |  |
+
+## Accessibility
+
+- A real <dl> / <dt> / <dd>; label is the list's aria-label.
+- An empty value shows an aria-hidden dash and a locale string for screen readers (emptyValue).
+
+<!-- GENERATED by scripts/build-docs.mjs from examples/description-list/ and the types in src/ -->
 
 
 ---

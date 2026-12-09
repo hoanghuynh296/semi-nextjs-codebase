@@ -1,0 +1,41 @@
+{
+  "title": "Description list",
+  "group": "Data display",
+  "description": "A record's read-only attributes as label / value pairs in a real <dl>: one label width per page, term above value in a narrow list, an empty value shown as a dash.",
+  "components": [
+    "DescriptionList",
+    "DescriptionItem"
+  ],
+  "when": [
+    "Show the details of one record (order, customer, invoice, device, print job settings, product specs) as label / value pairs.",
+    "Details inside DetailOverlay's side column: card={false}."
+  ],
+  "a11y": [
+    "A real <dl> / <dt> / <dd>; label is the list's aria-label.",
+    "An empty value shows an aria-hidden dash and a locale string for screen readers (emptyValue)."
+  ],
+  "examples": [
+    {
+      "file": "order",
+      "title": "Order details with an empty value, a long value and a bare list"
+    }
+  ],
+  "instead": [
+    {
+      "need": "One number or metric",
+      "use": "KpiCard"
+    },
+    {
+      "need": "A row people open, tick or act on",
+      "use": "Item"
+    },
+    {
+      "need": "Many records with columns to sort or filter",
+      "use": "DataTable"
+    },
+    {
+      "need": "Editable fields",
+      "use": "Field"
+    }
+  ]
+}

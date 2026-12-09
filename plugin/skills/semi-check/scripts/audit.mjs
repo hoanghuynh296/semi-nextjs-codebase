@@ -1524,6 +1524,33 @@ export function auditSingleApp(cwd) {
       }
     }
 
+    // 12. duplicate-breadcrumb (ds#344): AppShell's route header already shows the trail (useRecordCrumb), so a <Breadcrumb> in
+    // the `left` of a page's <MinimalHeader> shows it twice. Not flagged: an AppShell without the trail (header={false}, or
+    // `left` in its header: then the in-page Breadcrumb is the only trail) and a Breadcrumb outside MinimalHeader `left`.
+    // Known misses: left={crumbs} / header={headerConfig} through a variable (`keep` covers it).
+    if (!redirectOnly && !interceptOrSlot && !AUTH_OR_UTILITY_ROUTE_RX.test(gp.rel)) {
+      const shellTags = allPageFiles.flatMap((f) => jsxOpenTags(cleanOf(f), "AppShell"));
+      if (shellTags.length && shellTags.every((t) => shellShowsTrail(t.tag))) {
+        let hit = null;
+        for (const f of allPageFiles) {
+          const code = cleanOf(f);
+          for (const { tag, start } of jsxOpenTags(code, "MinimalHeader")) {
+            const left = jsxAttrExpr(tag, "left");
+            const b = left && /<Breadcrumb(?![A-Za-z0-9_$])/.exec(left.text);
+            if (b) {
+              const off = start + left.offset + b.index;
+              hit = { f, line: code.slice(0, off).split("\n").length };
+              break;
+            }
+          }
+          if (hit) break;
+        }
+        if (hit) {
+          decide("duplicate-breadcrumb", gp.rel, "MinimalHeader vẽ Breadcrumb trong AppShell: đường dẫn đã có ở header của route (hiện hai lần)", "bỏ `left` (đường dẫn lấy từ useRecordCrumb(tên bản ghi) ở header), hoặc đặt `left` là tiêu đề ngắn", { where: `${relOf(hit.f)}:${hit.line}`, warnOnly: true });
+        }
+      }
+    }
+
     // 4. detail-header: dynamic last segment (not [locale]/[lang], and not a [category] list route per #285) or
     // static-export `?id=` detail view without a detail header.
     const parentSeg = basename(dirname(gp.abs));
@@ -2234,6 +2261,54 @@ export function auditProject(rawCwd = process.cwd(), { include = [] } = {}) {
   };
 }
 
+/**
+ * ds#344: the opening tag of `<Name ...>` starting at `from` (JSX-aware enough: braces and quotes balanced), or null.
+ * Returns { tag, start } where start is the offset of `<Name`.
+ */
+function jsxOpenTags(code, name) {
+  const out = [];
+  const rx = new RegExp(`<${name}(?![A-Za-z0-9_$])`, "g");
+  let m;
+  while ((m = rx.exec(code))) {
+    let depth = 0;
+    let quote = "";
+    let i = m.index + m[0].length;
+    for (; i < code.length; i++) {
+      const c = code[i];
+      if (quote) {
+        if (c === quote && code[i - 1] !== "\\") quote = "";
+      } else if (depth === 0 && (c === '"' || c === "'")) quote = c;
+      else if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (c === ">" && depth === 0) break;
+    }
+    out.push({ tag: code.slice(m.index, i + 1), start: m.index });
+  }
+  return out;
+}
+/** The balanced `{ ... }` expression of attribute `attr` inside a tag: { text, offset } (offset inside the tag) or null. */
+function jsxAttrExpr(tag, attr) {
+  const m = new RegExp(`\\b${attr}=\\{`).exec(tag);
+  if (!m) return null;
+  const open = m.index + m[0].length;
+  let depth = 1;
+  let i = open;
+  for (; i < tag.length && depth > 0; i++) {
+    if (tag[i] === "{") depth++;
+    else if (tag[i] === "}") depth--;
+  }
+  return { text: tag.slice(open, i - 1), offset: open };
+}
+/** ds#344: does this AppShell tag render the trail in its route header? (no `header={false}`, no `left` in an inline `header`) */
+function shellShowsTrail(tag) {
+  const h = jsxAttrExpr(tag, "header");
+  if (!h) return true;
+  const t = h.text.trim();
+  if (t === "false") return false;
+  if (t.startsWith("{")) return !/\bleft\s*:/.test(t);
+  return true; // header={headerConfig}: unknown, assume the trail is shown (known miss, `keep` covers it)
+}
+
 const RULE_HINTS = Object.fromEntries([...HARD, ...RATCHET].map(([id, , msg]) => [id, msg]));
 const CHECK_NAMES = {
   "app-shell": "khung AppShell",
@@ -2241,6 +2316,7 @@ const CHECK_NAMES = {
   "kpi-card": "KPICard riêng",
   "subpage-toolbar": "trang thiếu SubpageToolbar / StickyContextBar",
   "page-wrapper": "trang trong AppShell không bọc <Page>",
+  "duplicate-breadcrumb": "Breadcrumb hiện hai lần (MinimalHeader trong AppShell)",
   "list-filter-url": "lọc / tìm kiếm giữ trong useState thay vì URL",
   "tab-url": "tab trang không gắn URL (?tab=)",
   "table-fold": "DataTable nhiều cột chưa đặt priority gập cột",
