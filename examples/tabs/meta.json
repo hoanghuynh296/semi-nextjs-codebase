@@ -5,6 +5,9 @@
   "components": [
     "Tabs"
   ],
+  "imports": [
+    "useTabParam"
+  ],
   "when": [
     "Sections of one object inside a card or dialog: Tổng quan / Hoạt động / Cài đặt."
   ],
@@ -25,10 +28,18 @@
   "a11y": [
     "tablist / tab / tabpanel; ←/→, Home, End move; the panel is linked to its tab."
   ],
+  "notes": [
+    "`onChange(key, { via })` runs only when another tab is chosen: a click on the current tab does not call it, so do not use a re-click as an action (refresh, scroll up).",
+    "Linkable tabs: `const [tab, setTab] = useTabParam(\"overview\", { values, history: \"push\" })` and `onChange={setTab}`. Click, Enter and Space push an entry for Back; arrow keys replace it."
+  ],
   "examples": [
     {
       "file": "underline",
       "title": "Underline with panels"
+    },
+    {
+      "file": "linked",
+      "title": "Linked tabs (?record=, Back returns to the previous tab)"
     }
   ]
 }

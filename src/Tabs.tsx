@@ -2,9 +2,11 @@
 
 // In-page tabs for sections of one record inside a card or dialog (WAI-ARIA tabs: ←/→/Home/End move, the active tab is
 // the only tab stop). For 5+ page sections or sections with icons use PillTabs; for 2–4 sibling views use TextTabs; for
-// 2–5 filter values use SegmentedControl.
+// 2–5 filter values use SegmentedControl. onChange gets { via } and is not called for the current tab, so
+// useTabParam(..., { history: "push" }) can take it directly (#330).
 import React, { useId, useRef } from "react";
 import { Icon, type IconName } from "./Icon";
+import type { TabChangeMeta } from "./useTabParam";
 import { cn, FOCUS_RING } from "../styles/utils";
 import { BTN_HIT } from "../styles/buttons";
 
@@ -29,7 +31,11 @@ export function Tabs<T extends string>({
 }: {
   items: TabItem<T>[];
   value: T;
-  onChange: (key: T) => void;
+  /**
+   * Called when another tab is chosen, never for the current one. `meta.via` is `"keyboard"` for ←/→/Home/End and
+   * `"click"` for a click or Enter / Space, so `useTabParam`'s setter can be passed as is.
+   */
+  onChange: (key: T, meta: TabChangeMeta) => void;
   /** Accessible name of the tab list. */
   label?: string;
   className?: string;
@@ -44,11 +50,14 @@ export function Tabs<T extends string>({
   const focusKey = active && !active.disabled ? active.key : enabled[0]?.key;
   // ids and lookups use the position, so a key with spaces or quotes is fine
   const idx = (key: T) => items.findIndex((i) => i.key === key);
+  const choose = (key: T, via: TabChangeMeta["via"]) => {
+    if (key !== value) onChange(key, { via });
+  };
   const move = (dir: 1 | -1 | "first" | "last") => {
     const at = enabled.findIndex((i) => i.key === (focusKey ?? value));
     const next = dir === "first" ? enabled[0] : dir === "last" ? enabled[enabled.length - 1] : enabled[(at + dir + enabled.length) % enabled.length];
     if (!next) return;
-    onChange(next.key);
+    choose(next.key, "keyboard");
     listRef.current?.querySelector<HTMLElement>(`[data-idx="${idx(next.key)}"]`)?.focus();
   };
 
@@ -82,7 +91,7 @@ export function Tabs<T extends string>({
               aria-controls={on && it.content !== undefined ? `${base}-panel-${n}` : undefined}
               tabIndex={it.key === focusKey ? 0 : -1}
               disabled={it.disabled}
-              onClick={() => onChange(it.key)}
+              onClick={() => choose(it.key, "click")}
               className={cn(
                 "inline-flex items-center gap-1.5 whitespace-nowrap text-ui font-medium transition-hover cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0 h-9 -mb-px border-b-2",
                 BTN_HIT,
