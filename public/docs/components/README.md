@@ -107,6 +107,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Code block](code-block.md) | `CodeBlock` | API keys and commands to copy, config snippets, developer docs. |
 | [Collapsible](collapsible.md) | `Collapsible` | Hide rarely used options (“Tuỳ chọn khác”), long details. |
 | [Data table](data-table.md) | `DataTable` | Admin lists: orders, customers, inventory, logs — sort by a column, search, act on several rows. |
+| [Description list](description-list.md) | `DescriptionList`, `DescriptionItem` | Show the details of one record (order, customer, invoice, device, print job settings, product specs) as label / value pairs. |
 | [Icon](icon.md) | `Icon`, `IconTile` | Every icon in the UI: pick the semantic name (trash = delete, close = dismiss, refresh = reload). See docs/ICONS.md. |
 | [Item](item.md) | `Item`, `ItemGroup` | Settings lists, files, members, notifications, linked records. |
 | [Kbd](kbd.md) | `Kbd` | Show the shortcut of an action next to it. |

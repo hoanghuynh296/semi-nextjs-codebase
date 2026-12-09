@@ -3086,3 +3086,15 @@ test("WorkspaceLayout action bar, SplitButton fullWidth, PageSkeleton workspace,
   expect(Math.abs(scrollMetrics.headerTop - headerBefore)).toBeLessThanOrEqual(1);
   await page.close();
 });
+
+test("MinimalHeader without left keeps link and primary right-aligned (ds#344)", async ({ page }) => {
+  await open(page, "/components/minimal-header/", "light");
+  const ex = example(page, "minimal-header/detail");
+  await expect(ex).toBeVisible();
+  const edges = await ex.evaluate((el) => {
+    const header = el.querySelector('[data-semi="MinimalHeader"]') as HTMLElement;
+    const btn = header.querySelector("button") as HTMLElement;
+    return { header: header.getBoundingClientRect().right, primary: btn.getBoundingClientRect().right };
+  });
+  expect(Math.abs(edges.header - edges.primary)).toBeLessThanOrEqual(1);
+});

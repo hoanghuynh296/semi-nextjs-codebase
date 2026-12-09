@@ -1345,6 +1345,35 @@
       "doc": "docs/components/date-picker.md"
     },
     {
+      "name": "DescriptionList",
+      "kind": "component",
+      "module": "src/DescriptionList.tsx",
+      "client": true,
+      "summary": "Label / value pairs as a `<dl>`. It is a container query root (`@container` gives it inline-size containment), so put it in a block with a width, never in a `w-fit` / content-sized flex child.",
+      "props": [
+        "label",
+        "labelWidth",
+        "card",
+        "children",
+        "className"
+      ],
+      "doc": "docs/components/description-list.md"
+    },
+    {
+      "name": "DescriptionItem",
+      "kind": "component",
+      "module": "src/DescriptionList.tsx",
+      "client": true,
+      "summary": "Read-only attributes of one record as label / value pairs (a real <dl>): order, customer, device or job details.",
+      "props": [
+        "term",
+        "children",
+        "numeric",
+        "className"
+      ],
+      "doc": "docs/components/description-list.md"
+    },
+    {
       "name": "DetailOverlay",
       "kind": "component",
       "module": "src/DetailOverlay.tsx",
@@ -2008,7 +2037,7 @@
       "kind": "component",
       "module": "src/MinimalHeader.tsx",
       "client": true,
-      "summary": "Minimal page header (#96, L18 of the #94 study): where the page sits on the left (a Breadcrumb, or a title), and at most one text link plus one primary action on the right.",
+      "summary": "Minimal page header (#96, L18 of the #94 study): optionally a short title on the left, and at most one text link plus one primary action on the right.",
       "props": [
         "left",
         "link",

@@ -220,6 +220,7 @@ export const vi = {
   saturation: "Độ bão hoà",
   lightness: "Độ sáng",
   eyeDropper: "Lấy màu trên màn hình",
+  emptyValue: "không có",
 };
 
 export type SemiStrings = typeof vi;
@@ -440,6 +441,7 @@ export const en: SemiStrings = {
   saturation: "Saturation",
   lightness: "Lightness",
   eyeDropper: "Pick a colour from the screen",
+  emptyValue: "none",
 };
 
 const LocaleContext = createContext<SemiStrings>(vi);

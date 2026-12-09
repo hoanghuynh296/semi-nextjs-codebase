@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { auditFileState, auditProject, formatDetails, formatSummary, isListPage, totals, writeAuditFile } from "../../plugin/skills/semi-check/scripts/audit.mjs";
+import { auditFileState, auditProject, fingerprint, formatDetails, formatSummary, isListPage, totals, writeAuditFile } from "../../plugin/skills/semi-check/scripts/audit.mjs";
 import { findSemiGate } from "../../plugin/skills/semi-new-app/scripts/gate.mjs";
 import { agentRuleDirs, rulesInBoth, wireAgentsMd, wireBrandAgents, wireLintGate } from "../../plugin/skills/semi-new-app/scripts/setup.mjs";
 
@@ -592,6 +592,14 @@ test("#145 audit detects 0.x brand.json schema, sales-hub-style semi-pending sta
   const structQ = a2.questions.find((q) => q.id === "page-headers-and-wrappers");
   assert.match(structQ.question, /1\/2 list pages without SubpageToolbar \/ StickyContextBar/);
   assert.deepEqual(a2.issues.filter((i) => i.check === "subpage-toolbar").map((i) => i.file), ["app/page.tsx"], "the question and the issues agree");
+  // an allowed page leaves both the issues and the question's counts (#341)
+  const pg = readFileSync(join(web, "app/page.tsx"), "utf8");
+  writeFileSync(join(web, "app/page.tsx"), `// semi-check-allow subpage-toolbar: a single-page tool\n${pg}`);
+  const a3 = auditProject(root).apps[0];
+  assert.deepEqual(a3.issues.filter((i) => i.check === "subpage-toolbar").map((i) => i.file), [], "the allowed page is no issue");
+  assert.ok(a3.kept.some((k) => k.allow && k.file === "app/page.tsx"));
+  const q3 = a3.questions.find((q) => q.id === "page-headers-and-wrappers");
+  assert.ok(!q3 || /(?:^|[^\d])0\/(?:0|1) list pages|\b0\/\d+ list pages/.test(q3.question) || !/ 1\/\d+ list pages/.test(q3.question), "and not in the question's counts");
 
   rmSync(root, { recursive: true });
 });
@@ -1525,5 +1533,199 @@ test("#343 page-wrapper: an AppHeader-only app and an app with no shell stay cle
   assert.deepEqual(checkIssues(root, "page-wrapper"), []);
   writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\n` + LAYOUT);
   assert.deepEqual(checkIssues(root, "page-wrapper"), []);
+  rmSync(root, { recursive: true });
+});
+
+// ---- #341: tab-url follows one wrapper hook; subpage-toolbar leaves form pages and allow comments out ----
+const TABS_VIEW = (hookImport, hookCall) =>
+  `import { PillTabs } from "@semi/ui";\n${hookImport}\nexport function View() {\n  const [tab, setTab] = ${hookCall};\n  return <PillTabs label="Mục" value={tab} onChange={setTab} items={[{ key: "a", label: "A" }]} />;\n}\n`;
+const viewPage = (view) => `import { View } from "${view}";\nexport default function P() { return <View />; }\n`;
+
+/** page -> V1 -> V2 -> V3 (the tab strip, depth 3) -> the hook file (depth 4, past MAX_DEPTH). */
+function deepTabs(web, route, hookImport, hookCall) {
+  put(web, `app/${route}/page.tsx`, viewPage(`@/components/${route}/V1`));
+  put(web, `components/${route}/V1.tsx`, `import { V2 } from "./V2";\nexport function View() { return <V2 />; }\n`);
+  put(web, `components/${route}/V2.tsx`, `import { V3 } from "./V3";\nexport function V2() { return <V3 />; }\n`);
+  put(web, `components/${route}/V3.tsx`, TABS_VIEW(hookImport, hookCall).replace("function View", "function V3"));
+}
+
+test("#341 tab-url: a project hook that wraps useTabParam counts (shared file, past depth 3, default arrow, renamed barrel re-export); one that does not stays reported", () => {
+  const { root, web } = cleanApp();
+  put(web, "hooks/useLinkedTab.ts", `import { useTabParam } from "@semi/ui";\nexport function useLinkedTab(d: string) {\n  const x = useTabParam("tab", d);\n  return x;\n}\n`);
+  put(web, "hooks/useDefaultTab.ts", `import { useTabParam } from "@semi/ui";\nconst useDefaultTab = (d: string) => useTabParam("tab", d);\nexport default useDefaultTab;\n`);
+  put(web, "hooks/index.ts", `export { useLinkedTab as useTab } from "./useLinkedTab";\n`);
+  put(web, "hooks/useLocalTab.ts", `import { useState } from "react";\nexport function useLocalTab(d: string) { return useState(d); }\n`);
+  // the wrapper's file is reached by 3 pages of 6: shared, so the page's own files no longer hold it
+  for (const n of ["a", "a2", "c"]) put(web, `app/${n}/page.tsx`, viewPage(`@/components/${n}View`));
+  put(web, "components/aView.tsx", TABS_VIEW(`import { useLinkedTab } from "@/hooks/useLinkedTab";`, `useLinkedTab("a")`));
+  put(web, "components/a2View.tsx", TABS_VIEW(`import { useLinkedTab } from "@/hooks/useLinkedTab";`, `useLinkedTab("a")`));
+  put(web, "components/cView.tsx", TABS_VIEW(`import { useTab } from "@/hooks";`, `useTab("a")`));
+  deepTabs(web, "b", `import useDefaultTab from "@/hooks/useDefaultTab";`, `useDefaultTab("a")`);
+  // a generic call, `useTabParam<(typeof TABS)[number]>(...)`, directly and in a wrapper (a real app wrote both)
+  put(web, "app/h/page.tsx", viewPage("@/components/hView"));
+  put(web, "components/hView.tsx", TABS_VIEW(`import { useTabParam } from "@semi/ui";`, `useTabParam<(typeof TABS)[number]>("a", { values: [...TABS] })`));
+  put(web, "hooks/useGenericTab.ts", `import { useTabParam } from "@semi/ui";\nexport function useGenericTab<T extends string>(values: readonly [T, ...T[]]) {\n  return useTabParam<T>(values[0], { values });\n}\n`);
+  deepTabs(web, "i", `import { useGenericTab } from "@/hooks/useGenericTab";`, `useGenericTab(["a"] as const)`);
+  // negative: a wrapper that does not call useTabParam
+  put(web, "app/d/page.tsx", viewPage("@/components/dView"));
+  put(web, "components/dView.tsx", TABS_VIEW(`import { useLocalTab } from "@/hooks/useLocalTab";`, `useLocalTab("a")`));
+  const hits = checkIssues(root, "tab-url");
+  assert.deepEqual(hits.map((h) => h.file), ["app/d/page.tsx"]);
+  assert.equal(hits[0].warnOnly, true);
+  rmSync(root, { recursive: true });
+});
+
+test("#341 tab-url: a hook in a sibling file the page renders counts; an unimported sibling does not; a wrapper past depth 3 is read and hashed", () => {
+  const { root, web } = cleanApp();
+  put(web, "hooks/useLinkedTab.ts", `import { useTabParam } from "@semi/ui";\nexport const useLinkedTab = (d: string) => useTabParam("tab", d);\n`);
+  // e1 renders ETabs (own) + EShell (shared by e1..e3, so not part of e1's own files); the hook is called in EShell
+  put(web, "components/e/EShell.tsx", `import { useLinkedTab } from "@/hooks/useLinkedTab";\nexport function EShell({ children }) { useLinkedTab("a"); return <section>{children}</section>; }\n`);
+  put(web, "components/e/ETabs.tsx", `import { PillTabs } from "@semi/ui";\nexport function ETabs({ tab, setTab }) { return <PillTabs label="Mục" value={tab} onChange={setTab} items={[{ key: "a", label: "A" }]} />; }\n`);
+  put(web, "app/e1/page.tsx", `import { EShell } from "@/components/e/EShell";\nimport { ETabs } from "@/components/e/ETabs";\nexport default function P() { return <EShell><ETabs tab="a" setTab={() => {}} /></EShell>; }\n`);
+  for (const n of ["e2", "e3"]) put(web, `app/${n}/page.tsx`, `import { EShell } from "@/components/e/EShell";\nexport default function P() { return <EShell />; }\n`);
+  // negative: the hook is in a file of the folder that nothing imports
+  put(web, "components/f/Orphan.tsx", `import { useTabParam } from "@semi/ui";\nexport function Orphan() { useTabParam("tab", "a"); return null; }\n`);
+  put(web, "components/f/FTabs.tsx", `import { PillTabs } from "@semi/ui";\nexport function FTabs({ tab, setTab }) { return <PillTabs label="Mục" value={tab} onChange={setTab} items={[{ key: "a", label: "A" }]} />; }\n`);
+  put(web, "app/f/page.tsx", `import { FTabs } from "@/components/f/FTabs";\nexport default function P() { return <FTabs tab="a" setTab={() => {}} />; }\n`);
+  assert.deepEqual(checkIssues(root, "tab-url").map((h) => h.file), ["app/f/page.tsx"]);
+  // depth: page -> V1 -> V2 -> V3 (the tab strip, depth 3) -> hook (depth 4, past MAX_DEPTH, read as the definition)
+  deepTabs(web, "g", `import { useDeep } from "@/hooks/useDeep";`, `useDeep("a")`);
+  put(web, "hooks/useDeep.ts", `import { useTabParam } from "@semi/ui";\nexport const useDeep = (d: string) => useTabParam("tab", d);\n`);
+  assert.deepEqual(checkIssues(root, "tab-url").map((h) => h.file), ["app/f/page.tsx"]);
+  const before = fingerprint(web);
+  put(web, "hooks/useDeep.ts", `import { useState } from "react";\nexport const useDeep = (d: string) => useState(d);\n`);
+  assert.notEqual(fingerprint(web), before, "the definition file read past depth 3 is hashed");
+  assert.deepEqual(checkIssues(root, "tab-url").map((h) => h.file).sort(), ["app/f/page.tsx", "app/g/page.tsx"], "and the audit follows the edit");
+  rmSync(root, { recursive: true });
+});
+
+const FORM_VIEW = `import { DataTable, Field, FormActions } from "@semi/ui";\nexport function NewTaskForm({ rows }) {\n  return <form><Field label="Tên" /><DataTable label="Đã chọn" rows={rows} columns={[]} /><FormActions /></form>;\n}\n`;
+const pageOf = (view, name) => `import { ${name} } from "${view}";\nexport default function P() { return <${name} rows={[]} />; }\n`;
+
+test("#341 subpage-toolbar: a form page with a table is no list page; search <form>, a create Modal with FormActions, a legacy list with <form> stay reported", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/tasks/new/page.tsx", pageOf("@/components/NewTaskForm", "NewTaskForm"));
+  put(web, "components/NewTaskForm.tsx", FORM_VIEW);
+  // a useUnsavedGuard call alone is a form signal
+  put(web, "app/tasks/edit/page.tsx", pageOf("@/components/EditTask", "EditTask"));
+  put(web, "components/EditTask.tsx", `import { DataTable, useUnsavedGuard } from "@semi/ui";\nexport function EditTask({ rows }) { useUnsavedGuard(true); return <DataTable label="x" rows={rows} columns={[]} />; }\n`);
+  // negatives
+  put(web, "app/people/page.tsx", pageOf("@/components/People", "People"));
+  put(web, "components/People.tsx", `import { DataTable } from "@semi/ui";\nexport function People({ rows }) { return <><form role="search"><input name="q" /></form><DataTable label="Người" rows={rows} columns={[]} /></>; }\n`);
+  put(web, "app/orders/page.tsx", pageOf("@/components/Orders", "Orders"));
+  put(web, "components/Orders.tsx", `import { DataTable, FormActions, Modal } from "@semi/ui";\nexport function Orders({ rows }) { return <><Modal open onClose={() => {}} title="Tạo"><FormActions /></Modal><DataTable label="Đơn" rows={rows} columns={[]} /></>; }\n`);
+  // a Field row is a filter bar as often as a form; a useUnsavedGuard next to a create Drawer guards the Drawer's form
+  put(web, "app/trade/page.tsx", pageOf("@/components/Trade", "Trade"));
+  put(web, "components/Trade.tsx", `import { DataTable, Field } from "@semi/ui";\nexport function Trade({ rows }) { return <><Field label="Quốc gia"><input /></Field><DataTable label="Đối tác" rows={rows} columns={[]} /></>; }\n`);
+  put(web, "app/keys/page.tsx", pageOf("@/components/Keys", "Keys"));
+  put(web, "components/Keys.tsx", `import { DataTable, Drawer, Field, FormActions, useUnsavedGuard } from "@semi/ui";\nexport function Keys({ rows }) { useUnsavedGuard(false); return <><Drawer open onClose={() => {}} title="Tạo"><Field label="Tên"><input /></Field><FormActions /></Drawer><DataTable label="Key" rows={rows} columns={[]} /></>; }\n`);
+  // a create form written as a component of the same file and rendered inside an overlay
+  put(web, "app/staff/page.tsx", pageOf("@/components/Staff", "Staff"));
+  put(web, "components/Staff.tsx", `import { DataTable, FormActions, Modal } from "@semi/ui";\nfunction CreateForm() { return <form><FormActions /></form>; }\nexport function Staff({ rows }) { return <><Modal open onClose={() => {}} title="Tạo"><CreateForm /></Modal><DataTable label="Nhân viên" rows={rows} columns={[]} /></>; }\n`);
+  // the same create form with other signatures: `() => (` body, inline-typed props, a return type, React.FC
+  const forms = {
+    arrow: `const CreateForm = () => (<form><FormActions /></form>);`,
+    typed: `function CreateForm({ onDone }: { onDone: () => void }) { return <form><FormActions /></form>; }`,
+    ret: `function CreateForm(p: Props): JSX.Element { return <form><FormActions /></form>; }`,
+    fc: `const CreateForm: React.FC = () => { return <form><FormActions /></form>; };`,
+    memo: `const CreateForm = memo(function CreateForm() { return <form><FormActions /></form>; });`,
+  };
+  for (const [k, decl] of Object.entries(forms)) {
+    put(web, `app/s-${k}/page.tsx`, pageOf(`@/components/S${k}`, "S"));
+    put(web, `components/S${k}.tsx`, `import { DataTable, FormActions, Modal } from "@semi/ui";\ntype Props = { a?: string };\n${decl}\nexport function S({ rows }) { return <><Modal open onClose={() => {}} title="Tạo"><CreateForm /></Modal><DataTable label="x" rows={rows} columns={[]} /></>; }\n`);
+  }
+  // a Field type or identifier is no form signal
+  put(web, "app/fields/page.tsx", pageOf("@/components/Fields", "Fields"));
+  put(web, "components/Fields.tsx", `import { DataTable } from "@semi/ui";\ntype Field = { id: string };\nexport function Fields({ rows }: { rows: Field[] }) { return <DataTable label="Trường" rows={rows} columns={[]} />; }\n`);
+  // a legacy list in page.tsx: <form alone does not clear it, it stays blocking
+  put(web, "app/legacy/page.tsx", `export default function P({ rows = [] }) { return <form><ul>{rows.map((r) => <li key={r} />)}</ul></form>; }\n`);
+  const issues = toolbarIssues(root);
+  assert.deepEqual(issues.map((i) => i.file).sort(), ["app/fields/page.tsx", "app/keys/page.tsx", "app/legacy/page.tsx", "app/orders/page.tsx", "app/people/page.tsx", "app/s-arrow/page.tsx", "app/s-fc/page.tsx", "app/s-memo/page.tsx", "app/s-ret/page.tsx", "app/s-typed/page.tsx", "app/staff/page.tsx", "app/trade/page.tsx"]);
+  assert.equal(issues.find((i) => i.file === "app/legacy/page.tsx").warnOnly, undefined, "legacy floor: still blocking");
+  const a = auditProject(root).apps[0];
+  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /12\/12 list pages without/, "the form pages leave the question's counts");
+  assert.ok(a.structure.listPagesCount >= 14, "list / isList stay: the form pages are still list pages for the other checks");
+  rmSync(root, { recursive: true });
+});
+
+test("#341 subpage-toolbar: // semi-check-allow subpage-toolbar: <reason> moves the page to kept with its reason (also a legacy one); no reason does not count", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/import/page.tsx", pageOf("@/components/import/Report", "Report"));
+  put(web, "components/import/Report.tsx", `import { DataTable } from "@semi/ui";\n// semi-check-allow subpage-toolbar: wizard result step, a toolbar would be wrong\nexport function Report({ rows }) { return <DataTable label="Kết quả" rows={rows} columns={[]} />; }\n`);
+  put(web, "app/people/page.tsx", pageOf("@/components/People", "People"));
+  put(web, "components/People.tsx", `import { DataTable } from "@semi/ui";\n// semi-check-allow subpage-toolbar:\nexport function People({ rows }) { return <DataTable label="Người" rows={rows} columns={[]} />; }\n`);
+  // a legacy page.tsx list: the allow comment, like keep, clears the blocking finding too
+  put(web, "app/old/page.tsx", `// semi-check-allow subpage-toolbar: one-off import log\nexport default function P({ rows = [] }) { return <ul>{rows.map((r) => <li key={r} />)}</ul>; }\n`);
+  // a legacy list whose toolbar is in a child file (1.6.0 still flags it): the allow comment clears it too
+  put(web, "app/bar/page.tsx", `import { Bar } from "@/components/Bar";\n// semi-check-allow subpage-toolbar: toolbar lives in the child on purpose\nexport default function P({ rows = [] }) { return <><Bar /><ul>{rows.map((r) => <li key={r} />)}</ul></>; }\n`);
+  put(web, "components/Bar.tsx", `import { SubpageToolbar } from "@semi/ui";\nexport function Bar() { return <SubpageToolbar />; }\n`);
+  put(web, "app/bar2/page.tsx", `import { Bar } from "@/components/Bar";\nexport default function P({ rows = [] }) { return <><Bar /><ul>{rows.map((r) => <li key={r} />)}</ul></>; }\n`);
+  const r = auditProject(root);
+  const a = r.apps[0];
+  assert.ok(a.kept.some((k) => k.allow && k.file === "app/bar/page.tsx"), "legacy with a child toolbar and the comment is kept");
+  assert.ok(toolbarIssues(root).some((i) => i.file === "app/bar2/page.tsx" && !i.warnOnly), "the same page without the comment stays blocking");
+  assert.deepEqual(toolbarIssues(root).filter((i) => i.file !== "app/bar2/page.tsx").map((i) => i.file), ["app/people/page.tsx"], "an empty reason does not count");
+  assert.deepEqual(a.kept.filter((k) => k.allow).map((k) => `${k.file}|${k.reason}`).sort(), ["app/bar/page.tsx|toolbar lives in the child on purpose", "app/import/page.tsx|wizard result step, a toolbar would be wrong", "app/old/page.tsx|one-off import log"]);
+  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /2\/2 list pages without/, "allowed pages leave the count");
+  assert.match(formatSummary(r), /semi-check-allow subpage-toolbar.*app\/import\/page\.tsx.*wizard result step/);
+  assert.match(formatDetails(r), /`subpage-toolbar` `app\/import\/page\.tsx`: wizard result step, a toolbar would be wrong/);
+  rmSync(root, { recursive: true });
+});
+
+test("#341 tab-url: in a file without semicolons the local-state hook does not borrow the next hook's useTabParam", () => {
+  const { root, web } = cleanApp();
+  put(web, "hooks/mixed.ts", `import { useState } from "react"\nimport { useTabParam } from "@semi/ui"\nexport const useLocal = (d: string) => useState(d)\nexport const useLinked = (d: string) => useTabParam("tab", d)\n`);
+  // the hooks file is reached by 4 pages of 4: shared, so only the definition body can clear a page
+  for (const n of ["j1", "j2", "j3"]) {
+    put(web, `app/${n}/page.tsx`, viewPage(`@/components/${n}View`));
+    put(web, `components/${n}View.tsx`, TABS_VIEW(`import { useLocal } from "@/hooks/mixed";`, `useLocal("a")`));
+  }
+  put(web, "app/k/page.tsx", viewPage("@/components/kView"));
+  put(web, "components/kView.tsx", TABS_VIEW(`import { useLinked } from "@/hooks/mixed";`, `useLinked("a")`));
+  assert.deepEqual(checkIssues(root, "tab-url").map((h) => h.file).sort(), ["app/j1/page.tsx", "app/j2/page.tsx", "app/j3/page.tsx"]);
+  rmSync(root, { recursive: true });
+});
+
+const SHELL_LAYOUT = (shellTag) => `// fonts: --font-geist\nimport { AppShell } from "@semi/ui";\n` + LAYOUT.replace("<body>", `<body><ThemeProvider>${shellTag}`).replace("</body>", "</AppShell></ThemeProvider></body>");
+const MH_CRUMB = `import { Breadcrumb, MinimalHeader, Page } from "@semi/ui";\nexport default function P() {\n  return <Page><MinimalHeader\n    left={<Breadcrumb items={[{ label: "A" }]} />}\n    primary={<b />} /></Page>;\n}\n`;
+
+test("#344 duplicate-breadcrumb: a Breadcrumb in the left of a MinimalHeader (page or imported view) under an AppShell that shows the trail fires warnOnly with file:line; text left, Breadcrumb elsewhere and keep stay clean", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/orders/page.tsx", MH_CRUMB);
+  put(web, "app/view/page.tsx", `import { View } from "@/components/View";\nexport default function P() { return <View />; }\n`);
+  put(web, "components/View.tsx", MH_CRUMB.replace("function P", "function View").replace("export default", "export"));
+  put(web, "app/text/page.tsx", `import { MinimalHeader, Page } from "@semi/ui";\nexport default function P() { return <Page><MinimalHeader left="Cài đặt" primary={<b />} /></Page>; }\n`);
+  put(web, "app/none/page.tsx", `import { MinimalHeader, Page } from "@semi/ui";\nexport default function P() { return <Page><MinimalHeader primary={<b />} /></Page>; }\n`);
+  put(web, "app/folder/page.tsx", `import { Breadcrumb, MinimalHeader, Page } from "@semi/ui";\nexport default function P() { return <Page><MinimalHeader left="Tệp" primary={<b />} /><Breadcrumb items={[]} /></Page>; }\n`);
+  const hits = checkIssues(root, "duplicate-breadcrumb");
+  assert.deepEqual(hits.map((h) => h.file).sort(), ["app/orders/page.tsx", "app/view/page.tsx"]);
+  assert.ok(hits.every((h) => h.warnOnly === true && h.phase === "structure"));
+  assert.equal(hits.find((h) => h.file === "app/orders/page.tsx").where, "app/orders/page.tsx:4");
+  assert.equal(hits.find((h) => h.file === "app/view/page.tsx").where, "components/View.tsx:4");
+  // warn-only: not counted by the --ci / --verify exit code
+  const r = auditProject(root);
+  const dup = hits.length;
+  assert.equal(totals(r).total - totals(r).blocking >= dup, true);
+  assert.ok(!r.apps[0].issues.some((i) => i.check === "duplicate-breadcrumb" && !i.warnOnly));
+  // `keep` silences it
+  writeFileSync(join(web, "semi-lint.json"), JSON.stringify({ scan: ["app"], keep: { "duplicate-breadcrumb": "owner wants both" } }));
+  assert.deepEqual(checkIssues(root, "duplicate-breadcrumb"), []);
+  rmSync(root, { recursive: true });
+});
+
+test("#344 duplicate-breadcrumb: header={false}, a header with its own left, an AppHeader-only app and an app with no shell stay clean", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/orders/page.tsx", MH_CRUMB);
+  writeFileSync(join(web, "app/layout.tsx"), SHELL_LAYOUT("<AppShell header={false}>"));
+  assert.deepEqual(checkIssues(root, "duplicate-breadcrumb"), []);
+  writeFileSync(join(web, "app/layout.tsx"), SHELL_LAYOUT(`<AppShell header={{ left: <Logo /> }}>`));
+  assert.deepEqual(checkIssues(root, "duplicate-breadcrumb"), []);
+  // control: an inline header without left still shows the trail
+  writeFileSync(join(web, "app/layout.tsx"), SHELL_LAYOUT(`<AppShell header={{ actions: <b /> }}>`));
+  assert.equal(checkIssues(root, "duplicate-breadcrumb").length, 1);
+  writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\nimport { AppHeader } from "@semi/ui";\n` + LAYOUT.replace("<body>", "<body><ThemeProvider><AppHeader title=\"Studio\" />").replace("</body>", "</ThemeProvider></body>"));
+  assert.deepEqual(checkIssues(root, "duplicate-breadcrumb"), []);
+  writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\n` + LAYOUT);
+  assert.deepEqual(checkIssues(root, "duplicate-breadcrumb"), []);
   rmSync(root, { recursive: true });
 });

@@ -594,6 +594,209 @@ export function scanTargets(cwd) {
 const isRoutePage = (rel) => /(?:^|\/)page\.tsx$/.test(rel);
 
 /**
+ * `// semi-check-allow subpage-toolbar: <reason>` (or the same in a block comment) in the raw source of the page or its
+ * list file (#341): the reason, or null. Comments are stripped by the audit's own reads, so this reads the raw text; an
+ * empty reason does not count.
+ */
+function allowReason(sources) {
+  for (const src of sources)
+    for (const m of src.matchAll(/(?:\/\/|\/\*)[ \t]*semi-check-allow[ \t]+subpage-toolbar[ \t]*:([^\n]*)/g)) {
+      const reason = m[1].replace(/\*\/.*$/, "").trim();
+      if (reason) return reason;
+    }
+  return null;
+}
+
+/** `[start, end)` of the declaration of the local component `name` (`function X(…) {…}`, `const X = (…) => {…} | (…)`), or null. */
+function componentSpan(code, name) {
+  const m = new RegExp(String.raw`\b(?:function\s+|(?:const|let)\s+)${name.replace(/\$/g, "\\$")}\b`).exec(code);
+  if (!m) return null;
+  let i = m.index + m[0].length;
+  const skipWs = () => {
+    while (/\s/.test(code[i] || "")) i++;
+  };
+  const balanced = (open, close) => {
+    const e = scanBalanced(code, i, open, close);
+    return e < 0 ? -1 : e + 1;
+  };
+  if (m[0].startsWith("function")) {
+    skipWs();
+    if (code[i] === "<") {
+      const e = scanBalanced(code, i, "<", ">");
+      if (e < 0) return null;
+      i = e + 1;
+      skipWs();
+    }
+    if (code[i] !== "(") return null;
+    const pe = balanced("(", ")");
+    if (pe < 0) return null;
+    i = pe;
+    const b = code.indexOf("{", i);
+    const be = b < 0 ? -1 : scanBalanced(code, b, "{", "}");
+    return be < 0 ? null : [m.index, be + 1];
+  }
+  // const X[: Type] = value: the first `=` that is neither `==` nor `=>`
+  const eq = /=(?![=>])/.exec(code.slice(i));
+  if (!eq) return null;
+  i += eq.index + 1;
+  skipWs();
+  if (/^async\b/.test(code.slice(i, i + 6))) {
+    i += 5;
+    skipWs();
+  }
+  if (code[i] === "(") {
+    const pe = balanced("(", ")");
+    if (pe < 0) return null;
+    i = pe;
+  } else {
+    const id = /^[A-Za-z_$][\w$]*/.exec(code.slice(i));
+    if (!id) return null;
+    i += id[0].length;
+    if (code[i] === "(") {
+      // memo(...) / forwardRef(...)
+      const pe = balanced("(", ")");
+      return pe < 0 ? null : [m.index, pe];
+    }
+  }
+  const arrow = code.indexOf("=>", i);
+  if (arrow < 0) return null;
+  i = arrow + 2;
+  skipWs();
+  if (code[i] === "{") {
+    const e = balanced("{", "}");
+    return e < 0 ? null : [m.index, e];
+  }
+  if (code[i] === "(") {
+    const e = balanced("(", ")");
+    return e < 0 ? null : [m.index, e];
+  }
+  const end = code.indexOf(";", i);
+  return [m.index, end < 0 ? code.length : end];
+}
+
+/**
+ * A form page (#341): the file holds a JSX `<form` or `<FormActions`, or calls `useUnsavedGuard(`, outside Modal /
+ * Drawer / Dialog / overlay components. Read on the real apps, three more pieces of the first reading were dropped:
+ * a `useUnsavedGuard(` call in a file that also renders an overlay guards that overlay's form (a list with a create
+ * Drawer), and a `<Field` alone is a filter row as often as a form, so it never counts by itself (a form page has
+ * `<form`, `<FormActions` or the guard next to its fields). A search `<form role="search">` is no form page; a `Field`
+ * type or identifier does not count (JSX only).
+ */
+function hasFormSignal(src) {
+  const code = stripComments(src);
+  const spans = [...jsxSpans(code, /^(?:Modal|Drawer|Dialog|Popover|DetailOverlay)$/), ...overlayComponentSpans(code)];
+  // a component of this file rendered inside an overlay is overlay content too (`<Modal><CreateForm /></Modal>`), also
+  // nested, whatever its signature (typed props, a return type, `React.FC`, an expression body in parentheses)
+  const seen = new Set();
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const u of [...code.matchAll(/<([A-Z]\w*)\b/g)]) {
+      if (seen.has(u[1]) || !inSpans(spans, u.index)) continue;
+      seen.add(u[1]);
+      const span = componentSpan(code, u[1]);
+      if (span && !inSpans([span], u.index)) {
+        spans.push(span);
+        grew = true;
+      }
+    }
+  }
+  for (const m of code.matchAll(/\buseUnsavedGuard\s*\(|<(?:form|FormActions)\b/g)) {
+    if (inSpans(spans, m.index)) continue;
+    if (m[0].startsWith("use")) {
+      if (spans.length) continue;
+      return true;
+    }
+    if (m[0] === "<form") {
+      const { attrs } = jsxOpenTag(code, m.index);
+      if (/\brole\s*=\s*\{?["']search["']/.test(attrs)) continue;
+      const span = jsxSpans(code.slice(m.index), /^form$/)[0];
+      const body = span ? code.slice(m.index, m.index + span[1]) : attrs;
+      if (/<SearchInput\b|\btype\s*=\s*\{?["']search["']/.test(body) && !/<(?:FormActions|Field)\b/.test(body)) continue;
+    }
+    return true;
+  }
+  return false;
+}
+
+/** A call of the URL-state hooks of @semi/ui (tabs and filters live in the URL). */
+const URL_STATE_RX = /\b(?:useTabParam|useFilterParams)\s*(?:<[^>;{}]*>)?\s*\(/;
+
+/**
+ * The text of what a name is defined as in one file (stripped code): a function / arrow body, a default export, an
+ * alias (`export { x as default }`, `const useX = useTabParam`). One alias hop at most (#341). "" when not found.
+ */
+function hookBody(code, name, depth = 0) {
+  if (depth > 2) return "";
+  const esc = (x) => x.replace(/\$/g, "\\$");
+  const valueBody = (at) => {
+    let i = at;
+    while (/\s/.test(code[i] || "")) i++;
+    const asyncM = /^async\s+/.exec(code.slice(i, i + 12));
+    if (asyncM) i += asyncM[0].length;
+    if (code.startsWith("function", i)) {
+      const p = code.indexOf("(", i);
+      const pe = p < 0 ? -1 : scanBalanced(code, p, "(", ")");
+      const b = pe < 0 ? -1 : code.indexOf("{", pe);
+      const be = b < 0 ? -1 : scanBalanced(code, b, "{", "}");
+      return be < 0 ? "" : code.slice(b, be + 1);
+    }
+    let j = i;
+    if (code[i] === "(") {
+      const pe = scanBalanced(code, i, "(", ")");
+      if (pe < 0) return "";
+      j = pe + 1;
+    } else {
+      const id = /^[A-Za-z_$][\w$]*/.exec(code.slice(i));
+      if (!id) return "";
+      j = i + id[0].length;
+    }
+    const arrow = /^\s*(?::[^=]*?)?=>\s*/.exec(code.slice(j));
+    if (!arrow) return code[i] === "(" ? "" : { ident: code.slice(i, j) };
+    const k = j + arrow[0].length;
+    if (code[k] === "{") {
+      const e = scanBalanced(code, k, "{", "}");
+      return e < 0 ? "" : code.slice(k, e + 1);
+    }
+    // an expression body ends at a `;` or a newline outside brackets and strings (a file without semicolons)
+    let depth = 0;
+    let e = k;
+    for (; e < code.length; e++) {
+      const c = code[e];
+      if (c === "'" || c === '"' || c === "`") {
+        const q = c;
+        for (e++; e < code.length && code[e] !== q; e++) if (code[e] === "\\") e++;
+      } else if ("([{".includes(c)) depth++;
+      else if (")]}".includes(c)) depth--;
+      else if (depth <= 0 && (c === ";" || c === "\n")) break;
+    }
+    return code.slice(k, e);
+  };
+  const fromValue = (at) => {
+    const v = valueBody(at);
+    if (typeof v === "string") return v;
+    return /^(?:useTabParam|useFilterParams)$/.test(v.ident) ? `${v.ident}(` : hookBody(code, v.ident, depth + 1);
+  };
+  let id = name;
+  if (name === "default") {
+    const m = /\bexport\s+default\s+/.exec(code);
+    if (m) {
+      const fm = /^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)?/.exec(code.slice(m.index + m[0].length));
+      if (!fm || !fm[1]) return fromValue(m.index + m[0].length);
+      id = fm[1];
+    } else {
+      const a = code.match(/\bexport\s*\{[^}]*\b([A-Za-z_$][\w$]*)\s+as\s+default\b/);
+      return a ? hookBody(code, a[1], depth + 1) : "";
+    }
+  }
+  const fn = new RegExp(String.raw`\bfunction\s*\*?\s*${esc(id)}\b`).exec(code);
+  if (fn) return fromValue(fn.index);
+  const decl = new RegExp(String.raw`\b(?:const|let|var)\s+${esc(id)}\b(?:\s*:[^=]+?)?\s*=\s*`).exec(code);
+  if (decl) return fromValue(decl.index + decl[0].length);
+  const alias = new RegExp(String.raw`\bexport\s*\{[^}]*\b([A-Za-z_$][\w$]*)\s+as\s+${esc(id)}\b`).exec(code);
+  return alias ? hookBody(code, alias[1], depth + 1) : "";
+}
+
+/**
  * What each route page renders (#285): the page and the local files it imports (depth ≤ 3, resolve.mjs), plus its
  * route's layout.tsx / template.tsx and what they import ("chrome": a header or a URL hook there counts for the page,
  * a nav there does not make it a list page). A file that 3 pages or more AND more than half of the pages reach is
@@ -636,7 +839,28 @@ export function pageGraph(cwd, pageFiles) {
   // view, never shared chrome (two list pages on one view are both list pages)
   const shared = new Set([...reach].filter(([f, n]) => n >= 3 && n > pages.length / 2 && !DATA_TABLE_RX.test(resolver.read(f))).map(([f]) => f));
   const all = new Set(pages.flatMap((p) => [...p.files.keys(), ...p.chrome.keys(), ...p.barrels]));
-  return { pages, shared, all, read: resolver.read };
+  // The `use*` hooks the page's files call, resolved to where they are defined at any depth (#341: a wrapper over
+  // useTabParam). The audit reads those files (one level), so they are hashed by fingerprint() like any other file.
+  const hookCache = new Map();
+  const hooksOf = (file) => {
+    if (!hookCache.has(file)) {
+      const found = new Map();
+      for (const m of stripComments(resolver.read(file)).matchAll(/\b(use[A-Z][\w$]*)\s*\(/g)) {
+        if (found.has(m[1]) || /^(?:useTabParam|useFilterParams)$/.test(m[1])) continue;
+        const d = resolver.definitionOf(file, m[1]);
+        if (d) found.set(m[1], d);
+      }
+      hookCache.set(file, found);
+    }
+    return hookCache.get(file);
+  };
+  for (const p of pages)
+    for (const f of new Set([...p.files.keys(), ...p.chrome.keys()]))
+      for (const d of hooksOf(f).values()) {
+        all.add(d.file);
+        d.barrels.forEach((b) => all.add(b));
+      }
+  return { pages, shared, all, read: resolver.read, hooksOf };
 }
 
 /** Hash of everything the audit reads, so /semi-check can tell whether semi-check.md is still current. */
@@ -874,6 +1098,10 @@ export function auditSingleApp(cwd) {
     // layout / template files (the root layout does not count)
     const legacy = legacyList && ![p.abs, ...p.segmentLayouts].some((f) => TOOLBAR_RX.test(graph.read(f)));
     if (legacy && !list) list = { file: p.rel, line: listLine(pageSrc) || 0 };
+    // #341: a form page is not a list page (non-legacy findings only), and an allow comment is a `keep` written in the file
+    const listAbs = list ? (list.file === p.rel ? p.abs : join(cwd, list.file)) : null;
+    const allow = list && (legacy || !tb) ? allowReason([pageSrc, ...(listAbs && listAbs !== p.abs ? [graph.read(listAbs)] : [])]) : null;
+    const formPage = Boolean(list && !tb && !legacy && !allow && listAbs && hasFormSignal(graph.read(listAbs)));
     return {
       file: p.rel,
       files: rendered.length,
@@ -881,12 +1109,18 @@ export function auditSingleApp(cwd) {
       toolbar: legacy ? null : tb ? relOf(tb) : null,
       // a finding 1.6.0 did not make is new and does not fail --ci in 1.x
       legacy,
+      allow,
+      formPage,
       unread: p.unread.map((u) => `${relOf(u.file)} (${u.spec})`),
     };
   });
   const listPages = pages.filter((p) => p.list);
-  const pagesWithoutToolbar = listPages.filter((p) => !p.toolbar);
-  const toolbarPagesCount = listPages.length - pagesWithoutToolbar.length;
+  // Form pages and pages with an allow comment leave the question's counts and the subpage-toolbar issues; `list` /
+  // `isList` stay (they gate app-shell, detail-header, list-filter-url, list-detail, loading) (#341).
+  const exemptPages = listPages.filter((p) => !p.toolbar && (p.allow || p.formPage));
+  const countedPages = listPages.filter((p) => !exemptPages.includes(p));
+  const pagesWithoutToolbar = countedPages.filter((p) => !p.toolbar);
+  const toolbarPagesCount = countedPages.length - pagesWithoutToolbar.length;
   // What the static audit cannot judge, said next to a clean result so it does not read as "the app follows Semi".
   const limits = [];
   const otherPages = tsFiles.map(relOf).filter((f) => /(?:^|\/)page\.(?:jsx|js)$/.test(f));
@@ -953,7 +1187,7 @@ export function auditSingleApp(cwd) {
   if (wrapperFiles.length > 0 || pagesWithoutToolbar.length > 0) {
     questions.push({
       id: "page-headers-and-wrappers",
-      question: `Found ${wrapperFiles.length ? `legacy UI wrapper file(s) (${wrapperFiles.join(", ")}) and ` : ""}${pagesWithoutToolbar.length}/${listPages.length} list pages without SubpageToolbar / StickyContextBar. Refactor to Semi page structure?`,
+      question: `Found ${wrapperFiles.length ? `legacy UI wrapper file(s) (${wrapperFiles.join(", ")}) and ` : ""}${pagesWithoutToolbar.length}/${countedPages.length} list pages without SubpageToolbar / StickyContextBar. Refactor to Semi page structure?`,
       options: [
         "(Recommended) Remove ui.tsx wrappers and standardize all pages on Page + PageTitle + StickyContextBar / SubpageToolbar + Modal + FIELD_INPUT",
         "Keep local ui.tsx wrappers and only fix lint errors",
@@ -1197,6 +1431,7 @@ export function auditSingleApp(cwd) {
     decide("app-shell", legacySidebarFile || layout || "layout.tsx", legacySidebarFile ? "sidebar cũ (aside border-r / drawer)" : "chưa có khung AppShell / AppHeader", "AppShell + MobileTabBar (app nhiều trang) hoặc AppHeader (app công cụ)");
   for (const f of wrapperFiles) decide("ui-wrappers", f, "file wrapper UI riêng che @semi/ui", "import thẳng từ @semi/ui, xoá wrapper");
   if (customKpiCardFile) decide("kpi-card", customKpiCardFile, "KPICard tự viết", "KpiCard");
+  for (const p of exemptPages) if (p.allow) kept.push({ check: "subpage-toolbar", file: p.file, reason: p.allow, allow: true });
   for (const p of pagesWithoutToolbar)
     decide("subpage-toolbar", p.file, "trang danh sách không có SubpageToolbar / StickyContextBar", "PageTitle + SubpageToolbar, hoặc PageTitle actions + StickyContextBar (semi add list-page)", {
       ...(p.list.line ? { where: `${p.list.file}:${p.list.line}` } : {}),
@@ -1289,6 +1524,33 @@ export function auditSingleApp(cwd) {
       }
     }
 
+    // 12. duplicate-breadcrumb (ds#344): AppShell's route header already shows the trail (useRecordCrumb), so a <Breadcrumb> in
+    // the `left` of a page's <MinimalHeader> shows it twice. Not flagged: an AppShell without the trail (header={false}, or
+    // `left` in its header: then the in-page Breadcrumb is the only trail) and a Breadcrumb outside MinimalHeader `left`.
+    // Known misses: left={crumbs} / header={headerConfig} through a variable (`keep` covers it).
+    if (!redirectOnly && !interceptOrSlot && !AUTH_OR_UTILITY_ROUTE_RX.test(gp.rel)) {
+      const shellTags = allPageFiles.flatMap((f) => jsxOpenTags(cleanOf(f), "AppShell"));
+      if (shellTags.length && shellTags.every((t) => shellShowsTrail(t.tag))) {
+        let hit = null;
+        for (const f of allPageFiles) {
+          const code = cleanOf(f);
+          for (const { tag, start } of jsxOpenTags(code, "MinimalHeader")) {
+            const left = jsxAttrExpr(tag, "left");
+            const b = left && /<Breadcrumb(?![A-Za-z0-9_$])/.exec(left.text);
+            if (b) {
+              const off = start + left.offset + b.index;
+              hit = { f, line: code.slice(0, off).split("\n").length };
+              break;
+            }
+          }
+          if (hit) break;
+        }
+        if (hit) {
+          decide("duplicate-breadcrumb", gp.rel, "MinimalHeader vẽ Breadcrumb trong AppShell: đường dẫn đã có ở header của route (hiện hai lần)", "bỏ `left` (đường dẫn lấy từ useRecordCrumb(tên bản ghi) ở header), hoặc đặt `left` là tiêu đề ngắn", { where: `${relOf(hit.f)}:${hit.line}`, warnOnly: true });
+        }
+      }
+    }
+
     // 4. detail-header: dynamic last segment (not [locale]/[lang], and not a [category] list route per #285) or
     // static-export `?id=` detail view without a detail header.
     const parentSeg = basename(dirname(gp.abs));
@@ -1372,7 +1634,12 @@ export function auditSingleApp(cwd) {
     // href items and useFilterParams count as URL state).
     const tabScope = [...new Set([...pageOwn, ...gp.segmentLayouts])];
     const tabLookupFiles = [...new Set([...gp.files.keys(), ...gp.segmentChrome, ...gp.segmentLayouts])];
-    if (![...own, ...segChrome].some((f) => /\b(?:useTabParam|useFilterParams)\s*\(/.test(cleanOf(f)))) {
+    // URL state in a file: a direct useTabParam / useFilterParams call, or one `use*` hook it imports whose body calls
+    // one (the app's own wrapper, #341). One level: a wrapper of a wrapper is not followed, nor a name looked up project-wide.
+    const callsUrlState = (f) =>
+      URL_STATE_RX.test(cleanOf(f)) ||
+      [...graph.hooksOf(f).values()].some((d) => URL_STATE_RX.test(hookBody(cleanOf(d.file), d.name)));
+    if (![...own, ...segChrome].some(callsUrlState)) {
       const hasHrefItems = (id) => {
         const declRx = new RegExp(String.raw`\b(?:const|let|var)\s+${id.replace(/\$/g, "\\$")}\b(?:\s*:[^=;]+?)?\s*=`, "g");
         return tabLookupFiles.some((tf) => {
@@ -1385,6 +1652,7 @@ export function auditSingleApp(cwd) {
         });
       };
       let tabHit = null;
+      let tabFile = null;
       for (const f of tabScope) {
         if (/(?:modal|dialog|drawer|picker)(?:\.[jt]sx?)$/i.test(basename(f))) continue;
         const src = graph.read(f);
@@ -1400,10 +1668,14 @@ export function auditSingleApp(cwd) {
           const itemsExpr = jsxBraceProp(attrs, "items|tabs");
           if (itemsExpr && (/\bhref\s*:/.test(itemsExpr) || (/^[A-Za-z_$][\w$]*$/.test(itemsExpr) && hasHrefItems(itemsExpr)))) continue;
           tabHit = `${relOf(f)}:${lineAt(src, m.index)}`;
+          tabFile = f;
           break;
         }
         if (tabHit) break;
       }
+      // the hook may sit in a file next to the tab strip's that the page renders (a shared view's sibling): a file of
+      // this page's graph in the same folder, never a file nothing imports
+      if (tabHit && [...gp.files.keys()].some((f) => f !== tabFile && dirname(f) === dirname(tabFile) && callsUrlState(f))) tabHit = null;
       if (tabHit) {
         decide("tab-url", gp.rel, "tab cấp trang không gắn trạng thái URL (?tab=)", "useTabParam (hoặc item có href / useFilterParams, §4h)", {
           where: tabHit,
@@ -1989,6 +2261,54 @@ export function auditProject(rawCwd = process.cwd(), { include = [] } = {}) {
   };
 }
 
+/**
+ * ds#344: the opening tag of `<Name ...>` starting at `from` (JSX-aware enough: braces and quotes balanced), or null.
+ * Returns { tag, start } where start is the offset of `<Name`.
+ */
+function jsxOpenTags(code, name) {
+  const out = [];
+  const rx = new RegExp(`<${name}(?![A-Za-z0-9_$])`, "g");
+  let m;
+  while ((m = rx.exec(code))) {
+    let depth = 0;
+    let quote = "";
+    let i = m.index + m[0].length;
+    for (; i < code.length; i++) {
+      const c = code[i];
+      if (quote) {
+        if (c === quote && code[i - 1] !== "\\") quote = "";
+      } else if (depth === 0 && (c === '"' || c === "'")) quote = c;
+      else if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (c === ">" && depth === 0) break;
+    }
+    out.push({ tag: code.slice(m.index, i + 1), start: m.index });
+  }
+  return out;
+}
+/** The balanced `{ ... }` expression of attribute `attr` inside a tag: { text, offset } (offset inside the tag) or null. */
+function jsxAttrExpr(tag, attr) {
+  const m = new RegExp(`\\b${attr}=\\{`).exec(tag);
+  if (!m) return null;
+  const open = m.index + m[0].length;
+  let depth = 1;
+  let i = open;
+  for (; i < tag.length && depth > 0; i++) {
+    if (tag[i] === "{") depth++;
+    else if (tag[i] === "}") depth--;
+  }
+  return { text: tag.slice(open, i - 1), offset: open };
+}
+/** ds#344: does this AppShell tag render the trail in its route header? (no `header={false}`, no `left` in an inline `header`) */
+function shellShowsTrail(tag) {
+  const h = jsxAttrExpr(tag, "header");
+  if (!h) return true;
+  const t = h.text.trim();
+  if (t === "false") return false;
+  if (t.startsWith("{")) return !/\bleft\s*:/.test(t);
+  return true; // header={headerConfig}: unknown, assume the trail is shown (known miss, `keep` covers it)
+}
+
 const RULE_HINTS = Object.fromEntries([...HARD, ...RATCHET].map(([id, , msg]) => [id, msg]));
 const CHECK_NAMES = {
   "app-shell": "khung AppShell",
@@ -1996,6 +2316,7 @@ const CHECK_NAMES = {
   "kpi-card": "KPICard riêng",
   "subpage-toolbar": "trang thiếu SubpageToolbar / StickyContextBar",
   "page-wrapper": "trang trong AppShell không bọc <Page>",
+  "duplicate-breadcrumb": "Breadcrumb hiện hai lần (MinimalHeader trong AppShell)",
   "list-filter-url": "lọc / tìm kiếm giữ trong useState thay vì URL",
   "tab-url": "tab trang không gắn URL (?tab=)",
   "table-fold": "DataTable nhiều cột chưa đặt priority gập cột",
@@ -2107,7 +2428,10 @@ export function formatSummary(r, reportPath = REPORT_FILE) {
   if (limits.length) lines.push(``, `Audit không đọc được: ${limits.join("; ")}.`);
   if (t.warnings) lines.push(``, `Cảnh báo semi-lint: ${t.warnings} (không tính là vấn đề, không đổi --ci; danh sách theo luật trong \`${reportPath}\`).`);
   const kept = apps.flatMap((a) => a.kept);
-  if (kept.length) lines.push(``, `Giữ nguyên theo \`keep\` trong semi-lint.json: ${countBy(kept, "check").map(([c, n]) => `${CHECK_NAMES[c] || c} ×${n}`).join(", ")}.`);
+  const keptByConfig = kept.filter((k) => !k.allow);
+  if (keptByConfig.length) lines.push(``, `Giữ nguyên theo \`keep\` trong semi-lint.json: ${countBy(keptByConfig, "check").map(([c, n]) => `${CHECK_NAMES[c] || c} ×${n}`).join(", ")}.`);
+  // `// semi-check-allow <check>: <reason>` in the code (#341): each one with its reason, so it stays visible
+  for (const k of kept.filter((x) => x.allow)) lines.push(``, `Giữ nguyên theo \`// semi-check-allow ${k.check}\` trong code: \`${k.file}\` (${k.reason}).`);
   lines.push(...contentLines(r));
   lines.push(...skippedLines(r));
   return lines.join("\n") + "\n";
@@ -2158,7 +2482,8 @@ export function formatDetails(r) {
   };
   for (const a of apps) {
     const warns = a.lint?.warnings?.byRule || [];
-    if (!a.issues.length && !warns.length) continue;
+    const allowed = (a.kept || []).filter((k) => k.allow);
+    if (!a.issues.length && !warns.length && !allowed.length) continue;
     lines.push(``, `## App \`${nameOf(r, a)}\``);
     PHASES.forEach((ph, n) => {
       const list = a.issues.filter((i) => i.phase === ph);
@@ -2181,6 +2506,10 @@ export function formatDetails(r) {
         }
       }
     });
+    if (allowed.length) {
+      lines.push(``, `### Giữ nguyên theo \`// semi-check-allow\` (${allowed.length}, không tính là vấn đề)`, ``);
+      for (const k of allowed) lines.push(`- \`${k.check}\` \`${k.file}\`: ${k.reason}`);
+    }
     if (warns.length) {
       lines.push(``, `### Cảnh báo semi-lint (${a.lint.warnings.total}, không tính là vấn đề)`, ``, "Không đổi exit code của `--ci` / `--verify`. Mỗi luật: số lần, số file, vài chỗ đầu tiên.", ``);
       for (const w of warns) lines.push(`- \`${w.rule}\` ×${w.count} trong ${w.files} file: ${w.first.map((f) => `\`${f}\``).join(", ")}${w.files > w.first.length ? ", …" : ""}. ${String(w.message || "").split(/(?<=\.)\s/)[0].slice(0, 220)}`);

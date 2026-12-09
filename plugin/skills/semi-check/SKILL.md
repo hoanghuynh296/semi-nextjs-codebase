@@ -185,6 +185,12 @@ The check part changes **no source file**. Its only output is `semi-check.md` at
 Checks the team chose to keep are listed in `semi-lint.json` (`"keep": { "tables": "reason" }`, or an array of path
 prefixes) and only appear as one "Giữ nguyên" line.
 
+A single list page that is not a list (a wizard's result table, a report) says so in the code instead:
+`// semi-check-allow subpage-toolbar: <reason>` in its `page.tsx` or in the file that holds the list. The reason is
+required, it clears the page like `keep` does (a 1.6.0 blocking finding too), and the summary and `semi-check.md` print
+it. Form pages (`<form` or `<FormActions` outside a Modal / Drawer, or `useUnsavedGuard(` in a file with no overlay) need no comment. A
+tab strip whose URL state is in the app's own hook that wraps `useTabParam` needs none either.
+
 Options: `--no-write` (summary only), `--ci` (summary only, exit 1 while issues are left: a periodic check in the
 app's CI; findings new in 1.7 and semi-lint warnings do not count), `--json` (full machine-readable report, with
 `structure.pages`: each page's list and toolbar file, and `lint.warnings`), `--inventory <file>` (per-module token
