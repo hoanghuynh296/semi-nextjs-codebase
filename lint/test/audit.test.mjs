@@ -1527,3 +1527,47 @@ test("#343 page-wrapper: an AppHeader-only app and an app with no shell stay cle
   assert.deepEqual(checkIssues(root, "page-wrapper"), []);
   rmSync(root, { recursive: true });
 });
+
+const SHELL_LAYOUT = (shellTag) => `// fonts: --font-geist\nimport { AppShell } from "@semi/ui";\n` + LAYOUT.replace("<body>", `<body><ThemeProvider>${shellTag}`).replace("</body>", "</AppShell></ThemeProvider></body>");
+const MH_CRUMB = `import { Breadcrumb, MinimalHeader, Page } from "@semi/ui";\nexport default function P() {\n  return <Page><MinimalHeader\n    left={<Breadcrumb items={[{ label: "A" }]} />}\n    primary={<b />} /></Page>;\n}\n`;
+
+test("#344 duplicate-breadcrumb: a Breadcrumb in the left of a MinimalHeader (page or imported view) under an AppShell that shows the trail fires warnOnly with file:line; text left, Breadcrumb elsewhere and keep stay clean", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/orders/page.tsx", MH_CRUMB);
+  put(web, "app/view/page.tsx", `import { View } from "@/components/View";\nexport default function P() { return <View />; }\n`);
+  put(web, "components/View.tsx", MH_CRUMB.replace("function P", "function View").replace("export default", "export"));
+  put(web, "app/text/page.tsx", `import { MinimalHeader, Page } from "@semi/ui";\nexport default function P() { return <Page><MinimalHeader left="Cài đặt" primary={<b />} /></Page>; }\n`);
+  put(web, "app/none/page.tsx", `import { MinimalHeader, Page } from "@semi/ui";\nexport default function P() { return <Page><MinimalHeader primary={<b />} /></Page>; }\n`);
+  put(web, "app/folder/page.tsx", `import { Breadcrumb, MinimalHeader, Page } from "@semi/ui";\nexport default function P() { return <Page><MinimalHeader left="Tệp" primary={<b />} /><Breadcrumb items={[]} /></Page>; }\n`);
+  const hits = checkIssues(root, "duplicate-breadcrumb");
+  assert.deepEqual(hits.map((h) => h.file).sort(), ["app/orders/page.tsx", "app/view/page.tsx"]);
+  assert.ok(hits.every((h) => h.warnOnly === true && h.phase === "structure"));
+  assert.equal(hits.find((h) => h.file === "app/orders/page.tsx").where, "app/orders/page.tsx:4");
+  assert.equal(hits.find((h) => h.file === "app/view/page.tsx").where, "components/View.tsx:4");
+  // warn-only: not counted by the --ci / --verify exit code
+  const r = auditProject(root);
+  const dup = hits.length;
+  assert.equal(totals(r).total - totals(r).blocking >= dup, true);
+  assert.ok(!r.apps[0].issues.some((i) => i.check === "duplicate-breadcrumb" && !i.warnOnly));
+  // `keep` silences it
+  writeFileSync(join(web, "semi-lint.json"), JSON.stringify({ scan: ["app"], keep: { "duplicate-breadcrumb": "owner wants both" } }));
+  assert.deepEqual(checkIssues(root, "duplicate-breadcrumb"), []);
+  rmSync(root, { recursive: true });
+});
+
+test("#344 duplicate-breadcrumb: header={false}, a header with its own left, an AppHeader-only app and an app with no shell stay clean", () => {
+  const { root, web } = cleanApp();
+  put(web, "app/orders/page.tsx", MH_CRUMB);
+  writeFileSync(join(web, "app/layout.tsx"), SHELL_LAYOUT("<AppShell header={false}>"));
+  assert.deepEqual(checkIssues(root, "duplicate-breadcrumb"), []);
+  writeFileSync(join(web, "app/layout.tsx"), SHELL_LAYOUT(`<AppShell header={{ left: <Logo /> }}>`));
+  assert.deepEqual(checkIssues(root, "duplicate-breadcrumb"), []);
+  // control: an inline header without left still shows the trail
+  writeFileSync(join(web, "app/layout.tsx"), SHELL_LAYOUT(`<AppShell header={{ actions: <b /> }}>`));
+  assert.equal(checkIssues(root, "duplicate-breadcrumb").length, 1);
+  writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\nimport { AppHeader } from "@semi/ui";\n` + LAYOUT.replace("<body>", "<body><ThemeProvider><AppHeader title=\"Studio\" />").replace("</body>", "</ThemeProvider></body>"));
+  assert.deepEqual(checkIssues(root, "duplicate-breadcrumb"), []);
+  writeFileSync(join(web, "app/layout.tsx"), `// fonts: --font-geist\n` + LAYOUT);
+  assert.deepEqual(checkIssues(root, "duplicate-breadcrumb"), []);
+  rmSync(root, { recursive: true });
+});

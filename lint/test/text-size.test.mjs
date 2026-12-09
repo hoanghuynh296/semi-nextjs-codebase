@@ -530,3 +530,20 @@ test("text size (#287): an app with the opt-out gets exactly v1.5.1's output for
   assert.deepEqual([others(standard), branch(standard)], [rules(LINT_151.standard), ["app/page.tsx:17"]]);
   assert.ok(rules(LINT_151.dense).filter((r) => /^(?:icon-size|text-chrome-pressed) /.test(r)).length >= 4);
 });
+
+test("MinimalHeader (ds#344): a row with neither left nor primary is hidden below sm; left or primary keeps it", async () => {
+  const require = createRequire(import.meta.url);
+  const ts = require("typescript");
+  const utils = await import("../../styles/utils.ts");
+  const { createElement } = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const code = ts.transpileModule(readFileSync(join(root, "src/MinimalHeader.tsx"), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+  const mod = {};
+  new Function("exports", "require", code)(mod, (id) => (id.endsWith("styles/utils") ? utils : require(id)));
+  const html = (props) => renderToStaticMarkup(createElement(mod.MinimalHeader, props));
+  assert.match(html({ link: "L" }), /max-sm:hidden/);
+  assert.match(html({}), /max-sm:hidden/);
+  assert.doesNotMatch(html({ primary: "P" }), /<header[^>]*max-sm:hidden/);
+  assert.doesNotMatch(html({ left: "T" }), /<header[^>]*max-sm:hidden/);
+  assert.match(html({ primary: "P" }), /class="flex-1 min-w-0 truncate"/);
+});
