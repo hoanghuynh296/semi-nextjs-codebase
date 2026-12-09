@@ -8,7 +8,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 
 ## Machine-readable
 
-- [components.json](./components.json): all 181 components, hooks and constants with props, summaries and their doc page
+- [components.json](./components.json): all 182 components, hooks and constants with props, summaries and their doc page
 - [docs/components/README.md](./docs/components/README.md): every component doc by group, with when to use it
 - [QUICK_REF.md](./docs/QUICK_REF.md): Quick reference: the rules and imports to read before any UI change
 - [DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md): Full design system rules (layout, colour, components, accessibility, anti-patterns)
@@ -106,6 +106,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Section header](./components/section-header/) ([markdown](./docs/components/section-header.md)): The header row of a discovery or gallery section: a 20 / 500 title, an optional muted line, an actions slot on the right (usually a ghost "Xem tất cả" Button) and an optional ‹ › pager of subtle icon buttons that scrolls a rail or calls your handlers, disabled at the ends. Components: SectionHeader.
 - [Segmented control](./components/segmented-control/) ([markdown](./docs/components/segmented-control.md)): Small single-choice filter sets shown in full (2–5 values, often with tabular-nums counts): a `raised` track (h32, radius 8, padding 4, gap 4) with h24 items (12px/600) and one solid `raised-2` pill (white in light theme) sliding in 300ms ease-out. Components: SegmentedControl.
 - [Side panel](./components/side-panel/) ([markdown](./docs/components/side-panel.md)): A 320px tool panel beside a canvas that collapses to a 48px rail; SidePanelToggle is its collapse button. Components: SidePanel, SidePanelToggle.
+- [StepIndicator](./components/step-indicator/) ([markdown](./docs/components/step-indicator.md)): Where the user is in an ordered multi-step flow: done steps (reopenable), the current step, steps not reachable yet and an optional skipped one. One line that wraps from sm up; below sm "Bước 2 / 6 · Ghép cột" with a hairline bar. Components: StepIndicator.
 - [Sticky context bar](./components/sticky-context-bar/) ([markdown](./docs/components/sticky-context-bar.md)): The top of a list page that pins on scroll or search focus (250ms ease-out), holds against trackpad momentum and flings, and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md. Components: StickyContextBar, BarActions.
 - [Subpage toolbar](./components/subpage-toolbar/) ([markdown](./docs/components/subpage-toolbar.md)): The sticky row with a page's filters on the left and search, refresh and the icon-only primary action on the right: under the page title, or with the title on the same row (title). RefreshButton spins while its promise runs. Components: SubpageToolbar, RefreshButton.
 - [Tabs](./components/tabs/) ([markdown](./docs/components/tabs.md)): Switch between panels of content inside a card or dialog with underline tabs, icons and counts. Components: Tabs.
@@ -304,7 +305,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 ## Component inventory
 
 <!-- generated:components:start (scripts/build-manifest.mjs) -->
-**Components (181)** — full props / summaries in `node_modules/@semi/ui/components.json`:
+**Components (182)** — full props / summaries in `node_modules/@semi/ui/components.json`:
 
 - `Agent`: `Reasoning`, `ToolCall`, `Sources`, `Citation`, `TaskList`, `ActionConfirmation`, `FileTree`, `ContextMeter`
 - `AppHeader`: `AppHeader`
@@ -387,6 +388,7 @@ frame that stands for a whole screen (preview, sample app); `data-density-skip="
 - `Slider`: `Slider`
 - `SplitButton`: `SplitButton`
 - `States`: `ErrorState`, `NotFound`, `Forbidden`
+- `StepIndicator`: `StepIndicator`
 - `SubpageToolbar`: `SubpageToolbar`
 - `Table`: `Table`, `THead`, `TBody`, `TR`, `TH`, `TD`
 - `Tabs`: `Tabs`
@@ -1492,6 +1494,7 @@ and is listed in `semi-lint.json` → `skip.inline-svg-path`.
 | `SearchPill.tsx`, `FilterChipRow.tsx`, `ViewSwitch.tsx`, `FilterPanel.tsx`, `filterParams.ts`, `urlState.ts` | `StickyContextBar` (trackpad-proven layout-pin search + filter bar, focus-pin, `data-stuck` / `data-searching`, `--sticky-pin` / `--sticky-view`), `BarActions` + `BarAction` (pinned in-field actions slot, ≤ 2 slots `[•••][main]`), `SearchPill` (wide pill search, debounce, `/`, `trailing`), `SortDef`, `FilterChipRow` (one-line chips, ‹ ›, Xoá lọc, leading views, trailing `sort` + `selection` in-place bulk bar + `ViewSwitch`), `useListSelection` (selection-mode state hook), `BulkAction`, `ListSelection`, `FilterChip`, `FilterOptions`, `useFilterParams` (URL filter + `?sort=key.dir` state, `legacy` rewrite, `patch`, Back / Forward), `FilterParamsOptions`, `FilterParamsSortOptions`, `LegacyParamsMap`, `replaceFilters`, `writeSearch`, `ViewSwitch` (list ↔ grid, density), `PhoneFilterBar` (views · Bộ lọc · sort · Chọn / in-place selection bar), `FilterPanel` (full-screen / side-sheet filters); URL helpers `readFilters`, `readFilterValues`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`, types `FilterSpec`, `FilterDef`, `FilterOption`, `FilterValues` (§4, §4d, §4e) |
 | `SplitButton.tsx`, `CardActions.tsx`, `DetailOverlay.tsx` | `SplitButton` (main action + ▾ `Menu` of its variants, one button on phones, G1), `CardActions` (hover / focus icon actions + ⋯ on cards, ⋯ only on touch), `DetailOverlay` (record over its list: ‹ › with n / N, side panel, scroll kept), `useDetailParam` (`?open=` in the URL, Back closes), `openDetail` (open one from anywhere on the route), types `CardAction`, `DetailParamState` (§4, §9) |
 | `WorkspaceLayout.tsx`, `GuidedEmptyState.tsx`, `FeatureIntro.tsx`, `HintTextarea.tsx` | `WorkspaceLayout` (page type workspace: control panel + sticky main action, result), `WorkspaceHeader` (back + tool name, tabs), `WorkspaceSection` (`text-overline` label + counter), `Stepper` (− value +, spinbutton), `GuidedEmptyState` (EmptyState variant guided: step carousel or numbered steps, starting points), `FeatureIntro` (once-per-user feature dialog, `localIntroStore`), `HintTextarea` (@ / `/` hints and suggestions), types `GuideStep`, `GuideTemplate`, `GuideTemplateGroup`, `FeatureIntroSlide`, `FeatureIntroStore`, `HintToken`, `HintTrigger` (§4, §9b, §13, §14) |
+| `StepIndicator.tsx` | `StepIndicator` (where the user is in an ordered 3–8 step flow, #339: `<nav aria-label><ol>`, `items` `{ id, label, disabled?, skipped? }`, `value` the current id, state from position: before it done (check marker, "đã xong" for screen readers), after it upcoming; `onChange` makes done and upcoming steps buttons and is never called for the current one, which stays a focusable `aria-current="step"` button; omit it for read-only (0 tab stops); `disabled` = not reachable (a done + `disabled` one is a finished step that cannot be reopened); `skipped` is a string shown as visible caption and said once as "bỏ qua: …", never a tab stop; one line that wraps from `sm`, below `sm` "Bước n / N · label" with a hairline `Progress` and no reopening; no `href` in 1.x; not `Stepper`, not `GuidedEmptyState`, not `Progress`) |
 | `SectionHeader.tsx`, `MediaCard.tsx` | `SectionHeader` (discovery / gallery section head: 20 / 500 title, description, `actions`, ‹ › `pager` of subtle icon Buttons over a rail or handlers; types `SectionHeaderProps`, `SectionHeaderPager`, `SectionHeaderPagerHandlers`, `SectionHeaderPagerTarget`), `MediaCard` (16:9 media card, caption + overline meta, optional `topLeft` / `bottomRight` slots, one link or button, hover scale; type `MediaCardProps`) (§8) |
 | `KpiCard.tsx`, `Modal.tsx` | `KpiCard` (metric card in the brand's figure font, neutral icon, `featured` for the screen's main number, shimmer), `Modal` (shared portal dialog with `MODAL_HEAD` + `MODAL_FOOT`) (§13, §14) |
 | `Icon.tsx` | `Icon`, `ICONS`, `IconName`, `IconTile`, `TILE_TONES`, `TONE_TEXT`, `TileTone` |
@@ -1545,6 +1548,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Need | Use |
 |---|---|
 | Any action | `Button` (`variant` subtle (default) / surface / inverse / outline / ghost / primary / secondary (brand) / danger, `size` xs / sm / md / modal, `badge` (attention count: after the text of a button with text, else the corner), `icon`, `iconOnly` + `aria-label`, `shape="round"` for a round icon button, `loading`); `Spinner` only inside a button or field running its own action, never for a page) |
+| Where the user is in an ordered multi-step flow (checkout, onboarding, pairing, import; done / current / upcoming / skipped steps) | `StepIndicator` (§16; `Stepper` is a − value + control) |
 | Overflow actions of a row / card / page | `Menu` (icon-only "more" trigger or your own; `danger` items always last; `group`, `description`, `checked`, `loading`, `href`, `hidden`; a bottom sheet below `sm`) (§9 G2, G4, G5) |
 | Other ways to start the main action | `SplitButton` (Thêm khách hàng \| ▾ Nhập từ file, Tìm trong Data Hub) (§9 G1) |
 | Quick actions on a card or media tile | `CardActions` (inside a `group relative` card; `label` names the item) |
@@ -1791,7 +1795,7 @@ answer. A "no" is fixed, or written down with its reason.
 | Typography | `semi-lint` (sizes, weights, case) | Do titles, labels and numbers read as three levels? Do long names wrap or truncate with the full text on hover? |
 | Spacing & layout | `semi density` (§4c), phone overflow | Do related things sit together and unrelated ones apart, with no result-count row between the filter bar and the list (§4d)? Does it still read at 375px, and on a 1440px screen? |
 | Colour | `contrast`, `colour-noise`, `no-fixed-tone-text` | Does every colour mean something (§3)? Would the screen still make sense in greyscale? |
-| Consistency | `semi-lint` (no own primitives), `/semi-check` phase 4 | Does the same thing look and behave the same as on the other screens (button names that name the action, icons, where the main action sits)? Are there two pages that do the same job, or a hand-made stepper instead of `Stepper` / `GuidedEmptyState` (§9b, §13)? |
+| Consistency | `semi-lint` (no own primitives), `/semi-check` phase 4 | Does the same thing look and behave the same as on the other screens (button names that name the action, icons, where the main action sits)? Are there two pages that do the same job, or a hand-made step indicator instead of `StepIndicator` (§16), `Stepper` or `GuidedEmptyState` (§9b, §13)? |
 | Accessibility | `semi a11y` (§18), axe | Can the whole task be done with the keyboard alone, and does a screen reader announce what changed? |
 | Usability & conventions | — | Does it follow the platform: Escape closes, Enter submits, the back gesture and the browser's back work, a link opens in a new tab with ⌘-click? Is every destructive action confirmed (`confirmDialog`) or undoable (`toast` with an action), never bare? Does a form keep what was typed after an error? |
 | States & micro-interactions | — | Does the screen have every state: **loading** (skeleton of the real shape, §13b), **empty** (first-use with the action that fills it, and "no result" for a search or filter, §13), **error** (what failed and a retry on a load error, keeping the data that loaded), **partial** (some items failed), **no permission**, **offline** when the app works offline, and **too much** (a long name, 1000 rows, a 7-digit number)? Does every action answer within 100 ms (pressed state, a spinner in its own button, then a toast or the changed data)? |
@@ -7681,6 +7685,7 @@ drag or click the track. `value` is a number, or [low, high] with `range`.
 |---|---|
 | A number people type (price, weight with decimals, a large count) | NumberInput |
 | A value on a continuous range | Slider |
+| An ordered multi-step flow | StepIndicator |
 
 ## Import
 
@@ -12962,6 +12967,107 @@ The collapse toggle placed at the top of the panel content (next to the first la
 - The toggle is labelled from the locale and keeps focus; the collapsed rail stays reachable.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/side-panel/ and the types in src/ -->
+
+
+---
+
+<!-- docs/components/step-indicator.md -->
+
+# StepIndicator
+
+Where the user is in an ordered multi-step flow: done steps (reopenable), the current step, steps not reachable yet and an optional skipped one. One line that wraps from sm up; below sm "Bước 2 / 6 · Ghép cột" with a hairline bar.
+
+## When to use
+
+- A flow of 3–8 ordered steps the user walks through: checkout, onboarding, device pairing, print job setup, data import.
+- Done steps may be reopened (pass onChange), or the flow is strictly forward (omit onChange: read-only).
+
+## Use something else when
+
+| Need | Use |
+|---|---|
+| An ordered multi-step flow | StepIndicator |
+| A small whole number to nudge (− value +) | Stepper |
+| A first-use screen that explains a few steps | GuidedEmptyState |
+| A percentage of one task (upload, print) | Progress |
+| Sibling views of one record (not an order) | Tabs |
+
+## Import
+
+```tsx
+import { StepIndicator } from "@semi/ui";
+```
+
+## Examples
+
+### Reopenable steps
+
+```tsx
+import { useState } from "react";
+import { StepIndicator } from "@semi/ui";
+
+const STEPS = [
+  { id: "file", label: "Chọn tệp" },
+  { id: "columns", label: "Ghép cột" },
+  { id: "check", label: "Kiểm tra dữ liệu" },
+  { id: "import", label: "Nhập" },
+];
+
+export default function StepIndicatorBasic() {
+  const [step, setStep] = useState("columns");
+  return <StepIndicator label="Các bước nhập dữ liệu" value={step} onChange={setStep} items={STEPS} />;
+}
+```
+
+### Skipped, disabled and read-only
+
+```tsx
+import { useState } from "react";
+import { StepIndicator } from "@semi/ui";
+
+export default function StepIndicatorStates() {
+  const [step, setStep] = useState("delivery");
+  return (
+    <div className="space-y-6">
+      <StepIndicator
+        label="Các bước thanh toán"
+        value={step}
+        onChange={setStep}
+        items={[
+          { id: "account", label: "Tài khoản", skipped: "Đã đăng nhập" },
+          { id: "cart", label: "Giỏ hàng", disabled: true },
+          { id: "delivery", label: "Giao hàng" },
+          { id: "payment", label: "Thanh toán" },
+          { id: "confirm", label: "Xác nhận", disabled: true },
+        ]}
+      />
+      {/* no onChange: read-only, no buttons and no tab stops */}
+      <StepIndicator label="Tiến trình ghép nối" value="pair" items={[{ id: "find", label: "Tìm thiết bị" }, { id: "pair", label: "Ghép nối" }, { id: "name", label: "Đặt tên" }]} />
+    </div>
+  );
+}
+```
+
+## API
+
+### StepIndicator
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `label` * | `string` |  | Accessible name of the `<nav>` ("Các bước thanh toán"). |
+| `value` * | `string` |  | The `id` of the current step. One that matches no item renders the list without a current step. |
+| `onChange` | `(id: string) => void` |  | Makes done and upcoming steps buttons; called with the `id` of the step chosen, never for the current step. Omit for a read-only indicator (no buttons, no tab stops). No `href` in 1.x: navigate in `onChange`. |
+| `items` * | `StepIndicatorItem[]` |  |  |
+| `className` | `string` |  |  |
+
+## Accessibility
+
+- A <nav aria-label> with an <ol>; the current step has aria-current="step" (at most one; none when value matches no id).
+- Done and skipped are said in text for screen readers ("đã xong", "bỏ qua: <lý do>", the reason once), never by colour alone; the skipped reason is also visible caption text.
+- Reachable steps are buttons (Tab, Enter, Space; 44px hit area on a touch phone); the current step stays a focusable button and does not call onChange. Disabled and skipped steps are not tab stops. Without onChange nothing is focusable.
+- Below sm the list is replaced by one text line and a decorative bar (aria-hidden); the <nav> keeps its name.
+
+<!-- GENERATED by scripts/build-docs.mjs from examples/step-indicator/ and the types in src/ -->
 
 
 ---

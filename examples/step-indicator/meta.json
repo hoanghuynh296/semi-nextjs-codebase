@@ -1,0 +1,50 @@
+{
+  "title": "StepIndicator",
+  "group": "Navigation & layout",
+  "description": "Where the user is in an ordered multi-step flow: done steps (reopenable), the current step, steps not reachable yet and an optional skipped one. One line that wraps from sm up; below sm \"Bước 2 / 6 · Ghép cột\" with a hairline bar.",
+  "components": [
+    "StepIndicator"
+  ],
+  "when": [
+    "A flow of 3–8 ordered steps the user walks through: checkout, onboarding, device pairing, print job setup, data import.",
+    "Done steps may be reopened (pass onChange), or the flow is strictly forward (omit onChange: read-only)."
+  ],
+  "instead": [
+    {
+      "need": "An ordered multi-step flow",
+      "use": "StepIndicator"
+    },
+    {
+      "need": "A small whole number to nudge (− value +)",
+      "use": "Stepper"
+    },
+    {
+      "need": "A first-use screen that explains a few steps",
+      "use": "GuidedEmptyState"
+    },
+    {
+      "need": "A percentage of one task (upload, print)",
+      "use": "Progress"
+    },
+    {
+      "need": "Sibling views of one record (not an order)",
+      "use": "Tabs"
+    }
+  ],
+  "a11y": [
+    "A <nav aria-label> with an <ol>; the current step has aria-current=\"step\" (at most one; none when value matches no id).",
+    "Done and skipped are said in text for screen readers (\"đã xong\", \"bỏ qua: <lý do>\", the reason once), never by colour alone; the skipped reason is also visible caption text.",
+    "Reachable steps are buttons (Tab, Enter, Space; 44px hit area on a touch phone); the current step stays a focusable button and does not call onChange. Disabled and skipped steps are not tab stops. Without onChange nothing is focusable.",
+    "Below sm the list is replaced by one text line and a decorative bar (aria-hidden); the <nav> keeps its name."
+  ],
+  "examples": [
+    {
+      "file": "basic",
+      "title": "Reopenable steps"
+    },
+    {
+      "file": "states",
+      "title": "Skipped, disabled and read-only"
+    }
+  ]
+}

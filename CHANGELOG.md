@@ -4,6 +4,10 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+### Added
+
+- **`StepIndicator` (#339):** where the user is in an ordered multi-step flow (checkout, onboarding, device pairing, import): `<StepIndicator label value onChange? items={[{ id, label, disabled?, skipped? }]} />`. Before `value` = done, after = upcoming; `onChange` makes done and upcoming steps buttons (never called for the current step, which stays a focusable `aria-current="step"` button); omit it for read-only. `disabled` = not reachable (on a done step: cannot be reopened); `skipped` is a visible reason, said once to screen readers. One line that wraps from `sm`; below `sm` "Bước n / N · label" plus a hairline bar. Examples in `examples/step-indicator/`; the §19b screen review now points to it instead of "a hand-made stepper". **What apps must do:** nothing, it is additive. An app that passes a **full `SemiStrings` object** (not a `Partial`) to `SemiLocaleProvider` gets TS2739 until it adds **2** keys: `stepDone` (`"đã xong"` / `"done"`) and `stepSkipped(reason)` (`` `bỏ qua: ${reason}` `` / `` `skipped: ${reason}` ``); same as the 1.8.0 and 1.5.0 entries. No migration script.
+
 ## 1.10.1 - 2026-12-09
 
 **Summary.** Patch (#345, #346; group "v1.10.1"). Fixed: `AppShell` keeps its padding and max-width when a kept-alive hidden `Page` sits beside a visible plain view under Next 16 `cacheComponents` (#343); `CommandPalette` / `CommandDialog` search row follows the panel's rounded top corners, closing returns focus to the opener, and a picked item that focuses a field or opens a `Drawer` keeps focus there (#342). Added: the `/semi-check` `page-wrapper` warning (warn-only, #343). No export, prop or token is renamed or removed; `tokens/tokens.json`, `lint/semi-lint.mjs` and `brand/generate.mjs` are as in 1.10.0.

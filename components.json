@@ -2893,6 +2893,21 @@
       "doc": "docs/components/states.md"
     },
     {
+      "name": "StepIndicator",
+      "kind": "component",
+      "module": "src/StepIndicator.tsx",
+      "client": true,
+      "summary": "Where the user is in an ordered multi-step flow (checkout, onboarding, device pairing, data import; #339): done steps (reopenable), the current one, steps not reachable yet and an optional skipped one.",
+      "props": [
+        "label",
+        "value",
+        "onChange",
+        "items",
+        "className"
+      ],
+      "doc": "docs/components/step-indicator.md"
+    },
+    {
       "name": "SubpageToolbar",
       "kind": "component",
       "module": "src/SubpageToolbar.tsx",

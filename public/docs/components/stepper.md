@@ -13,6 +13,7 @@
 |---|---|
 | A number people type (price, weight with decimals, a large count) | NumberInput |
 | A value on a continuous range | Slider |
+| An ordered multi-step flow | StepIndicator |
 
 ## Import
 
