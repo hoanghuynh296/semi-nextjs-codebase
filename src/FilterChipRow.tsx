@@ -266,8 +266,8 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
         }
       }}
     >
-      {/* the popover's field takes focus; in FilterPanel it never does (no keyboard pops up on a phone) */}
-      <SearchField className={searchClassName} label={def.label} value={query} onChange={setQuery} data-autofocus={searchClassName === POPOVER_SEARCH ? "" : undefined} />
+      {/* the popover's field takes focus (with a physical keyboard only); in FilterPanel it never does */}
+      <SearchField className={searchClassName} label={def.label} value={query} onChange={setQuery} autoFocus={searchClassName === POPOVER_SEARCH} />
       {list}
     </div>
   );

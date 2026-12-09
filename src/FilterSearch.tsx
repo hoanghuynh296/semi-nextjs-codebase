@@ -4,6 +4,7 @@
 // FilterPanel and the single-choice combobox + listbox. What is typed is local state, never the URL.
 import React, { createContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon } from "./Icon";
+import { hasPhysicalKeyboard } from "./keyboard";
 import { normalizeSearch } from "./listQuery";
 import { useSemiLocale } from "./locale";
 import type { FilterDef, FilterOption } from "./filterParams";
@@ -21,12 +22,18 @@ export function useOptionSearch(options: FilterOption[] | undefined) {
 
 export const composing = (e: React.KeyboardEvent) => e.nativeEvent.isComposing || e.keyCode === 229;
 
-/** The search field over a filter's options; `className` styles its wrapper (padding, sticky). */
-export function SearchField({ label, className, onKeyDown, onChange, ...rest }: Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange"> & { label: string; onChange: (v: string) => void }) {
+/**
+ * The search field over a filter's options; `className` styles its wrapper (padding, sticky). `autoFocus`: the field
+ * takes focus when its popover opens, on a device with a physical keyboard only; on touch (phones, iPads) the wrapper
+ * takes it, so no on-screen keyboard opens until the field is tapped (owner, 2026-12-09).
+ */
+export function SearchField({ label, className, onKeyDown, onChange, autoFocus = false, ...rest }: Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "autoFocus"> & { label: string; onChange: (v: string) => void; autoFocus?: boolean }) {
   const t = useSemiLocale();
   const word = t.search.replace(/…$/, "");
+  // read when the popover's content mounts (client only, after opening)
+  const [keyboard] = useState(hasPhysicalKeyboard);
   return (
-    <div className={cn("shrink-0", className)}>
+    <div className={cn("shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", className)} {...(autoFocus && !keyboard ? { "data-autofocus": "", tabIndex: -1 } : {})}>
       <div className="relative">
       <Icon name="search" size="sm" className="text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
       <input
@@ -42,6 +49,7 @@ export function SearchField({ label, className, onKeyDown, onChange, ...rest }: 
           onKeyDown?.(e);
         }}
         className={cn(FIELD_INPUT, "pl-[calc(--spacing(4.5)+var(--semi-icon-sm,--spacing(3.5)))]")}
+        {...(autoFocus && keyboard ? { "data-autofocus": "" } : {})}
         {...rest}
       />
       </div>
@@ -116,7 +124,7 @@ export function FilterSingleSearch({ def, onPick, onClose }: { def: FilterDef; o
       <SearchField
         className={POPOVER_SEARCH}
         label={def.label}
-        data-autofocus=""
+        autoFocus
         role="combobox"
         aria-expanded
         aria-autocomplete="list"

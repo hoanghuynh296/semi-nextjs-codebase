@@ -491,7 +491,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   `FilterSpec` (default off; turn it on where a list is long, `searchable: options.length > 10`) puts a search field
   over its options: at the top of a multi popover (↑/↓ walk the field and the checkboxes), in a single chip's popover,
   which is then a combobox over a listbox instead of the radio `Menu` (opens on the chosen option, Enter picks), and
-  pinned at the top of the facet's accordion in `FilterPanel` (checkboxes or radios; no autofocus on phones). Matching
+  pinned at the top of the facet's accordion in `FilterPanel` (checkboxes or radios). The field takes focus on open only with a physical keyboard (`(hover: hover) and (pointer: fine)`); on touch devices (phones, iPads) the popover holds focus until the field is tapped, and in `FilterPanel` it never takes focus. Matching
   is `normalizeSearch` on the label and the value; checked options stay listed while they match; "Không có kết quả"
   when nothing does; Escape clears the query, then closes; the query is never in the URL. Searchable popovers are
   320px (at most the screen less 16px); long labels wrap there and in a single chip's menu (at most 360px). State lives in the URL: `useFilterParams(specs)` (or

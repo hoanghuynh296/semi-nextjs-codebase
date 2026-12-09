@@ -277,6 +277,47 @@ test("FilterPanel at 375px: reopened with a searchable section left open, no fie
   expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("INPUT");
 });
 
+test("touch (an iPad at md+): no search field takes focus on open; a tap focuses it", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  await open(page, "/components/filter-chip-row/", "dark");
+  expect(await page.evaluate(() => matchMedia("(hover: hover) and (pointer: fine)").matches)).toBe(false);
+  const ex = example(page, "filter-chip-row/searchable");
+  // multi: the popover holds focus, not its field
+  const chip = ex.getByRole("button", { name: "Quốc gia" });
+  await expect(async () => {
+    if (!(await page.getByRole("dialog").isVisible())) await chip.tap();
+    await expect(page.getByRole("checkbox", { name: "Đức" })).toBeAttached({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  const pop = page.getByRole("dialog", { name: "Quốc gia" });
+  const field = pop.getByRole("textbox", { name: "Tìm kiếm quốc gia" });
+  await page.waitForTimeout(150);
+  await expect(field).not.toBeFocused();
+  expect(await pop.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await field.tap();
+  await expect(field).toBeFocused();
+  await field.fill("duc");
+  await pop.getByRole("checkbox", { name: "Đức" }).tap();
+  await expect(ex.getByRole("button", { name: "Quốc gia: Đức" })).toBeVisible();
+  await page.mouse.click(5, 700); // outside: closes
+  await expect(pop).toBeHidden();
+  // single: the same, and a tap on an option picks it
+  await ex.getByRole("button", { name: "Mã hàng: Tất cả" }).tap();
+  const single = page.getByRole("dialog", { name: "Mã hàng" });
+  const combo = single.getByRole("combobox", { name: "Tìm kiếm mã hàng" });
+  await expect(combo).toBeVisible();
+  await page.waitForTimeout(150);
+  await expect(combo).not.toBeFocused();
+  expect(await single.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await combo.tap();
+  await expect(combo).toBeFocused();
+  await combo.fill("0303");
+  await single.getByRole("option", { name: /^0303/ }).tap();
+  await expect(single).toBeHidden();
+  await expect(ex.getByRole("button", { name: /^Mã hàng: 0303/ })).toBeVisible();
+  await ctx.close();
+});
+
 test("a single chip without searchable keeps its radio menu", async ({ page }) => {
   await open(page, "/components/filter-chip-row/", "dark");
   const chip = example(page, "filter-chip-row/views").getByRole("button", { name: "Hộp thư: Tất cả" });

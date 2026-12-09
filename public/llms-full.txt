@@ -905,7 +905,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   `FilterSpec` (default off; turn it on where a list is long, `searchable: options.length > 10`) puts a search field
   over its options: at the top of a multi popover (↑/↓ walk the field and the checkboxes), in a single chip's popover,
   which is then a combobox over a listbox instead of the radio `Menu` (opens on the chosen option, Enter picks), and
-  pinned at the top of the facet's accordion in `FilterPanel` (checkboxes or radios; no autofocus on phones). Matching
+  pinned at the top of the facet's accordion in `FilterPanel` (checkboxes or radios). The field takes focus on open only with a physical keyboard (`(hover: hover) and (pointer: fine)`); on touch devices (phones, iPads) the popover holds focus until the field is tapped, and in `FilterPanel` it never takes focus. Matching
   is `normalizeSearch` on the label and the value; checked options stay listed while they match; "Không có kết quả"
   when nothing does; Escape clears the query, then closes; the query is never in the URL. Searchable popovers are
   320px (at most the screen less 16px); long labels wrap there and in a single chip's menu (at most 360px). State lives in the URL: `useFilterParams(specs)` (or
@@ -5943,7 +5943,7 @@ field sits above it: ↑/↓ walk the field and the boxes; Escape clears the que
 - A single chip has aria-haspopup=menu; its options are menuitemradio with aria-checked, the menu opens on the checked one (↑/↓, Enter / Space pick, Escape returns to the chip). Its visible name is the filter and its value (“Hộp thư: Tất cả”).
 - An active chip's name says the filter and its value (“Quốc gia: Đức”, or “Quốc gia · 2”); the options are named checkboxes in a group named after the filter.
 - The ‹ › buttons are for the pointer only (aria-hidden, out of the tab order): Tab reaches every chip and scrolls it into view.
-- A searchable filter's field is named “Tìm kiếm <filter>”. In a multi popover the field gets focus, ↑/↓ walk the field and the checkboxes. A searchable single chip has aria-haspopup=dialog: its field is a combobox (aria-controls, aria-activedescendant) over a listbox of options (aria-selected on the chosen one), it opens on the chosen option, ↑/↓ Home End move, Enter picks the active option, closes and returns to the chip (with an empty query the chosen option is active; with none, Enter closes with no change). Escape clears the query first, the next one closes. Keys of an input method (Telex) never pick or close.
+- A searchable filter's field is named “Tìm kiếm <filter>”. In a multi popover the field gets focus (on a device with a physical keyboard; on touch the popover holds it until the field is tapped), ↑/↓ walk the field and the checkboxes. A searchable single chip has aria-haspopup=dialog: its field is a combobox (aria-controls, aria-activedescendant) over a listbox of options (aria-selected on the chosen one), it opens on the chosen option, ↑/↓ Home End move, Enter picks the active option, closes and returns to the chip (with an empty query the chosen option is active; with none, Enter closes with no change). Escape clears the query first, the next one closes. Keys of an input method (Telex) never pick or close.
 
 ## Notes
 
