@@ -135,6 +135,7 @@ export function parseModule(src) {
   const imports = [];
   const reexports = []; // { spec, map: Map<exported, original> } or { spec, star: true }
   const unread = [];
+  const bindings = new Map(); // local name -> { spec, orig } of a named / default import (the wrapper-hook lookup, #341)
   const parseNames = (list) => {
     const map = new Map();
     for (const part of list.split(",")) {
@@ -157,6 +158,11 @@ export function parseModule(src) {
     else if (head) names.add("default");
     if (braces && !names.size && !head) continue; // only type names
     imports.push({ spec: m[3], names: whole ? "*" : names, kind: "import" });
+    if (braces) for (const [local, orig] of parseNames(braces[1])) if (!/^type\s/.test(orig)) bindings.set(local, { spec: m[3], orig });
+    if (head && !whole) {
+      const def = head.match(/^[A-Za-z_$][\w$]*/);
+      if (def) bindings.set(def[0], { spec: m[3], orig: "default" });
+    }
   }
   for (const m of code.matchAll(/(?:^|[;\n}])\s*import\s*["']([^"']+)["']/g)) imports.push({ spec: m[1], names: "*", kind: "import" });
   for (const m of code.matchAll(/\bexport\s+(type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) {
@@ -173,7 +179,7 @@ export function parseModule(src) {
   for (const m of code.matchAll(/\bexport\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|var|class|enum)\s+([A-Za-z_$][\w$]*)/g)) local.add(m[1]);
   if (/\bexport\s+default\b/.test(code)) local.add("default");
   for (const m of code.matchAll(/\bexport\s*\{([^}]*)\}(?!\s*from)/g)) for (const [alias] of parseNames(m[1])) local.add(alias);
-  return { imports, reexports, unread, local };
+  return { imports, reexports, unread, local, bindings };
 }
 
 /**
@@ -198,7 +204,7 @@ export function createResolver(appDir) {
   const res = (spec, from) => resolveSpecifier(spec, from, appDir, cfg);
 
   /** Where `name` exported by `file` is defined: [{ file, barrels }] (a barrel only re-exports it). */
-  function defining(file, name, barrels, seen = new Set()) {
+  function defining(file, name, barrels, seen = new Set(), trace = {}) {
     const key = `${file}\0${name}`;
     if (seen.has(key)) return [];
     seen.add(key);
@@ -210,14 +216,15 @@ export function createResolver(appDir) {
       if (!target) return [];
       barrels.add(file);
       const orig = r.map.get(name);
-      return orig === "*" ? [target] : defining(target, orig, barrels, seen);
+      if (orig !== "*") trace.name = orig;
+      return orig === "*" ? [target] : defining(target, orig, barrels, seen, trace);
     }
     const found = [];
     for (const r of m.reexports.filter((x) => x.star)) {
       const target = res(r.spec, file);
       if (!target) continue;
       const sub = new Set();
-      const hit = defining(target, name, sub, seen);
+      const hit = defining(target, name, sub, seen, trace);
       if (hit.length) {
         barrels.add(file);
         for (const b of sub) barrels.add(b);
@@ -255,7 +262,22 @@ export function createResolver(appDir) {
     return { files, barrels, unread };
   }
 
-  return { cfg, walk, read: (f) => mod(f).src };
+  /**
+   * Where the name `local`, imported by `file`, is defined, whatever the depth from any page (#341): { file, name, barrels }
+   * (`name` is the exported name in the defining file, after re-export renames), or null (a package, not imported).
+   */
+  function definitionOf(file, local) {
+    const b = mod(file).bindings.get(local);
+    if (!b) return null;
+    const target = res(b.spec, file);
+    if (!target) return null;
+    const barrels = new Set();
+    const trace = { name: b.orig };
+    const [def] = defining(target, b.orig, barrels, new Set(), trace);
+    return def ? { file: def, name: trace.name, barrels: [...barrels] } : null;
+  }
+
+  return { cfg, walk, definitionOf, read: (f) => mod(f).src };
 }
 
 /** The route's own layout.tsx / template.tsx files, from the page's folder up to the app router root (`app/` or `src/app/`). */

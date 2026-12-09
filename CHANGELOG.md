@@ -8,11 +8,19 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 - **`MinimalHeader` `left` is now optional** (ds#344). Under `AppShell` the route header already shows the trail, so leave `left` out (or pass a short title); with neither `left` nor `primary` the row renders nothing below `sm`. Docs and examples no longer show a `Breadcrumb` under `AppShell` (a second example covers a frame without it). `/semi-check` gains `duplicate-breadcrumb` (warn-only, not in `--ci`): a `Breadcrumb` in the `left` of a `MinimalHeader` under an `AppShell` that shows the trail; silence with `keep`. No migration: existing code keeps working; what apps should do: drop that `left` Breadcrumb.
 
+### Fixed
+
+- **`/semi-check` false positives (#341):** `tab-url` no longer reports a tab strip whose URL state is in the app's own `use*` hook wrapping `useTabParam` / `useFilterParams` (one level: the hook is resolved from the import of a page's own or layout file, whatever the depth or sharing of the hook's file, and its own body is read, not the hooks it calls; a hook in a sibling file of the tab strip the page renders counts too). `tab-url` also reads a generic call, `useTabParam<T>(`, which it missed. `subpage-toolbar` no longer reports a form page (JSX `<form` or `<FormActions`, or `useUnsavedGuard(` in a file with no overlay, in the file that holds the list, outside Modal / Drawer and the components rendered in them; a `<Field` alone is a filter row and does not count): such a page leaves the finding and the structure question's counts. Both change a warning's reach only; nothing new in `--ci` / `--verify` (a 1.6.0 blocking `subpage-toolbar` finding stays blocking after form signals).
+
 ### Added
+
 - `DescriptionList` and `DescriptionItem` (#340): a record's read-only label / value pairs as a real `<dl>` (`label`, `labelWidth` sm / md / lg, `card`, `numeric`). Side by side by the list's own width, term above value below it; an empty value shows "—" (read as `emptyValue`). Example and doc `examples/description-list/`.
 - Locale key `emptyValue` ("không có" / "none").
+- **`// semi-check-allow subpage-toolbar: <reason>` (#341):** in a page's `page.tsx` or the file that holds its list, it keeps that page out of `subpage-toolbar` (a wizard's result table, a report), also a 1.6.0 blocking finding, like `keep` in `semi-lint.json`. The reason is required and is printed in the summary and in `semi-check.md`.
 
 **What apps must do.** An app with a complete `SemiStrings` object (a full custom locale, not a partial override) adds `emptyValue` (TS2741; TS2739 if other new keys are missing too). Everything else: nothing.
+
+**What apps must do (#341).** Nothing. Run `/semi-sync` for the new audit; a finding that went away was a false positive. A page that is a real exception and not a form adds the comment with its reason.
 
 ## 1.10.1 - 2026-12-09
 
