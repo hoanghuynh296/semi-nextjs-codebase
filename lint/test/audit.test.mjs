@@ -1611,17 +1611,20 @@ test("#341 subpage-toolbar: a form page with a table is no list page; search <fo
   put(web, "components/Trade.tsx", `import { DataTable, Field } from "@semi/ui";\nexport function Trade({ rows }) { return <><Field label="Quốc gia"><input /></Field><DataTable label="Đối tác" rows={rows} columns={[]} /></>; }\n`);
   put(web, "app/keys/page.tsx", pageOf("@/components/Keys", "Keys"));
   put(web, "components/Keys.tsx", `import { DataTable, Drawer, Field, FormActions, useUnsavedGuard } from "@semi/ui";\nexport function Keys({ rows }) { useUnsavedGuard(false); return <><Drawer open onClose={() => {}} title="Tạo"><Field label="Tên"><input /></Field><FormActions /></Drawer><DataTable label="Key" rows={rows} columns={[]} /></>; }\n`);
+  // a create form written as a component of the same file and rendered inside an overlay
+  put(web, "app/staff/page.tsx", pageOf("@/components/Staff", "Staff"));
+  put(web, "components/Staff.tsx", `import { DataTable, FormActions, Modal } from "@semi/ui";\nfunction CreateForm() { return <form><FormActions /></form>; }\nexport function Staff({ rows }) { return <><Modal open onClose={() => {}} title="Tạo"><CreateForm /></Modal><DataTable label="Nhân viên" rows={rows} columns={[]} /></>; }\n`);
   // a Field type or identifier is no form signal
   put(web, "app/fields/page.tsx", pageOf("@/components/Fields", "Fields"));
   put(web, "components/Fields.tsx", `import { DataTable } from "@semi/ui";\ntype Field = { id: string };\nexport function Fields({ rows }: { rows: Field[] }) { return <DataTable label="Trường" rows={rows} columns={[]} />; }\n`);
   // a legacy list in page.tsx: <form alone does not clear it, it stays blocking
   put(web, "app/legacy/page.tsx", `export default function P({ rows = [] }) { return <form><ul>{rows.map((r) => <li key={r} />)}</ul></form>; }\n`);
   const issues = toolbarIssues(root);
-  assert.deepEqual(issues.map((i) => i.file).sort(), ["app/fields/page.tsx", "app/keys/page.tsx", "app/legacy/page.tsx", "app/orders/page.tsx", "app/people/page.tsx", "app/trade/page.tsx"]);
+  assert.deepEqual(issues.map((i) => i.file).sort(), ["app/fields/page.tsx", "app/keys/page.tsx", "app/legacy/page.tsx", "app/orders/page.tsx", "app/people/page.tsx", "app/staff/page.tsx", "app/trade/page.tsx"]);
   assert.equal(issues.find((i) => i.file === "app/legacy/page.tsx").warnOnly, undefined, "legacy floor: still blocking");
   const a = auditProject(root).apps[0];
-  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /6\/6 list pages without/, "the form pages leave the question's counts");
-  assert.ok(a.structure.listPagesCount >= 8, "list / isList stay: the form pages are still list pages for the other checks");
+  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /7\/7 list pages without/, "the form pages leave the question's counts");
+  assert.ok(a.structure.listPagesCount >= 9, "list / isList stay: the form pages are still list pages for the other checks");
   rmSync(root, { recursive: true });
 });
 
@@ -1633,12 +1636,32 @@ test("#341 subpage-toolbar: // semi-check-allow subpage-toolbar: <reason> moves 
   put(web, "components/People.tsx", `import { DataTable } from "@semi/ui";\n// semi-check-allow subpage-toolbar:\nexport function People({ rows }) { return <DataTable label="Người" rows={rows} columns={[]} />; }\n`);
   // a legacy page.tsx list: the allow comment, like keep, clears the blocking finding too
   put(web, "app/old/page.tsx", `// semi-check-allow subpage-toolbar: one-off import log\nexport default function P({ rows = [] }) { return <ul>{rows.map((r) => <li key={r} />)}</ul>; }\n`);
+  // a legacy list whose toolbar is in a child file (1.6.0 still flags it): the allow comment clears it too
+  put(web, "app/bar/page.tsx", `import { Bar } from "@/components/Bar";\n// semi-check-allow subpage-toolbar: toolbar lives in the child on purpose\nexport default function P({ rows = [] }) { return <><Bar /><ul>{rows.map((r) => <li key={r} />)}</ul></>; }\n`);
+  put(web, "components/Bar.tsx", `import { SubpageToolbar } from "@semi/ui";\nexport function Bar() { return <SubpageToolbar />; }\n`);
+  put(web, "app/bar2/page.tsx", `import { Bar } from "@/components/Bar";\nexport default function P({ rows = [] }) { return <><Bar /><ul>{rows.map((r) => <li key={r} />)}</ul></>; }\n`);
   const r = auditProject(root);
   const a = r.apps[0];
-  assert.deepEqual(toolbarIssues(root).map((i) => i.file), ["app/people/page.tsx"], "an empty reason does not count");
-  assert.deepEqual(a.kept.filter((k) => k.allow).map((k) => `${k.file}|${k.reason}`).sort(), ["app/import/page.tsx|wizard result step, a toolbar would be wrong", "app/old/page.tsx|one-off import log"]);
-  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /1\/1 list pages without/, "two allowed pages leave the count");
+  assert.ok(a.kept.some((k) => k.allow && k.file === "app/bar/page.tsx"), "legacy with a child toolbar and the comment is kept");
+  assert.ok(toolbarIssues(root).some((i) => i.file === "app/bar2/page.tsx" && !i.warnOnly), "the same page without the comment stays blocking");
+  assert.deepEqual(toolbarIssues(root).filter((i) => i.file !== "app/bar2/page.tsx").map((i) => i.file), ["app/people/page.tsx"], "an empty reason does not count");
+  assert.deepEqual(a.kept.filter((k) => k.allow).map((k) => `${k.file}|${k.reason}`).sort(), ["app/bar/page.tsx|toolbar lives in the child on purpose", "app/import/page.tsx|wizard result step, a toolbar would be wrong", "app/old/page.tsx|one-off import log"]);
+  assert.match(a.questions.find((q) => q.id === "page-headers-and-wrappers").question, /2\/2 list pages without/, "allowed pages leave the count");
   assert.match(formatSummary(r), /semi-check-allow subpage-toolbar.*app\/import\/page\.tsx.*wizard result step/);
   assert.match(formatDetails(r), /`subpage-toolbar` `app\/import\/page\.tsx`: wizard result step, a toolbar would be wrong/);
+  rmSync(root, { recursive: true });
+});
+
+test("#341 tab-url: in a file without semicolons the local-state hook does not borrow the next hook's useTabParam", () => {
+  const { root, web } = cleanApp();
+  put(web, "hooks/mixed.ts", `import { useState } from "react"\nimport { useTabParam } from "@semi/ui"\nexport const useLocal = (d: string) => useState(d)\nexport const useLinked = (d: string) => useTabParam("tab", d)\n`);
+  // the hooks file is reached by 4 pages of 4: shared, so only the definition body can clear a page
+  for (const n of ["j1", "j2", "j3"]) {
+    put(web, `app/${n}/page.tsx`, viewPage(`@/components/${n}View`));
+    put(web, `components/${n}View.tsx`, TABS_VIEW(`import { useLocal } from "@/hooks/mixed";`, `useLocal("a")`));
+  }
+  put(web, "app/k/page.tsx", viewPage("@/components/kView"));
+  put(web, "components/kView.tsx", TABS_VIEW(`import { useLinked } from "@/hooks/mixed";`, `useLinked("a")`));
+  assert.deepEqual(checkIssues(root, "tab-url").map((h) => h.file).sort(), ["app/j1/page.tsx", "app/j2/page.tsx", "app/j3/page.tsx"]);
   rmSync(root, { recursive: true });
 });

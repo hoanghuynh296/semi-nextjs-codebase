@@ -618,6 +618,25 @@ function allowReason(sources) {
 function hasFormSignal(src) {
   const code = stripComments(src);
   const spans = [...jsxSpans(code, /^(?:Modal|Drawer|Dialog|Popover|DetailOverlay)$/), ...overlayComponentSpans(code)];
+  // a component of this file rendered inside an overlay is overlay content too (`<Modal><CreateForm /></Modal>`), also nested
+  const comps = [];
+  const compRx = /\b(?:function\s+([A-Z]\w*)\s*\([^)]*\)\s*\{|(?:const|let)\s+([A-Z]\w*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$]\w*)\s*(?::[^=]*)?=>\s*\{)/g;
+  for (let m; (m = compRx.exec(code)); ) {
+    const open = m.index + m[0].length - 1;
+    const close = scanBalanced(code, open, "{", "}");
+    if (close > open) comps.push({ name: m[1] || m[2], span: [m.index, close + 1] });
+  }
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const c of comps) {
+      if (spans.includes(c.span)) continue;
+      const used = [...code.matchAll(new RegExp(`<${c.name}\\b`, "g"))].some((u) => inSpans(spans, u.index) && !inSpans([c.span], u.index));
+      if (used) {
+        spans.push(c.span);
+        grew = true;
+      }
+    }
+  }
   for (const m of code.matchAll(/\buseUnsavedGuard\s*\(|<(?:form|FormActions)\b/g)) {
     if (inSpans(spans, m.index)) continue;
     if (m[0].startsWith("use")) {
@@ -675,8 +694,19 @@ function hookBody(code, name, depth = 0) {
       const e = scanBalanced(code, k, "{", "}");
       return e < 0 ? "" : code.slice(k, e + 1);
     }
-    const end = code.indexOf(";", k);
-    return code.slice(k, end < 0 ? k + 800 : end);
+    // an expression body ends at a `;` or a newline outside brackets and strings (a file without semicolons)
+    let depth = 0;
+    let e = k;
+    for (; e < code.length; e++) {
+      const c = code[e];
+      if (c === "'" || c === '"' || c === "`") {
+        const q = c;
+        for (e++; e < code.length && code[e] !== q; e++) if (code[e] === "\\") e++;
+      } else if ("([{".includes(c)) depth++;
+      else if (")]}".includes(c)) depth--;
+      else if (depth <= 0 && (c === ";" || c === "\n")) break;
+    }
+    return code.slice(k, e);
   };
   const fromValue = (at) => {
     const v = valueBody(at);
@@ -1007,7 +1037,7 @@ export function auditSingleApp(cwd) {
     if (legacy && !list) list = { file: p.rel, line: listLine(pageSrc) || 0 };
     // #341: a form page is not a list page (non-legacy findings only), and an allow comment is a `keep` written in the file
     const listAbs = list ? (list.file === p.rel ? p.abs : join(cwd, list.file)) : null;
-    const allow = list && !tb ? allowReason([pageSrc, ...(listAbs && listAbs !== p.abs ? [graph.read(listAbs)] : [])]) : null;
+    const allow = list && (legacy || !tb) ? allowReason([pageSrc, ...(listAbs && listAbs !== p.abs ? [graph.read(listAbs)] : [])]) : null;
     const formPage = Boolean(list && !tb && !legacy && !allow && listAbs && hasFormSignal(graph.read(listAbs)));
     return {
       file: p.rel,
