@@ -44,6 +44,7 @@ export * from "./ViewSwitch";
 export * from "./FilterPanel";
 export * from "./Card";
 export * from "./KpiCard";
+export * from "./DescriptionList";
 export * from "./Modal";
 export * from "./Markdown";
 export * from "./ExternalLink";
