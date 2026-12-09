@@ -49,7 +49,7 @@ dots / bars `bg-*-solid` · backdrop `bg-overlay` · floating layers `shadow-ove
 layers `z-sticky` < `z-drawer` < `z-modal` < `z-dialog` < `z-sheet` < `z-popover` < `z-toast` < `z-tooltip` (no `z-[9999]`).
 
 **A11y & strings:** icon-only controls need `aria-label` · forms use `Field` (label / hint / error wired) · dialogs are
-`Modal` / `Drawer` / `confirmDialog` (focus trap, Escape, focus return); a phone sheet with resting heights is `Drawer side="bottom" detents` (1.5.0+) · keep `FOCUS_RING` on custom controls · a
+`Modal` / `Drawer` / `confirmDialog` (focus trap, Escape, focus return; never React's `autoFocus` inside one, it hides the opener from the trap; `data-autofocus` also opens the phone keyboard, so only on a field made to type in, as the palette input does); a phone sheet with resting heights is `Drawer side="bottom" detents` (1.5.0+) · keep `FOCUS_RING` on custom controls · a
 control drawn under 24px gets `HIT_AREA` · a row of icon-only controls gets `TOUCH_ROW` (44px from centre to centre on
 touch from 640px; Semi's own rows have it) · at most two levels in the nav, then a list page or a `SubNav` (§4) · UI text in shared components comes from `useSemiLocale()`
 (`<SemiLocaleProvider locale={en}>`). Checked on the rendered page in both themes by `npx semi a11y <url>` (§18):

@@ -1224,6 +1224,12 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   (`(hover: hover) and (pointer: fine)`), never when focus already sits in a field, and opt out with
   `autoFocusFirstField={false}`; touch phones keep the on-screen keyboard closed. Use `focusFirstField(root)` for the
   same rule after a tab change.
+- Dialog focus target: a control marked `data-autofocus` is focused by the trap after it has recorded the opener, so
+  closing returns focus to the opener, on every device: touch phones get the on-screen keyboard. Use it only on a field
+  where typing is the point (the palette input: deliberate, a palette exists to type; C-068 covers filter fields only);
+  leave other fields to `autoFocusFirstField`, or use the `SearchField` pattern (a wrapper `data-autofocus` on touch).
+  Never use React's `autoFocus` inside a `Modal`, `Drawer` or palette (it runs before the trap and the opener is
+  lost); `Command autoFocus` follows this itself (#342).
 - Forced colours (Windows high contrast) drop box-shadow, so `base.css` draws a system-colour outline on
   `:focus-visible`; keep `base.css` imported, and never rely on a shadow alone to show focus.
 - Names: icon-only controls carry `aria-label` (Button's type requires it); form controls get their label from `Field`.

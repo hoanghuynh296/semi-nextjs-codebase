@@ -6,6 +6,7 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ### Fixed
 
+- **`CommandPalette` and `CommandDialog` focus (#342):** the search row's focus ring is no longer clipped at the panel's rounded top corners (the row follows `rounded-t-panel`); closing returns focus to the button that opened the palette (WCAG 2.4.3; it went to the page body, because React's `autoFocus` ran before the focus trap recorded the opener, so the input was taken for it). The input is now marked `data-autofocus`, the trap's own convention, and an inline `<Command autoFocus>` still focuses itself on mount. A pick closes the palette before its `onSelect` runs (`flushSync`), so an item that focuses a field or opens a `Drawer` keeps focus there, and closing that `Drawer` returns to the palette's opener. No prop, export or token changes; no migration.
 - **`AppShell` padding with a hidden `Page` (#343):** under Next 16 `cacheComponents` (React `Activity`) a kept-alive hidden `Page` beside a visible plain view stripped the shell container's padding and max-width (`:has()` matched the `display: none` element). The rules now skip a hidden one. Apps whose routes are all `Page` do not change. **What apps must do:** nothing; a route that draws `PageTitle` / `SubpageToolbar` without `Page` gets the shell padding back and is flagged by `/semi-check` (`page-wrapper`, warn-only).
 
 ### Added
