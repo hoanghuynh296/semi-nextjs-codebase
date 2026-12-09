@@ -5,7 +5,7 @@
 // box (L1) with coloured action tiles, a key legend and ⌘↵ to open in a new tab, fed by the items pages register
 // (useRegisterCommands). Matching ignores case and Vietnamese marks.
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { Icon, IconTile, type IconName, type TileTone } from "./Icon";
 import { Kbd } from "./Kbd";
 import { useDialog } from "./a11y";
@@ -97,6 +97,7 @@ export function Command({
   emptyText?: React.ReactNode | ((query: string) => React.ReactNode);
   /** Escape on an empty query (CommandDialog closes). */
   onEscape?: () => void;
+  /** Focus the input when the list shows. Inside a dialog the focus trap does it (`data-autofocus`), after it has recorded the opener, so closing returns focus to the button that opened it. */
   autoFocus?: boolean;
   className?: string;
   /** `lg`: taller rows with an icon tile and the hint line, `text-overline` group headings (CommandPalette). */
@@ -118,6 +119,14 @@ export function Command({
   const [active, setActive] = useState(0);
   const base = useId();
   const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Inside a dialog the focus trap focuses `data-autofocus` after it has recorded the opener (React's own `autoFocus`
+  // runs before it, so the trap took the input for the opener and gave focus back to the page body). Inline there is
+  // no trap: focus the input here.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (autoFocus && el && !el.closest('[aria-modal="true"]')) el.focus({ preventScroll: true });
+  }, [autoFocus]);
   const results = useMemo(() => filterCommands(items, query), [items, query]);
   const enabled = results.map((r, i) => (r.disabled ? -1 : i)).filter((i) => i >= 0);
   const groups = useMemo(() => {
@@ -184,7 +193,8 @@ export function Command({
           aria-activedescendant={results[active] ? optionId(active) : undefined}
           aria-autocomplete="list"
           aria-label={placeholder ?? t.commandPlaceholder}
-          autoFocus={autoFocus}
+          data-autofocus={autoFocus ? "" : undefined}
+          ref={inputRef}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKey}
@@ -275,7 +285,9 @@ export function CommandDialog({
       items.map((it) => ({
         ...it,
         onSelect: () => {
-          onOpenChange(false);
+          // closed in the same tick, before onSelect: the trap gives focus back to the opener at that commit, so an
+          // item that moves focus itself (a field, another dialog) is not overridden afterwards
+          flushSync(() => onOpenChange(false));
           it.onSelect();
         },
       })),
@@ -290,7 +302,7 @@ export function CommandDialog({
         role="dialog"
         aria-modal="true"
         aria-label={t.commandLabel}
-        className="relative w-full max-w-xl max-h-[min(480px,70dvh)] flex flex-col bg-panel border border-line rounded-panel shadow-overlay overflow-hidden"
+        className="relative w-full max-w-xl max-h-[min(480px,70dvh)] flex flex-col bg-panel border border-line rounded-panel shadow-overlay overflow-hidden [&>div>[data-field-frame]]:rounded-t-panel"
       >
         <Command items={wrapped} placeholder={placeholder} emptyText={emptyText} onEscape={() => onOpenChange(false)} autoFocus />
       </div>
@@ -390,7 +402,7 @@ export function CommandPalette({
       [...fromPages, ...items].map((it) => ({
         ...it,
         onSelect: () => {
-          setOpen(false);
+          flushSync(() => setOpen(false));
           it.onSelect();
         },
       })),
@@ -410,7 +422,7 @@ export function CommandPalette({
         role="dialog"
         aria-modal="true"
         aria-label={t.paletteLabel}
-        className="relative w-full max-w-[640px] max-h-[min(560px,80dvh)] flex flex-col bg-panel-4 border border-line rounded-panel shadow-overlay overflow-hidden"
+        className="relative w-full max-w-[640px] max-h-[min(560px,80dvh)] flex flex-col bg-panel-4 border border-line rounded-panel shadow-overlay overflow-hidden [&>div>[data-field-frame]]:rounded-t-panel"
       >
         <Command
           items={all}

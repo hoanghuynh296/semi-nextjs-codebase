@@ -131,7 +131,7 @@ listbox; the active option follows aria-activedescendant so focus never leaves t
 | `placeholder` | `string` |  |  |
 | `emptyText` | `React.ReactNode \| ((query: string) => React.ReactNode)` |  | Shown when nothing matches (default from the locale); a function gets the query. |
 | `onEscape` | `() => void` |  | Escape on an empty query (CommandDialog closes). |
-| `autoFocus` | `boolean` | `false` |  |
+| `autoFocus` | `boolean` | `false` | Focus the input when the list shows. Inside a dialog the focus trap does it (`data-autofocus`), after it has recorded the opener, so closing returns focus to the button that opened it. |
 | `className` | `string` |  |  |
 | `size` | `'md' \| 'lg'` | `"md"` | `lg`: taller rows with an icon tile and the hint line, `text-overline` group headings (CommandPalette). |
 | `initialQuery` | `string` | `""` | The query when the list mounts. |

@@ -4,6 +4,10 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+### Fixed
+
+- **`CommandPalette` and `CommandDialog` focus (#342):** the search row's focus ring is no longer clipped at the panel's rounded top corners (the row follows `rounded-t-panel`); closing returns focus to the button that opened the palette (WCAG 2.4.3; it went to the page body, because React's `autoFocus` ran before the focus trap recorded the opener, so the input was taken for it). The input is now marked `data-autofocus`, the trap's own convention, and an inline `<Command autoFocus>` still focuses itself on mount. A pick closes the palette before its `onSelect` runs (`flushSync`), so an item that focuses a field or opens a `Drawer` keeps focus there, and closing that `Drawer` returns to the palette's opener. No prop, export or token changes; no migration.
+
 ## 1.10.0 - 2026-12-09
 
 **Summary.** Minor (#333, #334, #335, #337; group "searchable filters"). New: `FilterSpec.searchable`, a search field over a long filter option list in `FilterChipRow` (multi popover, single chip as a combobox) and `FilterPanel` (#337, #332). Changed: `Tabs` passes `{ via }` to `onChange` and no longer calls it for the current tab (#335, #330). Fixed: `Popover` moves focus in once per opening, long single-menu labels wrap at 360px (#337), the `semi-ui` skill in the package ships its `look.mjs` (#333, #329), and the brand kit's `semi-update.yml` fails instead of ending green with nothing delivered (#334, #331). No export, token or semi-lint rule is renamed or removed; `tokens/tokens.json`, `styles/`, `brand/generate.mjs` and `lint/semi-lint.mjs` are as in 1.9.1.
