@@ -249,14 +249,14 @@
    (iPad, iPhone) sizes 100vh to the viewport with its toolbars hidden, so an app's `min-h-screen` body, or any wrapper
    taller than the shell, left an empty strip below it that panned the whole page. Unlayered, so it wins over the app's
    body utilities. Pages without a shell (docs, marketing, login) keep their document scroll. */
-html:has(body [data-semi="AppShell"]),
-html:has(body [data-semi="AppShell"]) body {
+html:has(body [data-app-shell]),
+html:has(body [data-app-shell]) body {
   height: 100%;
   min-height: 0;
   overflow: hidden;
   overscroll-behavior: none;
 }
-[data-semi="AppShell"] {
+[data-app-shell] {
   height: 100vh;
   height: 100dvh;
 }
@@ -407,7 +407,7 @@ html:has(body [data-semi="AppShell"]) body {
 /* A folded DataTable line is one style: a CellStack folded into it reads "title · secondary" in the line's own size
    and colour, not a two-line block beside its icon. */
 @layer utilities {
-  [data-folded] [data-semi="CellStack"] { display: inline; }
-  [data-folded] [data-semi="CellStack"] > * { display: inline; margin: 0; font: inherit; color: inherit; }
-  [data-folded] [data-semi="CellStack"] > * + *::before { content: " · "; }
+  [data-folded] [data-cell-stack] { display: inline; }
+  [data-folded] [data-cell-stack] > * { display: inline; margin: 0; font: inherit; color: inherit; }
+  [data-folded] [data-cell-stack] > * + *::before { content: " · "; }
 }

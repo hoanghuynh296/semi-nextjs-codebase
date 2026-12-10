@@ -1,7 +1,8 @@
-// Internal (not exported from index.ts). OWNER EXCEPTION to the no-gradient rule (draft/owner-feedback): a vertical
+// Internal (not exported from index.ts). The one gradient exception (an edge fade that says there is more): a vertical
 // scroller with more below fades its content out at the bottom edge. A mask on the scrolled content, never on the
 // scroller, so its background, border and shadow stay and any surface (page, card, panel; light, dark) works.
-const FADE = 48;
+/** The fade is this many spacing steps tall. */
+const FADE_STEPS = 12;
 const bound = new WeakSet<HTMLElement>();
 
 /** Ref callback for a vertical scroll area: `ref={scrollFade}`. A `data-fade-inset` scroller ends the fade above its bottom padding (tab bar). */
@@ -23,15 +24,18 @@ export function scrollFade(el: HTMLElement | null): void {
       if (el.dataset.fadeInset !== undefined) edge -= parseFloat(getComputedStyle(el).paddingBottom) || 0;
       overlays ??= Array.from(el.querySelectorAll<HTMLElement>('[class*="sticky"],[class*="fixed"]'));
       // never mask what is pinned over the content (a footer, a fixed layer): the fade ends above a pinned footer
+      // the fade's height in px, from the spacing token (read through scroll padding, which also keeps a focused row clear of it)
+      el.style.scrollPaddingBottom = `calc(var(--spacing) * ${FADE_STEPS})`;
+      const fade = parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0;
       const pinned = overlays.filter((p) => {
         const s = getComputedStyle(p);
         return s.position === "fixed" || (s.position === "sticky" && s.bottom !== "auto");
       });
       for (const p of pinned) {
         const r = p.getBoundingClientRect();
-        if (getComputedStyle(p).position === "sticky" && r.height && r.bottom >= edge - 24) edge = Math.min(edge, r.top);
+        if (getComputedStyle(p).position === "sticky" && r.height && r.bottom >= edge - fade / 2) edge = Math.min(edge, r.top);
       }
-      const height = Math.min(FADE, more);
+      const height = Math.min(fade, more);
       const paint = (node: Element) => {
         if (!(node instanceof HTMLElement) || pinned.includes(node)) return;
         const style = getComputedStyle(node);
@@ -45,7 +49,7 @@ export function scrollFade(el: HTMLElement | null): void {
         const r = node.getBoundingClientRect();
         if (!r.height || r.bottom <= edge - height) return;
         const y = edge - r.top;
-        next.set(node, `linear-gradient(to bottom, #000 ${y - height}px, transparent ${y}px)`); // semi-lint-ignore gradient: owner-declared scroll edge fade
+        next.set(node, `linear-gradient(to bottom, var(--color-strong) ${y - height}px, transparent ${y}px)`);
       };
       Array.from(el.children).forEach(paint);
     }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AppShell, Card, Page, PillTabs, SegmentedControl, Tabs, TextTabs } from "@semi/ui";
+import { AppShell, Card, Page, PillTabs, SegmentedControl, Tabs, TextTabs } from "../../../src";
 
 const ROWS = Array.from({ length: 40 }, (_, i) => `Dòng ${i + 1}`);
 const list = (
@@ -14,8 +14,8 @@ const list = (
 const KEYS = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
 const items = KEYS.map((k) => ({ key: k, label: `Mục rất dài ${k.toUpperCase()}` }));
 
-/** Sticky tab bars (draft): ?kind=text|pill|tabs|segmented. */
-export default function StickyTabsDemo() {
+/** Sticky tab bars, ?kind=text|pill|tabs|segmented (tests/sticky-tabs.spec.ts). */
+export default function StickyTabsDemoLayout({ children }: { children: React.ReactNode }) {
   const [kind, setKind] = useState<string | null>(null);
   useEffect(() => setKind(new URLSearchParams(location.search).get("kind") ?? "text"), []);
   const [v, setV] = useState<string>("a");
@@ -43,6 +43,7 @@ export default function StickyTabsDemo() {
           {list}
         </Page>
       )}
+      {children}
     </AppShell>
   );
 }

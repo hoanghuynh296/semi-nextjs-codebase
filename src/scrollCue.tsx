@@ -1,6 +1,6 @@
 // Internal (not exported from index.ts). "More than fits sideways" for a horizontal row (FilterChipRow, Tabs): the row
 // fades into whatever surface is behind it (a mask, so page / card / panel, light and dark all work) with a bare
-// chevron button on each side that has more. OWNER EXCEPTION to the no-gradient rule (draft/owner-feedback).
+// chevron button on each side that has more. The one gradient exception: an edge fade that says there is more.
 import React, { useEffect, useState, type CSSProperties, type RefObject } from "react";
 import { Icon } from "./Icon";
 import { useSemiLocale } from "./locale";
@@ -84,7 +84,7 @@ export function useScrollCue(ref: RefObject<HTMLElement | null>, deps: readonly 
   };
   const from = edges.left ? `transparent ${GONE}, ${OPAQUE} ${FADE}` : `${OPAQUE} 0`;
   const to = edges.right ? `${OPAQUE} calc(100% - ${FADE}), transparent calc(100% - ${GONE})` : `${OPAQUE} 100%`;
-  const mask = `linear-gradient(to right, ${from}, ${to})`; // semi-lint-ignore gradient: owner-declared scroll edge fade
+  const mask = `linear-gradient(to right, ${from}, ${to})`;
   const style: CSSProperties = { maskImage: mask, WebkitMaskImage: mask, scrollPaddingInline: FADE };
 
   return {

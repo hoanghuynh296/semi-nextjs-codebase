@@ -61,10 +61,10 @@
 /* Icon stroke follows the weight of the text beside it (Apple HIG): 400-500 is the default, semibold and bold thicken it,
    whether the weight is set on a parent or on a sibling of the icon. */
 @layer base {
-  [data-semi="Icon"] { stroke-width: calc(var(--semi-icon-stroke, 2) * var(--semi-icon-weight, 1)); }
+  .semi-icon { stroke-width: calc(var(--semi-icon-stroke, 2) * var(--semi-icon-weight, 1)); }
   :where(.font-normal, .font-medium) { --semi-icon-weight: 1; }
-  :where(.font-semibold, h1, h2, h3, h4, th), :where(:has(> [data-semi="Icon"]):has(> .font-semibold)) { --semi-icon-weight: 1.12; }
-  :where(.font-bold, strong, b), :where(:has(> [data-semi="Icon"]):has(> .font-bold, > strong, > b)) { --semi-icon-weight: 1.25; }
+  :where(.font-semibold, h1, h2, h3, h4, th), :where(:has(> .semi-icon):has(> .font-semibold)) { --semi-icon-weight: 1.12; }
+  :where(.font-bold, strong, b), :where(:has(> .semi-icon):has(> .font-bold, > strong, > b)) { --semi-icon-weight: 1.25; }
 }
 
 @layer base {
@@ -96,12 +96,12 @@
 /* Table stripes: translucent over whatever surface the table sits on, so neither row shade is the parent's.
    A pinned cell is opaque: the same shade over the card. */
 @layer components {
-  [data-semi="TH"] { --semi-row: transparent; background-color: var(--semi-row); }
-  [data-semi="TBody"] > [data-semi="TR"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 2%, transparent); background-color: var(--semi-row); }
-  [data-semi="TBody"] > [data-semi="TR"]:nth-child(even) { --semi-row: color-mix(in oklab, var(--semi-contrast) 6%, transparent); }
-  [data-semi="TBody"] > [data-semi="TR"][data-clickable]:is(:hover, :active) { --semi-row: color-mix(in oklab, var(--semi-contrast) 11%, transparent); }
-  [data-semi="TBody"] > [data-semi="TR"][aria-selected="true"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 14%, transparent); }
-  [data-semi="TBody"] > [data-semi="TR"][aria-selected="true"][data-clickable]:is(:hover, :active) { --semi-row: color-mix(in oklab, var(--semi-contrast) 18%, transparent); }
-  [data-semi="TBody"] > [data-semi="TR"][aria-current="true"]:nth-child(n) { --semi-row: color-mix(in oklab, var(--semi-contrast) 18%, transparent); }
-  [data-semi="TH"].sticky, [data-semi="TD"].sticky { background: linear-gradient(var(--semi-row), var(--semi-row)), var(--semi-card); }
+  [data-th] { --semi-row: transparent; background-color: var(--semi-row); }
+  [data-tbody] > [data-tr] { --semi-row: color-mix(in oklab, var(--semi-contrast) 2%, transparent); background-color: var(--semi-row); }
+  [data-tbody] > [data-tr]:nth-child(even) { --semi-row: color-mix(in oklab, var(--semi-contrast) 6%, transparent); }
+  [data-tbody] > [data-tr][data-clickable]:is(:hover, :active) { --semi-row: color-mix(in oklab, var(--semi-contrast) 11%, transparent); }
+  [data-tbody] > [data-tr][aria-selected="true"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 14%, transparent); }
+  [data-tbody] > [data-tr][aria-selected="true"][data-clickable]:is(:hover, :active) { --semi-row: color-mix(in oklab, var(--semi-contrast) 18%, transparent); }
+  [data-tbody] > [data-tr][aria-current="true"]:nth-child(n) { --semi-row: color-mix(in oklab, var(--semi-contrast) 18%, transparent); }
+  [data-th].sticky, [data-td].sticky { background: linear-gradient(var(--semi-row), var(--semi-row)), var(--semi-card); }
 }

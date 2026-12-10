@@ -474,7 +474,7 @@ export function Icon({
 
   return (
     <svg data-semi="Icon"
-      className={cn("shrink-0", role, cls)}
+      className={cn("semi-icon shrink-0", role, cls)}
       fill={solid ? "currentColor" : "none"}
       stroke={solid ? "none" : "currentColor"}
       strokeWidth={strokeWidth ?? 2}

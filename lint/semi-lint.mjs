@@ -37,7 +37,7 @@ import { analyse, extractApply, extractStrings, inNonClassPosition, splitToken, 
 
 /** [id, regex, message] */
 export const HARD = [
-  ["font-weight", /font-(bold|extrabold|black)\b/, "weights are font-normal (400) / font-medium (500); font-semibold (600) only for overlines and emphasised labels; 700 only in count badges"],
+  ["font-weight", /font-(bold|extrabold|black)\b/, "weights are font-normal (400) / font-medium (500); font-semibold (600) only for overlines, emphasised labels and text-lead titles; 700 only in count badges and the big TextTabs, both drawn by Semi"],
   ["tiny-text", /text-\[(8|9|10)px\]/, "minimum text size is text-tag / text-badge (10px)"],
   ["uppercase-label", /uppercase tracking-(wide|wider|widest)|tracking-(wide|wider|widest) uppercase/, "labels are sentence case"],
   ["native-select", /<select\b/, "use CustomSelect from @semi/ui"],
@@ -57,7 +57,7 @@ export const HARD = [
     /export\s+function\s+(PageHeader|Select|Modal|Input|Textarea|Button|EmptyState)\b/,
     "do not keep a local ui.tsx wrapper: use Button, Input, Textarea, Field, CustomSelect, Modal, EmptyState, PageTitle, SubpageToolbar from @semi/ui",
   ],
-  ["gradient", /bg-gradient-|linear-gradient|radial-gradient|from-primary-\d+ to-/, "flat UI: no gradients (the scroll edge effect is SCROLL_EDGE + useScrollEdges from @semi/ui, never a copy)"],
+  ["gradient", /bg-gradient-|linear-gradient|radial-gradient|from-primary-\d+ to-/, "flat UI: no gradients. The one exception is an edge fade that says there is more content, and Semi draws it: ScrollArea, FilterChipRow, Tabs, or SCROLL_EDGE + useScrollEdges from @semi/ui, never a copy"],
   [
     "glow",
     /GLOW_(PRIMARY|CARD)|shadow-\[0_0_|shadow-\[[^\]]*rgba\((?!0,\s*0,\s*0)|(?<!backdrop-)\bblur-(lg|xl|2xl|3xl)\b/,
@@ -105,15 +105,30 @@ export const SCROLL_EDGE_LINES = [
   '  top: "pointer-events-none absolute inset-x-0 top-0 h-8 bg-linear-to-b from-panel to-transparent transition-hover motion-reduce:transition-none",',
   '  bottom: "pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-panel to-transparent transition-hover motion-reduce:transition-none",',
 ];
+/**
+ * Lines of Semi's own components that a hard rule would otherwise hit: the two edge fades that say there is more content
+ * (the one gradient exception) and the fixed 700 of the big TextTabs. File, rule and the line's own text must all match.
+ */
+const SEMI_OWN = [
+  ["src/scrollFade.ts", "gradient", /next\.set\(node, `linear-gradient\(to bottom, var\(--color-strong\) /],
+  ["src/scrollCue.tsx", "gradient", /const mask = `linear-gradient\(to right, /],
+  ["src/TextTabs.tsx", "font-weight", /font-display text-tab-xl font-bold /],
+];
+function isSemiOwn(name, rule, raw, cwd) {
+  return SEMI_OWN.some(([f, id, rx]) => f === name && id === rule && rx.test(raw)) && isSemiRoot(cwd);
+}
+function isSemiRoot(cwd) {
+  try {
+    return JSON.parse(readFileSync(join(cwd, "package.json"), "utf8")).name === "@semi/ui";
+  } catch {
+    return false;
+  }
+}
 /** The newly covered gradient forms of v1.4 (Tailwind 4 gradient utilities, conic-gradient): a warning, 1.3 did not block them. */
 const GRADIENT_FORM = /\bbg-(?:linear|radial|conic)(?:-|\b)|\bconic-gradient/;
 function isSemiScrollEdge(name, rows, i, cwd) {
   if (name !== "styles/surfaces.ts" || !SCROLL_EDGE_LINES.includes(rows[i])) return false;
-  try {
-    if (JSON.parse(readFileSync(join(cwd, "package.json"), "utf8")).name !== "@semi/ui") return false;
-  } catch {
-    return false;
-  }
+  if (!isSemiRoot(cwd)) return false;
   for (let k = i - 1; k >= 0 && k > i - 3; k--) {
     if (/^export const SCROLL_EDGE = \{$/.test(rows[k])) return true;
     if (!SCROLL_EDGE_LINES.includes(rows[k])) return false;
@@ -161,7 +176,7 @@ export const RATCHET = [
   ],
   ["all-caps-label", /\>\s*[A-ZĐẮẰẲẴẶÂẤẦẨẪẬÊẾỀỂỄỆÔỐỒỔỖỘƠỚỜỞỠỢƯỨỪỬỮỰ]{4,}(?:[ .·…]+[A-ZĐ0-9…]+)*\s*</g, "button / label text is sentence case"],
   ["inline-svg-path", /<path\b/g, "add the icon to ICONS in @semi/ui (Icon.tsx) instead of inline <path>"],
-  ["thick-stroke", /strokeWidth[=:]\s*\{?"?(2|2\.\d+|3)\b/g, "an icon's stroke comes with its role (<Icon size>, 1.5.0+, docs/TOKENS.md Icon sizes: 1.4 to 1.9 in a product with a text size, 1.75 without one): leave strokeWidth out, 2 and up is too thick"],
+  ["thick-stroke", /strokeWidth[=:]\s*\{?"?(2|2\.\d+|3)\b/g, "an icon's stroke comes with its role and the weight of the text beside it (<Icon size>, 1.5.0+, docs/TOKENS.md Icon sizes: 1.75 to 2.4 in a product with a text size, 2 without one): leave strokeWidth out"],
   ["font-mono", /\bfont-mono\b/g, "numbers use tabular-nums; mono only for code"],
   ["narrow-container", /max-w-(4xl|5xl|6xl)\b/g, "page content uses the full width; only a paragraph keeps a reading measure (max-w-3xl) and dialogs / drawers keep their own max width"],
   ["loading-text", /(Đang tải|Loading\.\.\.)/g, "show a skeleton or a progress bar, not loading text (§13b); a step label of a progress bar or a role=\"status\" line is fine"],
@@ -356,11 +371,11 @@ export const WARN = [
   ],
   [
     "gradient-form",
-    "flat UI: no gradients. Tailwind's bg-linear-* / bg-radial / bg-conic and conic-gradient are new in the rule (v1.4): a warning for now, an error from the next major release. The scroll edge effect is SCROLL_EDGE + useScrollEdges from @semi/ui, never a copy.",
+    "flat UI: no gradients. Tailwind's bg-linear-* / bg-radial / bg-conic and conic-gradient are new in the rule (v1.4): a warning for now, an error from the next major release. The one exception is an edge fade that says there is more content, and Semi draws it (ScrollArea, FilterChipRow, Tabs, SCROLL_EDGE + useScrollEdges), never a copy.",
   ],
   [
     "heading-weight",
-    "Headings (h1–h6 and title / section / display text utilities) use weight 400 or 500 (never font-semibold / font-bold; big TextTabs use weight 400). 600 is only for overlines, 'n đã chọn' and emphasised labels; 700 only in count badges.",
+    "Headings (h1–h6 and title / section / display text utilities) use weight 400 or 500; a text-lead title (dialog, drawer, card) is font-semibold. Never font-bold, and never a weight of your own on TextTabs (Semi draws them at 700).",
   ],
   // Text size (#249): warnings first.
   ["text-size", "The product's text size is data-text-size=\"dense\" or \"standard\" on <html>, mirrored as \"textSize\" in semi-lint.json (docs/TOKENS.md, Text size); nothing set is dense, and \"legacy\" on <html> (and in semi-lint.json) keeps the v1.4.0 sizes."],
@@ -925,6 +940,8 @@ const PAGE_HEADER_TAG = /<(RouteHeader|AppHeader|WorkspaceHeader|MinimalHeader|R
 const DIALOG_ROLE_RX = /\brole=\{?\s*["'](?:dialog|alertdialog)["']/;
 const HEAVY_WEIGHT = /(?<![\w-])font-(?:semibold|bold|extrabold|black|\[(?:600|700|800|900)\])(?![\w-])/;
 const MEDIUM_OR_HEAVIER = /(?<![\w-])font-(?:medium|semibold|bold|extrabold|black|\[(?:500|600|700|800|900)\])(?![\w-])/;
+/** A text-lead title is 600 (1.12). */
+const isLeadTitle = (cls) => /(?<![\w-])text-lead(?![\w-])/.test(cls) && !/(?<![\w-])font-(?:bold|extrabold|black|\[(?:700|800|900)\])(?![\w-])/.test(cls);
 const HEADING_SIZE_TOKEN = /^(?:text-hero|text-title-xl|text-tab-xl|text-section)$/;
 
 /** Enclosing top-level component / function name at `index` (so a file with two components scopes each separately). */
@@ -1045,14 +1062,14 @@ export function v1Hits(src, code = src) {
   }
 
   // 3. heading-weight: headings (h1–h6, PageTitle, and title / section / display utilities) use weight ≤ 500;
-  //    big TextTabs (text-tab-xl) use weight 400.
+  //    a text-lead title is 600; TextTabs take no weight of the app's (the component draws them at 700).
   for (const m of code.matchAll(/<(h[1-6]|PageTitle|TextTabs)\b/g)) {
     const tag = tagFrom(code, m.index);
     const cls = attrValue(tag.text, "className") ?? "";
     if (!cls) continue;
     if (m[1] === "TextTabs") {
       if (MEDIUM_OR_HEAVIER.test(cls)) push("heading-weight", lineOf(code, m.index));
-    } else if (!/(?<![\w-])text-overline(?![\w-])/.test(cls) && HEAVY_WEIGHT.test(cls)) {
+    } else if (!/(?<![\w-])text-overline(?![\w-])/.test(cls) && !isLeadTitle(cls) && HEAVY_WEIGHT.test(cls)) {
       push("heading-weight", lineOf(code, m.index));
     }
   }
@@ -1061,7 +1078,8 @@ export function v1Hits(src, code = src) {
     const hasHeadingSize = toks.some((u) => HEADING_SIZE_TOKEN.test(u));
     if (!hasHeadingSize) continue;
     const isTabXl = toks.includes("text-tab-xl");
-    if (isTabXl ? MEDIUM_OR_HEAVIER.test(s.value) : HEAVY_WEIGHT.test(s.value)) {
+    // text-tab-xl at 700 is Semi's TextTabs itself (a hand-drawn one in an app is already a font-weight error)
+    if (isTabXl ? /(?<![\w-])font-(?:medium|semibold)(?![\w-])/.test(s.value) : HEAVY_WEIGHT.test(s.value)) {
       push("heading-weight", s.line);
     }
   }
@@ -1273,7 +1291,7 @@ export function scan(paths, cfg, cwd) {
         if (skipped(id, name)) continue;
         if (OPT_IN.has(id) && !(onlyMap[id] || []).some((s) => name.startsWith(s))) continue;
         if (!OPT_IN.has(id) && onlyMap[id] && !onlyMap[id].some((s) => name.startsWith(s))) continue;
-        if (rx.test(raw)) hard.push({ file: name, line: i + 1, rule: id, message: msg, text: raw.trim().slice(0, 140) });
+        if (rx.test(raw) && !isSemiOwn(name, id, raw, cwd)) hard.push({ file: name, line: i + 1, rule: id, message: msg, text: raw.trim().slice(0, 140) });
       }
       for (const [id, rx] of RATCHET) {
         if (!rx || skipped(id, name)) continue;

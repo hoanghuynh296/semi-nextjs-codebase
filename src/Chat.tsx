@@ -783,7 +783,7 @@ export function ChatPanel({
       )}
       <div className={cn("relative px-4 pt-3 pb-2.5 flex items-center gap-2.5 border-b border-divider shrink-0", TOUCH_ROW)}>
         <IconTile name={icon} tone="green" size="sm" />
-        <h2 id={titleId} className="min-w-0 flex-1 text-lead font-semibold text-strong tracking-tight break-words line-clamp-2">
+        <h2 id={titleId} className="min-w-0 flex-1 text-lead font-semibold text-strong tracking-tight break-words line-clamp-2 semi-marks">
           {title}
         </h2>
         {actions}
