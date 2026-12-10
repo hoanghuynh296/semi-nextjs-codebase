@@ -110,7 +110,7 @@ export function Popover({
               if (next && !panelRef.current?.contains(next) && !triggerRef.current?.contains(next)) setOpen(false);
             }}
             style={{ left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.minWidth, maxHeight: Math.max(pos.maxHeight, 200) }}
-            className={cn(PANEL, "p-3 outline-none", className)}
+            className={cn(PANEL, !/(^|\s)p-0(\s|$)/.test(className ?? "") && "p-3", "outline-none", className)}
           >
             {children}
           </div>,

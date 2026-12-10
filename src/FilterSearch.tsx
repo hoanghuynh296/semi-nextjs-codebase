@@ -65,7 +65,7 @@ export const PANEL_SEARCH = "sticky top-0 z-10 bg-panel px-4 py-2";
 export function NoResults() {
   const t = useSemiLocale();
   return (
-    <div role="status" className="px-2.5 py-2 text-ui text-muted">
+    <div role="status" className="px-2 max-sm:px-2.5 py-2 text-ui text-muted">
       {t.noResults}
     </div>
   );
@@ -82,12 +82,12 @@ const Option = React.memo(function Option({ id, index, option, checked, active, 
       onClick={() => onPick(option.value)}
       onPointerMove={() => !active && onActive(index)}
       className={cn(
-        "w-full shrink-0 min-h-8 semi-touch:min-h-(--semi-touch-target) px-2.5 py-[5px] max-sm:py-1.5 rounded-control text-ui flex items-center gap-2 select-none cursor-pointer [content-visibility:auto] [contain-intrinsic-size:auto_32px]",
+        "w-full shrink-0 min-h-7 max-sm:min-h-8 semi-touch:min-h-(--semi-touch-target) px-2 max-sm:px-2.5 py-[3px] max-sm:py-1.5 rounded-control text-ui flex items-center gap-1.5 max-sm:gap-2 select-none cursor-pointer [content-visibility:auto] [contain-intrinsic-size:auto_28px]",
         active ? "bg-item-hover text-strong" : checked ? "text-strong" : "text-body",
       )}
     >
-      <span aria-hidden className="icon-md icon-unset-3.5 shrink-0 flex items-center justify-center">
-        {checked && <Icon name="check" size="xs" className="icon-unset-3.5" />}
+      <span aria-hidden className="w-3 shrink-0 flex items-center justify-center">
+        {checked && <Icon name="check" size="xs" />}
       </span>
       {option.icon && <Icon name={option.icon} size="md" className="icon-unset-3.5 text-muted shrink-0" />}
       <span className="flex-1 min-w-0 break-words semi-marks">{option.label}</span>
