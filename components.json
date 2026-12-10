@@ -4828,7 +4828,7 @@
       "kind": "constant",
       "module": "styles/utils.ts",
       "client": false,
-      "summary": "A flex row (or column) of icon-only controls (#250): with a coarse pointer from 640px they are 44px from centre to centre (gap 12, 16 for `sm`, 24 for `xs` / `pill`) and each takes the taps of 44px around its centre; the drawn size stays. Its direct children count: `Button iconOnly`, `BTN_ICON`, `ICON_BTN`, `MODAL_CLOSE`, `HEADER_ICON_BTN`, `Menu`, `SearchInput`, `RefreshButton`; one that is hidden (`hidden`, `sm:hidden`) does not. Keep your own gap class beside it (`cn(\"flex gap-2\", TOUCH_ROW)`): it holds everywhere else, and a larger one (`gap-4` and up) there too. A larger gap written another way (`md:gap-6`, `gap-x-6`, `gap-[24px]`, a CSS layer) becomes the step there: use the plain class. Semi's own rows (page title, toolbar, route header, item actions, …) carry it already."
+      "summary": "Marks a flex row of icon-only controls (#250). Since 1.12.0 it changes nothing: from 640px touch screens use the desktop sizes and gaps, and below it the controls are 44px themselves. Kept so existing rows still compile; leave it out of new code and keep a plain gap class."
     },
     {
       "name": "SEGMENT_ON",
