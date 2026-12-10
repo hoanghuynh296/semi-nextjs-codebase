@@ -6,7 +6,7 @@
 // useTabParam(..., { history: "push" }) can take it directly (#330).
 import React, { useEffect, useId, useRef } from "react";
 import { Icon, type IconName } from "./Icon";
-import { SCROLL_CUE_INSET, useScrollCue } from "./scrollCue";
+import { cueInset, useScrollCue } from "./scrollCue";
 import type { TabChangeMeta } from "./useTabParam";
 import { cn, FOCUS_RING } from "../styles/utils";
 import { BTN_HIT } from "../styles/buttons";
@@ -54,8 +54,9 @@ export function Tabs<T extends string>({
     if (!el || !on || el.scrollWidth <= el.clientWidth + 1) return;
     const box = el.getBoundingClientRect();
     const tab = on.getBoundingClientRect();
-    if (tab.left < box.left + SCROLL_CUE_INSET) el.scrollLeft -= box.left + SCROLL_CUE_INSET - tab.left;
-    else if (tab.right > box.right - SCROLL_CUE_INSET) el.scrollLeft += tab.right - box.right + SCROLL_CUE_INSET;
+    const inset = cueInset(el);
+    if (tab.left < box.left + inset) el.scrollLeft -= box.left + inset - tab.left;
+    else if (tab.right > box.right - inset) el.scrollLeft += tab.right - box.right + inset;
   }, [value]);
 
   // the tab in the tab order: the selected one, or the first enabled tab when the value matches none (or a disabled one)

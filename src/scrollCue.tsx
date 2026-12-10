@@ -6,11 +6,45 @@ import { Icon } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { cn } from "../styles/utils";
 
-/** The fade is 68px wide: scroll-padding and "keep in view" use the same inset. */
-export const SCROLL_CUE_INSET = 68;
+// spacing-token multiples; in a mask only the alpha counts, so any opaque colour token does
+const GONE = "calc(var(--spacing) * 5)";
+const FADE = "calc(var(--spacing) * 17)";
+const OPAQUE = "var(--color-strong)";
+
+/** How far the fade reaches into a row, in px: the row's scroll-padding, so it follows the spacing token. */
+export const cueInset = (el: HTMLElement) => parseFloat(getComputedStyle(el).scrollPaddingLeft) || 0;
 
 const ARROW =
   "absolute inset-y-0 z-10 w-8 semi-touch:w-(--semi-touch-target) flex items-center rounded-control bg-transparent text-body hover:text-strong transition-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
+
+/**
+ * Where a chevron goes: the first item not fully clear of that side's fade lands just inside the other one, never past
+ * either end (iOS WebKit keeps a smooth scroll's out-of-range target as blank space until the next swipe).
+ */
+function cueTarget(el: HTMLElement, dir: 1 | -1): number {
+  const max = el.scrollWidth - el.clientWidth;
+  const from = el.scrollLeft;
+  const view = el.clientWidth;
+  const inset = cueInset(el);
+  const origin = el.getBoundingClientRect().left + el.clientLeft - from;
+  const items = Array.from(el.children, (child) => {
+    const r = child.getBoundingClientRect();
+    return { left: r.left - origin, right: r.right - origin, width: r.width };
+  }).filter((i) => i.width > 0);
+  let to: number | undefined;
+  if (dir === 1) {
+    const item = items.find((i) => i.right > from + view - inset + 1);
+    if (item) to = item.left - inset;
+  } else {
+    const item = items.reverse().find((i) => i.left < from + inset - 1);
+    if (item) to = item.right - view + inset;
+  }
+  // a row too narrow, or an item too wide, to clear both fades: still move on
+  if (to === undefined || (to - from) * dir < 1) to = from + dir * view * 0.6;
+  // an end that is closer than a fade is reached now: no sliver left for one more click
+  if (dir === -1) return to < inset ? 0 : Math.round(to);
+  return to > max - inset ? max : Math.round(to);
+}
 
 /**
  * Wrap the scroller in a `relative` box as `{prev}<div ref={ref} style={style}/>{next}`. `deps` re-measure when the
@@ -44,9 +78,14 @@ export function useScrollCue(ref: RefObject<HTMLElement | null>, deps: readonly 
     };
   }, deps);
 
-  const scroll = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * Math.max(160, (ref.current?.clientWidth ?? 480) * 0.6), behavior: "smooth" });
-  const mask = `linear-gradient(to right, ${edges.left ? "transparent 20px, #000 68px" : "#000 0"}, ${edges.right ? "#000 calc(100% - 68px), transparent calc(100% - 20px)" : "#000 100%"})`; // semi-lint-ignore gradient: owner-declared scroll edge fade
-  const style: CSSProperties = { maskImage: mask, WebkitMaskImage: mask, scrollPaddingInline: SCROLL_CUE_INSET };
+  const scroll = (dir: 1 | -1) => {
+    const el = ref.current;
+    if (el) el.scrollTo({ left: cueTarget(el, dir), behavior: "smooth" });
+  };
+  const from = edges.left ? `transparent ${GONE}, ${OPAQUE} ${FADE}` : `${OPAQUE} 0`;
+  const to = edges.right ? `${OPAQUE} calc(100% - ${FADE}), transparent calc(100% - ${GONE})` : `${OPAQUE} 100%`;
+  const mask = `linear-gradient(to right, ${from}, ${to})`; // semi-lint-ignore gradient: owner-declared scroll edge fade
+  const style: CSSProperties = { maskImage: mask, WebkitMaskImage: mask, scrollPaddingInline: FADE };
 
   return {
     style,
