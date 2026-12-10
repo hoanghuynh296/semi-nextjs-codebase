@@ -136,7 +136,10 @@ export interface MenuItem {
   disabled?: boolean | string;
   /** Leave the item out (a permission or device the user lacks). A group whose items are all hidden disappears. */
   hidden?: boolean;
-  /** A toggle or the current choice: shows a check and makes the item `menuitemcheckbox` with aria-checked. */
+  /**
+   * A toggle or the current choice: shows a check and makes the item `menuitemcheckbox` with aria-checked. Set it
+   * (true or false) only on items that hold a state: the check column is reserved for them, so a command never has it.
+   */
   checked?: boolean;
   /**
    * With `checked`: the item is one choice of a set (`menuitemradio`): a view, a mailbox, a sort. The menu opens on

@@ -345,7 +345,7 @@ export function FilterPanel({
               </div>
             ))}
           {filters
-            .filter((f) => f.kind !== "switch")
+            .filter((f) => f.kind !== "switch" && f.kind !== "action")
             .map((f) => {
               const isOpen = openKeys.includes(f.key);
               const bodyId = `${titleId}-${f.key}`;

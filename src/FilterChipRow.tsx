@@ -127,6 +127,22 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
       </button>
     );
   }
+  if (def.kind === "action") {
+    return (
+      <Menu data-semi="FilterChip"
+        align="left"
+        label={def.label}
+        items={(def.options ?? []).map((o) => ({ label: o.label, icon: o.icon, onSelect: () => onChange([o.value]) }))}
+        trigger={
+          <button data-semi="FilterChip" type="button" className={cn(CHIP, CHIP_OFF)}>
+            {icon}
+            {def.label}
+            <Icon name="chevronDown" size="sm" className="shrink-0 opacity-70" />
+          </button>
+        }
+      />
+    );
+  }
   if (def.kind === "single") {
     const options = def.options ?? [];
     const current = def.selected[0] ?? def.clearValue;
