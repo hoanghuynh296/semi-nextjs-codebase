@@ -219,6 +219,22 @@
   :focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px; }
 }
 
+/* With an AppShell mounted, the shell is the screen (100dvh, its regions scroll) and the document never scrolls. Safari
+   (iPad, iPhone) sizes 100vh to the viewport with its toolbars hidden, so an app's `min-h-screen` body, or any wrapper
+   taller than the shell, left an empty strip below it that panned the whole page. Unlayered, so it wins over the app's
+   body utilities. Pages without a shell (docs, marketing, login) keep their document scroll. */
+html:has(body [data-semi="AppShell"]),
+html:has(body [data-semi="AppShell"]) body {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+[data-semi="AppShell"] {
+  height: 100vh;
+  height: 100dvh;
+}
+
 /* Page layout inside AppShell (#149): a Page component as the content card's child owns padding, max-width, two-column
    panel split and fixed-height scrolling without requiring layout-level pathname checks. Also matches through PageEnter
    (display: contents, [data-motion-enter]).
