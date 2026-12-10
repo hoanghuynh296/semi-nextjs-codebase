@@ -413,3 +413,11 @@
     &.h-9 { border-block-width: max(0px, (var(--semi-touch-target, 0px) - 2.25rem) / 2); }
   }
 }
+
+/* A folded DataTable line is one style: a CellStack folded into it reads "title · secondary" in the line's own size
+   and colour, not a two-line block beside its icon. */
+@layer utilities {
+  [data-folded] [data-semi="CellStack"] { display: inline; }
+  [data-folded] [data-semi="CellStack"] > * { display: inline; margin: 0; font: inherit; color: inherit; }
+  [data-folded] [data-semi="CellStack"] > * + *::before { content: " · "; }
+}

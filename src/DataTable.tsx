@@ -441,7 +441,7 @@ export function DataTable<T>({
                                     <div>{content}</div>
                                     {/* the folded values: w-0 + min-w-full, so this line wraps in the column's width
                                         instead of widening it */}
-                                    <div className="w-0 min-w-full whitespace-normal flex flex-wrap items-center gap-x-3 gap-y-1 text-chrome text-muted mt-1.5" data-folded="">
+                                    <div className="w-0 min-w-full whitespace-normal flex flex-wrap items-start gap-x-3 gap-y-1 text-chrome text-muted mt-1.5" data-folded="">
                                       {cells.folded.map(({ column: f, keys: fKeys }) => {
                                         // no value, no "Header: " (a cell() may draw an element even for an empty value),
                                         // except a cell over several columns: it stands for values that are not there
@@ -450,10 +450,16 @@ export function DataTable<T>({
                                         const v = f.cell ? f.cell(row) : raw;
                                         if (fKeys.length > 1 && (v == null || v === "")) return null;
                                         return (
-                                          <span key={f.key} className="inline-flex items-center gap-1 min-w-0">
-                                            {f.icon && <Icon name={f.icon} size="sm" className="shrink-0" />}
+                                          // one fact = icon + value; it wraps as a unit (max-w-full, not min-w-0) and, when longer than the line,
+                                          // under itself, the icon on its first line
+                                          <span key={f.key} className="inline-flex items-start gap-1 max-w-full">
+                                            {f.icon && (
+                                              <span className="h-[1lh] shrink-0 flex items-center">
+                                                <Icon name={f.icon} size="sm" />
+                                              </span>
+                                            )}
                                             <span className="sr-only">{f.header}: </span>
-                                            {v}
+                                            <span className="min-w-0">{v}</span>
                                           </span>
                                         );
                                       })}
