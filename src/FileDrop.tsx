@@ -14,7 +14,6 @@ import { Icon } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING } from "../styles/utils";
 import { classifyFiles, formatFileSize, type FileRejection } from "./fileDropUtils";
-import { WRAP_TOUCH } from "./wrapTouch";
 
 export type { FileRejection, FileRejectReason } from "./fileDropUtils";
 
@@ -244,7 +243,7 @@ export function FileDrop({
               <Icon name="file" size="md" className={cn("shrink-0", item.status === "error" ? "text-danger-fg" : "text-muted")} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2 min-w-0 semi-touch:flex-wrap semi-touch:gap-y-0">
-                  <span className={cn("text-ui text-strong truncate semi-marks", WRAP_TOUCH)}>{item.name}</span>
+                  <span className={"text-ui text-strong break-all"}>{item.name}</span>
                   <span className="text-chrome text-muted tabular-nums shrink-0">{formatFileSize(item.size)}</span>
                 </div>
                 {item.status === "uploading" && (

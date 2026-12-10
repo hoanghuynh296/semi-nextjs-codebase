@@ -12,7 +12,6 @@ import { Icon } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING } from "../styles/utils";
 import { WORKSPACE_BOX, WORKSPACE_ROOM } from "./workspaceBox";
-import { WRAP_TOUCH } from "./wrapTouch";
 
 // Side by side from 52rem (832px at a 16px root) of the layout's own width: the 380px panel + a 16px gap + the result.
 // The threshold follows the root font size and the panel does not, so the result keeps its 436px at a root of 16px or
@@ -128,8 +127,8 @@ export function WorkspaceHeader({
           </button>
         ) : null}
         <div className="min-w-0">
-          <H className={cn("text-lead font-medium text-strong truncate semi-marks", WRAP_TOUCH)}>{title}</H>
-          {description && <p className={cn("text-ui text-muted truncate semi-marks", WRAP_TOUCH)}>{description}</p>}
+          <H className={"text-lead font-medium text-strong break-words"}>{title}</H>
+          {description && <p className={"text-ui text-muted break-words"}>{description}</p>}
         </div>
       </div>
     </div>

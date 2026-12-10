@@ -382,7 +382,7 @@ export function DonutChart({
         {data.map((d, i) => (
           <li key={d.label} className={cn("flex items-center gap-2 text-ui", active !== null && active !== i && "opacity-60")}>
             <span aria-hidden className="h-2.5 w-2.5 rounded-chip shrink-0" style={{ background: `var(--color-chart-${((d.color ?? i + 1) - 1) % 8 + 1})` }} />
-            <span className="text-body truncate semi-marks">{d.label}</span>
+            <span className="min-w-0 text-body break-words">{d.label}</span>
             <span className="ml-auto pl-4 font-medium text-strong tabular-nums">{format(d.value)}</span>
             <span className="w-10 text-right text-muted tabular-nums">{pct(d.value)}</span>
           </li>

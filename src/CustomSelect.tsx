@@ -251,7 +251,7 @@ export function CustomSelect({
                   >
                     <span className="flex items-center gap-1.5 min-w-0">
                       {iconsInList && opt.icon}
-                      <span className="truncate semi-marks">{opt.label}</span>
+                      <span className="min-w-0 break-words">{opt.label}</span>
                     </span>
                     {isSelected && <Icon name="check" size="xs" className="icon-unset-3.5 text-strong shrink-0" />}
                   </button>

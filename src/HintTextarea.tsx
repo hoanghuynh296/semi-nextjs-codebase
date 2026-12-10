@@ -268,8 +268,8 @@ export function HintTextarea({
                 >
                   {m.icon && <Icon name={m.icon} size="md" className="text-muted shrink-0" />}
                   <span className="flex-1 min-w-0">
-                    <span className="block text-ui font-medium text-strong truncate semi-marks">{m.label}</span>
-                    {m.hint && <span className="block text-chrome text-muted truncate semi-marks">{m.hint}</span>}
+                    <span className="block text-ui font-medium text-strong break-words">{m.label}</span>
+                    {m.hint && <span className="block text-chrome text-muted break-words">{m.hint}</span>}
                   </span>
                   {showVal && <span className="max-w-28 truncate semi-marks text-chrome text-muted shrink-0">{m.value}</span>}
                 </div>

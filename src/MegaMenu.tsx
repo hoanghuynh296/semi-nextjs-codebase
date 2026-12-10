@@ -181,7 +181,7 @@ export function MegaMenu({
                           <NewTag />
                         )}
                       </span>
-                      {it.hint && <span className="block text-chrome text-muted truncate semi-marks">{it.hint}</span>}
+                      {it.hint && <span className="block text-chrome text-muted break-words">{it.hint}</span>}
                     </span>
                   </Link>
                 </li>

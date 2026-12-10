@@ -7,7 +7,6 @@ import React from "react";
 import { Icon, TONE_TEXT, type IconName, type TileTone } from "./Icon";
 import { Skeleton } from "./Skeleton";
 import { CARD } from "../styles/surfaces";
-import { WRAP_TOUCH } from "./wrapTouch";
 
 export function KpiCard({
   label,
@@ -44,7 +43,7 @@ export function KpiCard({
     <div data-semi="KpiCard" className={`${CARD} ${featured ? "col-span-2 p-card sm:p-panel gap-stack" : "p-card gap-2"} flex flex-col ${className}`} title={hint}>
       <div className="flex items-center gap-2 text-ui font-medium text-muted min-w-0">
         {icon && <Icon name={icon} size="md" className={`shrink-0 ${iconTone ? TONE_TEXT[iconTone] : "text-muted"}`} />}
-        <span className={`truncate semi-marks ${WRAP_TOUCH}`}>{label}</span>
+        <span className="min-w-0 break-words">{label}</span>
       </div>
       <div
         className={`font-figure font-title leading-tight tracking-tight tabular-nums truncate semi-marks ${
@@ -54,7 +53,7 @@ export function KpiCard({
         {loading ? <Skeleton className={`${featured ? "h-8 w-36" : "h-6 w-28"} my-0.5`} /> : value}
       </div>
       {!loading && sub !== undefined && sub !== null && (
-        <div className={`text-ui text-muted truncate semi-marks -mt-[calc(var(--spacing)+var(--semi-marks,0px))] tabular-nums ${WRAP_TOUCH}`}>{sub}</div>
+        <div className={`text-ui text-muted break-words tabular-nums`}>{sub}</div>
       )}
     </div>
   );

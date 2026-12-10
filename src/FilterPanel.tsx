@@ -363,7 +363,7 @@ export function FilterPanel({
                       className="w-full flex items-center gap-3 min-h-14 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer hover:bg-tint"
                     >
                       {f.icon && <Icon name={f.icon} size="md" className="icon-unset-5 text-muted shrink-0" />}
-                      <span className="flex-1 min-w-0 truncate semi-marks text-ui font-medium text-strong">{f.label}</span>
+                      <span className="flex-1 min-w-0 break-words text-ui font-medium text-strong">{f.label}</span>
                       {summary !== undefined && <span className="max-w-40 truncate semi-marks text-ui text-muted tabular-nums">{summary}</span>}
                       <Icon name={isOpen ? "chevronUp" : "chevronDown"} size="sm" className="icon-unset-4 text-muted shrink-0" />
                     </button>

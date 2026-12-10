@@ -252,8 +252,8 @@ export function MultiCombobox({
           </span>
         )}
         <span className="flex-1 min-w-0">
-          <span className="block truncate semi-marks">{opt.label}</span>
-          {opt.hint && <span className="block text-chrome text-muted truncate semi-marks">{opt.hint}</span>}
+          <span className="block break-words">{opt.label}</span>
+          {opt.hint && <span className="block text-chrome text-muted break-words">{opt.hint}</span>}
         </span>
         {single && <span aria-hidden className="w-4 h-4 flex items-center justify-center shrink-0">{checked && <Icon name="check" size="sm" />}</span>}
       </div>
