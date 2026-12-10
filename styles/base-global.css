@@ -304,8 +304,8 @@ html:has(body [data-app-shell]) body {
 
 /* StickyContextBar (#150, SPEC §6): one scroller, the content card. The bar is position: sticky in it, so the content
    keeps moving under it in one continuous scroll (wheel, trackpad, touch), and a DataTable's header sticks below it
-   (--semi-sticky-head, set on the scroller). Only a ListReader under the bar keeps the layout pin from md (two panels
-   cannot share one scroller): the card's range is the pin and each panel scrolls on its own. */
+   (--semi-sticky-head, set on the scroller). The same gesture going up scrolls past the stick point and releases it:
+   nothing but the browser handles the scroll. */
 [data-sticky-bar] {
   transition: box-shadow var(--motion-hover, 150ms ease-in-out);
 }
@@ -317,37 +317,51 @@ html:has(body [data-app-shell]) body {
 [style*="--semi-bar-top:"] [data-sticky-bar]:not([data-page-fixed] *) {
   top: var(--semi-bar-top);
 }
-@media (min-width: 768px) {
-  [data-sticky-host]:has([data-list-reader]) > [data-shell-container] {
-    height: calc(var(--sticky-view, 100%) + var(--sticky-pin, 0px));
-    min-height: 0;
-    flex: none;
-  }
-  [data-sticky-host]:has([data-list-reader]) [data-page-layout] {
-    min-height: 0;
-    flex: 1 1 0%;
-    padding-bottom: 0;
-  }
-  [data-sticky-host]:has([data-list-reader]) [data-page-layout="two-column"] > [data-page-subnav] {
+/* A ListReader under the bar stays in that one scroller: the list and, in one pane, the reader are part of the page (no
+   scroller of their own; the reader's header sticks under the bar). Side by side (the container widths of ListReader's
+   SPLIT) the reader is a panel that sticks under the bar, as tall as the view below it, and scrolls the open record on
+   its own; its overscroll chains to the page. */
+[data-sticky-host] [data-list-reader] :is([data-reader-list], [data-reader-pane]) {
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+[data-sticky-host] [data-list-reader] [data-reader-pane] > :is([data-reader-header], .sticky) {
+  top: var(--semi-sticky-head, 0px);
+}
+@container reader-layout (min-width: 41.5rem) {
+  [data-sticky-host] [data-list-reader][data-list-width="sm"] [data-reader-pane] {
     position: sticky;
-    top: 0;
-    align-self: flex-start;
-    height: calc(var(--sticky-view, 100%) - var(--semi-spacing, 4px));
-  }
-  [data-sticky-host]:has([data-list-reader]) [data-page-layout="two-column"] > [data-page-main] {
-    min-height: 0;
-    padding-bottom: 0;
-  }
-  [data-sticky-host]:has([data-list-reader]) [data-page-body] {
-    flex: 1 1 0%;
-    min-height: 0;
+    top: calc(var(--semi-sticky-head, 0px) + var(--spacing-group));
+    align-self: start;
+    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - 2 * var(--spacing-group));
     overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-bottom: 4rem;
   }
-  [data-sticky-host]:has([data-list-reader]) [data-page-body]:has(> [data-list-reader]) {
-    overflow: hidden;
-    padding-bottom: 1rem;
+  [data-sticky-host] [data-list-reader][data-list-width="sm"] [data-reader-pane] > :is([data-reader-header], .sticky) {
+    top: 0;
+  }
+}
+@container reader-layout (min-width: 45.5rem) {
+  [data-sticky-host] [data-list-reader][data-list-width="md"] [data-reader-pane] {
+    position: sticky;
+    top: calc(var(--semi-sticky-head, 0px) + var(--spacing-group));
+    align-self: start;
+    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - 2 * var(--spacing-group));
+    overflow-y: auto;
+  }
+  [data-sticky-host] [data-list-reader][data-list-width="md"] [data-reader-pane] > :is([data-reader-header], .sticky) {
+    top: 0;
+  }
+}
+@container reader-layout (min-width: 48.5rem) {
+  [data-sticky-host] [data-list-reader][data-list-width="lg"] [data-reader-pane] {
+    position: sticky;
+    top: calc(var(--semi-sticky-head, 0px) + var(--spacing-group));
+    align-self: start;
+    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - 2 * var(--spacing-group));
+    overflow-y: auto;
+  }
+  [data-sticky-host] [data-list-reader][data-list-width="lg"] [data-reader-pane] > :is([data-reader-header], .sticky) {
+    top: 0;
   }
 }
 /* BarActions inside SearchPill trailing: hidden (out of flow and a11y tree) until StickyContextBar is stuck and
