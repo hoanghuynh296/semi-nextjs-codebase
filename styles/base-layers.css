@@ -102,7 +102,7 @@
 /* Table stripes: translucent over whatever surface the table sits on, so neither row shade is the parent's.
    A pinned cell is opaque: the same shade over the card. */
 @layer components {
-  [data-semi="TH"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 10%, transparent); background-color: var(--semi-row); }
+  [data-semi="TH"] { --semi-row: transparent; background-color: var(--semi-row); }
   [data-semi="TBody"] > [data-semi="TR"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 2%, transparent); background-color: var(--semi-row); }
   [data-semi="TBody"] > [data-semi="TR"]:nth-child(even) { --semi-row: color-mix(in oklab, var(--semi-contrast) 6%, transparent); }
   [data-semi="TBody"] > [data-semi="TR"][data-clickable]:is(:hover, :active) { --semi-row: color-mix(in oklab, var(--semi-contrast) 11%, transparent); }
