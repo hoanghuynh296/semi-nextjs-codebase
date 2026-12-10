@@ -46,11 +46,11 @@ export function Markdown({ text }: { text: string }) {
     if (!line.trim()) continue;
     const h = line.match(/^#{1,4}\s+(.*)$/);
     blocks.push(
-      <p key={blocks.length} className={h ? "font-semibold text-strong" : ""}>
+      <p key={blocks.length} className={h ? "font-semibold text-strong not-first:mt-3" : ""}>
         {inline(h ? h[1] : line)}
       </p>
     );
   }
   flush();
-  return <div data-semi="Markdown" className="flex flex-col gap-1.5">{blocks}</div>;
+  return <div data-semi="Markdown" className="flex flex-col gap-1.5 max-w-prose leading-relaxed">{blocks}</div>;
 }

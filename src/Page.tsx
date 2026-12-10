@@ -194,7 +194,7 @@ export function PageSection({
               {actions && <div className="shrink-0 flex items-center gap-2">{actions}</div>}
             </div>
           )}
-          {description && <p className="text-ui text-muted max-w-3xl">{description}</p>}
+          {description && <p className="text-ui text-muted max-w-prose leading-relaxed">{description}</p>}
         </div>
       )}
       {children}

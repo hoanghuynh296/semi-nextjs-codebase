@@ -167,7 +167,7 @@ export function FeatureIntro({
           <h2 id={titleId} className="text-lead font-title font-medium text-strong">
             {s.title}
           </h2>
-          <p id={`${titleId}-body`} className="text-ui text-body">
+          <p id={`${titleId}-body`} className="text-ui text-body leading-relaxed">
             {s.body}
           </p>
         </div>
