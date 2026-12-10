@@ -211,7 +211,7 @@ export const MODAL_PANEL =
 /** Modal header row: icon/title left, close button right. Includes safe-area padding on mobile. */
 export const MODAL_HEAD = "px-5 pt-4 max-sm:pt-[max(1rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-3 shrink-0";
 /** Modal title: wraps (never cut to one line, #222); `Modal` and `Drawer` clamp it to 3 lines with an expand toggle. */
-export const MODAL_TITLE = "min-w-0 text-lead font-medium text-strong tracking-tight break-words";
+export const MODAL_TITLE = "min-w-0 text-lead font-semibold text-strong tracking-tight break-words";
 /** Modal footer: buttons right-aligned; stretched on a phone with safe-area bottom padding. */
 export const MODAL_FOOT =
   "px-5 py-3 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-divider flex items-center justify-end gap-2 shrink-0 max-sm:*:flex-1";

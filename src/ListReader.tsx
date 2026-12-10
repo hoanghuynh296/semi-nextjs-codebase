@@ -129,7 +129,7 @@ export function ReaderHeader({
           {/* tabIndex -1: ListReaderLayout moves focus here when the reader replaces the focused list row */}
           <H
             tabIndex={-1}
-            className={cn("flex-1 min-w-0 text-lead font-medium text-strong break-words outline-none", !clamp.expanded && "line-clamp-3 semi-marks")}
+            className={cn("flex-1 min-w-0 text-lead font-semibold text-strong break-words outline-none", !clamp.expanded && "line-clamp-3 semi-marks")}
             ref={clamp.ref}
             id={titleId}
             data-reader-focus=""

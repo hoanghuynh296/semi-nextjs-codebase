@@ -127,7 +127,7 @@ export function ConfirmHost() {
             )}
           >
             {c.icon && <div className="flex justify-center pb-1">{c.icon}</div>}
-            <h3 id={titleId} className="text-lead font-medium text-strong break-words">
+            <h3 id={titleId} className="text-lead font-semibold text-strong break-words">
               {title}
             </h3>
             {message && (

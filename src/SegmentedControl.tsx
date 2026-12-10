@@ -103,7 +103,7 @@ export function SegmentedControl<T extends string = string>({
                 tabIndex={o.key === tabStopKey ? 0 : -1}
                 onClick={(e) => onItemClick(o, e)}
                 className={cn(
-                  "relative z-10 inline-flex items-center justify-center shrink-0 whitespace-nowrap h-[24px] px-4 py-1.5 rounded-control text-control font-semibold leading-none transition-hover motion-reduce:transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus",
+                  "relative z-10 inline-flex items-center justify-center shrink-0 whitespace-nowrap h-[24px] px-4 py-1.5 rounded-control text-control font-medium leading-none transition-hover motion-reduce:transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus",
                   BTN_HIT,
                   o.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
                   on ? "text-strong" : "text-muted hover:text-strong",

@@ -81,9 +81,9 @@ export function Item({
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
       <span className="min-w-0 flex-1 basis-40">
         <span className={cn("block text-ui font-medium break-words", locked ? "text-muted" : "text-strong")}>{title}</span>
-        {description && <span className="block text-ui text-muted break-words">{description}</span>}
+        {description && <span className="block text-chrome text-muted break-words">{description}</span>}
         {reason && (
-          <span id={reasonId} className="block text-ui text-muted">
+          <span id={reasonId} className="block text-chrome text-muted">
             {reason}
           </span>
         )}

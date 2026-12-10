@@ -127,7 +127,7 @@ export function WorkspaceHeader({
           </button>
         ) : null}
         <div className="min-w-0">
-          <H className={"text-lead font-medium text-strong break-words"}>{title}</H>
+          <H className={"text-lead font-semibold text-strong break-words"}>{title}</H>
           {description && <p className={"text-ui text-muted break-words"}>{description}</p>}
         </div>
       </div>

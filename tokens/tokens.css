@@ -1241,6 +1241,7 @@
   --text-ui: 0.9375rem;
   --text-ui--line-height: calc(22 / 15);
   --text-lead: 1rem;
+  --text-lead--line-height: calc(22 / 16);
   --text-input: 0.9375rem;
   --text-input--line-height: calc(22 / 15);
   --text-control: 0.8125rem;
@@ -1254,7 +1255,7 @@
   --semi-text-ui-compact: 0.875rem;
   --semi-text-ui-compact--line-height: calc(22 / 14);
   --semi-text-lead-compact: 0.9375rem;
-  --semi-text-lead-compact--line-height: calc(24 / 15);
+  --semi-text-lead-compact--line-height: calc(20 / 15);
   --semi-text-input-compact: 0.875rem;
   --semi-text-input-compact--line-height: calc(22 / 14);
   --semi-icon-xs: 0.75rem;

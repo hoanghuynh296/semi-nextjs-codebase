@@ -302,7 +302,7 @@ export function FilterPanel({
           >
             <Icon name="close" size="sm" className="icon-unset-5" />
           </button>
-          <h2 id={titleId} className="flex-1 text-center text-lead font-medium text-strong truncate semi-marks">
+          <h2 id={titleId} className="flex-1 text-center text-lead font-semibold text-strong truncate semi-marks">
             {label}
           </h2>
           <button
