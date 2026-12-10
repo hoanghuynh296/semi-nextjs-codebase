@@ -21,6 +21,7 @@
 // - Filter, sort, search, selection-mode or data changes never alter pinned/unpinned state.
 // - Below `md` (< 768px), the page keeps native scrolling and touch behaviour.
 import { useEffect, type RefObject } from "react";
+import { subscribeUrl } from "./urlState";
 
 /** Wheel events closer together than this belong to one gesture (including trackpad momentum and the pauses of a
  * slow trackpad scroll, up to ~350ms, #207). A longer rest at the pin is the "stop" after which a new gesture unpins. */
@@ -33,6 +34,8 @@ const DRIVE_EASE = 0.45;
 const MD_QUERY = "(min-width: 768px)";
 /** Smooth focus-pin duration (ms); instant under `prefers-reduced-motion: reduce`. */
 const PIN_SCROLL_MS = 250;
+/** After new results while stuck, how long a jump above the pin (the router's scroll reset) is undone. */
+const HOLD_AFTER_CHANGE_MS = 1000;
 
 /** Scroll position of the top edge sticky children stick to: the scroller's border + padding (position: sticky
  * keeps `top` inside the padding box edge, so a padded scroller sticks its bar `padding-top` below the border). */
@@ -242,15 +245,25 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       if (animating || pin === null || pin <= 0) return;
       const content = scroller.firstElementChild as HTMLElement | null;
       if (!content) return;
-      // On md+, CSS layout-pin already sizes the container to view + pin; on narrow viewports (< md) or standalone
-      // containers without layout-pin CSS, preserve pin + view height only while pinned so fewer results never unpin.
-      const naturalRange = scroller.scrollHeight - scroller.clientHeight;
+      // While stuck the page is always at least pin + view tall, set before any change of results: fewer results, an
+      // empty state or a skeleton then never shorten the range under the pin, so the browser never clamps it unstuck.
       if (scroller.scrollTop >= pin - 1) {
         const min = `${pin + scroller.clientHeight}px`;
-        if (naturalRange < pin - 1 && content.style.minHeight !== min) content.style.minHeight = min;
+        if (content.style.minHeight !== min) content.style.minHeight = min;
       } else if (content.style.minHeight) {
         content.style.removeProperty("min-height");
       }
+    };
+
+    /** Until when a jump above the pin is undone (new results while stuck); user input clears it. */
+    let holdUntil = 0;
+    /** Stuck, with the results starting right under the bar. */
+    const keepAtPin = () => {
+      if (pin === null) return;
+      const content = scroller.firstElementChild as HTMLElement | null;
+      if (content) content.style.minHeight = `${pin + scroller.clientHeight}px`;
+      if (Math.abs(scroller.scrollTop - pin) >= 0.5) scroller.scrollTop = pin;
+      mark();
     };
 
     const canPin = () => pin !== null && pin > 0 && scroller.scrollHeight - scroller.clientHeight >= pin - 1;
@@ -398,6 +411,12 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
 
     // Reads layout and updates state only: never writes scrollTop (#193).
     const onScroll = () => {
+      // Right after new results while stuck, a jump above the pin that no user input caused is the router scrolling the
+      // changed route into view (Next does on a history write): put the bar back.
+      if (pin !== null && performance.now() < holdUntil && scroller.scrollTop < pin - 1) {
+        keepAtPin();
+        return;
+      }
       if (scroller.scrollTop === 0) measure();
       holdShortPage();
       mark();
@@ -407,6 +426,26 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
     bar.addEventListener("focusin", onFocusIn);
     bar.addEventListener("focusout", onFocusOut);
     scroller.addEventListener("scroll", onScroll, { passive: true });
+
+    // New results (a filter, the sort or the search changed, all written to the URL, or typed in the bar) while stuck:
+    // they start right under the bar, which stays stuck. Once the list has rendered; never answers a scroll event.
+    let resetRaf = 0;
+    const toPin = () => {
+      if (pin === null || pin <= 0 || scroller.scrollTop < pin - 1 || animating) return;
+      holdUntil = performance.now() + HOLD_AFTER_CHANGE_MS;
+      cancelAnimationFrame(resetRaf);
+      resetRaf = requestAnimationFrame(() => {
+        resetRaf = requestAnimationFrame(keepAtPin);
+      });
+    };
+    const unsubscribeUrl = subscribeUrl(toPin);
+    bar.addEventListener("input", toPin);
+    // the user's own scrolling ends the hold at once
+    const release = () => {
+      holdUntil = 0;
+    };
+    const INPUTS = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+    for (const t of INPUTS) scroller.addEventListener(t, release, { passive: true });
 
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
       measure();
@@ -427,6 +466,10 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       bar.removeEventListener("focusin", onFocusIn);
       bar.removeEventListener("focusout", onFocusOut);
       scroller.removeEventListener("scroll", onScroll);
+      unsubscribeUrl();
+      for (const t of INPUTS) scroller.removeEventListener(t, release);
+      bar.removeEventListener("input", toPin);
+      cancelAnimationFrame(resetRaf);
       scroller.removeAttribute("data-sticky-host");
       scroller.style.removeProperty("--sticky-pin");
       scroller.style.removeProperty("--sticky-view");
