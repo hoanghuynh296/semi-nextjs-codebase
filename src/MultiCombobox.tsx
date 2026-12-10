@@ -230,7 +230,7 @@ export function MultiCombobox({
         onClick={() => !opt.disabled && toggle(opt.value)}
         onPointerEnter={() => !opt.disabled && setActive(i)}
         className={cn(
-          "w-full shrink-0 min-h-control semi-touch:min-h-(--semi-touch-target) px-2.5 py-1.5 rounded-control text-ui transition-hover flex items-center gap-2.5 select-none",
+          "w-full shrink-0 min-h-8 max-sm:min-h-control semi-touch:min-h-(--semi-touch-target) px-2.5 py-[5px] max-sm:py-1.5 rounded-control text-ui transition-hover flex items-center gap-2.5 select-none",
           opt.disabled
             ? "opacity-40 cursor-not-allowed text-muted"
             : isActive
@@ -370,7 +370,7 @@ export function MultiCombobox({
               width: pos.minWidth,
               maxHeight: Math.max(pos.maxHeight, 220),
             }}
-            className="fixed z-popover bg-panel border border-line rounded-card shadow-overlay p-2 flex flex-col gap-2"
+            className="fixed z-popover bg-panel border border-line rounded-card shadow-overlay p-1 max-sm:p-2 flex flex-col gap-1 max-sm:gap-2"
           >
             <input
               ref={searchRef}

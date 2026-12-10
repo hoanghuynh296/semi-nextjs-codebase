@@ -273,7 +273,7 @@ function MenuPanel({
   const wrap = useContext(MenuWrapContext);
   const rowCls = (it: MenuItem) =>
     cn(
-      "w-full shrink-0 semi-touch:min-h-(--semi-touch-target) text-left px-3 py-2 max-sm:py-3 rounded-control text-ui flex items-center gap-2 transition-hover outline-none",
+      "w-full shrink-0 semi-touch:min-h-(--semi-touch-target) text-left min-h-8 px-2.5 max-sm:px-3 py-[5px] max-sm:py-3 rounded-control text-ui flex items-center gap-2 transition-hover outline-none",
       it.disabled ? "opacity-40 cursor-not-allowed" : it.loading ? "cursor-progress" : "cursor-pointer",
       it.danger ? "text-danger-fg hover:bg-danger-bg focus-visible:bg-danger-bg" : "text-body hover:bg-item-hover active:bg-item-hover hover:text-strong focus-visible:bg-item-hover focus-visible:text-strong",
     );
@@ -360,7 +360,7 @@ function MenuPanel({
             <React.Fragment key={si}>
               {seg.items[0].it.separator && <div role="separator" className="my-1 h-px bg-divider" />}
             <div role="group" aria-labelledby={hid} className="flex flex-col gap-0.5">
-              <div id={hid} role="presentation" className="px-3 pt-1.5 pb-0.5 text-overline text-muted">
+              <div id={hid} role="presentation" className="px-2.5 max-sm:px-3 pt-1.5 pb-0.5 text-overline text-muted">
                 {seg.heading}
               </div>
               {rows}

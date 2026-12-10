@@ -11,7 +11,7 @@ import { Icon, type IconName } from "./Icon";
 import { Popover } from "./Popover";
 import { Menu, type MenuItem } from "./Overlay";
 import { useSemiLocale } from "./locale";
-import { composing, FilterSingleSearch, NoResults, POPOVER_SEARCH, SearchField, SearchPlacement, useOptionSearch } from "./FilterSearch";
+import { composing, FilterSingleSearch, NoResults, POPOVER_SEARCH, PANEL_SEARCH, SearchField, SearchPlacement, useOptionSearch } from "./FilterSearch";
 import { Checkbox } from "./Choice";
 import { MenuWrapContext } from "./menuWrap";
 import {
@@ -190,7 +190,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
   return (
     <Popover data-semi="FilterChip"
       label={def.label}
-      width={def.searchable ? SEARCH_WIDTH : 240}
+      width={def.searchable ? SEARCH_WIDTH : 180}
       className={def.searchable ? SEARCH_PANEL : "p-0 max-w-[min(360px,calc(100vw-16px))]"}
       trigger={
         <button type="button" aria-label={single ? `${def.label}: ${text}` : undefined} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}>
@@ -202,7 +202,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
     >
       <FilterOptions def={def} onChange={onChange} />
       {on && (
-        <div className="shrink-0 border-t border-divider p-1.5">
+        <div className="shrink-0 border-t border-divider p-1">
           <button
             type="button"
             onClick={() => onChange([])}
@@ -226,9 +226,37 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
     onChange(checked ? [...def.selected, value] : def.selected.filter((s) => s !== value));
   const { query, setQuery, shown } = useOptionSearch(def.options);
   const searchable = def.searchable;
+  // FilterPanel (the phone sheet) keeps its boxed checkboxes; popovers are menus: a check in a leading column
+  const menu = searchClassName !== PANEL_SEARCH;
   const list = (
-    <div data-semi="FilterOptions" role="group" aria-label={def.label} className={cn("flex flex-col gap-0.5 p-1.5 max-h-72 overflow-y-auto overscroll-contain", searchable && "flex-1 min-h-0 pt-0.5", className)}>
-      {(searchable ? shown : def.options)?.map((o) => (
+    <div data-semi="FilterOptions" role="group" aria-label={def.label} className={cn("flex flex-col gap-0.5 max-h-72 overflow-y-auto overscroll-contain", menu ? "p-1" : "p-1.5", searchable && "flex-1 min-h-0 pt-0.5", className)}>
+      {(searchable ? shown : def.options)?.map((o) => menu ? (
+        <label
+          key={o.value}
+          className="relative shrink-0 flex items-start gap-2 min-h-8 semi-touch:min-h-(--semi-touch-target) px-2.5 py-[5px] semi-touch:py-3 rounded-control text-ui text-body select-none cursor-pointer hover:bg-item-hover hover:text-strong has-checked:text-strong has-focus-visible:bg-item-hover has-focus-visible:text-strong transition-hover"
+        >
+          <input
+            type="checkbox"
+            checked={def.selected.includes(o.value)}
+            onChange={(e) => toggle(o.value, e.target.checked)}
+            className="peer absolute inset-0 appearance-none rounded-control cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+          />
+          <span aria-hidden className="h-[1lh] icon-md icon-unset-3.5 shrink-0 flex items-center justify-center invisible peer-checked:visible">
+            <Icon name="check" size="xs" className="icon-unset-3.5 text-strong" />
+          </span>
+          {o.icon && (
+            <span className="h-[1lh] shrink-0 flex items-center">
+              <Icon name={o.icon} size="md" className="icon-unset-3.5 text-muted" />
+            </span>
+          )}
+          <span className="flex-1 min-w-0 break-words">{o.label}</span>
+          {o.count !== undefined && (
+            <span className="h-[1lh] shrink-0 flex items-center pl-3">
+              <span className="text-chrome text-muted tabular-nums">{o.count}</span>
+            </span>
+          )}
+        </label>
+      ) : (
         <div key={o.value} className="shrink-0 flex items-start gap-2 min-h-9 px-2 rounded-control hover:bg-tint transition-hover">
           <Checkbox
             checked={def.selected.includes(o.value)}
