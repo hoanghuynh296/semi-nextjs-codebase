@@ -8,7 +8,7 @@ const ORDERS = [
 
 export default function TableOrders() {
   return (
-    <div className="rounded-card border border-line overflow-hidden">
+    <div className="rounded-card overflow-hidden">
       <Table>
         <THead>
           <TR>

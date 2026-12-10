@@ -1,7 +1,7 @@
 "use client";
 
 // Big text tabs as the page heading for 2–4 top-level views of a discovery or reading page (#96, #147):
-// display face (`font-display text-tab-xl`, 24px below sm / 28px from sm, weight 400, lh 1.2, tracking -0.01em),
+// display face (`font-display text-tab-xl`, 24px below sm / 28px from sm, weight 700, lh 1.2, tracking -0.01em),
 // every tab in `text-strong`, inactive at opacity 0.2 (raised on hover / keyboard focus in 150ms), active with a 2px
 // brand underline at 6px offset under the word only, gaps 16 / 20 / 24, 28px to the intro below. WAI-ARIA tabs with
 // overflow edge cues, manual activation and sync / async onBeforeChange guards on both button and link tabs (#121).
@@ -108,7 +108,7 @@ export function TextTabs<T extends string = string>({
               onClick: (e: React.MouseEvent<HTMLElement>) => onItemClick(it, e),
               onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => onItemKeyDown(it, e),
               className: cn(
-                "shrink-0 whitespace-nowrap font-display text-tab-xl font-normal text-strong rounded-control underline decoration-2 underline-offset-6 transition-hover",
+                "shrink-0 whitespace-nowrap font-display text-tab-xl font-bold text-strong rounded-control underline decoration-2 underline-offset-6 transition-hover",
                 // touch phones: a 44px tall tap target; the word stays on the row's baseline, the extra height goes above it
                 "pointer-coarse:max-sm:inline-flex pointer-coarse:max-sm:items-end pointer-coarse:max-sm:min-h-11 semi-touch:inline-flex semi-touch:items-end semi-touch:min-h-(--semi-touch-target)",
                 it.disabled ? "opacity-20 cursor-not-allowed" : "cursor-pointer",

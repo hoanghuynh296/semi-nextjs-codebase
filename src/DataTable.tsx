@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Checkbox } from "./Choice";
 import { EmptyState } from "./Feedback";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { Pagination } from "./Pagination";
 import { Skeleton } from "./Skeleton";
 import { skeletonCellClass } from "./skeletonShape";
@@ -19,6 +19,8 @@ import { BTN_HIT } from "../styles/buttons";
 export interface DataTableColumn<T> {
   key: string;
   header: string;
+  /** Shown before the value when the column is folded (the header is read to screen readers). */
+  icon?: IconName;
   /** Value used to sort and search (default: row[key]). */
   value?: (row: T) => string | number | null | undefined;
   /** What the cell shows (default: the value). */
@@ -290,23 +292,11 @@ export function DataTable<T>({
           // the pinned column's edge is a ::before line, not a border: a collapsed table's borders do not move with a sticky cell
           className: cn(
             "sticky z-sticky",
-            isFirst && cn("before:pointer-events-none before:absolute before:inset-y-0 before:right-0", edges.left ? "before:w-0.5 before:bg-outline-line" : "before:w-px before:bg-line"),
+            isFirst && cn("before:pointer-events-none before:absolute before:inset-y-0 before:right-0", edges.left && "before:w-0.5 before:bg-outline-line"),
           ),
           style: { left },
         }
       : { className: undefined, style: undefined };
-  // a sticky body cell paints the card under the row's own fill, so scrolled cells do not show through it
-  const pinnedBody = (isSel: boolean, isOpen = false) =>
-    sticky &&
-    cn(
-      "bg-card after:pointer-events-none after:absolute after:inset-0 after:-z-10",
-      isOpen
-        ? "after:bg-item-selected"
-        : isSel
-          ? cn("after:bg-item-checked", onRowClick && "group-hover/row:after:bg-item-selected")
-          : onRowClick && "group-hover/row:after:bg-item-hover",
-    );
-
   const toggleSort = (key: string) => {
     const next: DataTableSort | null = !sort || sort.key !== key ? { key, dir: "asc" } : sort.dir === "asc" ? { key, dir: "desc" } : null;
     if (sortProp === undefined) setOwnSort(next);
@@ -323,7 +313,7 @@ export function DataTable<T>({
           <span className={cn("ml-auto flex flex-wrap gap-2", TOUCH_ROW)}>{bulkActions(selected)}</span>
         </div>
       )}
-      <div className={cn("rounded-card border border-line overflow-hidden", stickyFirstColumn && "bg-card")}>
+      <div className={cn("rounded-card overflow-hidden", stickyFirstColumn && "bg-card")}>
         {/* scrolls sideways when the columns still do not fit: focusable then, so the arrow keys scroll it */}
         <div
           ref={scrollRef}
@@ -387,14 +377,14 @@ export function DataTable<T>({
                     // the table says aria-busy
                     <TR key={`s${i}`} aria-hidden>
                       {selectable && (
-                        <TD {...pinned(false, 0)} className={cn(pinned(false, 0).className, pinnedBody(false))}>
+                        <TD {...pinned(false, 0)}>
                           <Skeleton className="w-4 h-4 !rounded-chip" />
                         </TD>
                       )}
                       {shown.map((c, ci) => {
                         const pin = ci === 0 ? pinned(true, lead.check) : null;
                         return (
-                          <TD key={c.key} numeric={c.numeric} className={cn(pin?.className, pin && pinnedBody(false))} style={pin?.style}>
+                          <TD key={c.key} numeric={c.numeric} className={pin?.className} style={pin?.style}>
                             <Skeleton className={cn("h-3.5", skeletonCellClass(ci, i, c.numeric))} />
                           </TD>
                         );
@@ -412,16 +402,10 @@ export function DataTable<T>({
                         onClick={onRowClick ? () => onRowClick(row) : undefined}
                         aria-selected={selectable ? isSel : undefined}
                         aria-current={isOpen ? "true" : undefined}
-                        // open record is item-selected; a checked row is item-checked (item-selected on hover)
-                        className={cn(
-                          "group/row",
-                          isOpen
-                            ? "bg-item-selected hover:!bg-item-selected"
-                            : isSel && cn("bg-item-checked", onRowClick && "hover:!bg-item-selected"),
-                        )}
+                        className="group/row"
                       >
                         {selectable && (
-                          <TD onClick={(e) => e.stopPropagation()} {...pinned(false, 0)} className={cn(pinned(false, 0).className, pinnedBody(isSel, isOpen))}>
+                          <TD onClick={(e) => e.stopPropagation()} {...pinned(false, 0)}>
                             <Checkbox checked={isSel} onChange={(on) => toggleRow(id, on)} aria-label={t.selectRow} />
                           </TD>
                         )}
@@ -449,7 +433,7 @@ export function DataTable<T>({
                                 colSpan={span > 1 && !split ? span : undefined}
                                 numeric={c.numeric}
                                 wrap={c.wrap && keys.length === 1}
-                                className={cn(pin?.className, pin && pinnedBody(isSel, isOpen))}
+                                className={pin?.className}
                                 style={pin?.style}
                               >
                                 {ci === 0 && shown.length < columns.length ? (
@@ -457,7 +441,7 @@ export function DataTable<T>({
                                     <div>{content}</div>
                                     {/* the folded values: w-0 + min-w-full, so this line wraps in the column's width
                                         instead of widening it */}
-                                    <div className="w-0 min-w-full whitespace-normal text-ui text-muted mt-0.5" data-folded="">
+                                    <div className="w-0 min-w-full whitespace-normal flex flex-wrap items-center gap-x-3 gap-y-1 text-chrome text-muted mt-1.5" data-folded="">
                                       {cells.folded.map(({ column: f, keys: fKeys }) => {
                                         // no value, no "Header: " (a cell() may draw an element even for an empty value),
                                         // except a cell over several columns: it stands for values that are not there
@@ -466,7 +450,8 @@ export function DataTable<T>({
                                         const v = f.cell ? f.cell(row) : raw;
                                         if (fKeys.length > 1 && (v == null || v === "")) return null;
                                         return (
-                                          <span key={f.key} className="mr-3 inline-block">
+                                          <span key={f.key} className="inline-flex items-center gap-1 min-w-0">
+                                            {f.icon && <Icon name={f.icon} size="sm" className="shrink-0" />}
                                             <span className="sr-only">{f.header}: </span>
                                             {v}
                                           </span>

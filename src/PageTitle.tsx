@@ -55,7 +55,7 @@ export function PageTitle({
   barTitle?: string;
   className?: string;
 }) {
-  const reading = useLargeTitle(largeTitle && variant === "reading", barTitle);
+  const reading = useLargeTitle(variant === "reading", barTitle, undefined, largeTitle);
   const heading = (layout?: string) =>
     variant === "reading" ? (
       <h1 ref={reading} className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Badge, DataTable, ToggleGroup, type DataTableColumn } from "@semi/ui";
+import { Badge, CellStack, DataTable, ToggleGroup, type DataTableColumn } from "@semi/ui";
 
 type Customer = { id: string; name: string; phone: string; city: string; source: string; owner: string; lastContact: string; orders: number; spent: number };
 const CUSTOMERS: Customer[] = Array.from({ length: 6 }, (_, i) => ({
@@ -18,12 +18,12 @@ const CUSTOMERS: Customer[] = Array.from({ length: 6 }, (_, i) => ({
 
 // priority 3 folds first, then 2, then 1; the first column and columns without a priority always stay
 const COLUMNS: DataTableColumn<Customer>[] = [
-  { key: "name", header: "Khách hàng", sortable: true, cell: (c) => <span className="font-medium text-strong">{c.name}</span> },
-  { key: "phone", header: "Điện thoại", priority: 2 },
+  { key: "name", header: "Khách hàng", sortable: true, cell: (c) => <CellStack title={c.name} secondary={c.id} /> },
+  { key: "phone", header: "Điện thoại", icon: "smartphone", priority: 2 },
   { key: "city", header: "Tỉnh / thành", sortable: true },
-  { key: "source", header: "Nguồn", priority: 3, cell: (c) => <Badge size="sm">{c.source}</Badge> },
-  { key: "owner", header: "Người phụ trách", priority: 3 },
-  { key: "lastContact", header: "Liên lạc", sortable: true, priority: 2 },
+  { key: "source", header: "Nguồn", icon: "megaphone", priority: 3, cell: (c) => <Badge size="sm">{c.source}</Badge> },
+  { key: "owner", header: "Người phụ trách", icon: "user", priority: 3 },
+  { key: "lastContact", header: "Liên lạc", icon: "calendar", sortable: true, priority: 2 },
   { key: "orders", header: "Đơn", sortable: true, numeric: true },
   { key: "spent", header: "Doanh số", sortable: true, numeric: true, cell: (c) => `${c.spent.toLocaleString("vi-VN")} ₫` },
 ];

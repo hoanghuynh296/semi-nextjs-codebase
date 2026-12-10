@@ -9,9 +9,9 @@ import React from "react";
 import { cn } from "../styles/utils";
 
 export const TABLE = "w-full text-ui border-collapse";
-export const TABLE_HEAD_CELL = "h-9 px-3 text-left text-chrome font-medium text-muted bg-field border-b border-line whitespace-nowrap first:rounded-tl-card last:rounded-tr-card";
+export const TABLE_HEAD_CELL = "h-9 px-3 text-left text-chrome font-medium text-muted whitespace-nowrap first:rounded-tl-card last:rounded-tr-card";
 /** A body cell: 44px, scaled by density, never under the touch target on touch inside a text size (`h-11-touch`, #279). */
-export const TABLE_CELL = "h-11 h-11-touch px-3 py-2 text-body border-b border-divider whitespace-nowrap";
+export const TABLE_CELL = "h-11 h-11-touch px-3 py-2 text-body whitespace-nowrap";
 /** A clickable row: the hover fill, also while pressed (touch screens have no hover); a row never shrinks (#218). */
 export const TABLE_ROW_HOVER = "hover:bg-item-hover active:bg-item-hover transition-hover";
 
@@ -21,7 +21,7 @@ const ALIGN: Record<Align, string> = { left: "text-left", right: "text-right", c
 /** A dense data table (transactions, logs, admin lists) in its own horizontal scroller; compose it with THead, TBody, TR, TH, TD. */
 export function Table({ className, children, ...rest }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div data-semi="Table" className="w-full overflow-x-auto overscroll-x-contain">
+    <div data-semi="Table" className="w-full rounded-card overflow-x-auto overscroll-x-contain">
       <table className={cn(TABLE, className)} {...rest}>
         {children}
       </table>
@@ -39,7 +39,7 @@ export function TBody({ className, ...rest }: React.HTMLAttributes<HTMLTableSect
 
 /** A clickable row (onClick) gets the hover fill and a pointer; give it a link or button inside for keyboard users. */
 export function TR({ className, onClick, ...rest }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return <tr data-semi="TR" onClick={onClick} className={cn(onClick && cn(TABLE_ROW_HOVER, "cursor-pointer"), className)} {...rest} />;
+  return <tr data-semi="TR" onClick={onClick} data-clickable={onClick ? "" : undefined} className={cn(onClick && "transition-hover cursor-pointer", className)} {...rest} />;
 }
 
 /** A column header cell (`scope="col"`); `align` for numeric columns. */
@@ -60,5 +60,15 @@ export function TD({
       className={cn(TABLE_CELL, ALIGN[align ?? (numeric ? "right" : "left")], numeric && "tabular-nums", wrap && "!whitespace-normal min-w-48", className)}
       {...rest}
     />
+  );
+}
+
+/** A two-line cell: a title and one secondary line (12px, muted). */
+export function CellStack({ title, secondary }: { title: React.ReactNode; secondary?: React.ReactNode }) {
+  return (
+    <div data-semi="CellStack" className="min-w-0">
+      <div className="font-medium text-strong">{title}</div>
+      {secondary != null && secondary !== "" && <div className="mt-1 text-chrome text-muted">{secondary}</div>}
+    </div>
   );
 }

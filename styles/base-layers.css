@@ -89,3 +89,16 @@
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
+
+/* Table stripes: translucent over whatever surface the table sits on, so neither row shade is the parent's.
+   A pinned cell is opaque: the same shade over the card. */
+@layer components {
+  [data-semi="TH"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 10%, transparent); background-color: var(--semi-row); }
+  [data-semi="TBody"] > [data-semi="TR"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 3%, transparent); background-color: var(--semi-row); }
+  [data-semi="TBody"] > [data-semi="TR"]:nth-child(even) { --semi-row: color-mix(in oklab, var(--semi-contrast) 7%, transparent); }
+  [data-semi="TBody"] > [data-semi="TR"][data-clickable]:is(:hover, :active) { --semi-row: color-mix(in oklab, var(--semi-contrast) 11%, transparent); }
+  [data-semi="TBody"] > [data-semi="TR"][aria-selected="true"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 14%, transparent); }
+  [data-semi="TBody"] > [data-semi="TR"][aria-selected="true"][data-clickable]:is(:hover, :active) { --semi-row: color-mix(in oklab, var(--semi-contrast) 18%, transparent); }
+  [data-semi="TBody"] > [data-semi="TR"][aria-current="true"]:nth-child(n) { --semi-row: color-mix(in oklab, var(--semi-contrast) 18%, transparent); }
+  [data-semi="TH"].sticky, [data-semi="TD"].sticky { background: linear-gradient(var(--semi-row), var(--semi-row)), var(--semi-card); }
+}

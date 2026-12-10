@@ -49,7 +49,7 @@ export function WorkTitle(props: WorkTitleProps) {
 }
 
 function NodeTitle({ title, className, large = false, barTitle }: WorkTitleProps) {
-  const ref = useLargeTitle(large, barTitle);
+  const ref = useLargeTitle(true, barTitle, undefined, large);
   return <h1 ref={ref} className={cn(className, PAGE_TITLE_LINE, large && LARGE_TITLE_TEXT)}>{title}</h1>;
 }
 
@@ -57,7 +57,7 @@ function TextTitle({ title, sticky = false, className, large = false, barTitle }
   const id = useId();
   const clamp = useClampToggle<HTMLHeadingElement>(typeof title === "string" ? title : null, measure);
   const clampRef = clamp.ref;
-  const largeRef = useLargeTitle(large, barTitle);
+  const largeRef = useLargeTitle(true, barTitle, undefined, large);
   const ref = useCallback(
     (el: HTMLHeadingElement | null) => {
       clampRef(el);

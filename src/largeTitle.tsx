@@ -19,6 +19,8 @@ export type LargeTitleState = {
   heading: string;
   /** The heading has gone under the bar. */
   collapsed: boolean;
+  /** The title is a large one on touch: the bar shows its copy once collapsed. Else the current crumb comes back. */
+  bar: boolean;
 } | null;
 
 export class LargeTitleStore {
@@ -37,7 +39,7 @@ export class LargeTitleStore {
     else this.titles.delete(owner);
     const top = [...this.titles.values()].pop() ?? null;
     const now = this.state;
-    if (now === top || (now && top && now.text === top.text && now.heading === top.heading && now.collapsed === top.collapsed)) return;
+    if (now === top || (now && top && now.text === top.text && now.heading === top.heading && now.collapsed === top.collapsed && now.bar === top.bar)) return;
     this.state = top;
     this.subs.forEach((fn) => fn());
   }
@@ -74,14 +76,12 @@ export function useLargeTitleBar(own?: LargeTitleStore) {
 }
 
 const plain = (s: string) => s.replace(/\s+/g, " ").trim();
-/** Whether a crumb says the same as the large title below it. */
-export const repeatsTitle = (label: string, large: LargeTitleState) => !!large && (plain(label) === large.heading || plain(label) === large.text);
-
 /**
  * The page's side: a ref for the one heading, which is watched and reported to the bar. `text` is the bar's copy;
- * without it the heading's own text. On desktop nothing is observed and nothing is reported. `own`: as above.
+ * without it the heading's own text. Every title is watched on every width (the bar hides its crumb while it shows);
+ * `bar`: it is also a large title, copied into the bar on touch. `own`: as above.
  */
-export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleStore) {
+export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleStore, bar = true) {
   const scope = useContext(LargeTitleContext);
   const store = own ?? scope;
   const label = useRef(text);
@@ -91,9 +91,9 @@ export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleS
     report.current?.();
   }, [text]);
   useEffect(() => {
-    if (enabled && !store && process.env.NODE_ENV !== "production")
+    if (enabled && bar && !store && process.env.NODE_ENV !== "production")
       console.warn("@semi/ui largeTitle: no bar to collapse into. Use it inside AppShell (with its route header), or wrap your RouteHeader and page in <LargeTitleScope>.");
-  }, [enabled, store]);
+  }, [enabled, bar, store]);
 
   return useCallback(
     (el: HTMLElement | null) => {
@@ -109,18 +109,13 @@ export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleS
       const put = () => {
         const heading = plain(el.textContent ?? "");
         const copy = plain(label.current ?? "") || heading;
-        // not on desktop, not a heading that is not drawn, not one in a dialog of its own (the bar is behind it)
-        const on = mq.matches && copy && drawn() && el.closest('[role="dialog"]') === (store.bar ?? el).closest('[role="dialog"]');
-        store.put(owner, on ? { text: copy, heading, collapsed } : null);
+        // not a heading that is not drawn, not one in a dialog of its own (the bar is behind it)
+        const on = copy && drawn() && el.closest('[role="dialog"]') === (store.bar ?? el).closest('[role="dialog"]');
+        store.put(owner, on ? { text: copy, heading, collapsed, bar: bar && mq.matches } : null);
       };
       /** False when the observer was made anew: its first answer comes next. */
       const watch = () => {
         put();
-        if (!mq.matches) {
-          io?.disconnect();
-          io = null;
-          return false;
-        }
         // in a pane or tab that is kept but hidden: what it was is forgotten, and it is watched anew once it is back
         if (!drawn()) {
           collapsed = false;
@@ -167,7 +162,7 @@ export function useLargeTitle(enabled: boolean, text?: string, own?: LargeTitleS
         store.put(owner, null);
       };
     },
-    [enabled, store],
+    [enabled, bar, store],
   );
 }
 
@@ -179,7 +174,7 @@ export function BarTitle({ large, className }: { large: NonNullable<LargeTitleSt
       data-bar-title=""
       className={cn(
         "flex items-center min-w-0 text-lead font-medium text-strong pointer-events-none motion-safe:transition-opacity motion-safe:duration-150",
-        large.collapsed ? "opacity-100" : "opacity-0",
+        large.collapsed && large.bar ? "opacity-100" : "opacity-0",
         className,
       )}
     >
