@@ -128,7 +128,27 @@ export const TONAL_SURFACE: Record<SemanticTone, string> = {
   gray: "bg-field border-line text-muted",
 };
 
-/** Status chip surface (Badge, a toned Chip): a solid Apple system colour with its readable text (tokens color-chip-*). */
+/** Status Badge: only its icon is coloured (Apple system colour, tokens color-chip-*); the text stays neutral, no fill. */
+export const BADGE_ICON: Record<SemanticTone, string> = {
+  purple: "text-(--semi-chip-purple)",
+  violet: "text-(--semi-chip-violet)",
+  indigo: "text-(--semi-chip-indigo)",
+  blue: "text-(--semi-chip-blue)",
+  sky: "text-(--semi-chip-cyan)",
+  cyan: "text-(--semi-chip-cyan)",
+  teal: "text-(--semi-chip-teal)",
+  emerald: "text-(--semi-chip-green)",
+  green: "text-(--semi-chip-green)",
+  amber: "text-(--semi-chip-amber)",
+  yellow: "text-(--semi-chip-yellow)",
+  orange: "text-(--semi-chip-orange)",
+  rose: "text-(--semi-chip-red)",
+  red: "text-(--semi-chip-red)",
+  pink: "text-(--semi-chip-pink)",
+  gray: "text-faint",
+};
+
+/** Solid Apple system colour with its readable text (initials avatars; tokens color-chip-*). */
 export const BADGE_SURFACE: Record<SemanticTone, string> = {
   purple: "bg-(--semi-chip-purple) text-(--semi-chip-purple-on)",
   violet: "bg-(--semi-chip-violet) text-(--semi-chip-violet-on)",
