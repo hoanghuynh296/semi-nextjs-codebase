@@ -44,6 +44,9 @@ Each is a changed default; the migration is in "What apps must do" or none.
 - **Icons:** outline stroke follows the weight of the text beside it (1.75 to 2.4); filled for status and selection.
 - **Touch:** the touch sizes apply below 640px only (`pointer: coarse` no longer counts from 640px); field text stays at least 16px.
 - **Scrolling:** one native scroller; scrolling up releases the sticky search bar in the same gesture; a filter or sort change keeps it stuck; a list + reader under the bar scrolls with the page; no page scroll under `AppShell` on iPad.
+- **`TOUCH_ROW`** changes nothing any more (the touch spacing of 1.5.0 is gone with the touch sizes from 640px); it stays exported. `semi a11y` asks for 44px centre to centre only below 640px.
+- **Long labels** in `Item`, `MediaCard`, `KpiCard`, `WorkspaceHeader` and menus wrap in full instead of being cut.
+- **Breadcrumb** links and the toast action are at least 24px tall.
 - **Overflow:** chip and tab rows show an edge fade with a bare chevron and move only sideways; cut-off lists fade at the cut edge (the one allowed gradient).
 - **Breadcrumb:** the current page's crumb is left out while its title is on screen.
 - **Confirm dialog** spacing, **filter option popovers** compact, **Menu** reserves a check column only for state items.

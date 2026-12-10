@@ -91,7 +91,7 @@ for (const size of SIZES)
         });
         if (!f) break;
         seen++;
-        expect(f.bottom).toBeLessThanOrEqual(end.sheet);
+        expect(f.bottom).toBeLessThan(end.sheet + 0.5); // end.sheet is rounded; 15/22 rows land on fractions of a px
         expect(f.top).toBeGreaterThanOrEqual(56);
       }
       expect(seen).toBeGreaterThan(mode === "chat" ? 0 : 8);

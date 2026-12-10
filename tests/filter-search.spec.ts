@@ -50,7 +50,8 @@ for (const theme of THEMES) {
     await expect(first).toBeFocused();
     await page.keyboard.press("Space");
     await expect(first).toBeChecked();
-    const firstName = await first.evaluate((el) => (el as HTMLInputElement).labels?.[0]?.textContent?.trim() ?? "");
+    const firstName = await first.evaluate((el) => (el as HTMLInputElement).labels?.[0]?.querySelector("span.flex-1")?.textContent?.trim() ?? ""); // the label without its count
+    expect(firstName).not.toBe("");
     await page.keyboard.press("ArrowUp");
     await expect(field).toBeFocused();
     // a checked option stays listed while it matches

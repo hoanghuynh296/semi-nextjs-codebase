@@ -6,6 +6,9 @@ import { PRERENDER_PORT } from "../playwright.config";
 
 const URL = `http://127.0.0.1:${PRERENDER_PORT}/large-title`;
 const SIZES = { phone: { width: 390, height: 844 }, tablet: { width: 820, height: 1180 }, wide: { width: 1180, height: 820 } };
+// the large title is below 640px (1.12.0)
+const LARGE = { narrow: { width: 360, height: 740 }, phone: SIZES.phone, edge: { width: 639, height: 900 } };
+const isLarge = (v: { width: number }) => v.width < 640;
 test.use({ viewport: SIZES.phone, hasTouch: true, isMobile: true });
 const fine = { viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false };
 
@@ -39,7 +42,10 @@ const scrollTo = (p: Page, y: number) =>
     for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); // the observer has answered
   }, y);
 async function state(p: Page, want: "rest" | "bar" | null) {
-  if (want === null) return expect(header(p)).not.toHaveAttribute("data-large-title");
+  if (want === null) {
+    await expect(header(p)).not.toHaveAttribute("data-large-title");
+    return void (await settled(p)); // the crumb may still be fading
+  }
   await expect(header(p)).toHaveAttribute("data-large-title", want);
   await expect(copy(p)).toHaveCSS("opacity", want === "bar" ? "1" : "0");
   await settled(p);
@@ -61,7 +67,7 @@ test("measuring a cut title leaves no style attribute on its row", async ({ page
   expect(await p.locator("[data-work-title]").evaluate((el) => el.hasAttribute("style"))).toBe(false);
 });
 
-for (const [name, viewport] of Object.entries(SIZES))
+for (const [name, viewport] of Object.entries(LARGE))
   for (const frame of ["shell", "doc"])
     // null: nothing set (dense since #287); "legacy": the opt-out, as v1.4.0
     for (const size of [null, "legacy", "dense", "standard"])
@@ -71,7 +77,6 @@ for (const [name, viewport] of Object.entries(SIZES))
         for (const mode of ["short", "long", "node", "record-banner", "left-long", "sticky", "actions-long"]) {
           await go(p, `${frame}-${mode}`, { size, theme: mode === "long" ? "dark" : "light" });
           await state(p, "rest");
-          if (mode.endsWith("banner") && viewport.width >= 768) await expect(p.locator("[data-route-slot=center] > *")).toBeVisible();
           const rest = await boxes(p);
           const [name1] = await tree(p);
           const box = (await h1(p).boundingBox())!;
@@ -94,16 +99,41 @@ for (const [name, viewport] of Object.entries(SIZES))
             });
             // the copy's box in the middle of the slot: over the last crumb, beside the app's own left slot (#295)
             expect(bar.off, `${mode} centred`).toBeLessThan(0.1);
-            expect(bar).toMatchObject({ hidden: "true", weight: "500", size: size !== "legacy" ? "17px" : "15px", duration: "0.15s", inside: true, one: true, whole: true });
-            expect(bar.room).toBeGreaterThan(70);
+            expect(bar).toMatchObject({ hidden: "true", weight: "600", size: size !== "legacy" ? "17px" : "15px", duration: "0.15s", inside: true, one: true, whole: true });
+            expect(bar.room).toBeGreaterThan(viewport.width < 390 ? 50 : 70); // at 360 the actions leave little
             expect(bar.text!.replace(/\s+/g, " ").trim()).toBe(await h1(p).evaluate((e) => e.textContent!.replace(/\s+/g, " ").trim()));
           }
           expect(await p.evaluate(() => (window as unknown as { shift: number }).shift)).toBe(0);
           const fs = await h1(p).evaluate((e) => getComputedStyle(e).fontSize);
-          expect(fs).toBe(size !== "legacy" ? "34px" : viewport.width < 640 ? "32px" : "36px");
-          expect(await h1(p).evaluate((e) => getComputedStyle(e).fontWeight)).toBe("400");
+          expect(fs).toBe(size !== "legacy" ? "34px" : "32px");
+          // soft: the rest of the matrix still runs while the weight is off (docs §4: text-hero / 400)
+          expect.soft(await h1(p).evaluate((e) => getComputedStyle(e).fontWeight)).toBe("400");
         }
       });
+
+for (const [name, viewport] of [["tablet", SIZES.tablet], ["wide", SIZES.wide]] as const)
+  for (const frame of ["shell", "doc"])
+    test(`${name}, ${frame}, touch from 640px: the work title, no copy in the bar, nothing moves`, async ({ page: p }) => {
+      await p.setViewportSize(viewport);
+      for (const mode of ["short", "long", "record-banner", "left-long", "actions-long"]) {
+        await go(p, `${frame}-${mode}`);
+        await state(p, null);
+        await expect(h1(p)).toHaveCSS("font-size", "22px");
+        await expect(h1(p)).toHaveCSS("font-weight", "500");
+        const rest = await boxes(p);
+        const [name1] = await tree(p);
+        await p.evaluate(() => void ((window as unknown as { shift: number }).shift = 0));
+        for (const y of [600, 0]) {
+          await scrollTo(p, y);
+          await state(p, null);
+          await expect(copy(p)).toHaveCSS("opacity", "0");
+          expect(await boxes(p), mode).toEqual(rest);
+          expect(await tree(p)).toEqual([name1]);
+          expect(await overflow(p)).toBe(0);
+        }
+        expect(await p.evaluate(() => (window as unknown as { shift: number }).shift)).toBe(0);
+      }
+    });
 
 test("desktop with a mouse: nothing of it, the header and the title are those without it", async ({ browser }) => {
   for (const frame of ["shell", "doc"])
@@ -115,7 +145,7 @@ test("desktop with a mouse: nothing of it, the header and the title are those wi
         await scrollTo(p, 600);
         await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         await state(p, null);
-        await expect(p.locator("[data-bar-title]")).toHaveCount(0);
+        await expect(copy(p)).toHaveCSS("opacity", "0");
         const plain = (l: ReturnType<typeof h1>) => l.evaluate((e) => e.outerHTML.replace(/<!--.*?-->/g, "").replace(/_r_\w+_|_R_\w+_/g, "").replace(/ semi-large[:-][^\s"]+/g, ""));
         out.push([await plain(header(p)), await plain(h1(p)), await h1(p).evaluate((e) => [getComputedStyle(e).font, getComputedStyle(e).webkitLineClamp, getComputedStyle(e).padding, getComputedStyle(e).margin, ...Object.values(e.getBoundingClientRect().toJSON())].join(" "))]);
         await p.context().close();
@@ -130,29 +160,29 @@ test("off: a touch screen draws the page as without the prop", async ({ page: p 
     await go(p, mode, { size: "legacy" });
     await scrollTo(p, 900);
     await state(p, null);
-    await expect(h1(p)).toHaveCSS("font-size", "18px");
-    await expect(p.locator("[data-bar-title]")).toHaveCount(0);
+    await expect(h1(p)).toHaveCSS("font-size", "22px");
+    await expect(copy(p)).toHaveCSS("opacity", "0");
   }
 });
 
-test("a window that crosses 1024 with a mouse takes it and gives it back", async ({ browser }) => {
+test("a window that crosses 640 with a mouse takes it and gives it back", async ({ browser }) => {
   const p = await (await browser.newContext(fine)).newPage();
   await go(p, "shell-short");
   await state(p, null);
-  await p.setViewportSize({ width: 900, height: 800 });
+  await p.setViewportSize({ width: 600, height: 800 });
   await state(p, "rest");
   await scrollTo(p, 400);
   await state(p, "bar");
   await p.setViewportSize({ width: 1280, height: 800 });
   await state(p, null);
-  await p.setViewportSize({ width: 900, height: 800 });
+  await p.setViewportSize({ width: 600, height: 800 });
   await state(p, "bar");
   await scrollTo(p, 0);
   await state(p, "rest");
   await p.context().close();
 });
 
-test("the pointer changes, the window does not", async ({ browser }) => {
+test("a coarse pointer alone does not take it, the width does", async ({ browser }) => {
   const p = await (await browser.newContext(fine)).newPage();
   await go(p, "shell-short");
   await state(p, null);
@@ -160,6 +190,8 @@ test("the pointer changes, the window does not", async ({ browser }) => {
   await c.send("Emulation.setEmulatedMedia", { features: [{ name: "pointer", value: "coarse" }] });
   if (!(await p.evaluate(() => matchMedia("(pointer: coarse)").matches))) await c.send("Emulation.setTouchEmulationEnabled", { enabled: true });
   expect(await p.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+  await state(p, null);
+  await p.setViewportSize({ width: 639, height: 800 });
   await state(p, "rest");
   await p.context().close();
 });
@@ -173,20 +205,24 @@ test("reduced motion: no transition", async ({ browser }) => {
   await p.context().close();
 });
 
-test("the current crumb gives way where it repeats the title, another one stays; a bar text of its own", async ({ page: p }) => {
+test("the current crumb is not repeated while the title is on screen; a bar text of its own", async ({ page: p }) => {
   const crumb = p.locator("[data-semi=RouteHeader] nav [aria-current=page]");
   await go(p, "shell-long");
   await state(p, "rest");
   await expect(crumb).toHaveCSS("opacity", "0");
   expect(await tree(p)).toHaveLength(1);
   await expect(p.getByRole("navigation", { name: /Đường dẫn|Breadcrumb/i })).toContainText("Đơn hàng của khách sỉ");
+  // also a crumb that says something else than the heading (a record, a node title)
+  for (const mode of ["shell-record-long", "shell-node", "shell-node-bar"]) {
+    await go(p, mode);
+    await state(p, "rest");
+    await expect(crumb).toHaveCSS("opacity", "0");
+  }
   await go(p, "shell-record-long");
-  await state(p, "rest");
-  await expect(crumb).toHaveCSS("opacity", "1");
   await scrollTo(p, 600);
   await state(p, "bar");
-  await expect(crumb).toHaveCSS("opacity", "0");
-  // barTitle: the copy says it; the crumb still repeats the heading
+  await expect(crumb).toHaveCSS("opacity", "0"); // the copy has its place
+  // barTitle: the copy says it
   await go(p, "shell-bar");
   await state(p, "rest");
   await expect(crumb).toHaveCSS("opacity", "0");
@@ -194,57 +230,36 @@ test("the current crumb gives way where it repeats the title, another one stays;
   await state(p, "bar");
   await expect(copy(p)).toHaveText("Đơn gọn");
   await expect(h1(p)).toHaveText("Đơn hàng");
-  // a crumb that says what the bar will say, where the heading says more
-  await go(p, "shell-node");
-  await state(p, "rest");
-  await expect(crumb).toHaveCSS("opacity", "1");
-  await go(p, "shell-node-bar");
-  await state(p, "rest");
-  await expect(crumb).toHaveCSS("opacity", "0");
   await go(p, "doc-node");
   await scrollTo(p, 400);
   await expect(copy(p)).toHaveText("Đơn hàng 12 chờ duyệt");
 });
 
 for (const mode of ["shell-record-long", "shell-record-banner", "doc-record-long"])
-  test(`${mode}: parents stay in the tree; in a narrow slot they come back on keyboard focus`, async ({ page: p }) => {
+  test(`${mode}: from 640px the parents stay and the current crumb comes back once the title has left; below, only the copy`, async ({ page: p }) => {
     await p.setViewportSize(SIZES.tablet);
     await go(p, mode);
     if (mode.endsWith("banner")) await expect(p.locator("[data-route-slot=center] > *")).toBeVisible();
     const trail = p.locator("[data-semi=RouteHeader] nav");
     const parent = trail.locator("li").first();
-    const link = parent.getByRole("link");
-    await scrollTo(p, 600);
-    await state(p, "bar");
-    const narrow = mode.endsWith("banner");
-    await expect(parent).toHaveCSS("opacity", narrow ? "0" : "1");
-    await expect(parent).toHaveCSS("pointer-events", narrow ? "none" : "auto");
-    await expect(link).toHaveAccessibleName("Bán hàng");
-    const where = await copy(p).evaluate((e) => ({ left: e.getBoundingClientRect().left, width: e.getBoundingClientRect().width }));
-    const row = (await parent.boundingBox())!;
-    if (narrow) expect(where.left).toBeLessThanOrEqual(row.x);
-    else expect(where.left).toBeGreaterThan(row.x + row.width);
-    expect(where.width).toBeGreaterThan(narrow ? 180 : 250);
+    const current = trail.locator("[aria-current=page]");
+    await state(p, null);
+    await expect(current).toHaveCSS("opacity", "0");
     const before = await boxes(p);
-    for (let i = 0; i < 30 && !(await link.evaluate((e) => e === document.activeElement)); i++) await p.keyboard.press("Tab");
-    await expect(link).toBeFocused();
+    await scrollTo(p, 600);
+    await expect(current).toHaveCSS("opacity", "1");
     await expect(parent).toHaveCSS("opacity", "1");
-    await expect(parent).toHaveCSS("pointer-events", "auto");
-    await expect(copy(p)).toHaveCSS("opacity", narrow ? "0" : "1");
-    await expect(trail.locator("[aria-current=page]")).toHaveCSS("opacity", narrow ? "1" : "0");
+    await expect(parent.getByRole("link")).toHaveAccessibleName("Bán hàng");
+    await expect(copy(p)).toHaveCSS("opacity", "0");
     await settled(p);
     expect(await boxes(p)).toEqual(before);
-    for (let i = 0; i < 2; i++) await p.keyboard.press("Tab");
-    await expect(copy(p)).toHaveCSS("opacity", "1");
-    await expect(parent).toHaveCSS("opacity", narrow ? "0" : "1");
-    // focus without a keyboard does not bring it back over the copy
-    const row2 = p.locator("main [data-semi=Item], main button").last();
-    await row2.tap();
-    await link.evaluate((e: HTMLElement) => e.focus());
-    expect(await link.evaluate((e) => [e === document.activeElement, e.matches(":focus-visible")])).toEqual([true, false]);
-    await settled(p);
-    await expect(copy(p)).toHaveCSS("opacity", "1");
-    await expect(parent).toHaveCSS("opacity", narrow ? "0" : "1");
+    // below 640px the trail is the current page only, so the copy has the whole slot
+    await p.setViewportSize(SIZES.phone);
+    await scrollTo(p, 600);
+    await state(p, "bar");
+    await expect(parent).toBeHidden();
+    await expect(current).toHaveCSS("opacity", "0");
+    expect((await copy(p).boundingBox())!.width).toBeGreaterThan(180);
   });
 
 test("slots: the app's own left, the banner and the actions keep their boxes", async ({ page: p }) => {
@@ -269,11 +284,12 @@ test("a crowded trail keeps its boxes, an own left is not a container", async ({
     await p.setViewportSize(viewport);
     const at = async (mode: string) => {
       await go(p, mode);
-      await state(p, mode.includes("off") ? null : "rest");
+      await state(p, mode.includes("off") || !isLarge(viewport) ? null : "rest");
       return p.locator("[data-semi=RouteHeader] nav li .truncate:not([data-bar-title] *)").evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(" "); }));
     };
     expect(await at("shell-crowd")).toEqual(await at("shell-off-crowd"));
   }
+  await p.setViewportSize(SIZES.phone);
   await go(p, "shell-left");
   await state(p, "rest");
   await expect(p.locator("[data-route-slot=left]")).toHaveCSS("container-type", "normal");
@@ -335,7 +351,7 @@ test("reading: its own size, and it collapses", async ({ page: p }) => {
 test("a Page fixed ignores it", async ({ page: p }) => {
   await go(p, "shell-fixed", { size: "legacy" });
   await state(p, null);
-  await expect(h1(p)).toHaveCSS("font-size", "18px");
+  await expect(h1(p)).toHaveCSS("font-size", "22px");
 });
 
 for (const mode of ["shell-inner", "shell-wrapper", "doc-wrapx", "doc-notice", "shell-strict", "doc-strict", "shell-two", "doc-two"])
@@ -413,7 +429,7 @@ for (const frame of ["shell", "doc"])
   test(`${frame}: no crumbs, the copy takes the whole left slot`, async ({ page: p }) => {
     test.setTimeout(120_000);
     for (const size of ["legacy", null, "dense", "standard"])
-    for (const viewport of Object.values(SIZES))
+    for (const viewport of Object.values(LARGE))
       for (const mode of ["nocrumb", "nocrumb-long"]) {
         await p.setViewportSize(viewport);
         await go(p, `${frame}-${mode}`, { size });
@@ -441,29 +457,24 @@ for (const frame of ["shell", "doc"])
 
 test("the chevron before a hidden current crumb hides with it and comes back with it", async ({ page: p }) => {
   const chevrons = p.locator("[data-semi=RouteHeader] nav li > svg");
-  await p.setViewportSize(SIZES.tablet);
+  await p.setViewportSize(SIZES.tablet); // parents show from 640px
   const at = () => p.locator("[data-semi=RouteHeader] nav li :is(a, a *), [data-semi=RouteHeader] nav li > svg").evaluateAll((all) => all.map((e) => Object.values(e.getBoundingClientRect().toJSON()).join(" ")));
-  await go(p, "shell-off");
-  await expect(chevrons).toHaveCSS("opacity", "1");
-  const off = await at();
   await go(p, "shell-short");
-  await state(p, "rest");
   await expect(chevrons).toHaveCSS("opacity", "0");
   await expect(chevrons).toHaveCSS("transition-property", "opacity");
-  expect(await at()).toEqual(off);
+  const rest = await at();
   await scrollTo(p, 500);
-  await state(p, "bar");
-  await expect(chevrons).toHaveCSS("opacity", "1"); // between the parent and the copy
+  await expect(chevrons).toHaveCSS("opacity", "1");
+  expect(await at()).toEqual(rest);
   // only the one before it
-  await go(p, "shell-record-same");
-  await state(p, "rest");
-  await expect(chevrons).toHaveCount(2);
-  await expect(chevrons.first()).toHaveCSS("opacity", "1");
-  await expect(chevrons.last()).toHaveCSS("opacity", "0");
-  // a record: its crumb shows, so do all the chevrons
-  await go(p, "shell-record-long");
-  await state(p, "rest");
-  for (const c of await chevrons.all()) await expect(c).toHaveCSS("opacity", "1");
+  for (const mode of ["shell-record-same", "shell-record-long"]) {
+    await go(p, mode);
+    await expect(chevrons).toHaveCount(2);
+    await expect(chevrons.first()).toHaveCSS("opacity", "1");
+    await expect(chevrons.last()).toHaveCSS("opacity", "0");
+    await scrollTo(p, 600);
+    await expect(chevrons.last()).toHaveCSS("opacity", "1");
+  }
 });
 
 test("what changes while it is on screen: title, bar text, the prop, the heading, a second one, the bar itself", async ({ page: p }) => {
@@ -555,7 +566,7 @@ test("the sticky bar: --semi-bar-top under a sticky header in the document, with
     await p.setViewportSize(viewport);
     await go(p, "doc-sticky-top");
     await scrollTo(p, 900);
-    await state(p, "bar");
+    await state(p, isLarge(viewport) ? "bar" : null);
     expect(await bar.evaluate((e) => e.getBoundingClientRect().top)).toBe(viewport.width >= 1024 ? 60 : 56);
     expect((await header(p).boundingBox())!.height).toBe(viewport.width >= 1024 ? 60 : 56);
     await go(p, "doc-sticky");
@@ -568,7 +579,7 @@ test("the sticky bar: --semi-bar-top under a sticky header in the document, with
     await go(p, "shell-sticky");
     await expect(bar).toHaveCSS("top", "0px");
     await scrollTo(p, 900);
-    await state(p, "bar");
+    await state(p, isLarge(viewport) ? "bar" : null);
     await expect(bar).toBeInViewport();
   }
 });
@@ -590,10 +601,11 @@ test("a route change, back with the scroll restored, a reload; the shell stays",
   await p.getByRole("link", { name: "Sang thường" }).click();
   await expect(h1(p)).toHaveText("Trang thường");
   await state(p, null);
-  await expect(p.locator("[data-bar-title]")).toHaveCount(0);
-  await expect(p.locator("[data-semi=RouteHeader] nav [aria-current=page]")).toHaveCSS("opacity", "1");
+  await expect(copy(p)).toHaveCSS("opacity", "0");
+  await expect(p.locator("[data-semi=RouteHeader] nav [aria-current=page]")).toHaveCSS("opacity", "0"); // its title is on screen
   await scrollTo(p, 1e6);
   await state(p, null);
+  await expect(p.locator("[data-semi=RouteHeader] nav [aria-current=page]")).toHaveCSS("opacity", "1");
   await p.goBack();
   await expect(h1(p)).toHaveText("Trang B");
   await scrollTo(p, 300);
@@ -660,7 +672,7 @@ test("the server HTML has the whole title; nothing shifts when the page hydrates
     for (const mode of ["shell-short", "doc-record-long", "shell-record-long", "shell-left-long"]) {
       await p.setViewportSize(viewport);
       await go(p, mode);
-      await state(p, "rest");
+      await state(p, isLarge(viewport) ? "rest" : null);
       expect(await p.evaluate(() => (window as unknown as { shift: number }).shift), `${mode} ${viewport.width}`).toBe(0);
     }
 });
@@ -685,7 +697,7 @@ for (const theme of ["light", "dark"])
         await go(p, mode, { theme });
         for (const [y, want] of [[0, "rest"], [500, "bar"]] as const) {
           await scrollTo(p, y);
-          await state(p, want);
+          await state(p, isLarge(viewport) ? want : null);
           const { violations } = await new AxeBuilder({ page: p }).include("[data-semi=RouteHeader]").include("h1").analyze();
           expect(violations.map((v) => `${v.id} ${v.nodes[0].html}`)).toEqual([]);
         }

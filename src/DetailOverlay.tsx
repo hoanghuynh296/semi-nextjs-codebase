@@ -151,7 +151,7 @@ export function DetailOverlay({
   /** Accessible name of the dialog when `title` is not plain text. */
   label?: string;
   /**
-   * On touch (under 1024px, or a coarse pointer at any width) the title and subtitle are whole on top of the content, the
+   * Below 640px the title and subtitle are whole on top of the content, the
    * title large (`text-tab-xl`), and the header, one row there, shows the title on one line once it has scrolled away
    * (1.5.0+). The header's copy is hidden from assistive technology: the `h2` stays the one heading and names the dialog.
    * Under 400px "n / N" is for screen readers only, so the title has the room. Elsewhere nothing changes.

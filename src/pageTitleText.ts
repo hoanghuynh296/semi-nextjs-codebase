@@ -5,5 +5,5 @@ import { WRAP_TOUCH } from "./wrapTouch";
 export const PAGE_TITLE_TEXT = "font-sans text-page-title font-medium text-strong break-words";
 export const PAGE_TITLE_LINE = `font-sans text-page-title font-medium text-strong truncate semi-marks ${WRAP_TOUCH}`;
 /** The large title at rest, on touch (#246), over one of the two above. `semi-large-title`: room for marks and descenders (base-layers.css). */
-export const LARGE_TITLE_TEXT = "semi-large-title semi-large:text-hero";
+export const LARGE_TITLE_TEXT = "semi-large-title semi-large:text-hero semi-large:font-normal";
 export const PAGE_TITLE_READING_TEXT = "font-display text-title-xl font-medium text-strong break-words";

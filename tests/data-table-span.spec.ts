@@ -294,8 +294,8 @@ for (const id of ["long", "longfold"])
     });
 
 // Without colSpan: whether a table scrolls, a few px around what its columns need. Over 1px (what a rounded width can be
-// off by) it scrolls, with its edge lines, a focusable region and the pinned column; the edge lines' own 2px never keep
-// one that fits scrolling.
+// off by) it scrolls, with its edge lines, a focusable region and the pinned column; the edge lines' own width never keeps
+// one that fits scrolling. Tables have no card border (1.12.0): the scroll box is as wide as the table's wrapper.
 for (const id of ["flat", "flat-fold", "flat-pin", "flat-pin-fold"])
   for (const deviceScaleFactor of [1, 1.25, 2])
     test(`scrolls from 2px of overflow, the same down and up · ${id} · ${deviceScaleFactor}x (#237)`, async ({ browser }) => {
@@ -304,7 +304,7 @@ for (const id of ["flat", "flat-fold", "flat-pin", "flat-pin-fold"])
       await setWidth(page, id, 100);
       const need = await part(page, id).locator("table").evaluate((el) => (el as HTMLElement).offsetWidth);
       const at = async (over: number) => {
-        await setWidth(page, id, need + 2 - over); // 2: the card's border
+        await setWidth(page, id, need - over);
         return part(page, id).evaluate((el) => {
           const box = el.querySelector("table")!.parentElement!;
           return {

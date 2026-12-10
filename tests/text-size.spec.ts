@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { allSizes, classCss, constants, constantSizes, ENTRIES, isTouch, render, renderConstants, sizes, TYPE_CLASSES, typeCss, VIEWPORTS, type Entry, type Sizes } from "./text-sizes";
+import { allSizes, classCss, constants, constantSizes, ENTRIES, render, renderConstants, sizes, TYPE_CLASSES, typeCss, VIEWPORTS, type Entry, type Sizes } from "./text-sizes";
 
 const BASELINE = join(process.cwd(), "tests/fixtures/type-sizes-1.4.0.json");
 const DENSITIES = ["", "compact", "regular", "airy"];
@@ -33,6 +33,19 @@ const baseline = (): Record<string, unknown> => (existsSync(BASELINE) ? JSON.par
 function same(key: string, now: unknown) {
   if (process.env.SEMI_TYPE_WRITE) writeFileSync(BASELINE, JSON.stringify({ ...baseline(), [key]: now }, null, 1) + "\n");
   expect(now).toEqual(baseline()[key]);
+}
+
+// ---------- 1.12.0 against v1.5.1: the intended differences, nothing else ----------
+/** Touch sizes apply below 640px only: (pointer: coarse) and the widths up to 64rem no longer count from 640px. */
+const isTouch = ([, width]: (typeof VIEWPORTS)[number]) => width < 640;
+const device = (name: string) => VIEWPORTS.find(([n]) => n === name)!;
+/** From 640px a v1.5.1 row is its desktop (1440) one; below, its own. */
+const from151 = (name: string) => (isTouch(device(name)) ? name : "1440");
+/** text-lead is 16/22 (15/20 compact) from 640px, was 16/25.6 and 15/24; a text-ui field on a coarse pointer there stays 16px (text-field-floor). */
+function since112(name: string, key: string, row: string): string {
+  if (isTouch(device(name))) return row;
+  const out = row.replace("text-lead 16/25.6", "text-lead 16/22").replace("text-lead 15/24", "text-lead 15/20");
+  return device(name)[3] && !key.startsWith("tokens ") ? out.replace(/\(field\) [\d.]+\/[\d.]+/, `(field) 16/${key.includes(" compact") ? "25.1" : "23.5"}`) : out;
 }
 
 const LEGACY = { "data-text-size": "legacy" };
@@ -106,7 +119,7 @@ function same151(key: string, now: Record<string, Record<string, string>>) {
   if (process.env.SEMI_TYPE_WRITE_151) writeFileSync(V151, JSON.stringify({ ...fixture(V151), [key]: now }, null, 1) + "\n");
   const then = fixture(V151)[key] as typeof now;
   expect(then, `no ${key} in ${V151}`).toBeTruthy();
-  for (const [v, rows] of Object.entries(now)) for (const [k, got] of Object.entries(rows)) expect.soft(got, `${key} ${v} ${k}`).toBe(then[v][k]);
+  for (const [v, rows] of Object.entries(now)) for (const [k, got] of Object.entries(rows)) expect.soft(got, `${key} ${v} ${k}`).toBe(since112(v, `${key} ${k}`, then[from151(v)][k]));
 }
 
 // The fixture was measured on v1.5.1 (7f41ec9; main at 45ff5be has the same sources), before #287 made dense the default:
@@ -120,6 +133,18 @@ for (const entry of ENTRIES)
     });
 
 const CONTROL_DENSITIES = ["", "compact"];
+/** A class constant's v1.5.1 value at "width place density" under 1.12.0: the desktop one from 640px, with the 16px field floor on a coarse pointer. */
+function control112(name: string, rows: Record<string, string>, k: string): string {
+  const [, v, rest] = /^(1180 touch|\d+ mouse|\d+) (.*)$/.exec(k)!;
+  // the shell and the overlays size by their own viewport and set no text size: their own rows stand
+  if (/^(MODAL_BACKDROP$|OVERLAY$|SHELL_)/.test(name)) return rows[k];
+  const own = rows[`${from151(v)} ${rest}`];
+  // text-lead's line height from 640px, as in since112
+  const was = isTouch(device(v)) ? own : own.replace(/^16\/25\.6(.*) h 25\.6/, "16/22$1 h 22").replace(/^15\/24(.*) h 24/, "15/20$1 h 20");
+  if (isTouch(device(v)) || !device(v)[3] || !/^FIELD_(INPUT|TEXTAREA|TEXT)\b/.test(name)) return was;
+  const out = was.replace(/^[\d.]+\/[\d.]+/, `16/${k.includes(" compact") ? "25.1" : "23.5"}`);
+  return name === "FIELD_TEXTAREA" ? out.replace(/ h [\d.]+/, " h 41.5") : out; // its height follows the taller line
+}
 /** Every class constant at every width, with `layout` of the text size; keyed by constant, then "width place density". */
 async function measureConstants(browser: Browser, entry: "base" | "scoped", layout: Layout) {
   test.setTimeout(Math.max(test.info().timeout, 300_000)); // up to three of these in one test, the scoped entry is slow
@@ -138,13 +163,15 @@ async function measureConstants(browser: Browser, entry: "base" | "scoped", layo
     });
   return now;
 }
+/** Class constants added since v1.5.1 (nothing to compare with). */
+const NEW_CONSTANTS = /^(BADGE_ICON\.|BADGE_SURFACE\.|STICKY_TABS$)/;
 function sameControls151(key: string, now: Record<string, Record<string, string>>) {
   if (process.env.SEMI_TYPE_WRITE_151) writeFileSync(CONTROL_V151, JSON.stringify({ ...fixture(CONTROL_V151), [key]: now }, null, 1) + "\n");
   const then = fixture(CONTROL_V151)[key] as typeof now;
   expect(then, `no ${key} in ${CONTROL_V151}`).toBeTruthy();
   expect(Object.keys(then).length).toBeGreaterThan(100);
-  expect(Object.keys(now).sort()).toEqual(Object.keys(then).sort());
-  for (const [name, rows] of Object.entries(now)) for (const [k, got] of Object.entries(rows)) expect.soft(got, `${key} ${name} ${k}`).toBe(then[name][k]);
+  expect(Object.keys(now).filter((n) => !NEW_CONSTANTS.test(n)).sort()).toEqual(Object.keys(then).sort());
+  for (const [name, rows] of Object.entries(now).filter(([n]) => !NEW_CONSTANTS.test(n))) for (const [k, got] of Object.entries(rows)) expect.soft(got, `${key} ${name} ${k}`).toBe(control112(name, then[name], k));
 }
 for (const entry of ["base", "scoped"] as const)
   for (const id of ["dense", "standard"])
@@ -223,7 +250,7 @@ for (const entry of ["base", "scoped"] as const)
     for (const id of ["dense", "standard"]) {
       const now = await measureConstants(browser, entry, (place, rest) => (place === "wrapper" ? [LEGACY, [{ "data-text-size": id, ...rest }]] : null));
       const then = fixture(CONTROL_V151)[`${entry} ${id}`] as Record<string, Record<string, string>>;
-      for (const [name, rows] of Object.entries(now)) for (const [k, got] of Object.entries(rows)) expect.soft(got, `${entry} ${id} ${name} ${k}`).toBe(then[name][k]);
+      for (const [name, rows] of Object.entries(now).filter(([n]) => !NEW_CONSTANTS.test(n))) for (const [k, got] of Object.entries(rows)) expect.soft(got, `${entry} ${id} ${name} ${k}`).toBe(control112(name, then[name], k));
     }
   });
 
@@ -277,13 +304,13 @@ test("text size · under the opt-out text-control is text-chrome; nothing set, a
 });
 
 // The issue's table: [size, line height]; a line height it leaves out is the token's own.
-const DESKTOP: Sizes = { "text-hero": [36, 39.6], "text-title-xl": [44, 52.8], "text-tab-xl": [28, 33.6], "text-section": [20, 26], "text-figure": [18, 22.5], "text-lead": [16, 25.6], "text-input": [15, 22], "text-ui": [15, 22], "text-control": [13, 18], "text-chrome": [12, 16], "text-tag": [11, 15.4], "text-badge": [11, 11], "text-overline": [11, 16.5], "text-nav-label": [11, 15.4] };
+const DESKTOP: Sizes = { "text-hero": [36, 39.6], "text-title-xl": [44, 52.8], "text-tab-xl": [28, 33.6], "text-section": [20, 26], "text-figure": [18, 22.5], "text-lead": [16, 22], "text-input": [15, 22], "text-ui": [15, 22], "text-control": [13, 18], "text-chrome": [12, 16], "text-tag": [11, 15.4], "text-badge": [11, 11], "text-overline": [11, 16.5], "text-nav-label": [11, 15.4] };
 const DENSE: Sizes = { "text-hero": [34, 41], "text-title-xl": [34, 41], "text-tab-xl": [28, 34], "text-section": [20, 25], "text-figure": [20, 25], "text-lead": [17, 22], "text-input": [17, 22], "text-ui": [15, 20], "text-control": [15, 20], "text-chrome": [13, 18], "text-tag": [12, 16], "text-badge": [11, 11], "text-overline": [12, 16], "text-nav-label": [12, 16] };
 const STANDARD: Sizes = { ...DENSE, "text-ui": [17, 22], "text-section": [22, 28] };
 const TABLE = { dense: DENSE, standard: STANDARD };
 const want = (id: "dense" | "standard", touch: boolean) => (touch ? TABLE[id] : DESKTOP);
 /** data-density="compact" under a text size: 14 / 15 on desktop, the table on touch. */
-const compact = (id: "dense" | "standard", touch: boolean): Sizes => (touch ? TABLE[id] : { ...DESKTOP, "text-ui": [14, 22], "text-input": [14, 22], "text-lead": [15, 24] });
+const compact = (id: "dense" | "standard", touch: boolean): Sizes => (touch ? TABLE[id] : { ...DESKTOP, "text-ui": [14, 22], "text-input": [14, 22], "text-lead": [15, 20] });
 /** data-type-scale="contrast" under a text size: its own headings, never under the table's. */
 const contrast = (id: "dense" | "standard", width: number, touch: boolean): Sizes => ({
   ...want(id, touch),
@@ -353,8 +380,8 @@ test("text size · rem: the sizes follow the browser's font size (WCAG 1.4.4)", 
 });
 
 test("text size · portaled overlays follow <html> (nothing set: dense; the opt-out: v1.4.0), never a wrapper around their trigger", async ({ page }) => {
-  // a touch width, where dense (15), standard (17) and the opt-out (14) differ
-  await page.setViewportSize({ width: 820, height: 1180 });
+  // a touch width (below 640px), where dense (15), standard (17) and the opt-out (14) differ
+  await page.setViewportSize({ width: 390, height: 844 });
   const size = (l: ReturnType<Page["locator"]>) => l.evaluate((el) => getComputedStyle(el).getPropertyValue("--text-ui").trim());
   const readAll = async () => {
     await page.goto("/components/modal/");
@@ -399,9 +426,11 @@ test("text size · the docs page: its three columns measure nothing set (dense),
       );
       const fonts = (s: Sizes) => Object.fromEntries(Object.entries(s).map(([k, [f]]) => [k, f]));
       expect(columns).toHaveLength(3);
-      expect(columns[0]).toEqual(fonts(want("dense", isTouch(v))));
-      expect(columns[1]).toEqual(fonts(want("dense", isTouch(v))));
-      expect(columns[2]).toEqual(fonts(want("standard", isTouch(v))));
+      // 1.12.0: the page also shows text-page-title and text-field-floor, the same under every text size
+      const shown = (id: "dense" | "standard") => ({ ...fonts(want(id, isTouch(v))), "text-page-title": 22, "text-field-floor": 16 });
+      expect(columns[0]).toEqual(shown("dense"));
+      expect(columns[1]).toEqual(shown("dense"));
+      expect(columns[2]).toEqual(shown("standard"));
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), v[0]).toBe(0);
       const clipped = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-specimen]")].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.dataset.specimen));
       expect(clipped, v[0]).toEqual([]);
@@ -410,11 +439,11 @@ test("text size · the docs page: its three columns measure nothing set (dense),
 
 test("text size · the docs page: its icon columns draw what its icon table says, and the icon example fits", async ({ browser }) => {
   const ICONS: [string, number, number, number, number, number][] = [
-    ["icon-xs", 12, 12, 12, 12, 1.75],
-    ["icon-sm", 14, 15, 16, 16, 1.6],
-    ["icon-md", 16, 16, 20, 22, 1.9],
-    ["icon-md-control", 16, 16, 20, 20, 1.9],
-    ["icon-lg", 20, 20, 24, 28, 1.4],
+    ["icon-xs", 12, 12, 12, 12, 2.4],
+    ["icon-sm", 14, 15, 16, 16, 2.1],
+    ["icon-md", 16, 16, 20, 22, 2],
+    ["icon-md-control", 16, 16, 20, 20, 2],
+    ["icon-lg", 20, 20, 24, 28, 1.8],
     ["icon-xl", 24, 24, 28, 28, 1.75],
   ];
   for (const v of VIEWPORTS.slice(0, 4))
@@ -426,7 +455,7 @@ test("text size · the docs page: its icon columns draw what its icon table says
       const drawn = await page.locator("#icons [data-icon-column]").evaluateAll((cols) =>
         cols.map((c) => [...c.querySelectorAll("li")].map((li) => {
           const svg = li.querySelector("svg")!;
-          return [li.textContent!.trim(), svg.getBoundingClientRect().width, parseFloat(getComputedStyle(svg).strokeWidth)];
+          return [li.textContent!.trim(), svg.getBoundingClientRect().width, parseFloat(getComputedStyle(svg).strokeWidth.replace("calc(", ""))];
         })),
       );
       const touch = isTouch(v);
@@ -477,11 +506,16 @@ test("text size · the opt-out on <html>: every class constant (buttons, fields,
   if (process.env.SEMI_TYPE_WRITE) writeFileSync(CONTROL_BASELINE, JSON.stringify(now, null, 1) + "\n");
   const then = JSON.parse(readFileSync(CONTROL_BASELINE, "utf8")) as typeof now;
   expect(Object.keys(then).length).toBeGreaterThan(100);
+  // 1.12.0: from 640px a coarse pointer has no 44px hit area (it is the desktop's)
+  for (const k of Object.keys(then.HIT_AREA)) {
+    const [, v, density] = /^(.*) (\S+)$/.exec(k)!;
+    if (!isTouch(device(v))) then.HIT_AREA[k] = then.HIT_AREA[`1440 ${density}`];
+  }
   for (const [name, sizes] of Object.entries(then)) expect.soft(now[name], name).toEqual(sizes);
 });
 
 for (const entry of ["base", "scoped"] as const)
-  test(`text size · nothing set, dense and standard (${entry}.css): buttons, icon buttons and fields are at least 44px and typed text is 17 on every touch width, also compact; nothing grows on desktop`, async ({ browser }) => {
+  test(`text size · nothing set, dense and standard (${entry}.css): buttons, icon buttons and fields are at least 44px and typed text is 17 below 640px, also compact; from 640px desktop sizes, a coarse pointer keeps 16px field text`, async ({ browser }) => {
     const all = await constants();
     const sheet = await classCss(process.cwd(), [...Object.values(all), "block", "h-control"], entry);
     const targets = Object.keys(all).filter((n) => /^(buttonClass .*|MODAL_BTN_\w+|BTN_HIT|HEADER_ICON_BTN|MODAL_CLOSE|FIELD_INPUT|ICON_BTN|ICON_BTN_DANGER|VIEWPORT_TOOL|VIEWPORT_PILL_BTN|VIEWPORT_ROUND_BTN)$/.test(n));
@@ -499,7 +533,8 @@ for (const entry of ["base", "scoped"] as const)
               if (isTouch(v)) expect.soft(h, `${where} ${n}: ${got[n]}`).toBeGreaterThanOrEqual(44);
               else expect.soft(h, `${where} ${n}: ${got[n]}`).toBeLessThanOrEqual(n.startsWith("VIEWPORT_") ? 44 : 40);
             }
-            const typed = isTouch(v) ? "17/22" : density ? "14/22" : "15/22";
+            // from 640px a coarse pointer gets the desktop size with the 16px field floor
+            const typed = isTouch(v) ? "17/22" : v[3] ? (density ? "16/25.1" : "16/23.5") : density ? "14/22" : "15/22";
             for (const n of ["FIELD_INPUT", "FIELD_TEXTAREA"]) expect.soft(got[n].split(" ")[0], `${where} ${n}`).toBe(typed);
             if (isTouch(v)) expect.soft(got.HIT_AREA, where).toContain("::before 44×44");
           }
@@ -580,20 +615,17 @@ test("text size · Semi's truncating box does not cut a stacked Vietnamese capit
 const COMBOS: [string, string][] = [
   ["", "mt-1"], ["", "-mt-1"], ["", "my-2"], ["", "m-2"], ["", "mt-2"], ["", "pt-1"], ["", "py-0.5 px-2 rounded-chip"], ["", "p-2"], ["space-y-1", ""], ["space-y-1", "mb-1"], ["flex flex-col gap-1", "mt-1"],
 ];
-test("text size · a truncating box with a margin, padding or space-y utility keeps its text, height and place; KpiCard's sub line keeps its -4px", async ({ browser }) => {
+test("text size · a truncating box with a margin, padding or space-y utility keeps its text, height and place; KpiCard's sub line wraps", async ({ browser }) => {
   const all = [...new Set(COMBOS.flat().join(" ").split(" "))].join(" ");
-  const kpi = /className=\{`([^`]*-mt-\[[^`]*?) \$\{WRAP_TOUCH\}`\}/.exec(readFileSync(join(process.cwd(), "src/KpiCard.tsx"), "utf8"))![1];
-  expect(kpi).toContain("semi-marks");
+  // 1.12.0: the sub line wraps, with no clipping and no -4px pull
+  expect(readFileSync(join(process.cwd(), "src/KpiCard.tsx"), "utf8")).toContain('<div className="text-ui text-muted break-words tabular-nums">{sub}</div>');
   for (const entry of ["base", "scoped"] as const) {
-    const sheet = await typeCss(process.cwd(), entry, "", `truncate line-clamp-2 -mt-1 ${all} ${kpi}`);
+    const sheet = await typeCss(process.cwd(), entry, "", `truncate line-clamp-2 -mt-1 ${all}`);
     for (const v of VIEWPORTS.slice(0, 4))
       await at(browser, v, async (page) => {
         for (const size of ["legacy", "", "dense", "standard"]) {
           const box = (parent: string, cls: string) => `<div class="${parent}" data-box><p class="text-ui">A</p><p class="text-ui ${cls}"><span>ẪỔẶ</span></p><p class="text-ui">B</p></div>`;
-          const pairs = [
-            ...["truncate", "line-clamp-2"].flatMap((clip) => COMBOS.flatMap(([p, c]) => ["text-ui", "text-section"].map((t) => [box(p, `${t} ${c}`), box(p, `${t} ${c} ${clip}`)]))),
-            [box("flex flex-col gap-2", "text-ui text-muted -mt-1"), box("flex flex-col gap-2", kpi)],
-          ];
+          const pairs = ["truncate", "line-clamp-2"].flatMap((clip) => COMBOS.flatMap(([p, c]) => ["text-ui", "text-section"].map((t) => [box(p, `${t} ${c}`), box(p, `${t} ${c} ${clip}`)])));
           // the reference box is clipped too (a scroll container, so its margins and baseline count alike), without the class
           await page.setContent(`<!doctype html><html${size ? ` data-text-size="${size}"` : ""}><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body style="font-family:sans-serif;padding:20px">${pairs.map(([a, b]) => `<section>${a.replace(/(<p class="[^"]*")><span>/, '$1 style="overflow:hidden"><span>')}${b}</section>`).join("")}</body></html>`);
           const rows = await page.evaluate(() =>
@@ -619,10 +651,41 @@ test("text size · a truncating box with a margin, padding or space-y utility ke
 const COMPONENT_CLASSES = JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/component-classes-1.4.0.json"), "utf8")) as Record<string, string[]>;
 /** Strings that are written differently since v1.4.0: now (without the text-size classes) to v1.4.0. */
 const REWRITTEN: [string, string, string][] = [
+  ["src/Item.tsx", "block text-ui font-medium break-words", "block text-ui font-medium break-words"], // 1.12.0: wraps; its colour comes from `locked`
   ["src/AppShell.tsx", "hidden w-full text-center text-control font-semibold leading-none truncate", "hidden w-full text-center text-chrome font-semibold leading-none truncate"],
   ["src/AppShell.tsx", "truncate text-control font-semibold text-strong tracking-tight", "truncate text-chrome font-semibold text-strong tracking-tight"],
-  ["src/Item.tsx", "block text-ui font-medium truncate", "block text-ui font-medium text-strong truncate"],
-  ["src/KpiCard.tsx", "text-ui text-muted truncate -mt-[calc(var(--spacing)+var(--semi-marks,0px))] tabular-nums", "text-ui text-muted truncate -mt-1 tabular-nums"],
+];
+/**
+ * v1.4.0 strings that 1.12.0 changed on purpose (wrap instead of truncate, heavier titles, text-control in the filter
+ * sheet): [file, v1.4.0, 1.12.0 without text-size classes]. The new string is what the text-size classes must not change.
+ */
+const SINCE_112: [string, string, string][] = [
+  ["src/Agent.tsx", "flex-1 min-w-0 truncate text-ui font-medium text-strong", "flex-1 min-w-0 break-words text-ui font-medium text-strong"],
+  ["src/Agent.tsx", "block text-ui font-medium text-strong truncate", "block text-ui font-medium text-strong break-words"],
+  ["src/Agent.tsx", "block text-chrome text-muted truncate", "block text-chrome text-muted break-words"],
+  ["src/Chart.tsx", "text-body truncate", "min-w-0 text-body break-words"],
+  ["src/Chat.tsx", "min-w-0 flex-1 text-lead font-medium text-strong tracking-tight truncate", "min-w-0 flex-1 text-lead font-semibold text-strong tracking-tight break-words line-clamp-2"],
+  ["src/Command.tsx", "block truncate", "block break-words"],
+  ["src/Command.tsx", "block text-chrome text-muted truncate", "block text-chrome text-muted break-words"],
+  ["src/Command.tsx", "flex-1 min-w-0 truncate", "flex-1 min-w-0 break-words"],
+  ["src/FileDrop.tsx", "text-ui text-strong truncate", "text-ui text-strong break-all"],
+  ["src/FilterPanel.tsx", "h-11 flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer", "h-11 flex items-center justify-center gap-1.5 text-control font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer"],
+  ["src/FilterPanel.tsx", "flex-1 text-center text-lead font-medium text-strong truncate", "flex-1 text-center text-lead font-semibold text-strong truncate"],
+  ["src/FilterPanel.tsx", "flex-1 min-w-0 truncate text-ui font-medium text-strong", "flex-1 min-w-0 break-words text-ui font-medium text-strong"],
+  ["src/HintTextarea.tsx", "block text-ui font-medium text-strong truncate", "block text-ui font-medium text-strong break-words"],
+  ["src/HintTextarea.tsx", "block text-chrome text-muted truncate", "block text-chrome text-muted break-words"],
+  ["src/Item.tsx", "block text-ui text-muted truncate", "block text-chrome text-muted break-words"],
+  ["src/MediaCard.tsx", "text-ui font-medium text-strong truncate", "text-ui font-medium text-strong break-words"],
+  ["src/MediaCard.tsx", "text-overline text-muted truncate", "text-overline text-muted break-words"],
+  ["src/MegaMenu.tsx", "block text-chrome text-muted truncate", "block text-chrome text-muted break-words"],
+  ["src/MultiCombobox.tsx", "block truncate", "block break-words"],
+  ["src/MultiCombobox.tsx", "block text-chrome text-muted truncate", "block text-chrome text-muted break-words"],
+  ["src/Overlay.tsx", "block truncate", "block break-words"],
+  ["src/Overlay.tsx", "block text-chrome text-muted truncate", "block text-chrome text-muted break-words"],
+  ["src/WorkspaceLayout.tsx", "text-lead font-medium text-strong truncate", "text-lead font-semibold text-strong break-words"],
+  ["src/WorkspaceLayout.tsx", "text-ui text-muted truncate", "text-ui text-muted break-words"],
+  ["src/pageTitleText.ts", "font-sans text-figure font-normal text-strong truncate", "font-sans text-page-title font-medium text-strong break-words"],
+  ["src/KpiCard.tsx", "truncate", ""], // gone: the sub line wraps
 ];
 const key = (cls: string[]) => [...cls].sort().join(" ");
 for (const entry of ["base", "scoped"] as const)
@@ -641,7 +704,12 @@ for (const entry of ["base", "scoped"] as const)
           if (added || !map.has(k)) map.set(k, all.join(" ") + (added && line.includes("WRAP_TOUCH") ? ` ${wrap}` : ""));
         }
     }
-    const pairs = [...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => [f, c, c])), ...REWRITTEN];
+    const since = (f: string, c: string) => SINCE_112.find(([file, was]) => file === f && key(words(was)) === key(words(c)))?.[2];
+    for (const [f, was] of SINCE_112) expect(COMPONENT_CLASSES[f].map((c) => key(words(c))), `${f}: "${was}" is not a v1.4.0 string`).toContain(key(words(was)));
+    const pairs = [
+      ...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => [f, since(f, c) ?? c, since(f, c) ?? c]).filter(([, is]) => is)),
+      ...REWRITTEN,
+    ];
     expect(pairs.length).toBeGreaterThan(70);
     const rows = pairs.map(([f, is, was]) => {
       const cls = now[f].get(key(words(is)));

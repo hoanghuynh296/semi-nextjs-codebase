@@ -137,8 +137,8 @@ function SlotSkeleton() {
 }
 
 /**
- * `large` (#246): a title that collapses into the bar. The current page's crumb gives way to it where the two say the
- * same; its row reaches the slot's end, and the copy shows there once the title has scrolled away. In a slot under 28rem
+ * `large` (#246): a title that collapses into the bar. The current page's crumb is left out while
+ * the title is on screen; its row reaches the slot's end, and the copy shows there once the title has scrolled away. In a slot under 28rem
  * the copy covers the whole trail, which stays in the accessibility tree and comes back on keyboard focus. Opacity only.
  */
 function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: RouteCrumb[]; className?: string; label: string; hidden?: boolean; large?: LargeTitleState }) {
@@ -261,7 +261,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
           <>
             {left}
             {/* the app's own left slot stays; the title takes what is left of it */}
-            {large && <BarTitle large={large} className="flex-1 *:pl-2" />}
+            {large && large.bar && <BarTitle large={large} className="flex-1 *:pl-2" />}
           </>
         ) : (
           <>

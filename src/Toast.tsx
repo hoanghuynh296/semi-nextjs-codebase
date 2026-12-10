@@ -232,7 +232,7 @@ function ToastCard({ item, scale }: { item: ToastItem; scale: number }) {
               if (item.undo) drop([item], true); // undone: nothing to commit
               else dismissToast(item.id);
             }}
-            className={cn("mt-1.5 semi-touch:mt-0 semi-touch:inline-flex semi-touch:items-center semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) text-ui font-medium text-strong hover:text-strong transition cursor-pointer rounded-chip", FOCUS_RING)}
+            className={cn("mt-1.5 semi-touch:mt-0 inline-flex items-center min-h-6 min-w-6 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) text-ui font-medium text-strong hover:text-strong transition cursor-pointer rounded-chip", FOCUS_RING)}
           >
             {act.label}
           </button>
