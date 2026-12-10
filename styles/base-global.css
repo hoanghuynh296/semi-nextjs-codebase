@@ -276,10 +276,10 @@ html:has(body [data-semi="AppShell"]) body {
   border-bottom: var(--semi-sheet-inset) solid transparent;
 }
 
-/* StickyContextBar (#150, SPEC §6): pin-by-layout from md+, shadow fade, and in-field pinned BarActions slot.
-   From md (768px), the scroller's exact scroll range equals `--sticky-pin` and the list / reader panels scroll
-   independently with `overscroll-behavior: contain` so trackpad momentum and flings never unpin the bar.
-   Below md (phones), the page keeps native scrolling and touch behaviour. */
+/* StickyContextBar (#150, SPEC §6): one scroller, the content card. The bar is position: sticky in it, so the content
+   keeps moving under it in one continuous scroll (wheel, trackpad, touch), and a DataTable's header sticks below it
+   (--semi-sticky-head, set on the scroller). Only a ListReader under the bar keeps the layout pin from md (two panels
+   cannot share one scroller): the card's range is the pin and each panel scrolls on its own. */
 [data-sticky-bar] {
   transition: box-shadow var(--motion-hover, 150ms ease-in-out);
 }
@@ -292,50 +292,38 @@ html:has(body [data-semi="AppShell"]) body {
   top: var(--semi-bar-top);
 }
 @media (min-width: 768px) {
-  [data-sticky-host] > [data-shell-container] {
+  [data-sticky-host]:has([data-list-reader]) > [data-shell-container] {
     height: calc(var(--sticky-view, 100%) + var(--sticky-pin, 0px));
     min-height: 0;
     flex: none;
   }
-  [data-sticky-host] [data-page-layout] {
+  [data-sticky-host]:has([data-list-reader]) [data-page-layout] {
     min-height: 0;
     flex: 1 1 0%;
     padding-bottom: 0;
   }
-  [data-sticky-host] [data-page-layout="two-column"] > [data-page-subnav] {
+  [data-sticky-host]:has([data-list-reader]) [data-page-layout="two-column"] > [data-page-subnav] {
     position: sticky;
     top: 0;
     align-self: flex-start;
     height: calc(var(--sticky-view, 100%) - var(--semi-spacing, 4px));
   }
-  [data-sticky-host] [data-page-layout="two-column"] > [data-page-main] {
+  [data-sticky-host]:has([data-list-reader]) [data-page-layout="two-column"] > [data-page-main] {
     min-height: 0;
     padding-bottom: 0;
   }
-  [data-sticky-host] [data-page-body] {
+  [data-sticky-host]:has([data-list-reader]) [data-page-body] {
     flex: 1 1 0%;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-bottom: 4rem;
   }
-  [data-sticky-host] [data-page-body]:has(> [data-list-reader]) {
+  [data-sticky-host]:has([data-list-reader]) [data-page-body]:has(> [data-list-reader]) {
     overflow: hidden;
     padding-bottom: 1rem;
   }
 }
-/* Touch (iPad): a swipe has no wheel to forward, and iOS gives the whole swipe to the scroller under the finger. So the
-   list scrolls only once the bar is stuck: before that a swipe on the list scrolls the card to the pin. Its overscroll
-   chains, so a swipe down at the top of the list unpins. */
-@media (min-width: 768px) and (pointer: coarse) {
-  [data-sticky-host]:not(:has([data-sticky-bar][data-stuck])) [data-page-body]:not(:has(> [data-list-reader])) {
-    overflow-y: hidden;
-  }
-  [data-sticky-host] [data-page-body]:not(:has(> [data-list-reader])) {
-    overscroll-behavior-y: auto;
-  }
-}
-
 /* BarActions inside SearchPill trailing: hidden (out of flow and a11y tree) until StickyContextBar is stuck and
    not searching. 8px apart, last action inset matches the "/" shortcut hint (0.375rem = mr-1.5). */
 .semi-bar-actions {

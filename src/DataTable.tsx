@@ -313,7 +313,8 @@ export function DataTable<T>({
           <span className={cn("ml-auto flex flex-wrap gap-2", TOUCH_ROW)}>{bulkActions(selected)}</span>
         </div>
       )}
-      <div className={cn("rounded-card overflow-hidden", stickyFirstColumn && "bg-card")}>
+      {/* overflow-clip, not hidden: no scroll container, so the header can stick to the page's scroller */}
+      <div className={cn("rounded-card overflow-clip", stickyFirstColumn && "bg-card")}>
         {/* scrolls sideways when the columns still do not fit: focusable then, so the arrow keys scroll it */}
         <div
           ref={scrollRef}
@@ -322,11 +323,13 @@ export function DataTable<T>({
           aria-label={edges.scrolls ? label : undefined}
           tabIndex={edges.scrolls ? 0 : undefined}
           data-edges={edges.scrolls ? [edges.left && "left", edges.right && "right"].filter(Boolean).join(" ") || "none" : undefined}
-          className={cn("w-full overflow-x-auto overscroll-x-contain isolate outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", edgeLines)}
+          className={cn("w-full overscroll-x-contain isolate", edges.scrolls ? "overflow-x-auto" : "overflow-x-clip", "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", edgeLines)}
         >
           <table ref={tableRef} className={TABLE} aria-busy={loading || undefined}>
             <caption className="sr-only">{label}</caption>
-            <THead>
+            {/* Under a StickyContextBar the header sticks below it (--semi-sticky-head); not while the table scrolls sideways,
+                since that box is then the header's scroller */}
+            <THead className={cn(!edges.scrolls && "[&>tr>th]:sticky [&>tr>th]:top-(--semi-sticky-head) [&>tr>th]:z-sticky", !edges.scrolls && (stickyFirstColumn ? "[&>tr>th]:bg-card" : "[&>tr>th]:bg-app"))}>
               <TR>
                 {selectable && (
                   <TH data-check="" {...pinned(false, 0)} className={cn("w-10 max-sm:any-pointer-coarse:h-11 semi-touch:h-(--semi-touch-target)", pinned(false, 0).className)}>

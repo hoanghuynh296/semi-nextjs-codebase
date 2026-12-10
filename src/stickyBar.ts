@@ -1,6 +1,8 @@
 "use client";
 
-// Trackpad-proven layout-pin behaviour for StickyContextBar (#150, SPEC §6):
+// StickyContextBar (#150, SPEC §6): the bar is position: sticky in one native scroller (the content card); this hook only
+// measures (--sticky-pin, --semi-sticky-head, data-stuck) and pins on search focus. The wheel and layout-pin rules below
+// apply only with a ListReader under the bar (two panels, two scrollers):
 // - Pins when the scroller reaches the bar's natural offset (`--sticky-pin`) or when the search text field gets focus
 //   (250ms cubic ease-out, instant under reduced motion, cancelled by wheel or touch; works on short lists too).
 // - Once pinned (md+), CSS sizes the page container to `var(--sticky-view) + var(--sticky-pin)` so the scroller's
@@ -220,6 +222,8 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
     const measure = () => {
       setVar("--sticky-view", `${scroller.clientHeight}px`);
       const stickyTop = getStickyTop();
+      // where a sticky table header sits: under the stuck bar
+      setVar("--semi-sticky-head", `${Math.round(stickyTop + bar.offsetHeight)}px`);
       const top = bar.getBoundingClientRect().top - stickEdge(scroller);
       // While stuck at the top of the scroller, keep the last natural offset so pin never collapses to 0.
       if (scroller.scrollTop > 0 && top <= stickyTop + 0.5 && pin !== null) return;
@@ -252,6 +256,9 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
     const canPin = () => pin !== null && pin > 0 && scroller.scrollHeight - scroller.clientHeight >= pin - 1;
 
     const onWheel = (e: WheelEvent) => {
+      // Only a ListReader under the bar is pinned by layout (two panels, two scrollers): everywhere else the bar is
+      // position: sticky in one native scroller, and the wheel is never touched.
+      if (!scroller.querySelector("[data-list-reader]")) return;
       if (e.ctrlKey || !canPin() || pin === null) return;
       const now = performance.now();
       const newGesture = now - lastWheel > GESTURE_GAP_MS;
@@ -423,6 +430,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       scroller.removeAttribute("data-sticky-host");
       scroller.style.removeProperty("--sticky-pin");
       scroller.style.removeProperty("--sticky-view");
+      scroller.style.removeProperty("--semi-sticky-head");
       bar.removeAttribute("data-stuck");
       bar.removeAttribute("data-searching");
       (scroller.firstElementChild as HTMLElement | null)?.style.removeProperty("min-height");
