@@ -72,7 +72,7 @@ export function SegmentedControl<T extends string = string>({
         ref={scrollerRef}
         onScroll={onScroll}
         data-edges={edgesAttr(edges)}
-        className="max-w-full overflow-x-auto overscroll-x-contain no-scrollbar rounded-full"
+        className="max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar rounded-full"
       >
         <div
           ref={listRef}

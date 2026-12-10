@@ -173,7 +173,7 @@ export function GuidedEmptyState({
               ))}
           </div>
           {/* phones: one row that scrolls sideways (snap), so the starting points add one row, not a column of cards */}
-          <ul className="max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:snap-mandatory max-sm:pb-1 sm:grid sm:grid-cols-2 xl:grid-cols-3 gap-stack">
+          <ul className="max-sm:flex max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:overscroll-x-contain max-sm:snap-x max-sm:snap-mandatory max-sm:pb-1 sm:grid sm:grid-cols-2 xl:grid-cols-3 gap-stack">
             {g.items.map((it) => {
               const body = (
                 <>

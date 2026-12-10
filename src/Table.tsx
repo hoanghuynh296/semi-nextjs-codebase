@@ -21,7 +21,7 @@ const ALIGN: Record<Align, string> = { left: "text-left", right: "text-right", c
 /** A dense data table (transactions, logs, admin lists) in its own horizontal scroller; compose it with THead, TBody, TR, TH, TD. */
 export function Table({ className, children, ...rest }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div data-semi="Table" className="w-full rounded-card overflow-x-auto overscroll-x-contain">
+    <div data-semi="Table" className="w-full rounded-card overflow-x-auto overflow-y-hidden overscroll-x-contain">
       <table className={cn(TABLE, className)} {...rest}>
         {children}
       </table>

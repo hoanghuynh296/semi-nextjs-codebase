@@ -4,8 +4,9 @@
 // the only tab stop). For 5+ page sections or sections with icons use PillTabs; for 2–4 sibling views use TextTabs; for
 // 2–5 filter values use SegmentedControl. onChange gets { via } and is not called for the current tab, so
 // useTabParam(..., { history: "push" }) can take it directly (#330).
-import React, { useId, useRef } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { Icon, type IconName } from "./Icon";
+import { SCROLL_CUE_INSET, useScrollCue } from "./scrollCue";
 import type { TabChangeMeta } from "./useTabParam";
 import { cn, FOCUS_RING } from "../styles/utils";
 import { BTN_HIT } from "../styles/buttons";
@@ -45,6 +46,17 @@ export function Tabs<T extends string>({
   const listRef = useRef<HTMLDivElement>(null);
   const enabled = items.filter((i) => !i.disabled);
   const active = items.find((i) => i.key === value);
+  const cue = useScrollCue(listRef, [items.map((i) => `${i.key}:${i.count ?? ""}`).join("|")]);
+  // the selected tab stays clear of the fades; sideways only, so the page never moves
+  useEffect(() => {
+    const el = listRef.current;
+    const on = el?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!el || !on || el.scrollWidth <= el.clientWidth + 1) return;
+    const box = el.getBoundingClientRect();
+    const tab = on.getBoundingClientRect();
+    if (tab.left < box.left + SCROLL_CUE_INSET) el.scrollLeft -= box.left + SCROLL_CUE_INSET - tab.left;
+    else if (tab.right > box.right - SCROLL_CUE_INSET) el.scrollLeft += tab.right - box.right + SCROLL_CUE_INSET;
+  }, [value]);
 
   // the tab in the tab order: the selected one, or the first enabled tab when the value matches none (or a disabled one)
   const focusKey = active && !active.disabled ? active.key : enabled[0]?.key;
@@ -71,12 +83,16 @@ export function Tabs<T extends string>({
 
   return (
     <div data-semi="Tabs" className={className}>
+      {/* the divider sits outside the scroller: the active underline covers it without overflowing the row by 1px */}
+      <div className="relative border-b border-divider">
+      {cue.prev}
       <div
         ref={listRef}
+        style={cue.style}
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
-        className="flex items-center gap-5 border-b border-divider no-scrollbar overflow-x-auto"
+        className="flex items-center gap-5 -mb-px no-scrollbar overflow-x-auto overflow-y-hidden overscroll-x-contain"
       >
         {items.map((it, n) => {
           const on = it.key === value;
@@ -93,7 +109,7 @@ export function Tabs<T extends string>({
               disabled={it.disabled}
               onClick={() => choose(it.key, "click")}
               className={cn(
-                "inline-flex items-center gap-1.5 whitespace-nowrap text-ui font-medium transition-hover cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0 h-9 -mb-px border-b-2",
+                "inline-flex items-center gap-1.5 whitespace-nowrap text-ui font-medium transition-hover cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0 h-9 border-b-2",
                 BTN_HIT,
                 FOCUS_RING,
                 on ? "border-strong text-strong" : "border-transparent text-muted hover:text-strong",
@@ -105,6 +121,8 @@ export function Tabs<T extends string>({
             </button>
           );
         })}
+      </div>
+      {cue.next}
       </div>
       {active?.content !== undefined && (
         <div

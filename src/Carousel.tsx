@@ -69,7 +69,7 @@ export function Carousel({
             go(index + (e.key === "ArrowRight" ? 1 : -1));
           }
         }}
-        className="flex gap-3 overflow-x-auto snap-x snap-mandatory overscroll-x-contain scroll-smooth rounded-card outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="flex gap-3 overflow-x-auto overflow-y-hidden snap-x snap-mandatory overscroll-x-contain scroll-smooth rounded-card outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         {slides.map((slide, i) => (
           <div

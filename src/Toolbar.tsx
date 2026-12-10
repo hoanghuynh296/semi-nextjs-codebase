@@ -174,7 +174,7 @@ export function Toolbar({
           "flex gap-1 p-0.5 min-w-0",
           TOUCH_ROW,
           vertical ? "flex-col items-center w-fit" : "items-center max-w-full",
-          !vertical && (wrap ? "flex-wrap" : "flex-nowrap overflow-x-auto overscroll-x-contain no-scrollbar"),
+          !vertical && (wrap ? "flex-wrap" : "flex-nowrap overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar"),
           className,
         )}
       >

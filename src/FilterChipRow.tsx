@@ -8,6 +8,7 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState, u
 import { Button } from "./Button";
 import { BAR_ICON } from "./barIcon";
 import { Icon, type IconName } from "./Icon";
+import { useScrollCue } from "./scrollCue";
 import { Popover } from "./Popover";
 import { Menu, type MenuItem } from "./Overlay";
 import { useSemiLocale } from "./locale";
@@ -370,34 +371,26 @@ export function FilterChipRow({
   const exitRef = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<"enter" | "exit" | null>(null);
   const rightRef = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState({ left: false, right: false });
   const [wrapped, setWrapped] = useState(false);
   const selecting = Boolean(selection && (selection.active || selection.selected.length > 0));
 
   const hasRight = Boolean(sort || selection || trailing);
 
+  const cue = useScrollCue(ref, [filters.length, selecting]);
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const update = () => {
-      const next = { left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 };
-      const side = (document.activeElement as HTMLElement | null)?.dataset.scrollArrow as "left" | "right" | undefined;
-      if (side && !next[side] && el.parentElement?.contains(document.activeElement)) {
-        const chips = el.querySelectorAll<HTMLElement>("button");
-        chips[side === "left" ? 0 : chips.length - 1]?.focus({ preventScroll: true });
-      }
-      setEdges(next);
       // the right group on a row of its own (touch under a text size): no divider there; its width stays, so it cannot flip back
       const right = rightRef.current;
       setWrapped(Boolean(right) && right!.getBoundingClientRect().top >= el.getBoundingClientRect().bottom);
     };
     update();
-    el.addEventListener("scroll", update, { passive: true });
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     ro?.observe(el);
     if (rightRef.current) ro?.observe(rightRef.current);
     return () => {
-      el.removeEventListener("scroll", update);
       ro?.disconnect();
     };
   }, [filters.length, selecting, hasRight]);
@@ -412,7 +405,6 @@ export function FilterChipRow({
     }
   }, [selecting]);
 
-  const scroll = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * Math.max(160, (ref.current?.clientWidth ?? 480) * 0.6), behavior: "smooth" });
   const active = activeFilterCount(filters) > 0;
   const currentSort = sort?.options.find((o) => o.value === sort.value);
   const moreItems = selection
@@ -420,21 +412,12 @@ export function FilterChipRow({
       ? selection.moreActions(selection.selected)
       : selection.moreActions
     : undefined;
-  // OWNER EXCEPTION to the no-gradient rule (draft/owner-feedback): "more chips than fit" is a fade into whatever surface
-  // is behind the row (a mask, so page / card / panel, light and dark all work) with a bare chevron on top.
-  const mask = `linear-gradient(to right, ${edges.left ? "transparent 20px, #000 68px" : "#000 0"}, ${edges.right ? "#000 calc(100% - 68px), transparent calc(100% - 20px)" : "#000 100%"})`; // semi-lint-ignore gradient: owner-declared scroll edge fade
-  const arrow =
-    "absolute inset-y-0 z-10 w-8 semi-touch:w-(--semi-touch-target) flex items-center rounded-control bg-transparent text-body hover:text-strong transition-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
   return (
     <div data-semi="FilterChipRow" data-filter-row="" className={cn("min-h-9 flex semi-touch:flex-wrap items-center gap-2 min-w-0", className)}>
       {leading && <div className="shrink-0 flex items-center gap-1 pr-2 border-r border-divider">{leading}</div>}
       <div className="relative flex-1 min-w-0 semi-touch:min-w-40">
-        {edges.left && (
-          <button type="button" onClick={() => scroll(-1)} aria-label={t.scrollLeft} title={t.scrollLeft} data-scroll-arrow="left" className={cn(arrow, "left-0 justify-start")}>
-            <Icon name="back" size="sm" className="icon-unset-4" />
-          </button>
-        )}
-        <div ref={ref} role="group" aria-label={label ?? t.filters} style={{ maskImage: mask, WebkitMaskImage: mask, scrollPaddingInline: 68 }} className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth py-0.5 px-0.5 -mx-0.5">
+        {cue.prev}
+        <div ref={ref} role="group" aria-label={label ?? t.filters} style={cue.style} className="flex items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar scroll-smooth py-0.5 px-0.5 -mx-0.5">
           {filters.map((f) => (
             <FilterChip key={f.key} def={f} onChange={(s) => onChange(f.key, s)} />
           ))}
@@ -448,11 +431,7 @@ export function FilterChipRow({
             </button>
           )}
         </div>
-        {edges.right && (
-          <button type="button" onClick={() => scroll(1)} aria-label={t.scrollRight} title={t.scrollRight} data-scroll-arrow="right" className={cn(arrow, "right-0 justify-end")}>
-            <Icon name="chevron" size="sm" className="icon-unset-4" />
-          </button>
-        )}
+        {cue.next}
       </div>
       {hasRight && (
         <div

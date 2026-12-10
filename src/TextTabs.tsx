@@ -91,7 +91,7 @@ export function TextTabs<T extends string = string>({
         ref={scrollerRef}
         onScroll={onScroll}
         data-edges={edgesAttr(edges)}
-        className="max-w-full overflow-x-auto overscroll-x-contain no-scrollbar"
+        className="max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar"
       >
         <div
           ref={listRef}
