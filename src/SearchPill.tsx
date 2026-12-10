@@ -1,7 +1,7 @@
 "use client";
 
-// Search and filters (#99, C-032 L2 + L17; 1.0 #150): the sticky context bar of a list page (layout-pin on md+,
-// focus-pin in 250ms ease-out, gesture-aware unpin, pinned BarActions slot) and its wide pill search.
+// Search and filters (#99, C-032 L2 + L17; 1.0 #150): the sticky context bar of a list page (position: sticky,
+// focus-pin in 250ms ease-out, pinned BarActions slot) and its wide pill search.
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "./Button";
 import { BAR_ICON } from "./barIcon";
@@ -128,7 +128,7 @@ export function StickyContextBar({
   children: React.ReactNode;
   /** Accessible name of the region ("Tìm và lọc khách hàng"); leave it out when the bar holds only a search. */
   label?: string;
-  /** Enable trackpad-proven layout pinning, focus-pin and `data-stuck` / `data-searching` state (default `true`). */
+  /** Enable the sticky position, focus-pin and `data-stuck` / `data-searching` state (default `true`). */
   pin?: boolean;
   className?: string;
 }) {

@@ -19,7 +19,7 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 **Verified.** `npm run check` (exit 0).
 
-**UNVERIFIED:** a real iPad or phone (scrolling, the sticky bar, tab bar swipe, the keyboard); `ListReader` panels still pin with the wheel handling and are likely to pause on iPad; a table that scrolls sideways has no sticky header; edge fades in the light theme and on a phone; Safari and Firefox; Vietnamese IME in search fields.
+**UNVERIFIED:** a real iPad or phone (scrolling, the sticky bar, tab bar swipe, the keyboard); the `ListReader` under a sticky bar on iPad; a table that scrolls sideways has no sticky header; edge fades in the light theme and on a phone; Safari and Firefox; Vietnamese IME in search fields.
 
 ### Added
 
@@ -43,7 +43,7 @@ Each is a changed default; the migration is in "What apps must do" or none.
 - **Type:** work page title 22 / 500; `text-lead` titles 600 with 16/22 (15/20 compact); big `TextTabs` 700; `SegmentedControl` 500; filter chips, sort and clear use `text-control`.
 - **Icons:** outline stroke follows the weight of the text beside it (1.75 to 2.4); filled for status and selection.
 - **Touch:** the touch sizes apply below 640px only (`pointer: coarse` no longer counts from 640px); field text stays at least 16px.
-- **Scrolling:** one native scroller; scrolling up releases the sticky search bar in the same gesture; a filter or sort change keeps it stuck; no page scroll under `AppShell` on iPad.
+- **Scrolling:** one native scroller; scrolling up releases the sticky search bar in the same gesture; a filter or sort change keeps it stuck; a list + reader under the bar scrolls with the page; no page scroll under `AppShell` on iPad.
 - **Overflow:** chip and tab rows show an edge fade with a bare chevron and move only sideways; cut-off lists fade at the cut edge (the one allowed gradient).
 - **Breadcrumb:** the current page's crumb is left out while its title is on screen.
 - **Confirm dialog** spacing, **filter option popovers** compact, **Menu** reserves a check column only for state items.
