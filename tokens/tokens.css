@@ -480,8 +480,8 @@
   --semi-field-line: color-mix(in oklab, var(--semi-contrast) 10%, transparent);
   --semi-field-line-focus: color-mix(in oklab, var(--semi-contrast) 25%, transparent);
   --semi-outline-line: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
-  --semi-item-hover: color-mix(in oklab, var(--semi-contrast) 5%, transparent);
-  --semi-item-selected: color-mix(in oklab, var(--semi-contrast) 15%, transparent);
+  --semi-item-hover: color-mix(in oklab, var(--semi-contrast) 4%, transparent);
+  --semi-item-selected: color-mix(in oklab, var(--semi-contrast) 9%, transparent);
   --semi-item-checked: color-mix(in oklab, var(--semi-contrast) 9%, transparent);
   --semi-subtle-button: color-mix(in oklab, var(--semi-contrast) 5%, transparent);
   --semi-line: rgba(255, 255, 255, 0.12);
@@ -607,8 +607,8 @@
   --semi-field-line: color-mix(in oklab, var(--semi-contrast) 10%, transparent);
   --semi-field-line-focus: color-mix(in oklab, var(--semi-contrast) 25%, transparent);
   --semi-outline-line: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
-  --semi-item-hover: color-mix(in oklab, var(--semi-contrast) 4%, transparent);
-  --semi-item-selected: color-mix(in oklab, var(--semi-contrast) 8%, transparent);
+  --semi-item-hover: color-mix(in oklab, var(--semi-contrast) 3%, transparent);
+  --semi-item-selected: color-mix(in oklab, var(--semi-contrast) 5%, transparent);
   --semi-item-checked: color-mix(in oklab, var(--semi-contrast) 6%, transparent);
   --semi-subtle-button: color-mix(in oklab, var(--semi-contrast) 4%, transparent);
   --semi-line: rgba(0, 0, 0, 0.08);
@@ -734,8 +734,8 @@
     --semi-field-line: color-mix(in oklab, var(--semi-contrast) 10%, transparent);
     --semi-field-line-focus: color-mix(in oklab, var(--semi-contrast) 25%, transparent);
     --semi-outline-line: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
-    --semi-item-hover: color-mix(in oklab, var(--semi-contrast) 4%, transparent);
-    --semi-item-selected: color-mix(in oklab, var(--semi-contrast) 8%, transparent);
+    --semi-item-hover: color-mix(in oklab, var(--semi-contrast) 3%, transparent);
+    --semi-item-selected: color-mix(in oklab, var(--semi-contrast) 5%, transparent);
     --semi-item-checked: color-mix(in oklab, var(--semi-contrast) 6%, transparent);
     --semi-subtle-button: color-mix(in oklab, var(--semi-contrast) 4%, transparent);
     --semi-line: rgba(0, 0, 0, 0.08);
