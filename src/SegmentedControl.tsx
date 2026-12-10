@@ -1,8 +1,8 @@
 "use client";
 
 // Small single-choice filter sets shown in full (2–5 values, often with counts: Đang mở · Đã đóng · Tất cả, #147):
-// a `raised` track (radius 8, padding 4, gap 4, h32) with h24 items (padding 6/16, 12px/600) and one solid `raised-2`
-// pill (white in light theme) that slides in 300ms ease-out (motion-slide). WAI-ARIA radiogroup / radio with roving
+// a quiet round track (1px divider border, padding 3, gap 4, h38) with h30 round items (padding x 14, 400) and one soft
+// round pill that slides in 300ms ease-out (motion-slide). WAI-ARIA radiogroup / radio with roving
 // tabindex, ←/→, ↑/↓, Home / End, manual activation, onBeforeChange guard and sideways scroll with edge cues on phones.
 import React from "react";
 import {
@@ -72,7 +72,7 @@ export function SegmentedControl<T extends string = string>({
         ref={scrollerRef}
         onScroll={onScroll}
         data-edges={edgesAttr(edges)}
-        className="max-w-full overflow-x-auto overscroll-x-contain no-scrollbar rounded-control"
+        className="max-w-full overflow-x-auto overscroll-x-contain no-scrollbar rounded-full"
       >
         <div
           ref={listRef}
@@ -80,13 +80,13 @@ export function SegmentedControl<T extends string = string>({
           aria-label={label}
           onKeyDown={onListKeyDown}
           onBlur={onListBlur}
-          className="relative inline-flex items-center gap-1 p-1 h-[32px] pointer-coarse:max-sm:h-auto semi-touch:h-auto w-max rounded-control bg-raised"
+          className="relative inline-flex items-center gap-1 p-[3px] h-[38px] pointer-coarse:max-sm:h-auto semi-touch:h-auto w-max rounded-full border border-divider bg-item-hover"
         >
           {pill && (
             <span
               aria-hidden
               data-pill=""
-              className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-control bg-raised-2 transition-slide motion-reduce:transition-none"
+              className="pointer-events-none absolute top-[3px] bottom-[3px] left-0 rounded-full bg-item-hover transition-slide motion-reduce:transition-none"
               style={{ transform: `translateX(${pill.left}px)`, width: pill.width }}
             />
           )}
@@ -103,7 +103,7 @@ export function SegmentedControl<T extends string = string>({
                 tabIndex={o.key === tabStopKey ? 0 : -1}
                 onClick={(e) => onItemClick(o, e)}
                 className={cn(
-                  "relative z-10 inline-flex items-center justify-center shrink-0 whitespace-nowrap h-[24px] px-4 py-1.5 rounded-control text-control font-medium leading-none transition-hover motion-reduce:transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus",
+                  "relative z-10 inline-flex items-center justify-center shrink-0 whitespace-nowrap h-[30px] px-3.5 py-1.5 rounded-full text-control font-normal leading-none transition-hover motion-reduce:transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus",
                   BTN_HIT,
                   o.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
                   on ? "text-strong" : "text-muted hover:text-strong",
@@ -111,7 +111,7 @@ export function SegmentedControl<T extends string = string>({
               >
                 {o.label}
                 {o.count !== undefined && (
-                  <span className={cn("ml-1.5 tabular-nums font-medium", on ? "text-body" : "text-muted")}>{o.count}</span>
+                  <span className={cn("ml-1.5 tabular-nums font-normal", on ? "text-body" : "text-muted")}>{o.count}</span>
                 )}
               </button>
             );
