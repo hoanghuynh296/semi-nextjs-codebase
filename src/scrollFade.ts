@@ -24,9 +24,13 @@ export function scrollFade(el: HTMLElement | null): void {
       if (el.dataset.fadeInset !== undefined) edge -= parseFloat(getComputedStyle(el).paddingBottom) || 0;
       overlays ??= Array.from(el.querySelectorAll<HTMLElement>('[class*="sticky"],[class*="fixed"]'));
       // never mask what is pinned over the content (a footer, a fixed layer): the fade ends above a pinned footer
-      // the fade's height in px, from the spacing token (read through scroll padding, which also keeps a focused row clear of it)
+      // the fade's height in px, from the spacing token, read through scroll padding. That padding stays, so a focused row
+      // is clear of the fade, only where no style sets its own; never on the shell card, whose padding a sheet sets.
+      el.style.scrollPaddingBottom = "";
+      const own = getComputedStyle(el).scrollPaddingBottom;
       el.style.scrollPaddingBottom = `calc(var(--spacing) * ${FADE_STEPS})`;
       const fade = parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0;
+      if (own !== "auto" || el.dataset.fadeInset !== undefined) el.style.scrollPaddingBottom = "";
       const pinned = overlays.filter((p) => {
         const s = getComputedStyle(p);
         return s.position === "fixed" || (s.position === "sticky" && s.bottom !== "auto");

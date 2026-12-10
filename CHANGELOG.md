@@ -40,7 +40,7 @@ Each is a changed default; the migration is in "What apps must do" or none.
 - **Light theme** recoloured (lighter canvas and app, quieter item fills, brighter status icons); **item fills** quieter in both themes.
 - **Tables:** no border, no header fill, alternating rows (2% / 6%); folded values read as icon + value.
 - **Status** (`Badge`): coloured icon + text, no fill, a distinct icon per tone; `dot` deprecated. **Avatar** initials take a colour picked from the name.
-- **Type:** work page title 22 / 500; `text-lead` titles 600 with 16/22 (15/20 compact); big `TextTabs` 700; `SegmentedControl` 500; filter chips, sort and clear use `text-control`.
+- **Type:** work page title 22 / 500; `text-lead` titles 600 with 16/22 (15/20 compact); big `TextTabs` 700; filter chips, sort and clear use `text-control`.
 - **Icons:** outline stroke follows the weight of the text beside it (1.75 to 2.4); filled for status and selection.
 - **Touch:** the touch sizes apply below 640px only (`pointer: coarse` no longer counts from 640px); field text stays at least 16px.
 - **Scrolling:** one native scroller; scrolling up releases the sticky search bar in the same gesture; a filter or sort change keeps it stuck; a list + reader under the bar scrolls with the page; no page scroll under `AppShell` on iPad.
