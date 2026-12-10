@@ -168,7 +168,10 @@
    server sends is the final picture and nothing moves layout. `animate={false}` leaves the classes off. */
 @keyframes semi-chart-grow-y { from { transform: scaleY(0); } }
 @keyframes semi-chart-grow-x { from { transform: scaleX(0); } }
-@keyframes semi-chart-reveal { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px); } }
+@keyframes semi-chart-reveal {
+  from { clip-path: inset(calc(var(--semi-spacing) * -2) 100% calc(var(--semi-spacing) * -2) calc(var(--semi-spacing) * -2)); }
+  to { clip-path: inset(calc(var(--semi-spacing) * -2)); }
+}
 @keyframes semi-chart-sweep { from { stroke-dashoffset: 1.01; } }
 @keyframes semi-chart-ring { from { stroke-dasharray: 0 100; } }
 .semi-chart-grow-y { animation: semi-chart-grow-y var(--motion-enter) backwards; }

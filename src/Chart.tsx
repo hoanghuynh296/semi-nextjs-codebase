@@ -381,8 +381,8 @@ export function DonutChart({
           className="block outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-full"
         >
           {animate && (
-            <mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} width={size} height={size}>
-              <circle className="semi-chart-sweep" cx={r} cy={r} r={r / 2} fill="none" stroke="white" strokeWidth={r + 4} pathLength={1} strokeDasharray="1.01 1.01" transform={`rotate(-90 ${r} ${r})`} />
+            <mask id={maskId} style={{ maskType: "alpha" }} maskUnits="userSpaceOnUse" x={0} y={0} width={size} height={size}>
+              <circle className="semi-chart-sweep" cx={r} cy={r} r={r / 2} fill="none" stroke="currentColor" strokeWidth={r + 4} pathLength={1} strokeDasharray="1.01 1.01" transform={`rotate(-90 ${r} ${r})`} />
             </mask>
           )}
           <g className={animate ? "semi-chart-fade" : undefined} mask={animate ? `url(#${maskId})` : undefined}>
