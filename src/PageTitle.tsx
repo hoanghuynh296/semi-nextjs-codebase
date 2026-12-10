@@ -37,7 +37,7 @@ export function PageTitle({
    */
   actions?: React.ReactNode;
   /**
-   * `"work"` (default): 28 / 500 UI sans (`text-tab-xl`), for lists, workspaces and two-column pages.
+   * `"work"` (default): 22 / 500 UI sans (`text-page-title`), for lists, workspaces and two-column pages.
    * `"reading"`: 44 / 500 display face (`text-title-xl`, lh 1.2, −0.01em), for one-column reading pages only.
    * @default "work"
    */

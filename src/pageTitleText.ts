@@ -1,9 +1,9 @@
 // Type of a page title (internal, not exported from @semi/ui). WorkTitle draws the work one, for PageTitle and SubpageToolbar:
 // PAGE_TITLE_TEXT when it is plain text (it wraps), PAGE_TITLE_LINE when it is anything else (one line, cut; on touch under a text size two).
-// 1.0 (#149): a work page's title is text-tab-xl (28) / 500 in the UI sans, above the 20 / 500 section heading; a one-column reading page can opt into the 44 / 500 display title.
+// 1.0 (#149): a work page's title is text-page-title (22) / 500 in the UI sans, above the 20 / 500 section heading; a one-column reading page can opt into the 44 / 500 display title.
 import { WRAP_TOUCH } from "./wrapTouch";
-export const PAGE_TITLE_TEXT = "font-sans text-tab-xl font-medium text-strong break-words";
-export const PAGE_TITLE_LINE = `font-sans text-tab-xl font-medium text-strong truncate semi-marks ${WRAP_TOUCH}`;
+export const PAGE_TITLE_TEXT = "font-sans text-page-title font-medium text-strong break-words";
+export const PAGE_TITLE_LINE = `font-sans text-page-title font-medium text-strong truncate semi-marks ${WRAP_TOUCH}`;
 /** The large title at rest, on touch (#246), over one of the two above. `semi-large-title`: room for marks and descenders (base-layers.css). */
 export const LARGE_TITLE_TEXT = "semi-large-title semi-large:text-hero";
 export const PAGE_TITLE_READING_TEXT = "font-display text-title-xl font-medium text-strong break-words";
