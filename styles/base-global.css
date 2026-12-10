@@ -390,3 +390,12 @@
     transition: opacity var(--motion-hover, 150ms ease-in-out), visibility 0s;
   }
 }
+
+/* Status icons: an icon in status text (or carrying the status text colour) takes the brighter icon tone, 3:1 like
+   any meaningful graphic; the text keeps its 4.5:1 -fg. Same value in dark. :where keeps a text-* utility on the svg winning. */
+@layer utilities {
+  :where(.text-danger-fg) svg, svg.text-danger-fg { color: var(--semi-danger-icon); }
+  :where(.text-success-fg) svg, svg.text-success-fg { color: var(--semi-success-icon); }
+  :where(.text-warning-fg) svg, svg.text-warning-fg { color: var(--semi-warning-icon); }
+  :where(.text-info-fg) svg, svg.text-info-fg { color: var(--semi-info-icon); }
+}

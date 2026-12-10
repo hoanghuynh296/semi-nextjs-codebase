@@ -376,6 +376,10 @@
   --color-success-fg: var(--semi-success-fg); /* Success / online text on surfaces */
   --color-warning-fg: var(--semi-warning-fg); /* Warning / pending text on surfaces */
   --color-info-fg: var(--semi-info-fg); /* Informational text on surfaces */
+  --color-danger-icon: var(--semi-danger-icon); /* Danger status icon: brighter than danger-fg in light (3:1 on every surface and item fill), the same as danger-fg in dark. An icon inside text-danger-fg takes it (base.css) */
+  --color-success-icon: var(--semi-success-icon); /* Success status icon: brighter than success-fg in light (3:1 on every surface and item fill), the same as success-fg in dark. An icon inside text-success-fg takes it (base.css) */
+  --color-warning-icon: var(--semi-warning-icon); /* Warning status icon: brighter than warning-fg in light (3:1 on every surface and item fill), the same as warning-fg in dark. An icon inside text-warning-fg takes it (base.css) */
+  --color-info-icon: var(--semi-info-icon); /* Info status icon: brighter than info-fg in light (3:1 on every surface and item fill), the same as info-fg in dark. An icon inside text-info-fg takes it (base.css) */
   --color-tone-purple: var(--semi-tone-purple); /* Tonal purple text on tinted (bg-purple-500/10) or neutral surfaces */
   --color-tone-violet: var(--semi-tone-violet); /* Tonal violet text on tinted (bg-violet-500/10) or neutral surfaces */
   --color-tone-indigo: var(--semi-tone-indigo); /* Tonal indigo text on tinted (bg-indigo-500/10) or neutral surfaces */
@@ -500,6 +504,10 @@
   --semi-success-fg: var(--color-emerald-400);
   --semi-warning-fg: var(--color-amber-400);
   --semi-info-fg: var(--color-sky-400);
+  --semi-danger-icon: var(--color-rose-300);
+  --semi-success-icon: var(--color-emerald-400);
+  --semi-warning-icon: var(--color-amber-400);
+  --semi-info-icon: var(--color-sky-400);
   --semi-tone-purple: var(--color-purple-300);
   --semi-tone-violet: var(--color-violet-300);
   --semi-tone-indigo: var(--color-indigo-300);
@@ -572,23 +580,23 @@
   --semi-chip-gray: #636366;
   --semi-chip-gray-on: #ffffff;
   --semi-contrast: #000000;
-  --semi-canvas: #ebebeb;
-  --semi-app: #f3f3f3;
+  --semi-canvas: #f4f4f4;
+  --semi-app: #fafafa;
   --semi-panel: #ffffff;
   --semi-field: #ffffff;
   --semi-field-focus: #f7f7f7;
   --semi-track: color-mix(in oklab, var(--semi-contrast) 14%, transparent);
-  --semi-raised: #e6e6e6;
+  --semi-raised: #efefef;
   --semi-raised-2: #ffffff;
   --semi-panel-0: var(--semi-canvas);
   --semi-panel-1: color-mix(in oklab, var(--semi-canvas), var(--semi-app));
   --semi-panel-2: var(--semi-app);
   --semi-panel-3: color-mix(in oklab, var(--semi-app), var(--semi-panel));
   --semi-panel-4: var(--semi-panel);
-  --semi-card: color-mix(in oklab, var(--semi-app) 95%, var(--semi-contrast));
+  --semi-card: color-mix(in oklab, var(--semi-app) 98%, var(--semi-contrast));
   --semi-card-field: color-mix(in oklab, var(--semi-card) 97%, var(--semi-contrast));
-  --semi-tint: color-mix(in oklab, var(--semi-contrast) 5%, transparent);
-  --semi-tint-hover: color-mix(in oklab, var(--semi-contrast) 9%, transparent);
+  --semi-tint: color-mix(in oklab, var(--semi-contrast) 4%, transparent);
+  --semi-tint-hover: color-mix(in oklab, var(--semi-contrast) 7%, transparent);
   --semi-inverted: var(--semi-contrast);
   --semi-inverted-hover: color-mix(in oklab, var(--semi-contrast) 85%, var(--semi-panel));
   --semi-on-inverted: var(--semi-panel);
@@ -599,10 +607,10 @@
   --semi-field-line: color-mix(in oklab, var(--semi-contrast) 10%, transparent);
   --semi-field-line-focus: color-mix(in oklab, var(--semi-contrast) 25%, transparent);
   --semi-outline-line: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
-  --semi-item-hover: color-mix(in oklab, var(--semi-contrast) 9%, transparent);
-  --semi-item-selected: color-mix(in oklab, var(--semi-contrast) 15%, transparent);
-  --semi-item-checked: color-mix(in oklab, var(--semi-contrast) 12%, transparent);
-  --semi-subtle-button: color-mix(in oklab, var(--semi-contrast) 5%, transparent);
+  --semi-item-hover: color-mix(in oklab, var(--semi-contrast) 4%, transparent);
+  --semi-item-selected: color-mix(in oklab, var(--semi-contrast) 8%, transparent);
+  --semi-item-checked: color-mix(in oklab, var(--semi-contrast) 6%, transparent);
+  --semi-subtle-button: color-mix(in oklab, var(--semi-contrast) 4%, transparent);
   --semi-line: rgba(0, 0, 0, 0.08);
   --semi-line-hover: rgba(0, 0, 0, 0.16);
   --semi-control-line: color-mix(in oklab, var(--semi-text-muted) 80%, transparent);
@@ -619,10 +627,14 @@
   --semi-new-tag-text-light: #111111;
   --semi-on-new-tag: var(--semi-new-tag-text-light);
   --semi-focus: var(--semi-text-strong);
-  --semi-danger-fg: var(--color-rose-800);
-  --semi-success-fg: var(--color-emerald-800);
+  --semi-danger-fg: var(--color-rose-700);
+  --semi-success-fg: var(--color-emerald-700);
   --semi-warning-fg: var(--color-amber-800);
-  --semi-info-fg: var(--color-sky-800);
+  --semi-info-fg: var(--color-blue-700);
+  --semi-danger-icon: #e11d48;
+  --semi-success-icon: #1f8a46;
+  --semi-warning-icon: #d06000;
+  --semi-info-icon: #0071e3;
   --semi-tone-purple: var(--color-purple-800);
   --semi-tone-violet: var(--color-violet-800);
   --semi-tone-indigo: var(--color-indigo-800);
@@ -695,23 +707,23 @@
     --semi-chip-gray: #636366;
     --semi-chip-gray-on: #ffffff;
     --semi-contrast: #000000;
-    --semi-canvas: #ebebeb;
-    --semi-app: #f3f3f3;
+    --semi-canvas: #f4f4f4;
+    --semi-app: #fafafa;
     --semi-panel: #ffffff;
     --semi-field: #ffffff;
     --semi-field-focus: #f7f7f7;
     --semi-track: color-mix(in oklab, var(--semi-contrast) 14%, transparent);
-    --semi-raised: #e6e6e6;
+    --semi-raised: #efefef;
     --semi-raised-2: #ffffff;
     --semi-panel-0: var(--semi-canvas);
     --semi-panel-1: color-mix(in oklab, var(--semi-canvas), var(--semi-app));
     --semi-panel-2: var(--semi-app);
     --semi-panel-3: color-mix(in oklab, var(--semi-app), var(--semi-panel));
     --semi-panel-4: var(--semi-panel);
-    --semi-card: color-mix(in oklab, var(--semi-app) 95%, var(--semi-contrast));
+    --semi-card: color-mix(in oklab, var(--semi-app) 98%, var(--semi-contrast));
     --semi-card-field: color-mix(in oklab, var(--semi-card) 97%, var(--semi-contrast));
-    --semi-tint: color-mix(in oklab, var(--semi-contrast) 5%, transparent);
-    --semi-tint-hover: color-mix(in oklab, var(--semi-contrast) 9%, transparent);
+    --semi-tint: color-mix(in oklab, var(--semi-contrast) 4%, transparent);
+    --semi-tint-hover: color-mix(in oklab, var(--semi-contrast) 7%, transparent);
     --semi-inverted: var(--semi-contrast);
     --semi-inverted-hover: color-mix(in oklab, var(--semi-contrast) 85%, var(--semi-panel));
     --semi-on-inverted: var(--semi-panel);
@@ -722,10 +734,10 @@
     --semi-field-line: color-mix(in oklab, var(--semi-contrast) 10%, transparent);
     --semi-field-line-focus: color-mix(in oklab, var(--semi-contrast) 25%, transparent);
     --semi-outline-line: color-mix(in oklab, var(--semi-contrast) 20%, transparent);
-    --semi-item-hover: color-mix(in oklab, var(--semi-contrast) 9%, transparent);
-    --semi-item-selected: color-mix(in oklab, var(--semi-contrast) 15%, transparent);
-    --semi-item-checked: color-mix(in oklab, var(--semi-contrast) 12%, transparent);
-    --semi-subtle-button: color-mix(in oklab, var(--semi-contrast) 5%, transparent);
+    --semi-item-hover: color-mix(in oklab, var(--semi-contrast) 4%, transparent);
+    --semi-item-selected: color-mix(in oklab, var(--semi-contrast) 8%, transparent);
+    --semi-item-checked: color-mix(in oklab, var(--semi-contrast) 6%, transparent);
+    --semi-subtle-button: color-mix(in oklab, var(--semi-contrast) 4%, transparent);
     --semi-line: rgba(0, 0, 0, 0.08);
     --semi-line-hover: rgba(0, 0, 0, 0.16);
     --semi-control-line: color-mix(in oklab, var(--semi-text-muted) 80%, transparent);
@@ -742,10 +754,14 @@
     --semi-new-tag-text-light: #111111;
     --semi-on-new-tag: var(--semi-new-tag-text-light);
     --semi-focus: var(--semi-text-strong);
-    --semi-danger-fg: var(--color-rose-800);
-    --semi-success-fg: var(--color-emerald-800);
+    --semi-danger-fg: var(--color-rose-700);
+    --semi-success-fg: var(--color-emerald-700);
     --semi-warning-fg: var(--color-amber-800);
-    --semi-info-fg: var(--color-sky-800);
+    --semi-info-fg: var(--color-blue-700);
+    --semi-danger-icon: #e11d48;
+    --semi-success-icon: #1f8a46;
+    --semi-warning-icon: #d06000;
+    --semi-info-icon: #0071e3;
     --semi-tone-purple: var(--color-purple-800);
     --semi-tone-violet: var(--color-violet-800);
     --semi-tone-indigo: var(--color-indigo-800);
@@ -823,6 +839,10 @@
     --semi-success-fg: #b8eccb;
     --semi-warning-fg: #fde68a;
     --semi-info-fg: #bae6fd;
+    --semi-danger-icon: var(--semi-danger-fg);
+    --semi-success-icon: var(--semi-success-fg);
+    --semi-warning-icon: var(--semi-warning-fg);
+    --semi-info-icon: var(--semi-info-fg);
     --semi-tone-purple: #e9d5ff;
     --semi-tone-violet: #ddd6ff;
     --semi-tone-indigo: #c7d2fe;
@@ -866,6 +886,10 @@
     --semi-success-fg: #073422;
     --semi-warning-fg: #5e2708;
     --semi-info-fg: #0a3c5b;
+    --semi-danger-icon: var(--semi-danger-fg);
+    --semi-success-icon: var(--semi-success-fg);
+    --semi-warning-icon: var(--semi-warning-fg);
+    --semi-info-icon: var(--semi-info-fg);
     --semi-tone-purple: #491275;
     --semi-tone-violet: #3e1281;
     --semi-tone-indigo: #272465;
@@ -910,6 +934,10 @@
     --semi-success-fg: #073422;
     --semi-warning-fg: #5e2708;
     --semi-info-fg: #0a3c5b;
+    --semi-danger-icon: var(--semi-danger-fg);
+    --semi-success-icon: var(--semi-success-fg);
+    --semi-warning-icon: var(--semi-warning-fg);
+    --semi-info-icon: var(--semi-info-fg);
     --semi-tone-purple: #491275;
     --semi-tone-violet: #3e1281;
     --semi-tone-indigo: #272465;
@@ -985,6 +1013,10 @@
   --color-success-fg: var(--semi-success-fg);
   --color-warning-fg: var(--semi-warning-fg);
   --color-info-fg: var(--semi-info-fg);
+  --color-danger-icon: var(--semi-danger-icon);
+  --color-success-icon: var(--semi-success-icon);
+  --color-warning-icon: var(--semi-warning-icon);
+  --color-info-icon: var(--semi-info-icon);
   --color-tone-purple: var(--semi-tone-purple);
   --color-tone-violet: var(--semi-tone-violet);
   --color-tone-indigo: var(--semi-tone-indigo);
