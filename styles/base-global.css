@@ -399,3 +399,17 @@
   :where(.text-warning-fg) svg, svg.text-warning-fg { color: var(--semi-warning-icon); }
   :where(.text-info-fg) svg, svg.text-info-fg { color: var(--semi-info-icon); }
 }
+
+/* Tablet touch (from 640px, at a touch width inside a text size): buttons and chips keep the 44px hit box but draw at
+   their desktop height, as iPadOS does (44pt hit region, smaller bordered control). Transparent block borders with the
+   fill clipped to the padding box: same box, same layout, smaller pill. Bordered controls (fields, outline buttons) keep
+   their full height: their border is the drawing. Phones keep 44px controls. */
+@media ((width < 64rem) or (pointer: coarse)) and (width >= 40rem) {
+  :is(button, a, [role="button"], label):is(.h-control, .h-8, .h-9):not([class~="border"], [class*=" border-"], .semi-icon-btn, [data-semi="NavItem"]):where(:root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
+    background-clip: padding-box;
+    border-block: 0 solid transparent;
+    &.h-control { border-block-width: max(0px, (var(--semi-touch-target, 0px) - var(--semi-spacing-control)) / 2); }
+    &.h-8 { border-block-width: max(0px, (var(--semi-touch-target, 0px) - 2rem) / 2); }
+    &.h-9 { border-block-width: max(0px, (var(--semi-touch-target, 0px) - 2.25rem) / 2); }
+  }
+}
