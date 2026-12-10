@@ -607,6 +607,9 @@ export function useFilterParams<K extends string>(
     () => (defaultSortKey && (defaultSortDir === "asc" || defaultSortDir === "desc") ? { key: defaultSortKey, dir: defaultSortDir } : null),
     [defaultSortKey, defaultSortDir],
   );
+  // stableSpecs is keyed by the specs' JSON, which has no functions: read each `onPick` from the latest render
+  const specsRef = useRef(specs);
+  specsRef.current = specs;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const sortAllowed = useMemo(() => sortOpt?.allowedKeys, [sortAllowedKey]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -660,7 +663,9 @@ export function useFilterParams<K extends string>(
   }, [stableSpecs, prefix]);
 
   return useMemo(() => {
-    const filters = readFilters(search, stableSpecs, prefix);
+    const filters = readFilters(search, stableSpecs, prefix).map((f) =>
+      f.onPick ? { ...f, onPick: (value: string) => specsRef.current.find((s) => s.key === f.key)?.onPick?.(value) } : f,
+    );
     const sort = readSort(search, { param: sortParam, defaultSort, allowedKeys: sortAllowed });
     const setSort = (next: DataTableSort | null, mode: "push" | "replace" = "push") =>
       writeSearch((current) => writeSort(current, next, { param: sortParam, defaultSort }), mode);

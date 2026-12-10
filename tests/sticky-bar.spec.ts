@@ -397,9 +397,11 @@ test("an action chip runs its command: nothing in the URL, nothing counted as a 
   await page.goto("/demo/sticky-list/?action=1");
   await pinReady(page);
   const bar = page.locator("[data-sticky-bar]");
-  await bar.getByRole("button", { name: "Thêm bộ lọc" }).click();
-  await page.getByRole("menuitem", { name: "Người phụ trách" }).click();
-  await expect(page.getByTestId("action-log")).toHaveText("picked owner");
+  for (const log of ["picked owner;", "picked owner;picked owner;"]) {
+    await bar.getByRole("button", { name: "Thêm bộ lọc" }).click();
+    await page.getByRole("menuitem", { name: "Người phụ trách" }).click();
+    await expect(page.getByTestId("action-log")).toHaveText(log);
+  }
   expect(new URL(page.url()).search).toBe("?action=1");
   await expect(bar.getByRole("button", { name: "Xoá lọc" })).toHaveCount(0);
 });

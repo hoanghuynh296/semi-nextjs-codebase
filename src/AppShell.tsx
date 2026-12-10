@@ -316,7 +316,19 @@ function readNavChoice(storageKey: string): "rail" | "full" | null {
 
 /** Sets the stored nav choice on <html> before the first paint, so the server HTML's width is the user's (the rules of `readNavChoice`). */
 export function navScript(storageKey: string) {
-  return `(function(k,o){try{var s=localStorage,v=s.getItem(k);if(v===null&&k!==o){v=s.getItem(o);if(v!==null)s.removeItem(o)}if(v==="1"||v==="0"){v=v==="1"?"rail":"full";s.setItem(k,v)}if(v==="rail"||v==="full")document.documentElement.setAttribute("data-semi-nav",v)}catch(e){}})(${JSON.stringify(storageKey)},${JSON.stringify(LEGACY_NAV_KEY)})`;
+  return `document.documentElement.setAttribute("data-shell-screen","");(function(k,o){try{var s=localStorage,v=s.getItem(k);if(v===null&&k!==o){v=s.getItem(o);if(v!==null)s.removeItem(o)}if(v==="1"||v==="0"){v=v==="1"?"rail":"full";s.setItem(k,v)}if(v==="rail"||v==="full")document.documentElement.setAttribute("data-semi-nav",v)}catch(e){}})(${JSON.stringify(storageKey)},${JSON.stringify(LEGACY_NAV_KEY)})`;
+}
+
+/** Marks <html> while a shell is on screen (the document does not scroll then, base-global.css). The inline script
+ *  does it before first paint; this covers client navigation and takes the mark off with the shell. */
+function ShellScreen() {
+  React.useLayoutEffect(() => {
+    document.documentElement.setAttribute("data-shell-screen", "");
+    return () => {
+      document.documentElement.removeAttribute("data-shell-screen");
+    };
+  }, []);
+  return null;
 }
 
 /** The nav width rules: the rail from md, expanded from `railBelow` unless the user chose the rail, from lg if they chose expanded. */
@@ -877,6 +889,7 @@ export function AppShell({
     <AppShellContext.Provider value={{ submenuVisible, rail, shortcuts: shortcutMap }}>
       <RecordCrumbContext.Provider value={recordValue}>
         <LargeTitleScope>
+        <ShellScreen />
         <PageActionsProvider>
           <script dangerouslySetInnerHTML={{ __html: navScript(storageKey) }} />
           <style dangerouslySetInnerHTML={{ __html: navWidthCss(railBelow, railWidth) }} />

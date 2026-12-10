@@ -43,3 +43,11 @@ test("every text tier reaches 4.5:1 on panel, app, canvas and card in its theme;
   bad.semantic["color-text-muted"].dark = "var(--semi-x)";
   assert.ok(aaErrors(bad).some((e) => /must be #rrggbb/.test(e)), "a non-hex tier fails too");
 });
+
+// a :has() on <html> / <body> makes any style write anywhere restyle the whole page (a resize cost 100x, #353)
+test("no stylesheet rule anchors :has() on the document", () => {
+  for (const file of ["base-global.css", "base-layers.css", "base.css", "scoped.css"]) {
+    const css = readFileSync(new URL(`../../styles/${file}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.doesNotMatch(css, /(?:^|[\s,{}])(?:html|body|:root)(?:\[[^\]]*\])*:has\(/m, file);
+  }
+});

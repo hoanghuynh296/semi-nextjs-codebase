@@ -248,9 +248,10 @@
 /* With an AppShell mounted, the shell is the screen (100dvh, its regions scroll) and the document never scrolls. Safari
    (iPad, iPhone) sizes 100vh to the viewport with its toolbars hidden, so an app's `min-h-screen` body, or any wrapper
    taller than the shell, left an empty strip below it that panned the whole page. Unlayered, so it wins over the app's
-   body utilities. Pages without a shell (docs, marketing, login) keep their document scroll. */
-html:has(body [data-app-shell]),
-html:has(body [data-app-shell]) body {
+   body utilities. Pages without a shell (docs, marketing, login) keep their document scroll. AppShell marks <html>
+   itself: a `html:has(…)` rule makes every style write anywhere recalculate the whole page. */
+html[data-shell-screen],
+html[data-shell-screen] body {
   height: 100%;
   min-height: 0;
   overflow: hidden;
