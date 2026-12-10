@@ -45,6 +45,11 @@ export const STATUS_DOT = {
 export const STICKY_TOOLBAR =
   "sticky top-0 max-md:top-[env(safe-area-inset-top)] z-sticky -mx-4 sm:-mx-6 px-4 sm:px-6 -my-2.5 py-2.5 bg-app before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-app";
 
+/** A tab bar that sticks to the top of the scrolling content panel (the `sticky` prop of TextTabs, PillTabs, Tabs and
+ * SegmentedControl): STICKY_TOOLBAR's bleed and opaque strip, 8px above and below the row. */
+export const STICKY_TABS =
+  "sticky top-0 max-md:top-[env(safe-area-inset-top)] z-sticky -mx-4 sm:-mx-6 px-4 sm:px-6 -my-2 py-2 bg-app before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-app";
+
 /** Tonal tile inside a card (stats, readings, nested rows): one step off the card (bg-card-field), no border. */
 export const TILE = "rounded-control bg-card-field";
 

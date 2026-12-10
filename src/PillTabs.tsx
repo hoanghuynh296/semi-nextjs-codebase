@@ -9,7 +9,9 @@ import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import {
   edgesAttr,
+  stickyTabs,
   TabEdgeCue,
+  type StickyTabsProp,
   useTabActivation,
   useTabRowLayout,
   type TabActivation,
@@ -34,7 +36,7 @@ export interface PillTabItem<T extends string = string> {
 
 export type PillTab<T extends string = string> = PillTabItem<T>;
 
-export interface PillTabsProps<T extends string = string> {
+export type PillTabsProps<T extends string = string> = StickyTabsProp & {
   items: PillTabItem<T>[];
   value: T;
   /** Called when the active tab changes; receives `{ via }` so URL state hooks can replace on arrow keys. */
@@ -54,7 +56,7 @@ export interface PillTabsProps<T extends string = string> {
   children?: React.ReactNode;
   className?: string;
   panelClassName?: string;
-}
+};
 
 export function PillTabs<T extends string = string>({
   items,
@@ -67,6 +69,7 @@ export function PillTabs<T extends string = string>({
   children,
   className,
   panelClassName = "pt-7",
+  sticky,
 }: PillTabsProps<T>) {
   const base = useId();
   const itemsKey = items.map((i) => `${i.key}:${Boolean(i.disabled)}`).join("|");
@@ -92,9 +95,11 @@ export function PillTabs<T extends string = string>({
   const tabId = (it: PillTabItem<T>, n: number) => (idPrefix ? `${idPrefix}-tab-${it.key}` : `${base}-tab-${n}`);
   const panelId = idPrefix ? `${idPrefix}-panel` : `${base}-panel`;
 
-  return (
+  const withPanel = Boolean(hasOwnPanel && activeItem);
+  // with a panel the row sticks over it; without, the whole bar sticks over what follows it
+  return stickyTabs(sticky && !withPanel, (
     <div data-semi="PillTabs" className={cn("min-w-0 max-w-full", className)}>
-      <div className="relative max-w-full min-w-0">
+      {stickyTabs(sticky && withPanel, <div className="relative max-w-full min-w-0">
         <TabEdgeCue side="left" shown={edges.left} insetClass="inset-y-1" />
         <div
           ref={scrollerRef}
@@ -158,7 +163,7 @@ export function PillTabs<T extends string = string>({
           </div>
         </div>
         <TabEdgeCue side="right" shown={edges.right} insetClass="inset-y-1" />
-      </div>
+      </div>)}
       {hasOwnPanel && activeItem && (
         <div
           role="tabpanel"
@@ -171,5 +176,5 @@ export function PillTabs<T extends string = string>({
         </div>
       )}
     </div>
-  );
+  ));
 }

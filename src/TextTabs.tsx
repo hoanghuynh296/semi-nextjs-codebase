@@ -9,7 +9,9 @@ import React, { useId } from "react";
 import Link from "next/link";
 import {
   edgesAttr,
+  stickyTabs,
   TabEdgeCue,
+  type StickyTabsProp,
   useTabActivation,
   useTabRowLayout,
   type TabActivation,
@@ -27,7 +29,7 @@ export interface TextTabItem<T extends string = string> {
   disabled?: boolean;
 }
 
-export interface TextTabsProps<T extends string = string> {
+export type TextTabsProps<T extends string = string> = {
   items: TextTabItem<T>[];
   /** The current tab (read it from the URL for linked tabs, or via `useTabParam`). */
   value: T;
@@ -47,7 +49,7 @@ export interface TextTabsProps<T extends string = string> {
   children?: React.ReactNode;
   className?: string;
   panelClassName?: string;
-}
+} & StickyTabsProp;
 
 export function TextTabs<T extends string = string>({
   items,
@@ -61,6 +63,7 @@ export function TextTabs<T extends string = string>({
   children,
   className,
   panelClassName = "pt-7",
+  sticky,
 }: TextTabsProps<T>) {
   const base = useId();
   // the heading tabs are the page title: while they show, the route header drops the current page's crumb
@@ -138,9 +141,10 @@ export function TextTabs<T extends string = string>({
     </div>
   );
 
-  return (
+  // with a panel the row sticks over it; without, the whole bar sticks over what follows it
+  return stickyTabs(sticky && !hasPanel, (
     <div data-semi="TextTabs" data-text-tabs="" className={cn("mb-7 min-w-0", className)}>
-      {(() => {
+      {stickyTabs(sticky && hasPanel, (() => {
         const title = heading ? <h1 ref={titleRef} className="m-0 min-w-0 max-w-full">{list}</h1> : list;
         if (!actions) return title;
         return (
@@ -149,12 +153,12 @@ export function TextTabs<T extends string = string>({
             <div className={cn("flex flex-wrap items-center justify-end gap-2 shrink-0 ml-auto", TOUCH_ROW)}>{actions}</div>
           </div>
         );
-      })()}
+      })())}
       {hasPanel && (
         <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${current}`} tabIndex={0} className={cn("rounded-control", FOCUS_RING, panelClassName)}>
           {children}
         </div>
       )}
     </div>
-  );
+  ));
 }

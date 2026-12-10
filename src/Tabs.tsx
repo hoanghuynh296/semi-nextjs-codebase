@@ -7,6 +7,7 @@
 import React, { useEffect, useId, useRef } from "react";
 import { Icon, type IconName } from "./Icon";
 import { cueInset, useScrollCue } from "./scrollCue";
+import { stickyTabs, type StickyTabsProp } from "./tabUtils";
 import type { TabChangeMeta } from "./useTabParam";
 import { cn, FOCUS_RING } from "../styles/utils";
 import { BTN_HIT } from "../styles/buttons";
@@ -29,7 +30,8 @@ export function Tabs<T extends string>({
   label,
   className,
   panelClassName = "pt-4",
-}: {
+  sticky,
+}: StickyTabsProp & {
   items: TabItem<T>[];
   value: T;
   /**
@@ -82,10 +84,12 @@ export function Tabs<T extends string>({
     }
   };
 
-  return (
+  const hasPanel = active?.content !== undefined;
+  // with a panel the row sticks over it; without, the whole bar sticks over what follows it
+  return stickyTabs(sticky && !hasPanel, (
     <div data-semi="Tabs" className={className}>
       {/* the divider sits outside the scroller: the active underline covers it without overflowing the row by 1px */}
-      <div className="relative border-b border-divider">
+      {stickyTabs(sticky && hasPanel, <div className="relative border-b border-divider">
       {cue.prev}
       <div
         ref={listRef}
@@ -124,7 +128,7 @@ export function Tabs<T extends string>({
         })}
       </div>
       {cue.next}
-      </div>
+      </div>)}
       {active?.content !== undefined && (
         <div
           role="tabpanel"
@@ -137,5 +141,5 @@ export function Tabs<T extends string>({
         </div>
       )}
     </div>
-  );
+  ));
 }

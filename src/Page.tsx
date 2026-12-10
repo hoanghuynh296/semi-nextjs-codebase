@@ -20,6 +20,7 @@ import { useSemiLocale } from "./locale";
 import { PaneToggle, usePaneHide } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
+import { STICKY_TABS } from "../styles/surfaces";
 import { scrollFade } from "./scrollFade";
 
 /** One destination or filter item inside a `SubNavSection`. */
@@ -352,7 +353,10 @@ export function Page({
   barTitle?: string;
   /** Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). */
   actions?: React.ReactNode;
-  /** Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). */
+  /**
+   * Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). Its `sticky` prop keeps it at the top while
+   * the page scrolls (it then sits outside the header, above the body); ignored with a `toolbar`, an `intro` or `fixed`.
+   */
   tabs?: React.ReactNode;
   /** Optional lead intro under the title or tabs (28px below). */
   intro?: React.ReactNode;
@@ -378,10 +382,20 @@ export function Page({
   const hasIntro = intro !== undefined && intro !== null && intro !== false;
   const hasToolbar = toolbar !== undefined && toolbar !== null && toolbar !== false;
   const hasFooter = footer !== undefined && footer !== null && footer !== false;
-  const hasHeader = hasTitle || hasTabs || hasIntro || Boolean(actions);
+  // a sticky tab bar leaves the header (a sticky element sticks only inside its parent) and sticks above the body; one
+  // sticky layer at a time: not with a toolbar (StickyContextBar), not over an intro, not on a fixed page
+  const stickyAsked = React.isValidElement<{ sticky?: boolean }>(tabs) && Boolean(tabs.props.sticky);
+  const liftTabs = stickyAsked && !hasToolbar && !hasIntro && !fixed;
+  const hasHeader = hasTitle || (hasTabs && !liftTabs) || hasIntro || Boolean(actions);
   const resolvedVariant = layout === "reading" ? titleVariant : "work";
 
   const large = { largeTitle: largeTitle && !fixed, barTitle };
+
+  const tabsNode = stickyAsked
+    ? React.cloneElement(tabs as React.ReactElement<{ sticky?: boolean; actions?: React.ReactNode }>, { sticky: false, ...(headTabs && actions ? { actions } : {}) })
+    : headTabs && actions
+      ? React.cloneElement(headTabs, { actions })
+      : tabs;
 
   const headerNode = hasHeader ? (
     <header
@@ -389,7 +403,7 @@ export function Page({
       className={cn(
         // the toggle beside the title without a box around the two: the title stays mounted when hideSubNav changes
         beside ? "shrink-0 grid grid-cols-[auto_minmax(0,1fr)] gap-y-7 min-w-0" : "shrink-0 flex flex-col gap-7 min-w-0",
-        hasToolbar ? "mb-7" : fixed ? "mb-4" : "mb-8",
+        hasToolbar || liftTabs ? "mb-7" : fixed ? "mb-4" : "mb-8",
       )}
     >
       {(hasTitle || rowActions) &&
@@ -404,7 +418,7 @@ export function Page({
             <PageTitle key="title" title={title ?? ""} actions={rowActions} variant={resolvedVariant} {...large} className="!mb-0" />
           </>
         ))}
-      {hasTabs && <div className={cn(beside && "col-span-full", "min-w-0 *:!mb-0")}>{headTabs && actions ? React.cloneElement(headTabs, { actions }) : tabs}</div>}
+      {hasTabs && !liftTabs && <div className={cn(beside && "col-span-full", "min-w-0 *:!mb-0")}>{tabsNode}</div>}
       {hasIntro && <div data-page-intro="" className={cn(beside && "col-span-full", "text-lead text-muted max-w-3xl")}>{intro}</div>}
     </header>
   ) : null;
@@ -423,6 +437,7 @@ export function Page({
   const flow = (
     <>
       {headerNode}
+      {liftTabs && <div data-sticky-tabs="" className={cn(STICKY_TABS, "mb-6 min-w-0 *:!mb-0")}>{tabsNode}</div>}
       {toolbar}
       {bodyNode}
       {hasFooter && <div data-page-footer="" className={cn("shrink-0 min-w-0", !fixed && "mt-8")}>{footer}</div>}

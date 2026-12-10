@@ -7,7 +7,9 @@
 import React from "react";
 import {
   edgesAttr,
+  stickyTabs,
   TabEdgeCue,
+  type StickyTabsProp,
   useTabActivation,
   useTabRowLayout,
   type TabActivation,
@@ -25,7 +27,7 @@ export interface SegmentOption<T extends string = string> {
   disabled?: boolean;
 }
 
-export interface SegmentedControlProps<T extends string = string> {
+export type SegmentedControlProps<T extends string = string> = StickyTabsProp & {
   options: SegmentOption<T>[];
   value: T;
   /** Called when the chosen option changes; receives `{ via }` so URL state hooks can replace on arrow keys. */
@@ -37,7 +39,7 @@ export interface SegmentedControlProps<T extends string = string> {
   /** Accessible name of the radio group ("Trạng thái"). */
   label: string;
   className?: string;
-}
+};
 
 export function SegmentedControl<T extends string = string>({
   options,
@@ -47,6 +49,7 @@ export function SegmentedControl<T extends string = string>({
   activation = "automatic",
   label,
   className,
+  sticky,
 }: SegmentedControlProps<T>) {
   const optionsKey = options.map((o) => `${o.key}:${o.count ?? ""}:${Boolean(o.disabled)}`).join("|");
   const { scrollerRef, listRef, edges, pill, onScroll } = useTabRowLayout({
@@ -65,7 +68,7 @@ export function SegmentedControl<T extends string = string>({
     listRef,
   });
 
-  return (
+  return stickyTabs(sticky, (
     <div data-semi="SegmentedControl" className={cn("relative inline-block max-w-full min-w-0 align-middle", className)}>
       <TabEdgeCue side="left" shown={edges.left} insetClass="inset-y-1" />
       <div
@@ -120,5 +123,5 @@ export function SegmentedControl<T extends string = string>({
       </div>
       <TabEdgeCue side="right" shown={edges.right} insetClass="inset-y-1" />
     </div>
-  );
+  ));
 }
