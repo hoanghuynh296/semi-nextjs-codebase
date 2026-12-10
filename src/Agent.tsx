@@ -516,7 +516,7 @@ const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFracti
  * How much of the model's context window is used: a small ring and the percent (role="meter"), with the token counts
  * in a tooltip. Turns amber from 80% and red from 95%, when the app should summarise or start a new chat.
  */
-export function ContextMeter({ used, total, label, showValue = true, className }: { /** Tokens used. */ used: number; /** Context window size in tokens. */ total: number; label?: string; showValue?: boolean; className?: string }) {
+export function ContextMeter({ used, total, label, showValue = true, animate = true, className }: { /** The ring fills in and glides on change (default true). */ animate?: boolean; /** Tokens used. */ used: number; /** Context window size in tokens. */ total: number; label?: string; showValue?: boolean; className?: string }) {
   const t = useSemiLocale();
   const pct = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0;
   const tone = pct >= 95 ? "text-danger-fg" : pct >= 80 ? "text-warning-fg" : "text-strong";
@@ -537,7 +537,7 @@ export function ContextMeter({ used, total, label, showValue = true, className }
       >
         <svg viewBox="0 0 16 16" className={cn("w-4 h-4 -rotate-90 shrink-0", tone)} aria-hidden>
           <circle cx="8" cy="8" r={r} fill="none" stroke="var(--semi-line-fill, var(--color-line))" strokeWidth={2.5} />
-          <circle cx="8" cy="8" r={r} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} />
+          <circle cx="8" cy="8" r={r} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} className={animate ? "semi-chart-ring transition-[stroke-dasharray] duration-300 ease-out motion-reduce:transition-none" : undefined} />
         </svg>
         {showValue && <span>{pct}%</span>}
       </span>

@@ -3,12 +3,14 @@
 // Charts drawn in SVG on Semi tokens, no chart library: BarChart (grouped / stacked columns), LineChart (lines, optional
 // area wash), DonutChart (parts of a whole) and Sparkline (a trend in a tile). Series take the fixed chart-1…8 order
 // (never cycled), text stays in text tokens, every chart has a legend (2+ series), a hover / keyboard tooltip and a
-// table view, so no value depends on colour or hovering alone.
+// table view, so no value depends on colour or hovering alone. Charts animate by default (on appearance and on data
+// change; `animate={false}` turns it off). The OS "reduce motion" setting is the user asking too: fade only, no movement.
 import React, { useEffect, useId, useMemo, useState } from "react";
 import type { SemiName } from "./a11y";
 import { Button } from "./Button";
 import { Table, TBody, TD, TH, THead, TR } from "./Table";
 import { useSemiLocale } from "./locale";
+import { useTween } from "./useTween";
 import { cn } from "../styles/utils";
 
 export interface ChartSeries {
@@ -65,6 +67,8 @@ interface ChartCommon {
   format?: (value: number) => string;
   /** How an index value reads ("2026-10" → "T10"). */
   formatIndex?: (value: string) => string;
+  /** Marks grow in and glide on data change (default true). */
+  animate?: boolean;
   className?: string;
 }
 
@@ -82,6 +86,7 @@ function CartesianFrame({
   kind,
   stacked = false,
   area = false,
+  animate = true,
 }: ChartCommon & { kind: "bar" | "line"; stacked?: boolean; area?: boolean } & SemiName) {
   const t = useSemiLocale();
   const [wrapRef, width] = useWidth<HTMLDivElement>();
@@ -98,6 +103,10 @@ function CartesianFrame({
   const plotW = Math.max(0, width - left - 4);
   const plotH = height - top - bottom;
   const y = (v: number) => top + plotH - ((v - lo) / (hi - lo || 1)) * plotH;
+  // The marks glide as fractions of the plot, so a new scale never throws one outside it and a resize does not tween.
+  const frac = (v: number) => (v - lo) / (hi - lo || 1);
+  const tweened = useTween(values.flat().map(frac), animate);
+  const drawn = values.map((v, i) => v.map((_, k) => lo + tweened[i * series.length + k] * (hi - lo || 1)));
   const band = data.length ? plotW / data.length : 0;
   const cx = (i: number) => left + band * i + band / 2;
   const labelEvery = Math.max(1, Math.ceil((data.length * 48) / Math.max(plotW, 1)));
@@ -117,7 +126,7 @@ function CartesianFrame({
 
   const bars = () =>
     data.map((row, i) => {
-      const vs = values[i];
+      const vs = drawn[i];
       if (stacked) {
         let base = 0;
         const w = Math.min(24, band * 0.6);
@@ -143,7 +152,7 @@ function CartesianFrame({
 
   const lines = () =>
     series.map((s, k) => {
-      const pts = data.map((r, i) => [cx(i), y(num(r[s.key]))] as const);
+      const pts = data.map((_, i) => [cx(i), y(drawn[i][k])] as const);
       if (!pts.length) return null;
       const d = pts.map(([px, py], i) => `${i ? "L" : "M"}${px},${py}`).join(" ");
       const last = pts[pts.length - 1];
@@ -195,7 +204,13 @@ function CartesianFrame({
                 ) : null,
               )}
               {kind === "line" && active !== null && <line x1={cx(active)} x2={cx(active)} y1={top} y2={top + plotH} stroke="var(--color-line-hover)" strokeWidth={1} />}
-              {kind === "bar" ? bars() : lines()}
+              {kind === "bar" ? (
+                <g className={animate ? "semi-chart-grow-y" : undefined} style={{ transformOrigin: `0px ${y(0)}px` }}>
+                  {bars()}
+                </g>
+              ) : (
+                <g className={animate ? "semi-chart-reveal" : undefined}>{lines()}</g>
+              )}
             </svg>
           )}
           {active !== null && data[active] && (
@@ -302,6 +317,7 @@ export function DonutChart({
   format = (v) => v.toLocaleString("vi-VN"),
   centerLabel,
   size = 180,
+  animate = true,
   className,
 }: {
   data: DonutSlice[];
@@ -310,21 +326,26 @@ export function DonutChart({
   /** Text under the centre figure ("Tổng đơn"). */
   centerLabel?: string;
   size?: number;
+  /** The ring sweeps in and its slices glide on data change (default true). */
+  animate?: boolean;
   className?: string;
 }) {
+  const maskId = useId();
+  const values = useTween(data.map((d) => Math.max(0, d.value)), animate);
   const [active, setActive] = useState<number | null>(null);
   const total = data.reduce((a, d) => a + Math.max(0, d.value), 0);
   const r = size / 2;
   const inner = r * 0.62;
   const arcs = useMemo(() => {
     let a0 = -Math.PI / 2;
-    return data.map((d) => {
-      const a1 = a0 + (total ? (Math.max(0, d.value) / total) * Math.PI * 2 : 0);
+    const sum = values.reduce((a, v) => a + v, 0);
+    return values.map((v) => {
+      const a1 = a0 + (sum ? (v / sum) * Math.PI * 2 : 0);
       const arc = { a0, a1 };
       a0 = a1;
       return arc;
     });
-  }, [data, total]);
+  }, [values.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   // Rounded: Math.cos / Math.sin may differ in the last digits between Node and the browser, and an unrounded path
   // string then fails hydration.
   const round = (n: number) => Math.round(n * 1000) / 1000;
@@ -359,8 +380,14 @@ export function DonutChart({
           onPointerLeave={() => setActive(null)}
           className="block outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-full"
         >
+          {animate && (
+            <mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} width={size} height={size}>
+              <circle className="semi-chart-sweep" cx={r} cy={r} r={r / 2} fill="none" stroke="white" strokeWidth={r + 4} pathLength={1} strokeDasharray="1.01 1.01" transform={`rotate(-90 ${r} ${r})`} />
+            </mask>
+          )}
+          <g className={animate ? "semi-chart-fade" : undefined} mask={animate ? `url(#${maskId})` : undefined}>
           {arcs.map(({ a0, a1 }, i) =>
-            a1 > a0 ? (
+            a1 > a0 && data[i] ? (
               <path
                 key={i}
                 d={path(a0, a1)}
@@ -372,6 +399,7 @@ export function DonutChart({
               />
             ) : null,
           )}
+          </g>
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center" aria-hidden>
           <span className="text-lead font-semibold text-strong">{format(shown ? shown.value : total)}</span>
@@ -396,18 +424,21 @@ export function DonutChart({
  * A small trend line for a KPI tile or a table cell: muted line, the last point in the accent. Decorative detail:
  * the label states the trend for screen readers (first, last, min, max).
  */
-export function Sparkline({ values, label, width = 96, height = 28, className }: { values: number[]; label: string; width?: number; height?: number; className?: string }) {
-  if (values.length < 2) return null;
+export function Sparkline({ values, label, width = 96, height = 28, animate = true, className }: { values: number[]; label: string; width?: number; height?: number; /** The line draws in and glides on data change (default true). */ animate?: boolean; className?: string }) {
   const min = Math.min(...values);
   const max = Math.max(...values);
+  const tweened = useTween(values.map((v) => (v - min) / (max - min || 1)), animate);
+  if (values.length < 2) return null;
   const x = (i: number) => 2 + (i / (values.length - 1)) * (width - 6);
-  const y = (v: number) => 3 + (1 - (v - min) / (max - min || 1)) * (height - 6);
-  const d = values.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join(" ");
+  const y = (f: number) => 3 + (1 - f) * (height - 6);
+  const d = tweened.map((f, i) => `${i ? "L" : "M"}${x(i)},${y(f)}`).join(" ");
   const last = values[values.length - 1];
   return (
     <svg data-semi="Sparkline" role="img" aria-label={`${label}: ${values[0]} → ${last} (min ${min}, max ${max})`} width={width} height={height} className={cn("block shrink-0", className)}>
-      <path d={d} fill="none" stroke="var(--color-text-muted)" strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(values.length - 1)} cy={y(last)} r={3} fill="var(--color-primary)" stroke="var(--color-panel)" strokeWidth={1.5} />
+      <g className={animate ? "semi-chart-reveal" : undefined}>
+        <path d={d} fill="none" stroke="var(--color-text-muted)" strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={x(values.length - 1)} cy={y(tweened[values.length - 1])} r={3} fill="var(--color-primary)" stroke="var(--color-panel)" strokeWidth={1.5} />
+      </g>
     </svg>
   );
 }

@@ -164,6 +164,19 @@
 @keyframes semi-crumb-out { to { opacity: 0; } }
 .semi-crumb-out { animation: semi-crumb-out var(--motion-crumb-out) both; }
 
+/* Charts appearing (Chart.tsx, Progress, ContextMeter): only `from` states or fill-mode backwards, so the markup the
+   server sends is the final picture and nothing moves layout. `animate={false}` leaves the classes off. */
+@keyframes semi-chart-grow-y { from { transform: scaleY(0); } }
+@keyframes semi-chart-grow-x { from { transform: scaleX(0); } }
+@keyframes semi-chart-reveal { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px); } }
+@keyframes semi-chart-sweep { from { stroke-dashoffset: 1.01; } }
+@keyframes semi-chart-ring { from { stroke-dasharray: 0 100; } }
+.semi-chart-grow-y { animation: semi-chart-grow-y var(--motion-enter) backwards; }
+.semi-chart-grow-x { transform-origin: left; animation: semi-chart-grow-x var(--motion-enter) backwards; }
+.semi-chart-reveal { animation: semi-chart-reveal var(--motion-enter) backwards; }
+.semi-chart-sweep { animation: semi-chart-sweep var(--motion-enter) backwards; }
+.semi-chart-ring { animation: semi-chart-ring var(--motion-enter) backwards; }
+
 /* Reduced motion: opacity only (no translate, no scale, no slide); skeleton pulse stops (#151). */
 @keyframes semi-fade-in {
   from { opacity: 0; }
@@ -186,6 +199,16 @@
   [data-motion-enter="active"] :is([data-page-header], [data-page-body] > *, [data-page-footer]),
   [data-motion-enter="active"] :is(tbody > tr, [role="listitem"], [data-page-grid] > *, [data-motion-item]):nth-child(-n + 10) {
     animation-name: semi-fade-in;
+  }
+  .semi-chart-grow-y,
+  .semi-chart-grow-x,
+  .semi-chart-reveal,
+  .semi-chart-ring,
+  .semi-chart-fade {
+    animation: semi-fade-in var(--motion-enter) backwards;
+  }
+  .semi-chart-sweep {
+    animation: none;
   }
   .slide-panel-out {
     animation-name: semi-fade-out;
