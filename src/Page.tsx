@@ -20,6 +20,7 @@ import { useSemiLocale } from "./locale";
 import { PaneToggle, usePaneHide } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 /** One destination or filter item inside a `SubNavSection`. */
 export interface SubNavItem {
@@ -78,7 +79,7 @@ export function SubNav({
     FOCUS_RING,
   );
   return (
-    <aside data-semi="SubNav"
+    <aside ref={scrollFade} data-semi="SubNav"
       aria-label={label ?? t.subNav}
       data-subnav=""
       className={cn("w-full bg-panel sm:rounded-panel py-5 px-2.5 flex flex-col", className)}

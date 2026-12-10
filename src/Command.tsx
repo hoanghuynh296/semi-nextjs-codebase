@@ -12,6 +12,7 @@ import { useDialog } from "./a11y";
 import { useSemiLocale } from "./locale";
 import { normalizeSearch } from "./listQuery";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export interface CommandItem {
   id: string;
@@ -119,6 +120,7 @@ export function Command({
   const [active, setActive] = useState(0);
   const base = useId();
   const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(listRef.current));
   const inputRef = useRef<HTMLInputElement>(null);
   // Inside a dialog the focus trap focuses `data-autofocus` after it has recorded the opener (React's own `autoFocus`
   // runs before it, so the trap took the input for the opener and gave focus back to the page body). The trap focuses

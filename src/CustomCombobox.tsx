@@ -13,6 +13,7 @@ import { useAnchoredPosition } from "./floating";
 import { normalizeSearch } from "./listQuery";
 import { FIELD_INPUT } from "../styles/surfaces";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export interface CustomComboboxOption {
   value: string;
@@ -55,6 +56,7 @@ export function CustomCombobox({
   const [active, setActive] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(listRef.current));
   const listId = useId();
   // the list is portaled with fixed positioning, so a scrolling panel or a modal never clips it
   const pos = useAnchoredPosition(containerRef, open, { minWidth: 0, gap: 6 });

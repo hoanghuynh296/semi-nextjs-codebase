@@ -11,6 +11,7 @@ import { useSemiLocale } from "./locale";
 import { FLOATING_LAYER } from "./a11y";
 import { useAnchoredPosition } from "./floating";
 import { FOCUS_RING, cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export interface NavigationLink {
   label: string;
@@ -49,6 +50,7 @@ function NavigationPanel({
   const anchorRef = useRef<HTMLElement | null>(anchor);
   anchorRef.current = anchor;
   const pos = useAnchoredPosition(anchorRef, true, { minWidth: 480, gap: 6 });
+  useEffect(() => scrollFade(panelRef.current));
   if (!pos || typeof document === "undefined") return null;
   return createPortal(
     <div

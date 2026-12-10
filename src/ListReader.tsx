@@ -23,6 +23,7 @@ import { PaneToggle, usePaneHide, visibleToggle } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
 import { CARD } from "../styles/surfaces";
 import { cn, TOUCH_ROW } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 // The width (container query on the layout, not the viewport) from which list and reader sit side by side: the list
 // width + the 16px gap + a 360px reader (#188). Below it the reader replaces the list (with ReaderHeader's Back).
@@ -263,6 +264,7 @@ export function ListReaderLayout({
   /** The person has been in the list: an opening comes from there (Safari does not focus a clicked button). */
   const listTouched = useRef(false);
   const pane = usePaneHide("list", hideList, listRef);
+  useEffect(() => { scrollFade(listRef.current); scrollFade(readerRef.current); });
   // nothing open: the list always shows (an empty reader alone would be a dead end)
   const listHidden = pane.hidden && open;
   useEffect(() => {

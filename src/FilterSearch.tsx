@@ -10,6 +10,7 @@ import { useSemiLocale } from "./locale";
 import type { FilterDef, FilterOption } from "./filterParams";
 import { FIELD_INPUT } from "../styles/surfaces";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export function useOptionSearch(options: FilterOption[] | undefined) {
   const [query, setQuery] = useState("");
@@ -100,6 +101,7 @@ const Option = React.memo(function Option({ id, index, option, checked, active, 
 export function FilterSingleSearch({ def, onPick, onClose }: { def: FilterDef; onPick: (value: string) => void; onClose: () => void }) {
   const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(listRef.current));
   const current = def.selected[0] ?? def.clearValue;
   const { query, setQuery, shown } = useOptionSearch(def.options);
   // with an empty query the chosen option is the active one (-1 when it is not in the list)

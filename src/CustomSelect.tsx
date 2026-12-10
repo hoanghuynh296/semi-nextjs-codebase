@@ -8,6 +8,7 @@ import { useField } from "./Field";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { FLOATING_LAYER } from "./a11y";
+import { scrollFade } from "./scrollFade";
 
 export interface CustomSelectOption {
   value: string;
@@ -79,6 +80,7 @@ export function CustomSelect({
   const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number; minWidth: number; maxHeight: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(popRef.current));
   const listId = useId();
   const selected = options.find((o) => o.value === value);
   const block = variant === "field" || variant === "inline";

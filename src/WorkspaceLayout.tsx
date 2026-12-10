@@ -12,6 +12,7 @@ import { Icon } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING } from "../styles/utils";
 import { WORKSPACE_BOX, WORKSPACE_ROOM } from "./workspaceBox";
+import { scrollFade } from "./scrollFade";
 
 // Side by side from 52rem (832px at a 16px root) of the layout's own width: the 380px panel + a 16px gap + the result.
 // The threshold follows the root font size and the panel does not, so the result keeps its 436px at a root of 16px or
@@ -59,6 +60,7 @@ export function WorkspaceLayout({
           >
             {header && <div className="px-4 pt-4 pb-2 shrink-0">{header}</div>}
             <div
+              ref={scrollFade}
               className={cn(
                 "@min-[52rem]/workspace:flex-1 min-h-0 @min-[52rem]/workspace:overflow-y-auto @min-[52rem]/workspace:overscroll-contain px-4 pb-4 flex flex-col gap-section",
                 !header && "pt-4",

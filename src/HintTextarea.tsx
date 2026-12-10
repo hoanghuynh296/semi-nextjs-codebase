@@ -13,6 +13,7 @@ import { useAnchoredPosition } from "./floating";
 import { useSemiLocale } from "./locale";
 import { useReplyResize } from "./useReplyResize";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export interface HintToken {
   /** Short key or handle ("@s1", "/bao-gia"), or the inserted text itself when `insert` is omitted. Replaces the trigger word. */
@@ -250,6 +251,7 @@ export function HintTextarea({
               maxWidth: "min(24rem, calc(100vw - 16px))",
               maxHeight: pos.maxHeight,
             }}
+            ref={scrollFade}
             className="fixed z-popover overflow-y-auto overscroll-contain bg-panel border border-line rounded-card shadow-overlay p-1.5"
           >
             {matches.map((m, n) => {

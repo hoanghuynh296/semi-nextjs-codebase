@@ -7,6 +7,7 @@ import React from "react";
 import { useSemiLocale } from "./locale";
 import { Icon } from "./Icon";
 import { cn, HIT_AREA } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export const SIDE_PANEL_WIDTH = 320;
 export const SIDE_PANEL_COLLAPSED = 48;
@@ -77,6 +78,7 @@ export function SidePanel({
       </div>
 
       <div
+        ref={scrollFade}
         inert={collapsed}
         className={`h-full flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar relative transition-hover ${
           collapsed ? "opacity-0 pointer-events-none" : "opacity-100 delay-75"

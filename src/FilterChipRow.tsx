@@ -32,6 +32,7 @@ import type { DataTableSort } from "./DataTable";
 import type { SortDef } from "./SearchPill";
 import { currentSearch, patchSearch, subscribeUrl, writeSearch } from "./urlState";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 /** The one filled bulk action shown directly on the filter row in selection mode; every other action goes into •••. */
 export interface BulkAction {
@@ -245,7 +246,7 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
   // FilterPanel (the phone sheet) keeps its boxed checkboxes; popovers are menus: a check in a leading column
   const menu = searchClassName !== PANEL_SEARCH;
   const list = (
-    <div data-semi="FilterOptions" role="group" aria-label={def.label} className={cn("flex flex-col gap-0.5 max-h-72 overflow-y-auto overscroll-contain", menu ? "p-1" : "p-1.5", searchable && "flex-1 min-h-0 pt-0.5", className)}>
+    <div ref={scrollFade} data-semi="FilterOptions" role="group" aria-label={def.label} className={cn("flex flex-col gap-0.5 max-h-72 overflow-y-auto overscroll-contain", menu ? "p-1" : "p-1.5", searchable && "flex-1 min-h-0 pt-0.5", className)}>
       {(searchable ? shown : def.options)?.map((o) => menu ? (
         <label
           key={o.value}

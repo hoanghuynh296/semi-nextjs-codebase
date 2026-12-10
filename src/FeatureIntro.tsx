@@ -10,6 +10,7 @@ import { Button } from "./Button";
 import { useBackdropClose, useDialog } from "./a11y";
 import { useSemiLocale } from "./locale";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export interface FeatureIntroSlide {
   title: string;
@@ -78,6 +79,7 @@ export function FeatureIntro({
 }) {
   const t = useSemiLocale();
   const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(ref.current));
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const storeRef = useRef(store);

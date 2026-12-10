@@ -14,6 +14,7 @@ import { FLOATING_LAYER, type SemiName } from "./a11y";
 import { useSemiLocale } from "./locale";
 import { BTN_ICON, BTN_SUBTLE } from "../styles/buttons";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 /**
  * Short hint for an icon-only control (one line, no interactive content). The trigger keeps its own aria-label;
@@ -227,6 +228,7 @@ function MenuPanel({
   useEffect(() => {
     panelRef.current?.querySelector<HTMLElement>(`[data-idx="${active}"]`)?.focus();
   }, [active, panelRef]);
+  useEffect(() => scrollFade(panelRef.current));
   const step = (dir: 1 | -1) => {
     if (!enabled.length) return;
     const k = enabled.indexOf(active);

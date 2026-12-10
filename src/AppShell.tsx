@@ -33,6 +33,7 @@ import { BTN_PRIMARY } from "../styles/buttons";
 import { SHELL_CARD, SHELL_COLUMN, SHELL_CONTAINER, SHELL_NAV, SHELL_OUTER } from "../styles/surfaces";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
+import { scrollFade } from "./scrollFade";
 
 /** A sub-item under a nav item (a mailbox folder, a saved view). Neutral like the menu: no colour, no count (§4). */
 export interface ShellNavChild {
@@ -955,7 +956,7 @@ export function AppShell({
               </div>
 
               {/* Scrollable nav: sections, then the pinned group; the padding keeps the rail's corner badges visible */}
-              <div className="semi-touch-rail-top flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden px-(--semi-nav-pad) py-4">
+              <div ref={scrollFade} className="semi-touch-rail-top flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden px-(--semi-nav-pad) py-4">
                 {sections.map((section, idx) => {
                   if (!section.loading && (!section.items || section.items.length === 0)) return null;
                   const open = isSectionOpen(section, idx);
@@ -1087,6 +1088,8 @@ export function AppShell({
                   TAB_BAR_PAD only pads the end of the scroll. A non-modal sheet over it (#247): styles/base-global.css */}
               <main
                 id="main"
+                ref={scrollFade}
+                data-fade-inset=""
                 data-shell-card=""
                 data-page={page}
                 className={cn(
@@ -1141,7 +1144,7 @@ export function AppShell({
             {/* tabs mode: the bottom sheet when the app has more routes than fit on MobileTabBar */}
             {hasMoreSheet && moreOpen && (
               <div className="md:hidden fixed inset-0 z-sticky bg-overlay backdrop-blur-sm flex flex-col justify-end pb-16" role="presentation" onClick={() => setMoreOpen(false)}>
-                <div className="bg-panel border-t border-line rounded-t-panel p-4 max-h-[75dvh] overflow-y-auto space-y-3" role="presentation" onClick={(e) => e.stopPropagation()}>
+                <div ref={scrollFade} className="bg-panel border-t border-line rounded-t-panel p-4 max-h-[75dvh] overflow-y-auto space-y-3" role="presentation" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-between px-1">
                     <span className="font-display text-lead font-semibold text-strong">{productName}</span>
                     <button
@@ -1358,7 +1361,7 @@ function PhoneDrawer({
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2 pb-3 flex flex-col gap-4">
+      <div ref={scrollFade} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2 pb-3 flex flex-col gap-4">
         {level ? (
           <ul className="flex flex-col gap-0.5">
             {level.rows.map((c) => {

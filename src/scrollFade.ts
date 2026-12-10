@@ -1,0 +1,72 @@
+// Internal (not exported from index.ts). OWNER EXCEPTION to the no-gradient rule (draft/owner-feedback): a vertical
+// scroller with more below fades its content out at the bottom edge. A mask on the scrolled content, never on the
+// scroller, so its background, border and shadow stay and any surface (page, card, panel; light, dark) works.
+const FADE = 48;
+const bound = new WeakSet<HTMLElement>();
+
+/** Ref callback for a vertical scroll area: `ref={scrollFade}`. A `data-fade-inset` scroller ends the fade above its bottom padding (tab bar). */
+export function scrollFade(el: HTMLElement | null): void {
+  if (!el || bound.has(el) || typeof ResizeObserver === "undefined") return;
+  bound.add(el);
+  const masked = new Set<HTMLElement>();
+  let overlays: HTMLElement[] | null = null; // sticky / fixed descendants, looked up again when the content changes
+
+  const set = (node: HTMLElement, mask: string) => {
+    node.style.setProperty("-webkit-mask-image", mask);
+    node.style.setProperty("mask-image", mask);
+  };
+  const apply = () => {
+    const more = el.scrollHeight - el.clientHeight - el.scrollTop;
+    const next = new Map<HTMLElement, string>();
+    if (more > 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) {
+      let edge = el.getBoundingClientRect().top + el.clientTop + el.clientHeight;
+      if (el.dataset.fadeInset !== undefined) edge -= parseFloat(getComputedStyle(el).paddingBottom) || 0;
+      overlays ??= Array.from(el.querySelectorAll<HTMLElement>('[class*="sticky"],[class*="fixed"]'));
+      // never mask what is pinned over the content (a footer, a fixed layer): the fade ends above a pinned footer
+      const pinned = overlays.filter((p) => {
+        const s = getComputedStyle(p);
+        return s.position === "fixed" || (s.position === "sticky" && s.bottom !== "auto");
+      });
+      for (const p of pinned) {
+        const r = p.getBoundingClientRect();
+        if (getComputedStyle(p).position === "sticky" && r.height && r.bottom >= edge - 24) edge = Math.min(edge, r.top);
+      }
+      const height = Math.min(FADE, more);
+      const paint = (node: Element) => {
+        if (!(node instanceof HTMLElement) || pinned.includes(node)) return;
+        if (getComputedStyle(node).display === "contents" || pinned.some((p) => node.contains(p))) {
+          Array.from(node.children).forEach(paint);
+          return;
+        }
+        const r = node.getBoundingClientRect();
+        if (!r.height || r.bottom <= edge - height) return;
+        const y = edge - r.top;
+        next.set(node, `linear-gradient(to bottom, #000 ${y - height}px, transparent ${y}px)`); // semi-lint-ignore gradient: owner-declared scroll edge fade
+      };
+      Array.from(el.children).forEach(paint);
+    }
+    for (const node of masked) if (!next.has(node)) set(node, "");
+    masked.clear();
+    for (const [node, mask] of next) {
+      set(node, mask);
+      masked.add(node);
+    }
+  };
+
+  const ro = new ResizeObserver(apply);
+  const observe = () => {
+    ro.observe(el);
+    for (const child of Array.from(el.children)) ro.observe(child);
+  };
+  observe();
+  // not `style`: the masks are styles
+  new MutationObserver(() => {
+    overlays = null;
+    observe();
+    apply();
+  }).observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden"] });
+  el.addEventListener("scroll", apply, { passive: true });
+  el.addEventListener("animationend", apply); // a popover or sheet that scales or slides in is measured again
+  el.addEventListener("transitionend", apply);
+  // the listeners and observers live on the element and go with it
+}

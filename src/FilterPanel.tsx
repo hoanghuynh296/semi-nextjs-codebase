@@ -18,6 +18,7 @@ import type { FilterDef } from "./filterParams";
 import type { SortDef } from "./SearchPill";
 import { cn } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
+import { scrollFade } from "./scrollFade";
 
 const ROW = "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider";
 const SEG =
@@ -313,7 +314,7 @@ export function FilterPanel({
             {t.clearFilters}
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain">
+        <div ref={scrollFade} className="flex-1 overflow-y-auto overscroll-contain">
           {sort && (
             <div className={cn(section, "px-4 py-3")} role="group" aria-labelledby={`${titleId}-sort`}>
               <h3 id={`${titleId}-sort`} className="text-ui font-medium text-muted pb-2">

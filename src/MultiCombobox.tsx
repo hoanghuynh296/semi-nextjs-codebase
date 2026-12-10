@@ -16,6 +16,7 @@ import { normalizeSearch } from "./listQuery";
 import { useSemiLocale } from "./locale";
 import { FIELD_INPUT } from "../styles/surfaces";
 import { cn, HIT_AREA } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export interface MultiComboboxOption {
   value: string;
@@ -391,6 +392,7 @@ export function MultiCombobox({
               className={FIELD_INPUT}
             />
             <div
+              ref={scrollFade}
               id={listId}
               role="listbox"
               aria-multiselectable={single ? undefined : true}
