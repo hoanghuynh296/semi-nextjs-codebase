@@ -410,16 +410,28 @@ test("icons · the sort icon of a table header takes the same width on a touch s
   for (const touch of [true, false])
     await at(browser, ["820", 820, 1180, touch], async (page) => {
       await page.goto("/components/data-table/");
+      // the server HTML shows every column; the tables fold only once React has hydrated them (late on a slow machine)
+      await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("main table")].every((t) => Object.keys(t).some((k) => k.startsWith("__reactFiber$"))))).toBe(true);
       for (const id of ["dense", "standard"])
         for (const density of ["regular", "compact"]) {
           await textSize(page, id, density);
-          // found and measured in one call: a locator does it in two, and a table that folds in between (it does once React
-          // has hydrated, which is late on a slow machine) takes a header out of the page, with no styles left to read
-          const heads = await page.evaluate(() =>
-            [...document.querySelectorAll("main th button:has(> svg)")]
-              .filter((b) => b.checkVisibility({ visibilityProperty: true }))
-              .map((b) => Math.round((parseFloat(getComputedStyle(b).columnGap) + b.querySelector("svg")!.getBoundingClientRect().width) * 10) / 10),
-          );
+          // found and measured in one call: a locator does it in two, and a table that folds in between takes a header out
+          // of the page, with no styles left to read. A new text size refolds after a ResizeObserver callback and a React
+          // render: measured until two frames in a row agree.
+          const heads = await page.evaluate(async () => {
+            const read = () =>
+              [...document.querySelectorAll("main th button:has(> svg)")]
+                .filter((b) => b.checkVisibility({ visibilityProperty: true }))
+                .map((b) => Math.round((parseFloat(getComputedStyle(b).columnGap) + b.querySelector("svg")!.getBoundingClientRect().width) * 10) / 10);
+            const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+            await document.fonts.ready;
+            let [prev, next] = [read(), [] as number[]];
+            for (let i = 0; i < 50; i++, prev = next) {
+              await frame();
+              if ((next = read()).join() === prev.join()) break;
+            }
+            return next;
+          });
           expect(heads.length).toBeGreaterThan(2);
           const key = `${id} ${density}`;
           if (touch) measured[key] = heads;
