@@ -218,7 +218,7 @@ function ToastCard({ item, scale }: { item: ToastItem; scale: number }) {
       className="pointer-events-auto w-full sm:w-[360px] bg-panel border border-line rounded-card shadow-overlay p-3 flex items-start gap-2.5"
     >
       <span className={cn("mt-px w-6 h-6 rounded-control border flex items-center justify-center shrink-0", s.surface, s.fg)}>
-        {item.pending ? <Spinner className="icon-sm" /> : <Icon name={s.icon} size="sm" />}
+        {item.pending ? <Spinner className="icon-sm" /> : <Icon name={s.icon} filled size="sm" />}
       </span>
       <div className="flex-1 min-w-0">
         <div className="text-ui font-medium text-strong">{item.title}</div>

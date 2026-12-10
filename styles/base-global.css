@@ -107,7 +107,7 @@
   50% { opacity: 0.6; }
 }
 .shimmer {
-  background-color: var(--color-raised);
+  background-color: var(--color-track);
   animation: semi-pulse var(--motion-pulse) infinite;
 }
 

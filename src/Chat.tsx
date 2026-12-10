@@ -119,7 +119,7 @@ export function ChatError({
   return (
     <div data-semi={semi} role={tone === "danger" ? "alert" : "status"} className="self-start flex gap-2 max-w-[96%]">
       <span className={cn("w-6 h-6 rounded-control border flex items-center justify-center shrink-0", s.surface, s.fg)}>
-        <Icon name="alert" size="sm" />
+        <Icon name="alert" filled size="sm" />
       </span>
       <div className="min-w-0 flex flex-col items-start gap-1.5">
         {/* body colour like Alert: tone text on its tint misses AA on canvas in light mode */}

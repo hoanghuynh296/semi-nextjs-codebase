@@ -152,7 +152,7 @@ export function Switch({
         "relative shrink-0 rounded-full border transition-hover motion-safe:active:scale-[0.98] disabled:active:scale-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed p-px",
         track,
         HIT_AREA,
-        checked ? "bg-inverted hover:bg-inverted-hover border-transparent" : "bg-raised hover:bg-raised-2 border-line hover:border-line-hover",
+        checked ? "bg-inverted hover:bg-inverted-hover border-transparent" : "bg-track border-line hover:border-line-hover",
         FOCUS_RING,
         !label && !description && className,
       )}

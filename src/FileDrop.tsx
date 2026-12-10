@@ -252,7 +252,7 @@ export function FileDrop({
                 )}
                 {item.status === "error" && <p className="text-ui text-danger-fg mt-0.5">{item.error ?? t.fileFailed}</p>}
               </div>
-              {item.status === "done" && <Icon name="check" size="sm" className="icon-unset-4 shrink-0 text-success-fg" title={t.fileDone} />}
+              {item.status === "done" && <Icon name="check" filled size="sm" className="icon-unset-4 shrink-0 text-success-fg" title={t.fileDone} />}
               {item.status === "error" && onRetry && (
                 <Button variant="subtle" size="sm" icon="refresh" onClick={() => onRetry(item.id)}>
                   {t.fileRetry}

@@ -36,7 +36,7 @@ export function Alert({
   const s = STATUS_ICON[tone];
   return (
     <div data-semi={semi} role={tone === "danger" ? "alert" : "status"} className={cn("rounded-card border p-3 flex items-start gap-2.5", s.surface, className)}>
-      <Icon name={icon ?? s.icon} size="md" className={cn("mt-px shrink-0", s.fg)} />
+      <Icon name={icon ?? s.icon} filled size="md" className={cn("mt-px shrink-0", s.fg)} />
       <div className="flex-1 min-w-0 space-y-1">
         {title && <div className={cn("text-ui font-medium", s.fg)}>{title}</div>}
         {children && <div className="text-ui text-body leading-relaxed">{children}</div>}
@@ -102,7 +102,7 @@ export function Progress({
         aria-valuemax={max}
         aria-valuenow={value}
         aria-label={typeof label === "string" ? label : ariaLabel}
-        className={cn("relative w-full overflow-hidden rounded-full bg-raised", size === "sm" ? "h-1" : "h-1.5")}
+        className={cn("relative w-full overflow-hidden rounded-full bg-track", size === "sm" ? "h-1" : "h-1.5")}
       >
         <div
           className={cn("h-full rounded-full transition-[width] duration-300", PROGRESS_FILL[tone], pct === undefined && "w-1/3 absolute progress-indeterminate")}
@@ -165,7 +165,7 @@ export function Avatar({
           .join("") || "?";
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const surface = tone === "neutral" ? "bg-raised border-line text-strong" : cn("border-transparent", BADGE_SURFACE[AVATAR_TONES[h % AVATAR_TONES.length]]);
+  const surface = tone === "neutral" ? "bg-track border-line text-strong" : cn("border-transparent", BADGE_SURFACE[AVATAR_TONES[h % AVATAR_TONES.length]]);
   const cls = cn("inline-flex items-center justify-center rounded-full shrink-0 overflow-hidden font-medium select-none border", AVATAR_SIZE[size], className);
   const label = trimmed || "?";
   if (src) {

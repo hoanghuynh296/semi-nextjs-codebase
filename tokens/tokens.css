@@ -329,6 +329,7 @@
   --color-panel: var(--semi-panel); /* Nav panel, content card, sub-nav card, modal, popover */
   --color-field: var(--semi-field); /* Input fill at rest */
   --color-field-focus: var(--semi-field-focus); /* Input fill on focus (one step darker) */
+  --color-track: var(--semi-track); /* Neutral fill that must show on any surface (progress and slider track, skeleton, off switch, gray tiles): translucent, so it never equals what it sits on */
   --color-raised: var(--semi-raised); /* Segmented track, toolbar buttons, nav group dividers */
   --color-raised-2: var(--semi-raised-2); /* Active pill of a segmented control (on the raised track) */
   --color-panel-0: var(--semi-panel-0); /* Surface step 0 (C-030): the outer canvas. Same value as canvas (canvas is its alias) */
@@ -450,6 +451,7 @@
   --semi-panel: #1a1a1a;
   --semi-field: #222222;
   --semi-field-focus: #161616;
+  --semi-track: color-mix(in oklab, var(--semi-contrast) 15%, transparent);
   --semi-raised: #2b2b2b;
   --semi-raised-2: #424242;
   --semi-panel-0: var(--semi-canvas);
@@ -572,6 +574,7 @@
   --semi-panel: #ffffff;
   --semi-field: #ffffff;
   --semi-field-focus: #f7f7f7;
+  --semi-track: color-mix(in oklab, var(--semi-contrast) 14%, transparent);
   --semi-raised: #e6e6e6;
   --semi-raised-2: #ffffff;
   --semi-panel-0: var(--semi-canvas);
@@ -694,6 +697,7 @@
     --semi-panel: #ffffff;
     --semi-field: #ffffff;
     --semi-field-focus: #f7f7f7;
+    --semi-track: color-mix(in oklab, var(--semi-contrast) 14%, transparent);
     --semi-raised: #e6e6e6;
     --semi-raised-2: #ffffff;
     --semi-panel-0: var(--semi-canvas);
@@ -928,6 +932,7 @@
   --color-panel: var(--semi-panel);
   --color-field: var(--semi-field);
   --color-field-focus: var(--semi-field-focus);
+  --color-track: var(--semi-track);
   --color-raised: var(--semi-raised);
   --color-raised-2: var(--semi-raised-2);
   --color-panel-0: var(--semi-panel-0);

@@ -28,7 +28,7 @@ export const chipClass = (active: boolean) => (active ? CHIP_ON : CHIP_OFF);
 export const chipIconClass = (tone: TileTone = "green") => TONE_TEXT[tone];
 
 /** Static tag (a filament's brand / type on a card): same neutral background for every tag, no border. */
-export const TAG = "inline-flex items-center gap-1.5 h-6 px-2 rounded-full bg-field text-chrome font-medium text-muted";
+export const TAG = "inline-flex items-center gap-1.5 h-6 px-2 rounded-full bg-track text-chrome font-medium text-body";
 
 /** Solid dot in a tone (material / category chips and tags). */
 export const TONE_DOT: Record<TileTone, string> = {

@@ -122,7 +122,7 @@ export function Slider(props: SliderProps) {
         {showValue && <span className="text-ui font-medium text-strong tabular-nums">{values.map(format).join(" – ")}</span>}
       </div>
       <div ref={trackRef} onPointerDown={onPointerDown} className={cn("relative h-5 touch-none select-none", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
-        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-raised" />
+        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-track" />
         <div className="absolute top-1/2 -translate-y-1/2 h-1.5 rounded-full bg-inverted" style={{ left: `${lo}%`, width: `${hi - lo}%` }} />
         {values.map((v, i) => (
           <div
