@@ -1255,15 +1255,15 @@
   --semi-text-input-compact: 0.875rem;
   --semi-text-input-compact--line-height: calc(22 / 14);
   --semi-icon-xs: 0.75rem;
-  --semi-icon-xs-stroke: 1.75;
+  --semi-icon-xs-stroke: 2.4;
   --semi-icon-sm: 0.9375rem;
-  --semi-icon-sm-stroke: 1.6;
+  --semi-icon-sm-stroke: 2.1;
   --semi-icon-md: 1rem;
-  --semi-icon-md-stroke: 1.9;
+  --semi-icon-md-stroke: 2;
   --semi-icon-md-control: 1rem;
-  --semi-icon-md-control-stroke: 1.9;
+  --semi-icon-md-control-stroke: 2;
   --semi-icon-lg: 1.25rem;
-  --semi-icon-lg-stroke: 1.4;
+  --semi-icon-lg-stroke: 1.8;
   --semi-icon-xl: 1.5rem;
   --semi-icon-xl-stroke: 1.75;
 }
@@ -1382,7 +1382,7 @@
   width: var(--semi-icon-xs, var(--semi-icon-unset, --spacing(3)));
   height: var(--semi-icon-xs, var(--semi-icon-unset, --spacing(3)));
   &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
-    stroke-width: var(--semi-icon-stroke, var(--semi-icon-xs-stroke));
+    stroke-width: calc(var(--semi-icon-stroke, var(--semi-icon-xs-stroke)) * var(--semi-icon-weight, 1));
   }
 }
 
@@ -1392,7 +1392,7 @@
   width: var(--semi-icon-sm, var(--semi-icon-unset, --spacing(3.5)));
   height: var(--semi-icon-sm, var(--semi-icon-unset, --spacing(3.5)));
   &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
-    stroke-width: var(--semi-icon-stroke, var(--semi-icon-sm-stroke));
+    stroke-width: calc(var(--semi-icon-stroke, var(--semi-icon-sm-stroke)) * var(--semi-icon-weight, 1));
   }
 }
 
@@ -1402,7 +1402,7 @@
   width: var(--semi-icon-md, var(--semi-icon-unset, --spacing(4)));
   height: var(--semi-icon-md, var(--semi-icon-unset, --spacing(4)));
   &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
-    stroke-width: var(--semi-icon-stroke, var(--semi-icon-md-stroke));
+    stroke-width: calc(var(--semi-icon-stroke, var(--semi-icon-md-stroke)) * var(--semi-icon-weight, 1));
   }
 }
 
@@ -1412,7 +1412,7 @@
   width: var(--semi-icon-md-control, var(--semi-icon-unset, --spacing(4)));
   height: var(--semi-icon-md-control, var(--semi-icon-unset, --spacing(4)));
   &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
-    stroke-width: var(--semi-icon-stroke, var(--semi-icon-md-control-stroke));
+    stroke-width: calc(var(--semi-icon-stroke, var(--semi-icon-md-control-stroke)) * var(--semi-icon-weight, 1));
   }
 }
 
@@ -1422,7 +1422,7 @@
   width: var(--semi-icon-lg, var(--semi-icon-unset, --spacing(5)));
   height: var(--semi-icon-lg, var(--semi-icon-unset, --spacing(5)));
   &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
-    stroke-width: var(--semi-icon-stroke, var(--semi-icon-lg-stroke));
+    stroke-width: calc(var(--semi-icon-stroke, var(--semi-icon-lg-stroke)) * var(--semi-icon-weight, 1));
   }
 }
 
@@ -1432,7 +1432,7 @@
   width: var(--semi-icon-xl, var(--semi-icon-unset, --spacing(6)));
   height: var(--semi-icon-xl, var(--semi-icon-unset, --spacing(6)));
   &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
-    stroke-width: var(--semi-icon-stroke, var(--semi-icon-xl-stroke));
+    stroke-width: calc(var(--semi-icon-stroke, var(--semi-icon-xl-stroke)) * var(--semi-icon-weight, 1));
   }
 }
 

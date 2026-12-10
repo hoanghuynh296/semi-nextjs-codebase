@@ -64,7 +64,7 @@ export function Badge({
       className={cn(toneCls, sizeCls, className)}
       {...props}
     >
-      {iconName && <Icon name={iconName} filled={!overlay && tone !== "gray"} size="xs" className={cn("shrink-0", !overlay && BADGE_ICON[tone])} />}
+      {iconName && <Icon name={iconName} filled={!overlay} size="xs" className={cn("shrink-0", !overlay && BADGE_ICON[tone])} />}
       <span>{children}</span>
     </span>
   );

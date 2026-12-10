@@ -477,9 +477,9 @@ export function Icon({
       className={cn("shrink-0", role, cls)}
       fill={solid ? "currentColor" : "none"}
       stroke={solid ? "none" : "currentColor"}
-      strokeWidth={strokeWidth ?? 1.75}
-      // a stroke the caller sets also wins over the role's (a role reads this variable first); without a role nothing is added
-      style={strokeWidth === undefined || !(role || /(?:^|[\s:])icon-(?:xs|sm|md|lg|xl)/.test(cls)) ? undefined : ({ "--semi-icon-stroke": strokeWidth } as React.CSSProperties)}
+      strokeWidth={strokeWidth ?? 2}
+      // the stylesheet draws the stroke (it follows the weight of the text beside the icon), so a caller's value goes through the variable
+      style={strokeWidth === undefined ? undefined : ({ "--semi-icon-stroke": strokeWidth } as React.CSSProperties)}
       viewBox="0 0 24 24"
       aria-hidden={!title}
       role={title ? "img" : undefined}

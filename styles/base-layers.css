@@ -64,6 +64,15 @@
   }
 }
 
+/* Icon stroke follows the weight of the text beside it (Apple HIG): 400-500 is the default, semibold and bold thicken it,
+   whether the weight is set on a parent or on a sibling of the icon. */
+@layer base {
+  [data-semi="Icon"] { stroke-width: calc(var(--semi-icon-stroke, 2) * var(--semi-icon-weight, 1)); }
+  :where(.font-normal, .font-medium) { --semi-icon-weight: 1; }
+  :where(.font-semibold, h1, h2, h3, h4, th), :where(:has(> [data-semi="Icon"]):has(> .font-semibold)) { --semi-icon-weight: 1.12; }
+  :where(.font-bold, strong, b), :where(:has(> [data-semi="Icon"]):has(> .font-bold, > strong, > b)) { --semi-icon-weight: 1.25; }
+}
+
 @layer base {
   html, body {
     background-color: var(--color-app);
