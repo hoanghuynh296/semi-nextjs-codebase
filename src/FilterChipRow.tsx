@@ -103,7 +103,7 @@ const CHIP =
   "shrink-0 inline-flex items-center gap-1.5 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-3 rounded-full text-control font-medium whitespace-nowrap transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer";
 // a fixed width, so the popover does not jump while the list is filtered
 const SEARCH_WIDTH = 320;
-const SEARCH_PANEL = "p-0 flex flex-col overflow-hidden w-80 max-w-[calc(100vw-16px)]";
+const SEARCH_PANEL = "p-0 flex flex-col overflow-hidden w-80 sm:w-96 max-w-[calc(100vw-16px)]";
 const CHIP_ON = "bg-inverted text-on-inverted hover:bg-inverted-hover";
 const CHIP_OFF = "bg-subtle-button text-body hover:text-strong hover:bg-tint-hover";
 
@@ -229,19 +229,28 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
   const list = (
     <div data-semi="FilterOptions" role="group" aria-label={def.label} className={cn("flex flex-col gap-0.5 p-1.5 max-h-72 overflow-y-auto overscroll-contain", searchable && "flex-1 min-h-0 pt-0.5", className)}>
       {(searchable ? shown : def.options)?.map((o) => (
-        <div key={o.value} className="flex items-center gap-2 min-h-9 px-2 rounded-control hover:bg-tint transition-hover">
+        <div key={o.value} className="shrink-0 flex items-start gap-2 min-h-9 px-2 rounded-control hover:bg-tint transition-hover">
           <Checkbox
             checked={def.selected.includes(o.value)}
             onChange={(c) => toggle(o.value, c)}
             label={
-              <span className="inline-flex items-center gap-2">
-                {o.icon && <Icon name={o.icon} size="md" className="text-muted shrink-0" />}
-                {o.label}
+              <span className="inline-flex items-start gap-2">
+                {o.icon && (
+                  <span className="h-[1lh] shrink-0 flex items-center">
+                    <Icon name={o.icon} size="md" className="text-muted" />
+                  </span>
+                )}
+                <span className="min-w-0 break-words">{o.label}</span>
               </span>
             }
             className="flex-1 min-w-0 py-1.5"
           />
-          {o.count !== undefined && <span className="text-chrome text-muted tabular-nums">{o.count}</span>}
+          {o.count !== undefined && (
+            // on the label's first line: one text-ui line high, below the same padding as the label (Checkbox ROW_HIT)
+            <span className="shrink-0 py-1.5 pointer-coarse:max-sm:py-3 semi-touch:py-3 text-ui">
+              <span className="h-[1lh] flex items-center text-chrome text-muted tabular-nums">{o.count}</span>
+            </span>
+          )}
         </div>
       ))}
       {searchable && shown.length === 0 && <NoResults />}

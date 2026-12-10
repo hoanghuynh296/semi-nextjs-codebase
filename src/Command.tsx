@@ -227,9 +227,9 @@ export function Command({
                 onClick={(e) => (e.metaKey || e.ctrlKey ? newTab(it) : run(it))}
                 onAuxClick={(e) => e.button === 1 && it.href && newTab(it)}
                 className={cn(
-                  "flex items-center rounded-control text-ui cursor-pointer",
+                  "shrink-0 flex items-center rounded-control text-ui cursor-pointer",
                   "semi-touch:min-h-(--semi-touch-target)",
-                  lg ? "gap-3 px-2.5 py-2" : cn("gap-2.5 px-2.5", it.hint ? "py-1.5" : "h-9"),
+                  lg ? "gap-3 px-2.5 py-2" : cn("gap-2.5 px-2.5", it.hint ? "py-1.5" : "min-h-9 py-1.5"),
                   it.disabled ? "opacity-40 cursor-not-allowed" : index === active ? "bg-item-selected text-strong" : "text-body",
                 )}
               >

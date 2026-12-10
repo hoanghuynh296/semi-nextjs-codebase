@@ -230,7 +230,7 @@ export function MultiCombobox({
         onClick={() => !opt.disabled && toggle(opt.value)}
         onPointerEnter={() => !opt.disabled && setActive(i)}
         className={cn(
-          "w-full min-h-control semi-touch:min-h-(--semi-touch-target) px-2.5 py-1.5 rounded-control text-ui transition-hover flex items-center gap-2.5 select-none",
+          "w-full shrink-0 min-h-control semi-touch:min-h-(--semi-touch-target) px-2.5 py-1.5 rounded-control text-ui transition-hover flex items-center gap-2.5 select-none",
           opt.disabled
             ? "opacity-40 cursor-not-allowed text-muted"
             : isActive
@@ -244,7 +244,7 @@ export function MultiCombobox({
           <span
             aria-hidden
             className={cn(
-              "w-4 h-4 rounded-chip border flex items-center justify-center shrink-0 transition-hover",
+              "w-4 h-4 self-start mt-[calc((1lh-1rem)/2)] rounded-chip border flex items-center justify-center shrink-0 transition-hover",
               checked ? "bg-inverted border-transparent text-on-inverted" : "bg-field border-control-line",
             )}
           >
@@ -255,7 +255,7 @@ export function MultiCombobox({
           <span className="block break-words">{opt.label}</span>
           {opt.hint && <span className="block text-chrome text-muted break-words">{opt.hint}</span>}
         </span>
-        {single && <span aria-hidden className="w-4 h-4 flex items-center justify-center shrink-0">{checked && <Icon name="check" size="sm" />}</span>}
+        {single && <span aria-hidden className="w-4 h-4 self-start mt-[calc((1lh-1rem)/2)] flex items-center justify-center shrink-0">{checked && <Icon name="check" size="sm" />}</span>}
       </div>
     );
   };
