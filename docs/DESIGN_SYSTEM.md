@@ -17,7 +17,7 @@ Every rule, token and component below is shipped in 1.0.0; never build a local s
 ## 0. The 1.0 look in one page
 
 A **restrained product UI, dark and light**: a neutral grey frame, panels and cards that separate by tone (no borders,
-no shadows), 12px meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around 14px content, headings that are not bold, ordinary actions in neutral
+no shadows), meta (`text-chrome`) and chrome you press (`text-control`, 1.5.0+) around the content, quiet headings, ordinary actions in neutral
 buttons and the brand colour on very few things. Few words; icons where they help scanning.
 
 ### Brand colour rule
@@ -74,27 +74,49 @@ decisions C-006, C-008.
 
 ### Core principles
 
-- **Few words, icons where they help scanning.** Nav items, actions, statuses and empty states carry an icon; a label,
-  a row or a card title does not need one (§19). No subtitle or caption under page titles, no caption that repeats what
-  an icon says.
-- **Flat, no glow, no gradients.** Depth comes from the neutral surface steps (§2); emphasis ("on", active, selected)
-  comes from a neutral fill (`bg-inverted`, `bg-item-selected`, `bg-item-checked`) or a `border-outline-line` border.
-  Skeletons pulse quietly by opacity (`motion-pulse`), never a gradient shimmer. **One exception (C-022): the scroll
-  edge effect**, a soft fade from the panel colour on the edge of a scrolling area where more content continues (only
-  that side, gone at the end of the scroll), like Apple's. It is `SCROLL_EDGE` + `useScrollEdges` (§14), built into
-  `Modal`, `Drawer` and `confirmDialog`; never a hand-written gradient or blur (`semi-lint` `gradient`, `glow`).
-- **Neutral chrome, colour on content.** The nav is neutral (grey 16px icons, the active item `bg-item-selected
-  text-strong`). Colour goes where it helps reading content: a status badge, a coloured dot on a filter chip, a tile
-  tone. The brand colour follows the rule above.
-- **Space first, then frames.** Group with white space; a card (`rounded-card`) only for one thing people act on. At most
-  three frames inside each other, one line between two things (§4c).
-- **One look.** Every brand and app shares the same neutrals, radii, control sizes and type scale (`TOKENS.md`). There
-  are no styles and no `data-style` since 1.0. A brand changes its two fills, its fonts, its logo and its voice; a
-  product changes its density, type scale and text size (§19).
-- **Phone first.** No horizontal page scroll at 375px; touch targets 44px; fields you type in are 16px below `sm`.
-- **No scrollbars.** Hidden everywhere (`base.css`); areas still scroll.
+The rules the rest of this file applies. They are principles: a case named here or below is an example, not the
+list of cases; judge a new case from the principle and the project. Each rule is written once, here or in its section;
+other documents point here.
+
+1. **As little text as possible.** Where an icon, an image or a chart says it, use that. A good screen is understood at a
+   glance with no explanation: no subtitle under a page title, no caption that repeats what an icon says, no help text
+   for what the control already shows. A value shown as an icon keeps an accessible name.
+2. **Say each thing once.** What the screen already shows (a title, a crumb, a column, a selected tab) is not repeated
+   beside it.
+3. **Show what the task needs.** A list or a table shows only what is needed to find, compare and act on a row; the rest
+   is in the record. Sensitive or unneeded data stays in the detail view; where knowing it exists helps, show that it
+   exists, never the value (a people list that marks who has a phone number, not the number). More appears when asked for.
+4. **Protect by risk.** An action that is dangerous (what it can cost the person or others if it was a mistake: their
+   data, something sensitive, money; judge it from the project) asks first **and** still offers undo. Every other
+   action runs at once and offers undo, with no question (§14c).
+5. **Space shows relationship.** Related things sit close and different roles further apart; two blocks of different roles
+   never touch. A label sits nearer what it names than anything else. Group inside a box by space, not more boxes. A
+   control without an edge needs more room around it. A pinned thing clears the system areas and covers no content.
+6. **Hierarchy is seen.** Each level differs from the next in size, weight or colour; alignment and indent show what
+   belongs to what.
+7. **Nothing hides by accident.** Reflow and wrap before cutting; truncation is the last resort, and the full text is
+   reachable without hover. Text meant to be read keeps a readable line width and loose leading; text a person may copy
+   is selectable.
+8. **A fill never equals the surface under it.** A track, a chip, a stripe or a selected row must be visible on whatever
+   it lands on.
+9. **Colour means something.** Neutral by default; the brand marks the one main thing (rule above); status colour marks a
+   status.
+10. **Scrolling is one continuous gesture, and one layer sticks.** A pinned bar never stops, jumps or flickers the page;
+    where something already holds the top, nothing else sticks. A cut-off scroll area or row fades at the cut edge to
+    say there is more.
+11. **One look, phone first.** Every brand and app shares the neutrals, radii, control sizes and type scale (`TOKENS.md`);
+    there are no styles and no `data-style`. No horizontal page scroll at 375px; below 640px touch targets are 44px and
+    typed text is 16px; from 640px a touch screen looks like the desktop.
+
+Two more that follow from them:
+
+- **Flat, no glow, no gradients.** Depth comes from the neutral surface steps (§2); "on", active and selected are a
+  neutral fill or a `border-outline-line` border. Skeletons pulse by opacity. **One exception: an edge fade that says
+  there is more content** (a scroll area's bottom edge, a row's cut side, the edges of a `Modal`'s body), and Semi draws
+  it (§14); never a decoration, never a gradient or blur of your own (`semi-lint` `gradient`, `glow`).
 - **App-styled controls only.** No native `<select>`, `<input type="date">` or `type="number"` (their OS popups ignore
-  the theme): `CustomSelect`, `DatePicker`, `NumberInput`; no `<input type="color">`: `ColorInput`.
+  the theme): `CustomSelect`, `DatePicker`, `NumberInput`; no `<input type="color">`: `ColorInput`. No scrollbars
+  (`base.css` hides them; areas still scroll).
 
 ## 1. Typography
 
@@ -104,10 +126,10 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 |---|---|
 | Hero | `font-display text-hero font-normal text-strong` (36, 32 below sm) |
 | Reading-page title (one column) | `font-display text-title-xl font-medium text-strong` (44) |
-| Page title of a work page, in its content card | `text-figure font-normal text-strong` (18 / 400), on the row of the page's main action (`PageTitle`, default `variant="work"`) |
-| Big text tabs | `font-display text-tab-xl font-normal` (28, 24 below sm; weight 400 in the brand display face; active `decoration-primary`, inactive `opacity-20`) |
+| Page title of a work page, in its content card | `text-page-title font-medium text-strong` (22 / 500, above the section heading), on the row of the page's main action (`PageTitle`, default `variant="work"`) |
+| Big text tabs | `font-display text-tab-xl font-bold` (28, 24 below sm; weight 700, fixed; active `decoration-primary`, inactive `opacity-20`); drawn by `TextTabs` only |
 | Section heading | `text-section text-strong` (20 / 500 from the token) |
-| Card title, lead text | `text-lead font-medium text-strong` (15) |
+| Title of a card, dialog, drawer, reader or panel | `text-lead font-semibold text-strong` (16 / 22) |
 | **Content**: list and table rows, form labels and help, field values, buttons, menu items, dialog text, body | `text-ui` (**14**) `text-body` / `text-muted` |
 | **Meta**, not pressed: times, counts, hints, kbd, badges, tooltips | `text-chrome` (**12**) `text-body` / `text-muted` |
 | **Chrome you press**: a nav item, a breadcrumb link, a toolbar compact button, a section tab, a segment, a small chip; never a form label | `text-control` (**12** under `legacy`, 13 / 15 under the default dense, 1.5.0+; older: `text-chrome`; §19) |
@@ -120,8 +142,9 @@ Names and values: **`TOKENS.md`** "Type scale" (the contract; values in `tokens/
 
 - **Two UI sizes (C-011):** content is 14px (`text-ui`); only the shell chrome around the work is 12px
   (`text-control` where it is pressed, `text-chrome` for the rest). When unsure, it is content. `TOKENS.md` lists which Semi piece uses which.
-- **Headings are not bold.** 400 and 500 do almost everything (`font-title` is 500); 600 only for overlines, "n đã chọn"
-  and a few emphasised labels; 700 only in count badges. Never `font-bold`.
+- **Weights.** 400 and 500 do almost everything (`font-title` is 500); 600 for `text-lead` titles, overlines, "n đã
+  chọn" and a few emphasised labels; 700 only in count badges and the big `TextTabs`, both drawn by Semi. App code never
+  writes `font-bold`. A brand display face has a 700 (the kit loads it).
 - **Two families.** `font-sans` (the UI face: brand `fonts.sans`, default Geist) for everything; `font-display` (brand
   `fonts.display`, falling back to the UI sans) only for the hero, reading-page titles, big tabs and editorial section
   heads. Tracking −0.01em on display sizes from 20px (in the tokens).
@@ -160,6 +183,11 @@ and light. Full list with values: **`TOKENS.md`**.
   selected option), `bg-item-checked` (checked rows or cards in selection mode); a checked control is `bg-inverted`.
   Light row states step hover < checked < selected, each visible on a card (C-010).
 - **Focus is neutral:** `ring-focus` / `border-focus` (the strong text colour, ≥ 3:1 everywhere), never the brand.
+- **Neutral fills that must show anywhere** (a progress or slider track, a skeleton, an off switch, a grey tile) are
+  `bg-track`, translucent, so they never equal what they sit on (principle 8).
+- **Status icons** take a brighter tone than status text in light (`text-*-fg` on the text; an icon inside it gets
+  `--semi-*-icon` from `base.css`, 3:1). Status and avatar hues are Apple's system colours (`color-chip-*`, private:
+  `Badge` and `Avatar` draw them).
 - There is **no brand-derived colour**: no tinted greys, no `accent-*`, no `primary-50…900` scale (removed in 1.0;
   `MIGRATION-1.0.md`).
 
@@ -350,7 +378,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   ordinary primary button with the app's label and icon, a `Menu` when it has `items`, its icon with a Tooltip in the
   rail; or your own slot) · the groups (`sections`, `pinned`) separated by a 24px spacer with a 1px `bg-raised` line,
   labels `text-nav-label` (10 / 500, uppercase, normal tracking, `text-faint`) in an h32 row with optional 16px icon actions (`section.right`) · the
-  **bottom row** pinned to the bottom (`tools`: 32×32 ghost icon buttons 4px apart (12px with a coarse pointer: four in a row, a fifth wraps, §18) with a Tooltip and an optional
+  **bottom row** pinned to the bottom (`tools`: 32×32 ghost icon buttons 4px apart (on a touch phone they are 44px) with a Tooltip and an optional
   `count` badge, brand-filled, "99+"; `toolsMenu` in a ••• Menu), stacked in the rail. Items are h32, 4px apart,
   `rounded-control`, `text-control` 500, icon 16; inactive `text-muted`, hover `bg-item-hover`, active
   `bg-item-selected text-strong`, the fill cross-fading with `transition-nav`. Brand colour in the shell: only the main
@@ -416,13 +444,18 @@ Inside the content card, pick one of four layouts with `<Page layout="work" | "r
 
 **Vertical rhythm** (owned by `Page`, `PageSection` and `PageGrid`, so pages set no margins on these joins): 32px from the card top to the header block · 28px from the title or tabs to the intro (or toolbar) · 16px from the filter row to the list · 32px between blocks · 16px from a section heading (`PageSection`) to its content · 8px inside grids (`PageGrid`) and cards.
 
-**Page title.** A work page's title (`PageTitle`, default `variant="work"`) is 18 / 400 UI sans (`text-figure font-normal text-strong`) on the same row as the page's main action (`actions`: an `inverse` or `primary` button); a one-column reading page can opt into `variant="reading"` (`text-title-xl`, 44 / 500 display face); a page with 2–4 sub-pages uses big `TextTabs` as its heading. One `h1` per page. A work title (`PageTitle`, `Page title`, a plain-text `SubpageToolbar title`) that is plain text never loses its meaning to an ellipsis on the first line (#242): it wraps to two lines, and a longer one is clamped with the toggle of `Modal` / `Drawer` titles (after the heading, by keyboard, 44px on touch; only after mount and only while the title is cut). There is no prop for it. Plain text is a string, a number, fragments of them, and inline text elements (`b`, `strong`, `em`, `i`, `mark`, `span`, `time`) without a class or style. Any other title (a component such as a `Badge`, an element with a class or style, a block, a picture, `br`) is cut on one line (two on touch under a text size, #262), without a toggle: pass a long title as a string or plain text. An expanded `SubpageToolbar` title scrolls past 40% of the screen, because its row is sticky. `Page` provides the shared anatomy slots (`title`, `actions`, `tabs`, `intro`, `toolbar`, `children`, `footer`) so pages fill slots instead of hand-building headers.
+**Page title.** A work page's title (`PageTitle`, default `variant="work"`) is 22 / 500 UI sans (`text-page-title font-medium text-strong`) on the same row as the page's main action (`actions`: an `inverse` or `primary` button); a one-column reading page can opt into `variant="reading"` (`text-title-xl`, 44 / 500 display face); a page with 2–4 sub-pages uses big `TextTabs` as its heading. One `h1` per page. A work title (`PageTitle`, `Page title`, a plain-text `SubpageToolbar title`) that is plain text never loses its meaning to an ellipsis on the first line (#242): it wraps to two lines, and a longer one is clamped with the toggle of `Modal` / `Drawer` titles (after the heading, by keyboard, 44px on touch; only after mount and only while the title is cut). There is no prop for it. Plain text is a string, a number, fragments of them, and inline text elements (`b`, `strong`, `em`, `i`, `mark`, `span`, `time`) without a class or style. Any other title (a component such as a `Badge`, an element with a class or style, a block, a picture, `br`) is cut on one line (two on touch under a text size, #262), without a toggle: pass a long title as a string or plain text. An expanded `SubpageToolbar` title scrolls past 40% of the screen, because its row is sticky. `Page` provides the shared anatomy slots (`title`, `actions`, `tabs`, `intro`, `toolbar`, `children`, `footer`) so pages fill slots instead of hand-building headers.
 
-**Large title** (1.5.0+, #246; `Page` / `PageTitle` `largeTitle`, `barTitle`): opt-in, off by default, for pages people open from the nav or read long. On touch (`semi-large:`, under 1024px or a coarse pointer at any width, with or without a text size; so a narrow desktop window too) the work title is `text-hero` / 400 at rest: 36 (32 below `sm`) with the line height of a text size (41/34, so stacked capitals stay clear of the line above), 34/41 under one. Plain text takes three lines there, then the toggle; any other title keeps its one line (two under a text size). The page's actions go under a title that does not fit beside them. Once no more than 8px of the `h1` is left under the route header, the header shows the same text: one line, left-aligned, `text-lead` / 500, cut with …. It only changes opacity (150ms, none under reduced motion); nothing moves, and the copy is `aria-hidden`: the `h1` stays the one heading. `barTitle` is the copy's text when the title's own is not it (a title with a `Badge`, a short form); without it the copy is the heading's text with nothing left out. `variant="reading"` keeps its size and only collapses.
-- **What wins** in the header when it is short: the actions and the account, then the app's own `left`, then the banner / `middle`, then the title. The title only takes what its left slot has over and truncates there; no other box changes (a `left` that itself grows, `flex-1`, shares its slot with the title). The current crumb is hidden at rest where it says the same as the title; another one (a record) stays until the title comes. The chevron before a hidden crumb hides with it. Parent crumbs stay beside the title, and from 28rem of left slot they keep their width: two long parents leave the title little (under 820px sometimes one letter), so keep parents short there or give one. In a left slot under 28rem the title covers them, they stay in the accessibility tree and come back on keyboard focus. With no crumbs the title has the whole slot.
+**The page's title and the route header** (1.12.0+). While the title is on screen the header drops the current page's
+crumb (principle 2); it shows the crumb when the page has no title and once scrolling has taken the title away. Big
+`TextTabs` (`heading`, the default) are a page title too: a `Page` headed by them draws no `PageTitle`, and the page's
+`actions` sit at the end of the tab row. A title the app draws itself does not report to the header.
+
+**Large title** (1.5.0+, #246; `Page` / `PageTitle` `largeTitle`, `barTitle`): opt-in, off by default, for pages people open from the nav or read long. Below 640px (`semi-large:`, with or without a text size) the work title is `text-hero` / 400 at rest: 36 (32 below `sm`) with the line height of a text size (41/34, so stacked capitals stay clear of the line above), 34/41 under one. Plain text takes three lines there, then the toggle; any other title keeps its one line (two under a text size). The page's actions go under a title that does not fit beside them. Once no more than 8px of the `h1` is left under the route header, the header shows the same text: one line, left-aligned, `text-lead` / 600, cut with …. It only changes opacity (150ms, none under reduced motion); nothing moves, and the copy is `aria-hidden`: the `h1` stays the one heading. `barTitle` is the copy's text when the title's own is not it (a title with a `Badge`, a short form); without it the copy is the heading's text with nothing left out. `variant="reading"` keeps its size and only collapses.
+- **What wins** in the header when it is short: the actions and the account, then the app's own `left`, then the banner / `middle`, then the title. The title only takes what its left slot has over and truncates there; no other box changes (a `left` that itself grows, `flex-1`, shares its slot with the title). The current crumb is hidden at rest (the title says it); the chevron before it hides with it. Parent crumbs stay beside the title, and from 28rem of left slot they keep their width: two long parents leave the title little (under 820px sometimes one letter), so keep parents short there or give one. In a left slot under 28rem the title covers them, they stay in the accessibility tree and come back on keyboard focus. With no crumbs the title has the whole slot.
 - **Where:** `AppShell`, or a frame of your own with a sticky `RouteHeader` over the document scroller, both inside `LargeTitleScope`. `Page fixed` ignores it (its title never scrolls). With several large titles on screen the newest has the header, and one hidden with its pane or tab gives it back; with two `RouteHeader`s in one scope both show the title and the last mounted one, also when it is hidden, decides when (give each frame its own scope); one in a dialog never drives the header behind it. Not for `AppHeader`, `MinimalHeader`, `SubpageToolbar title` (sticky, it never leaves) and big `TextTabs`.
-- **`DetailOverlay largeTitle`** (`barTitle`; opt-in): on the same touch condition the header stays one 56px row and the title (`text-tab-xl` / 400, an `h2`) sits with the subtitle on top of the main column; both wrap, no toggle (a long word breaks; one nowrap piece wider than the column, a long `Badge`, can still scroll the content sideways). Memoise a node title: with or without the option a new node scrolls the content to its top. Once no more than 8px of it is left under the header, the header shows it as above. The overlay's header is its own bar: it never drives the page's behind, nor the reverse, and a large title inside `children` drives neither. Under a 400px window "n / N" is for screen readers only: at 390 the header's title has 202 to 226px, with "1 / 3" it had 159 to 184 and with "1231 / 12345" 102 to 132. The content scrolls the title away; content with a scroller of its own leaves it at rest.
-- **Server HTML:** the header learns of the title after it hydrates, so on a hard load a current crumb that repeats it fades out then (no layout shift), and a restored scroll position gets its copy then.
+- **`DetailOverlay largeTitle`** (`barTitle`; opt-in): on the same condition (below 640px) the header stays one 56px row and the title (`text-tab-xl` / 400, an `h2`) sits with the subtitle on top of the main column; both wrap, no toggle (a long word breaks; one nowrap piece wider than the column, a long `Badge`, can still scroll the content sideways). Memoise a node title: with or without the option a new node scrolls the content to its top. Once no more than 8px of it is left under the header, the header shows it as above. The overlay's header is its own bar: it never drives the page's behind, nor the reverse, and a large title inside `children` drives neither. Under a 400px window "n / N" is for screen readers only: at 390 the header's title has 202 to 226px, with "1 / 3" it had 159 to 184 and with "1231 / 12345" 102 to 132. The content scrolls the title away; content with a scroller of its own leaves it at rest.
+- **Server HTML:** the header learns of the title after it hydrates, so on a hard load the current crumb fades out then (no layout shift), and a restored scroll position gets its copy then.
 
 Grids expand across wide screens (`sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-group`); touch screens stop at 4
 columns (`not-any-pointer-coarse:` for 5+). Card grids beside a sidebar size columns by `@container`
@@ -488,7 +521,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 - **The bar** holds one `SearchPill` (it feeds the list or `DataTable`; 250ms debounce, Escape clears, `focusKey="/"`),
   then the filters. On `md+` the filters are a `FilterChipRow`: one line of chips, each a multi-select `Popover`, a
   single-choice radio `Menu` (`kind: "single"`, "Hộp thư: Tất cả"; `clearValue` is the default, never in the URL and
-  never an active filter) or a switch chip; the row scrolls sideways with ‹ › and never wraps (`filter-chip-wrap`);
+  never an active filter) or a switch chip; the row scrolls sideways, fading into a bare chevron on the side that has more, and never wraps (`filter-chip-wrap`);
   "Xoá lọc" shows while one is on; the page's views lead it in `leading`, a `ViewSwitch` ends it in `trailing`. Below
   `md` a `PhoneFilterBar` (views · "Bộ lọc · N" · settings) opens a `FilterPanel` (full screen, sort first, one
   accordion per filter, "Xem N kết quả" at the bottom). **Long option lists (#332):** `searchable: true` on a
@@ -533,12 +566,22 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 
 ## 4e. StickyContextBar behaviour
 
-- **Pinning.** `StickyContextBar` (`pin={true}` by default) pins when the scroller scrolls past it, or when its search text field gets focus (not a filter chip, sort or view button). Focus scrolls smoothly to the pin in 250ms ease-out (instant under `prefers-reduced-motion`, cancelled by wheel or touch), with zero layout shift, even on a short list; already pinned does not scroll.
-- **Unpinning (#207).** Once pinned, one upward gesture never unpins, however long, slow or fast, with or without layout-pin: the page stops at the pin (the bar stays stuck) and the list scrolls to its top. The user **stops** there (no wheel event for 400ms), and only a **new** upward wheel gesture that starts at the pin with the list at its top unpins the bar. A gesture is wheel events less than 400ms apart, so momentum tails, flings and a slow trackpad scroll with pauses up to ~350ms stay one gesture.
-- **No `scrollTop` write during native scrolling (#193).** Chrome sends only the first wheel event of a natively scrolled sequence as cancelable and has already painted each later position on the compositor, so writing `scrollTop` back from a non-cancelable wheel event or a `scroll` event shows two positions on alternate frames (the bar and list flicker). Every hold is decided on the gesture's first event instead: preventing it keeps the rest of the sequence cancelable (`preventDefault` then holds without moving anything). `scrollTop` is written only for wheel events the bar itself prevented (pinning on the way down, forwarding a new upward gesture out of an `overscroll-behavior: contain` list, a driven gesture below) and by focus-pin. Layout-pin is read from its real state (the `md` media query and an `AppShell` `[data-shell-container]` child of the scroller), never guessed from the scroll range. Without layout-pin (below `md`, or a scroller outside `AppShell`'s page structure) the scroller itself runs past the pin, so while the bar holds, **every** wheel sequence over the page is driven by the bar from its first, cancelable event (#207), up or down (a downward sequence left native could carry a reversal past the pin): the event is prevented, the bar moves `scrollTop` towards the target on the next frames (steps up to 40px land at once, larger notched-wheel steps ease over a few frames; under `prefers-reduced-motion` every step lands at once) and clamps it at the pin. A first event with no vertical part (a trackpad sequence often starts sideways) is prevented too while the bar holds, since it is the only cancelable event of its sequence. A gesture that reaches the pin holds there for the rest of it, also one that started above the pin going down and reverses; only the gesture that starts at the stop going up unpins. Native scrolling never runs for those sequences, so there is nothing to fight. Not driven: a wheel over an inner box that can still scroll that way, a downward wheel at the end of the scroller (it chains to the page around it), and the new upward gesture that unpins. The pin and `data-stuck` are measured from the scroller's padding edge, where `position: sticky` sticks. Regression checks: `tests/sticky-flicker.spec.ts` (per-frame invariants at DPR 1 / 2 and 90% / 110% zoom; #207: a long wheel, a slow trackpad with 150-250ms pauses and a fling, on layout-pin, below `md` and on the padded doc example, through Chrome's own gesture pipeline) and `tests/sticky-bar.spec.ts`. Test note: starting an `Input.synthesizeScrollGesture` takes Chrome about 100ms and a Playwright `mouse.wheel` about 35ms, so the #207 tests measure the real pauses between wheel events and assert first that they stay under 400ms (aim for 150-250ms: a loaded machine adds 50-100ms).
+- **One scroller.** `StickyContextBar` (`pin={true}` by default) is `position: sticky` in the content card's own scroller,
+  so the content keeps moving under it in one continuous gesture (wheel, trackpad, touch): sticking never stalls, and
+  scrolling up releases it in the same gesture. Semi never touches the wheel here. Focus in its search text field (not a
+  chip, sort or view button) scrolls smoothly to the pin in 250ms (instant under reduced motion, cancelled by wheel or
+  touch), with no layout shift, also on a short list.
+- **State is kept.** A filter, sort, search or data change while stuck leaves the bar stuck and starts the results right
+  under it, also with few, no or still-loading results (the page keeps pin + view height meanwhile); a router scroll
+  reset that follows the URL write is undone. Unstuck stays unstuck.
+- **List + reader under the bar** is the one case with two scrollers: there, from `md`, the card's scroll range is the pin
+  and each panel scrolls on its own, and the bar holds the page at the pin until a new upward wheel gesture (a pause of
+  400ms) starts there with the list at its top. Not tried on a real iPad.
+- **One sticky layer** (principle 10). Do not add another pinned row under the bar: a `DataTable` header sticks only when
+  `stickyHeader` is set (off by default; for a page with little above the table, or when the user asks), and sits under
+  the bar; it does not while the table scrolls sideways. Tab bars have `sticky` for pages where nothing else holds the
+  top (§4h).
 - **Under a sticky `RouteHeader` in the document scroller (1.5.0+, #246).** The bar sticks at the top of the scroller, so there it goes under the header: the frame sets the header's height in its style attribute. The header is 56px, 60 from `lg`, so the value is a variable of the frame's own: `style={{ "--semi-bar-top": "var(--bar)" }} className="[--bar:3.5rem] lg:[--bar:3.75rem]"` (`--semi-bar-top` itself in an inline style, not a class; on the frame, not on `<html>`, or the bars of other scrollers move too). Then every `StickyContextBar` inside sticks under it, except in a `Page fixed`. Unset: at the top, as before. `AppShell` needs none: its header is outside the scroller.
-- **State is kept.** Filter, sort, search, selection-mode and data changes leave the current state alone: pinned stays pinned (fewer results cannot unpin it), unpinned stays unpinned.
-- **Pin by layout (`md+`).** From `md` (768px), `StickyContextBar` sets `data-sticky-host`, `--sticky-pin` and `--sticky-view` on its scroller (`main#main` or nearest scrollable ancestor) and `data-stuck` / `data-searching` on itself (all cleared on unmount). CSS sizes the page container to `var(--sticky-view) + var(--sticky-pin)` so the page's exact scroll range equals the pin height (including in selection mode) and the list area (`[data-page-body]`, or each `ListReaderLayout` panel) scrolls independently with `overscroll-behavior: contain`. Never clamp wheel events on a scrolling document or write `scrollTop` per wheel event while scrolling the list. Below `md` (phones), the page keeps native scrolling and touch behaviour (the wheel stop is proven for trackpad / wheel; touch scrolling is unverified).
 - **Actions when pinned (`BarActions`).** Pass `<BarActions actions={…} menu={…} />` in `SearchPill`'s `trailing` slot: while pinned and not searching (`[data-stuck]:not([data-searching])`), the title row's actions appear inside the search field on the right — at most 2 icon-button slots with tooltips in title-row order (`[•••][main action]`, 8px apart, last button inset matching the `"/"` hint; > 2 actions keep the main one and collapse the rest into `•••`; main uses `inverse` by default, or `primary` only if the title row itself uses the brand button). Hidden while unpinned or while the search field has focus (150ms fade, opacity-only under reduced motion, out of flow and out of the accessibility tree so `"/"` never shifts).
 - **URL state (`useFilterParams`, `filterParams`, `urlState`).** `useFilterParams(specs, { prefix, legacy, sort })` supports `legacy` (rewritten once after hydration via `replaceState`, zero extra history entries), `patch(values, mode)` (change several filters in one history entry), and URL-backed `?sort=key.dir` (`sort`, `setSort`, `sortDef` shared by `FilterChipRow`, `PhoneFilterBar`, `FilterPanel` and `DataTable`, plus pure helpers `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`). Outside the hook, use `replaceFilters` and `writeSearch`. `DataTable` reports its searched + sorted rows via `onResultsChange` (alongside pure `sortRows` / `searchRows`) so a `DetailOverlay`'s ‹ › walks the table's exact order. In `FilterPanel`, `single` radio groups have an accessible name directly on `role="radiogroup"` and write with `"replace"` so arrowing adds no history entries; a `single` `FilterChip` with no options is disabled.
 
@@ -614,22 +657,27 @@ duration or easing that a token covers.
 
 Choose the tab or filter control mechanically from §0 "When to use which":
 
-- **`PillTabs`** (5+ sections of one page, or sections with icons, e.g. Cấu hình): no track; h30 fully round pills
-  (`rounded-full`), 16px icon + 4px + label in `text-control font-semibold` (12px/600), inactive `text-muted`, active
-  `text-strong`; one `bg-item-hover` pill slides behind the active tab in 300ms ease-out (`transition-slide`). WAI-ARIA
-  `tablist` / `tab` / `tabpanel` with `id`, `aria-controls` and `aria-labelledby`, roving `tabIndex`, ←/→, Home / End.
-- **`SegmentedControl`** (2–5 filter values shown in full, with optional tabular-nums counts): `bg-raised` track
-  (`rounded-control`, padding 4, gap 4, h32), h24 items (`px-4 py-1.5`, 12px/600, inactive `text-muted`, active
-  `text-strong`), one solid `bg-raised-2` pill (white in light theme) sliding in 300ms (`transition-slide`). WAI-ARIA
-  `radiogroup` / `radio` with ←/→, ↑/↓, Home / End.
+- **`PillTabs`** (5+ sections of one page, or sections with icons, e.g. Cấu hình): a quiet round track (1px divider
+  border, `bg-item-hover`) with h30 round pills, 16px icon + 4px + label in `text-control` 400, inactive `text-muted`,
+  active `text-strong`; one soft round pill (no shadow) slides behind the active tab in 300ms (`transition-slide`).
+  WAI-ARIA `tablist` / `tab` / `tabpanel` with `id`, `aria-controls` and `aria-labelledby`, roving `tabIndex`, ←/→, Home /
+  End.
+- **`SegmentedControl`** (2–5 filter values shown in full, with optional tabular-nums counts): the same quiet round track
+  (h38, h30 segments, 400) with one soft round pill. WAI-ARIA `radiogroup` / `radio` with ←/→, ↑/↓, Home / End.
 - **Big `TextTabs`** (strictly 2–4 top-level views of a discovery or reading page, as its heading): `font-display
-  text-tab-xl font-normal` (24px below `sm`, 28px from `sm`, weight 400 in the brand display face — never force 600–800
-  bold on top of `font-display`, lh 1.2, tracking −0.01em), every tab in `text-strong`, inactive `opacity-20` (hover
-  raises opacity in 150ms, keyboard `:focus-visible` restores full contrast), active 2px `decoration-primary` underline
-  at 6px offset under the word only; gaps 16 / 20 / 24 (`base` / `sm` / `md`); 28px (`pt-7` / `mb-7`) to the intro
-  below.
+  text-tab-xl` at weight 700, fixed (24px below `sm`, 28px from `sm`, lh 1.2, tracking −0.01em), every tab in
+  `text-strong`, inactive `opacity-20` (hover raises opacity in 150ms, keyboard `:focus-visible` restores full contrast),
+  active 2px `decoration-primary` underline at 6px offset under the word only; gaps 16 / 20 / 24; 28px (`pt-7` / `mb-7`)
+  to the intro below. They are the page's title (§4a): `actions` sits at the end of the row.
+- **Sideways only.** A tab bar never moves vertically. Underline `Tabs` and chip rows that are too long fade into the
+  surface with a bare chevron button on the side that has more (it stops at the real ends); `PillTabs`,
+  `SegmentedControl` and `TextTabs` keep their edge line.
+- **Sticky** (`sticky` on all four): the bar stays at the top of the page's scroller on an opaque strip. Use it on a long
+  page where the tabs are the only thing at the top; not with a `StickyContextBar` or `stickyHeader`, not inside a box
+  with its own scroller. In `Page tabs` it sticks above the whole body, and `Page` ignores it with a `toolbar`, an `intro`
+  or `fixed`.
 - **Shared behaviour across all three (#121):**
-  - **Overflow:** one horizontal row (`no-scrollbar`), active item scrolls horizontally into view without moving the
+  - **Overflow (pill, segmented, big):** one horizontal row (`no-scrollbar`), active item scrolls horizontally into view without moving the
     page vertically, no horizontal page scroll at 430px, and a 2px `bg-outline-line` edge cue (`data-edges`) marks each
     side with more tabs.
   - **Manual activation:** `activation="manual"` moves focus with arrows and commits on Enter / Space (default
@@ -664,7 +712,7 @@ import { CARD, CARD_BORDERED, CARD_HOVER, CARD_ACTIVE } from "@semi/ui/styles";
 <div className={`${CARD_BORDERED} overflow-hidden`}>…table…</div>        // dense data view that needs an edge
 ```
 
-Card header row: `IconTile` (or the item's image) · name (`text-lead font-medium`: 500, headings are not bold) + caption · icon actions
+Card header row: `IconTile` (or the item's image) · name (`text-lead font-semibold`) + caption · icon actions
 (`ICON_BTN`, `ICON_BTN_DANGER`) on the right.
 
 ## 6. Hero card
@@ -753,7 +801,9 @@ Related actions are one control, not a row of separate buttons (`Menu`, `SplitBu
 | G12 | A detail header (page or `DetailOverlay` side panel) has one primary (a `SplitButton` when it has variants) + ⋯. |
 
 `Menu` items carry an icon, a `description` line, a `shortcut` (or a short hint such as a port), `checked`
-(menuitemcheckbox; with `radio`, menuitemradio: one choice of a set, and the menu opens on the checked one), `loading`, `href` (a `next/link`), `disabled` (a string says why and keeps it reachable), `hidden`
+(menuitemcheckbox; with `radio`, menuitemradio: one choice of a set, and the menu opens on the checked one; set it only
+on items that hold a state: **a list that acts at once shows no checkbox or mark column**; a `FilterSpec` of
+`kind: "action"` is such a menu, for "add a filter"), `loading`, `href` (a `next/link`), `disabled` (a string says why and keeps it reachable), `hidden`
 (left out: a permission or device the user lacks; an empty group disappears) and `group` (a `text-overline` heading,
 a divider between groups). A file picker item calls the hidden input's `click()` in `onSelect`. Below `sm` a `Menu`
 opens as a bottom sheet (`sheet={false}` keeps the dropdown). Lint rules for G7–G11 come with #94 PR 6.
@@ -802,12 +852,14 @@ it form by form; the four lint rules below are warnings until 1.0.
 
 ## 10. Pills, chips, badges
 
-- Single choice (2–5 filter values shown in full, with counts): `SegmentedControl` (`bg-raised` track, sliding
-  `bg-raised-2` pill, `radiogroup` / `radio`, §4h).
+- Single choice (2–5 filter values shown in full, with counts): `SegmentedControl` (§4h).
 - Sub-page filter tabs / chips: `Chip` (see §3 Chips). Static labels: `TAG`.
 - Filter chips may carry an icon and a count: `<Icon size="sm">` + label + `COUNT_PILL`.
-- Status pill: `STATUS_PILL` + `bg-*-bg text-*-fg` (danger, success, warning, info) with a status dot (§11), or `<Badge tone>`.
-- Tag / meta chip: `TAG` (`h-6 px-2 rounded-full bg-field text-chrome text-muted`, no border) with an icon.
+- **Status** is `<Badge tone>`: a coloured, filled icon (a different shape per tone) and short text, no background. The
+  tone is never the only signal. `dot` draws nothing any more.
+- **A category or a field type is not a status:** a grey `Badge` (muted text, a grey icon if it helps) or plain text. A
+  solid fill is for counts and the primary action only.
+- Tag / meta chip: `TAG` (`h-6 px-2 rounded-full bg-track text-chrome text-body`, no border) with an icon.
 - Text on an image or video (duration, "Video", a count on a thumbnail): `<Badge tone="overlay">`, only on media.
 
 ## 11. Status dot
@@ -819,7 +871,7 @@ Size `w-2 h-2` (`w-1.5 h-1.5` inline in a caption).
 ## 12. Tiles & readings
 
 Nested facts (readings, KPIs, sensor values) sit in `TILE` (`rounded-control bg-card-field`, no border)
-with an icon above or before a `tabular-nums` value. Progress is a ring or a `h-1.5 rounded-full` bar on `bg-raised`
+with an icon above or before a `tabular-nums` value. Progress is a ring or a `h-1.5 rounded-full` bar on `bg-track`
 (`Progress`): `bg-inverted` by default, a status `tone` when it means one; never the brand fill.
 
 ## 13. Empty state
@@ -909,8 +961,9 @@ at the top of a wrapped title. **Scroll edge effect** (C-022): the body of `Moda
 reduced motion), from the panel colour to transparent (right in dark and light, no token of its own), never takes a
 click (`pointer-events-none`, `aria-hidden`); the system overlay scrollbar stays as it is. Your own scroller on
 `bg-panel` gets it with `useScrollEdges(ref)` (`top`, `bottom`, `scrolls`, `focusable`: while it scrolls or has focus) and one
-`SCROLL_EDGE.top` / `.bottom` span per edge in a `relative` wrapper (doc `scroll-edge`). It is the only gradient Semi
-allows: never copy its value (`semi-lint` `gradient` stays an error for the forms 1.3 blocked; Tailwind 4's `bg-linear-*` / `bg-radial` / `bg-conic` and `conic-gradient` are the warning `gradient-form`; only Semi's own two `SCROLL_EDGE` lines pass both). An expanded long title is capped at 40dvh and scrolls, so it never pushes the footer off the screen. The fade is painted in the panel colour: a `Drawer` given another background (`bg-*` through `className`) must keep `bg-panel`. `confirmDialog` stays inside the
+`SCROLL_EDGE.top` / `.bottom` span per edge in a `relative` wrapper (doc `scroll-edge`). It is one form of the only gradient Semi allows (§0): never copy its value (`semi-lint` `gradient` stays an error for the forms 1.3 blocked; Tailwind 4's `bg-linear-*` / `bg-radial` / `bg-conic` and `conic-gradient` are the warning `gradient-form`; only Semi's own lines pass both). **Other vertical scroll areas** (page card, nav, drawers, popovers, menus, option
+lists, `ScrollArea`, panels) fade their content itself at the bottom edge while there is more (a mask, so it works on
+any surface; gone at the end). An expanded long title is capped at 40dvh and scrolls, so it never pushes the footer off the screen. The fade is painted in the panel colour: a `Drawer` given another background (`bg-*` through `className`) must keep `bg-panel`. `confirmDialog` stays inside the
 screen (`max-h-[92dvh]`): the icon, title and message scroll together above the buttons, which always show (#223).
 Every overlay (modals, full-screen viewers, popups, numpad) uses this backdrop. Big detail views split into two columns
 from `md` (iPad). Confirmations go through `confirmDialog()` / `confirmDelete()` (mount `<ConfirmHost />` once in the root layout), never
@@ -978,12 +1031,17 @@ the lint rule `local-toast` is a warning until 1.0.
 
 | The action is… | Feedback | Never |
 |---|---|---|
-| Done, nothing to take back (saved, sent) | `toast.success("Đã lưu")`, once | a modal, a second toast for the same thing |
-| **Reversible and destructive** (archive, remove from a list, move to trash) | do it at once, then `toast.undo("Đã lưu trữ "A"", restore)`: a "Hoàn tác" button for 8 s | asking first |
-| **Irreversible** (delete for good, disconnect, send) | `confirmDelete({ name })` before: the title names the object, the button is red (`MODAL_BTN_DANGER`) and says "Xoá", Huỷ is the safe default; then `toast.success` | a bare "Bạn chắc chắn?" or a red button that says "Đồng ý" |
+| Done, nothing to take back | `toast.success("Đã lưu")`, once | a modal, a second toast for the same thing |
+| **Normal**, and it can be taken back (archive a note, remove from a list) | do it at once, then `toast.undo("Đã lưu trữ "A"", restore)`: "Hoàn tác" for 8 s | asking first |
+| **Dangerous** (principle 4: judged from the project) | `confirmDelete({ name })` or `confirmDialog` first, naming the object, with a button that says the verb; then run it with `toast.undo` | a bare "Bạn chắc chắn?", a red button that says "Đồng ý", no way back after the confirm |
 | Takes a moment (save, import) | `toast.promise(promise, { loading, success, error })` | a page spinner, a modal "Đang lưu" |
 | Failed | `toast.error("Không lưu được", { description })` (assertive) | an `alert()`; use `Alert` when it must stay on the page |
 | A problem inside a field | `Field error` (§9b) | a toast |
+
+**Make undo real.** Either the server can reverse it (a soft delete: commit first, `undo` restores) or the app holds the
+action until the undo window closes and runs it from `onCommit` (a permanent delete, a message that cannot be recalled,
+a payment). `onCommit` is best effort when the page closes (below): where losing it would be wrong, run it on the server
+with a delay it can cancel. Where neither is possible the confirm stands alone, and its message says it cannot be undone.
 
 - **The API** (`Toast.tsx`): `toast({ title, description, tone, duration, action, undo, onCommit, pending })` and the shorthands
   `toast.success|error|warning|info(title, options | ms)`, `toast.undo(title, onUndo, options)`, `toast.promise(promise, { loading,
@@ -996,7 +1054,7 @@ the lint rule `local-toast` is a warning until 1.0.
   **Alt+T** moves keyboard focus to the newest toast's action (to Hoàn tác, or its close button); focus inside a toast pauses its timer.
   The shortcut is the `hotkey` prop (`"Ctrl+Alt+T"`, `false` turns it off); it is ignored in inputs, textareas, contenteditable and during
   IME composition. Firefox on Windows / Linux may open its Alt menu bar on Alt+letter: set another `hotkey` or `false` there.
-- **Undo means undone:** `onUndo` reverses what already happened; if it cannot (a sent email), the action is irreversible: confirm first.
+- **Undo means undone:** `onUndo` reverses what happened or cancels what has not run yet.
   `onUndo` must restore on the **server**, not only in local state: it can run after the component that showed the toast is gone.
   `onCommit` runs once when the undo window closes without an undo (timeout, closed, pushed out by newer toasts, the route changed, or
   `pagehide`: tab close and reload). It is **best effort and fire-and-forget**: a closing page cannot wait for it, so use
@@ -1009,8 +1067,8 @@ the lint rule `local-toast` is a warning until 1.0.
   timer. A rejection always shows `error`; a result that arrives later updates the toast while it is still showing. Pass `timeout: 0` to wait for ever.
   `updateToast(id, patch)` keeps the id, so a second update and `dismissToast(id)` still work.
 - **`confirmDelete({ name, message?, confirmLabel? })`** is `confirmDialog` with `tone: "danger"`; `ConfirmHost` takes `deleteTitle(name)`,
-  `deleteMessage` and `delete` ("Xoá") from the **provider's locale** (English under `SemiLocaleProvider locale={en}`); a prop wins.
-  Say what else goes in `message` ("12 bản in cũng bị xoá"). In a danger dialog focus starts on **Huỷ**, not on the red button.
+  `deleteMessage` (empty by default: the title says it) and `delete` ("Xoá") from the **provider's locale** (English under
+  `SemiLocaleProvider locale={en}`); a prop wins. Say what else goes in `message` ("12 bản in cũng bị xoá"). In a danger dialog focus starts on **Huỷ**, not on the red button.
 - **Lint (warning, never fails):** `local-toast` flags `sonner` / `react-hot-toast` / `react-toastify`, an import of an app-level
   `toast` / `toastStore` / `useToast` module, and an exported `toast` / `notify` / `showToast` wrapper around Semi's toast: the extras apps
   added (an action, a longer duration, promise, undo) are in Semi's toast now. `npx semi example toast`, `npx semi example confirm-dialog`.
@@ -1061,8 +1119,10 @@ are the app's); the parts draw it and report `onSend` / `onStop` / `onRetry` / `
 **Semantic Icon Guide** in `docs/ICONS.md`: every icon has an explicit purpose, do's & don'ts, and canonical action mapping
 (e.g. `trash` for delete, `close` for dialog dismiss, `refresh` for sync, `sliders` for process parameters, `user` for profile, `filter` for search filters).
 
-Round caps and joins, no fills (play / stop too). Stroke: the role's own under a text size, the default from 1.6.0 (1.4 to 1.9, TOKENS.md), 1.75 under `legacy`; never
-2 or more (`thick-stroke`). Size by role (1.5.0+): `<Icon size="xs|sm|md|md-control|lg|xl">`
+Round caps and joins. **Outline by default**, beside text, in lists and toolbars. **Filled** (`<Icon filled>`) for emphasis: status marks (also a grey status), the selected item, tab bars, swipe actions; a glyph without a filled twin stays
+outline. **The stroke follows the text beside it**: the role's own under a text size (TOKENS.md), 2 without one, thicker
+beside semibold and bold text. Never write `strokeWidth` (`thick-stroke`). One size, one stroke and optical alignment in
+one list. Size by role (1.5.0+): `<Icon size="xs|sm|md|md-control|lg|xl">`
 (a tag or check · chevron, close, in-field, meta · beside `text-ui` · beside `text-control` · icon-only bar button, tab bar ·
 empty state); an icon-only action in the content (a card's `⋯`, a message's copy) is `md`, not `lg`. Under `legacy` that is 12 / 14 / 16 / 16 / 20 / 24px; under a text size (nothing set included, 1.6.0+) box and stroke follow the text
 (TOKENS.md, "Icon sizes"). A `w-*` / `h-*` / `size-*` class or `strokeWidth` wins; `w-4 h-4` without either. No emoji or unicode pictograms (✕ ✓ ✗ ⚠) in UI
@@ -1074,22 +1134,22 @@ and is listed in `semi-lint.json` → `skip.inline-svg-path`.
 | Import | Exports |
 |---|---|
 | `@semi/ui` → `AppShell.tsx`, `RouteHeader.tsx`, `RouteHeaderBanner.tsx`, `LargeTitleScope.tsx`, `MobileTabBar.tsx` | `AppShell` (1.0 frame: nav panel with main action, groups, pinned, bottom row of tools; 224px or the 72px rail; RouteHeader; content card; phone drawer; nav shortcuts), `useAppShell` (sub-items shown, rail, shortcuts), `navShortcutKeys`, `RouteHeader` (three slots: crumbs or `left`, middle, actions + account or `right`), `RouteHeaderBanner` (the centre slot's announcement, `localBannerStore`, types `RouteHeaderBannerProps`, `RouteHeaderBannerStore`), `AccountMenu` (the account avatar menu), `useRecordCrumb` (a detail page names its record), `LargeTitleScope` (a frame of your own whose `RouteHeader` takes a large title, §4a), `MobileTabBar`, `TAB_BAR_PAD` (opt-in `mobileNav="tabs"`) (§4) |
-| `MegaMenu.tsx`, `MinimalHeader.tsx`, `TextTabs.tsx`, `PillTabs.tsx`, `SegmentedControl.tsx`, `useTabParam.ts` | `MegaMenu` (flyout of category columns, `text-overline` headers, New badges, See all), `MinimalHeader` (optional short title left, one link + one primary right; under `AppShell` no Breadcrumb: the route header has the trail), `TextTabs` (big display tabs for 2–4 top-level views, brand underline, `href`, `onBeforeChange`, `activation`), `PillTabs` (default section tabs for 5+ sections or sections with icons, sliding `item-hover` pill, `tabpanel`, `href`, `onBeforeChange`, `activation`), `SegmentedControl` (2–5 filter values with counts, sliding `raised-2` pill, `radiogroup`), `useTabParam` (`?tab=` URL state without history spam per arrow key) (§4, §4h) |
+| `MegaMenu.tsx`, `MinimalHeader.tsx`, `TextTabs.tsx`, `PillTabs.tsx`, `SegmentedControl.tsx`, `useTabParam.ts` | `MegaMenu` (flyout of category columns, `text-overline` headers, New badges, See all), `MinimalHeader` (optional short title left, one link + one primary right; under `AppShell` no Breadcrumb: the route header has the trail), `TextTabs` (big display tabs for 2–4 top-level views, brand underline, `href`, `onBeforeChange`, `activation`), `PillTabs` (default section tabs for 5+ sections or sections with icons, sliding `item-hover` pill, `tabpanel`, `href`, `onBeforeChange`, `activation`), `SegmentedControl` (2–5 filter values with counts, sliding soft pill, `radiogroup`), `useTabParam` (`?tab=` URL state without history spam per arrow key) (§4, §4h) |
 | `Page.tsx`, `PageEnter.tsx`, `ListReader.tsx` | `Page` (shared 1.0 page anatomy and `work` / `reading` / `two-column` layouts + vertical rhythm + `enter`), `PageEnter` (`display: contents` route-level `motion-enter` + `motion-stagger` wrapper for top blocks and first ~10 rows / cards, once per route), `SubNav` (240px sub-nav card with `text-nav-label` groups and h32 items), `PageSection` (20/500 heading + 16px content gap), `PageGrid` (8px `@container` grid), `ListReaderLayout` (two independent scrollers on `fixed` mode, `?open=`, `useRecordCrumb`, phone swap, `hideList` 1.5.0+), type `PaneHideOptions` (`hideList`, `Page hideSubNav`: a pane people can hide), `ReaderHeader` (sticky one-row reader header: wrapping title left, `[•••]` + one main action right) (§4a, §4g) |
-| `PageTitle.tsx`, `SubpageToolbar.tsx` | `PageTitle` (18/400 UI sans on the action row, plain text takes two lines then a toggle; `variant="reading"` 44/500 display title for one-column reading pages; `largeTitle` / `barTitle`: large on touch, collapsing into the route header), `SubpageToolbar` (`STICKY_TOOLBAR` + icon-only CTA + search + refresh; phone layout with `filters` / `collapseFilters` / `secondaryActions`), `ToolbarFilters` (§4a) |
-| `SearchPill.tsx`, `FilterChipRow.tsx`, `ViewSwitch.tsx`, `FilterPanel.tsx`, `filterParams.ts`, `urlState.ts` | `StickyContextBar` (trackpad-proven layout-pin search + filter bar, focus-pin, `data-stuck` / `data-searching`, `--sticky-pin` / `--sticky-view`), `BarActions` + `BarAction` (pinned in-field actions slot, ≤ 2 slots `[•••][main]`), `SearchPill` (wide pill search, debounce, `/`, `trailing`), `SortDef`, `FilterChipRow` (one-line chips, ‹ ›, Xoá lọc, leading views, trailing `sort` + `selection` in-place bulk bar + `ViewSwitch`), `useListSelection` (selection-mode state hook), `BulkAction`, `ListSelection`, `FilterChip`, `FilterOptions`, `useFilterParams` (URL filter + `?sort=key.dir` state, `legacy` rewrite, `patch`, Back / Forward), `FilterParamsOptions`, `FilterParamsSortOptions`, `LegacyParamsMap`, `replaceFilters`, `writeSearch`, `ViewSwitch` (list ↔ grid, density), `PhoneFilterBar` (views · Bộ lọc · sort · Chọn / in-place selection bar), `FilterPanel` (full-screen / side-sheet filters); URL helpers `readFilters`, `readFilterValues`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`, types `FilterSpec`, `FilterDef`, `FilterOption`, `FilterValues` (§4, §4d, §4e) |
+| `PageTitle.tsx`, `SubpageToolbar.tsx` | `PageTitle` (22/500 UI sans on the action row, plain text takes two lines then a toggle; `variant="reading"` 44/500 display title for one-column reading pages; `largeTitle` / `barTitle`: large on touch, collapsing into the route header), `SubpageToolbar` (`STICKY_TOOLBAR` + icon-only CTA + search + refresh; phone layout with `filters` / `collapseFilters` / `secondaryActions`), `ToolbarFilters` (§4a) |
+| `SearchPill.tsx`, `FilterChipRow.tsx`, `ViewSwitch.tsx`, `FilterPanel.tsx`, `filterParams.ts`, `urlState.ts` | `StickyContextBar` (trackpad-proven layout-pin search + filter bar, focus-pin, `data-stuck` / `data-searching`, `--sticky-pin` / `--sticky-view`), `BarActions` + `BarAction` (pinned in-field actions slot, ≤ 2 slots `[•••][main]`), `SearchPill` (wide pill search, debounce, `/`, `trailing`), `SortDef`, `FilterChipRow` (one-line chips, fade + chevron overflow, Xoá lọc, leading views, trailing `sort` + `selection` in-place bulk bar + `ViewSwitch`), `useListSelection` (selection-mode state hook), `BulkAction`, `ListSelection`, `FilterChip`, `FilterOptions`, `useFilterParams` (URL filter + `?sort=key.dir` state, `legacy` rewrite, `patch`, Back / Forward), `FilterParamsOptions`, `FilterParamsSortOptions`, `LegacyParamsMap`, `replaceFilters`, `writeSearch`, `ViewSwitch` (list ↔ grid, density), `PhoneFilterBar` (views · Bộ lọc · sort · Chọn / in-place selection bar), `FilterPanel` (full-screen / side-sheet filters); URL helpers `readFilters`, `readFilterValues`, `writeFilters`, `clearFilters`, `activeFilterCount`, `toQueryString`, `readSort`, `writeSort`, `parseSort`, `formatSort`, `SORT_PARAM`, types `FilterSpec`, `FilterDef`, `FilterOption`, `FilterValues` (§4, §4d, §4e) |
 | `SplitButton.tsx`, `CardActions.tsx`, `DetailOverlay.tsx` | `SplitButton` (main action + ▾ `Menu` of its variants, one button on phones, G1), `CardActions` (hover / focus icon actions + ⋯ on cards, ⋯ only on touch), `DetailOverlay` (record over its list: ‹ › with n / N, side panel, scroll kept), `useDetailParam` (`?open=` in the URL, Back closes), `openDetail` (open one from anywhere on the route), types `CardAction`, `DetailParamState` (§4, §9) |
 | `WorkspaceLayout.tsx`, `GuidedEmptyState.tsx`, `FeatureIntro.tsx`, `HintTextarea.tsx` | `WorkspaceLayout` (page type workspace: control panel + sticky main action, result), `WorkspaceHeader` (back + tool name, tabs), `WorkspaceSection` (`text-overline` label + counter), `Stepper` (− value +, spinbutton), `GuidedEmptyState` (EmptyState variant guided: step carousel or numbered steps, starting points), `FeatureIntro` (once-per-user feature dialog, `localIntroStore`), `HintTextarea` (@ / `/` hints and suggestions), types `GuideStep`, `GuideTemplate`, `GuideTemplateGroup`, `FeatureIntroSlide`, `FeatureIntroStore`, `HintToken`, `HintTrigger` (§4, §9b, §13, §14) |
 | `StepIndicator.tsx` | `StepIndicator` (where the user is in an ordered 3–8 step flow, #339: `<nav aria-label><ol>`, `items` `{ id, label, disabled?, skipped? }`, `value` the current id, state from position: before it done (check marker, "đã xong" for screen readers), after it upcoming; `onChange` makes done and upcoming steps buttons and is never called for the current one, which stays a focusable `aria-current="step"` button; omit it for read-only (0 tab stops); `disabled` = not reachable (a done + `disabled` one is a finished step that cannot be reopened); `skipped` is a string shown as visible caption and said once as "bỏ qua: …", never a tab stop; one line that wraps from `sm`, below `sm` "Bước n / N · label" with a hairline `Progress` and no reopening; no `href` in 1.x; not `Stepper`, not `GuidedEmptyState`, not `Progress`) |
 | `SectionHeader.tsx`, `MediaCard.tsx` | `SectionHeader` (discovery / gallery section head: 20 / 500 title, description, `actions`, ‹ › `pager` of subtle icon Buttons over a rail or handlers; types `SectionHeaderProps`, `SectionHeaderPager`, `SectionHeaderPagerHandlers`, `SectionHeaderPagerTarget`), `MediaCard` (16:9 media card, caption + overline meta, optional `topLeft` / `bottomRight` slots, one link or button, hover scale; type `MediaCardProps`) (§8) |
-| `KpiCard.tsx`, `Modal.tsx` | `KpiCard` (metric card in the brand's figure font, neutral icon, `featured` for the screen's main number, shimmer), `Modal` (shared portal dialog with `MODAL_HEAD` + `MODAL_FOOT`) (§13, §14) |
+| `KpiCard.tsx`, `Modal.tsx` | `KpiCard` (metric card in the brand's figure font, neutral icon, `featured` for the screen's main number, `action` for one control that opens the figure, `chart` for a `Sparkline`, shimmer), `Modal` (shared portal dialog with `MODAL_HEAD` + `MODAL_FOOT`) (§13, §14) |
 | `DescriptionList.tsx` | `DescriptionList` (`label` = `aria-label`, `labelWidth` sm 9rem / md 12rem / lg 14rem, `card`), `DescriptionItem` (`term`, value, `numeric`): a record's read-only label / value pairs as a real `<dl>`; stacks by the list's own width (container query), empty value "—" (§17) |
 | `Icon.tsx` | `Icon`, `ICONS`, `IconName`, `IconTile`, `TILE_TONES`, `TONE_TEXT`, `TileTone` |
 | `AppHeader.tsx` | `AppHeader` (stand-alone app top bar, §4b) |
 | `PageActions.tsx` | `PageActions` (a tab's header buttons), `PageActionsSlot` + `PageActionsProvider` |
 | `Skeleton.tsx` | `Skeleton`, `SkeletonCard`, `SkeletonGrid`, `SkeletonRows`, `SkeletonList`, `SkeletonTable`, `SkeletonDetail` (shaped: list rows, table rows, a record), `PageSkeleton` (`shape` cards / list / detail), `Loading`, `BootLoader` (boot / session gate only) (§13b) |
 | `FormActions.tsx`, `useUnsavedGuard.ts`, `formValidation.tsx`, `fieldKinds.ts` | `FormActions` (Huỷ + Lưu / Tạo, sticky on a page, `placement="modal"` footer), `useUnsavedGuard` (reload, tab close, link, back), `useFormValidation` + `FormErrorSummary` (blur, then change; Alert summary), `FIELD_KINDS` / `FieldKind` (§9b) |
-| `Feedback.tsx`, `States.tsx` | `Alert`, `Progress`, `Avatar` (`size` sm 24 · md 32 · lg 40 · xl 64 · 2xl 96, `initials={1 \| 2}`, `tone="auto \| neutral"`), `LetterAvatar` (one-letter neutral avatar, `vi` locale), `EmptyState` (`variant` first-use / no-results, `onClearFilters`), `ErrorState`, `NotFound`, `Forbidden` (§13, §13c) |
+| `Feedback.tsx`, `States.tsx` | `Alert`, `Progress`, `Avatar` (`size` sm 24 · md 32 · lg 40 · xl 64 · 2xl 96, `initials={1 \| 2}`, `tone="auto \| neutral"`), `LetterAvatar` (one-letter avatar on a name colour, `vi` locale), `EmptyState` (`variant` first-use / no-results, `onClearFilters`), `ErrorState`, `NotFound`, `Forbidden` (§13, §13c) |
 | `FileDrop.tsx` | `FileDrop`, `DropZone` (compact FileDrop for a workspace panel), `DropZoneProps`, `FileDropItem`, `FileRejection`, `matchesAccept`, `formatFileSize`, `classifyFiles`, `FileRejectReason` (§13b uploads: `FileDrop` + `Progress`) |
 | `confirmDialog.tsx` | `confirmDialog()`, `confirmDelete()`, `ConfirmHost`, `ConfirmOptions`, `ConfirmDeleteOptions` (§14, §14c) |
 | `TaskHost.tsx` | `startTask()`, `TaskHost`, `TaskOptions`, `TaskHandle` (blocking task overlay, §13b) |
@@ -1142,7 +1202,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Open a record from a list and step through it | `DetailOverlay` + `useDetailParam` (§4) |
 | A record's read-only attributes (label / value pairs) | `DescriptionList` + `DescriptionItem` (1.11.0+; `label` required, `labelWidth` `sm` / `md` / `lg` = 9 / 12 / 14rem, one per page; `card={false}` inside a panel that is already a card, e.g. `DetailOverlay`'s 360px column). Real `<dl>` / `<dt>` / `<dd>`; the term sits above the value until the list's own width is label + 16rem (a container query, not the viewport, so a side column stacks too); values wrap (`break-words`); an empty value (`null`, `undefined`, `false`, `""`; `0` is a value) shows an `aria-hidden` "—" and the `emptyValue` locale string for screen readers; `numeric` = `tabular-nums`. Not `Item` (an interactive row), `KpiCard` (one number), `Field` (editable). Put it in a block with a width, never a `w-fit` flex child (`@container` = inline-size containment). No `SkeletonDetail` pairing: its skeleton has the label above the value and would jump |
 | Hint for an icon-only control | `Tooltip` (never essential text: touch screens do not show it) |
-| Feedback after an action | `toast.success|error|warning|info(title)`, `toast.undo(title, restore)` after a reversible destructive action, `toast.promise(p, { loading, success, error })` (§14c) + `<ToastHost />` in the layout (`label` when a page section is also called "Thông báo"). Irreversible: `confirmDelete({ name })` first |
+| Feedback after an action | `toast.success|error|warning|info(title)`, `toast.undo(title, restore)`, `toast.promise(p, { loading, success, error })` (§14c) + `<ToastHost />` in the layout (`label` when a page section is also called "Thông báo"). Dangerous: `confirmDelete({ name })` first, then undo |
 | A job the user must wait for | `startTask({ label, onCancel, timer })` + `<TaskHost />` in the layout |
 | Something waits for the user (unread, to approve); a new item | `CountBadge` (brand fill, 99+; `tone="neutral"` for a plain count) or Button `badge`; `NewTag` ("Mới": brand at 18%, AA-picked text) |
 | Persistent message in a page | `Alert` (tone, title, action, `onDismiss`) |
@@ -1152,10 +1212,10 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Top row of a detail / settings page | `MinimalHeader` (under `AppShell` no `left`, the route header has the trail; one link + one primary right) |
 | Title row of a list page (title + create action + refresh) | `PageTitle actions` above the `StickyContextBar` (block `list-page`) |
 | Many destinations of one area in a few groups | `MegaMenu` (AppShell item `mega`, or its own trigger) |
-| Compared rows | `Table` + `THead` / `TBody` / `TR` / `TH` / `TD numeric`; cells stay on one line and the table scrolls sideways on phones (`TD wrap` for a long-text column); entity overviews stay Bento `Card`s |
+| Compared rows | `Table` + `THead` / `TBody` / `TR` / `TH` / `TD numeric`; no borders and no head fill, rows tint alternately (neither shade equals the surface); a two-line cell is `CellStack` (title + one secondary line); cells stay on one line and the table scrolls sideways on phones (`TD wrap` for a long-text column); entity overviews stay Bento `Card`s |
 | Progress / quota | `Progress` (determinate or indeterminate) |
 | Choose or drop files, per-file upload progress | `FileDrop` (controlled `items`; `onAdd` accepted files, `onReject` (type, size, directory, duplicate, multiple), `onRemove`, `onRetry`; `accept`, `maxSize`; inside `Field`). Never a native `<input type="file">` |
-| People | `Avatar` (photo or 1–2 initials on a stable tone), `LetterAvatar` (one letter upper-cased with `vi` locale, `?` when empty, neutral fill); `size="xl" \| "2xl"` (64 / 96px) for a profile header, their initials sized from the circle |
+| People | `Avatar` (photo or 1–2 initials on a stable tone), `LetterAvatar` (one letter upper-cased with `vi` locale, `?` when empty, a colour picked from the name); `size="xl" \| "2xl"` (64 / 96px) for a profile header, their initials sized from the circle |
 | Nothing to show yet | `EmptyState` (icon, one line, action) |
 | Related buttons as one control | `ButtonGroup` (‹ Hôm nay ›, zoom, view mode: G3); a main action with variants → `SplitButton` |
 | Pressed state / icon option sets | `Toggle` (one, `aria-pressed`); `ToggleGroup` (`type` single = radio group, multiple = toolbar). Text filter sets use `SegmentedControl` |
@@ -1169,7 +1229,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | Small interactive panel under a trigger | `Popover` (non-modal dialog); a hover preview of a link → `HoverCard` |
 | Actions at the pointer | `ContextMenu` (right-click, long-press, Menu key); the same actions must exist in a visible `Menu` |
 | Jump / run anything from the keyboard | `CommandPalette` once in the root layout (⌘K, pages add items with `useRegisterCommands`, `openCommandPalette()`); `CommandDialog` + `useHotkey` for a palette of your own, `Command` inline; matching ignores Vietnamese marks |
-| Sort / filter / select / page rows | `DataTable` (`columns`, `search`, `selectable` + `bulkActions`, `pageSize`, `loading`). Many columns (a tablet beside the rail, a split view): give the less important ones `priority` 1–3; they fold into the first column's second line when the table's **own box** is too narrow (3 first; the first column and columns without a priority never fold). The sorted column never folds (its header is the sort control). Folding is measured after hydration, so such a table may shift once on first load. What still does not fit scrolls sideways with a 2px strong line (outline-line) on each edge that has columns past it and the scroll box focusable; `stickyFirstColumn` keeps the names in place. A row with no figures yet shows one message over those columns with the column's `colSpan(row)` (#237): the same columns whatever is folded, on those of them still shown, on the folded line when none is; a covered column shows nothing of its own. With `stickyFirstColumn` a first cell over several columns wraps and never widens its columns. A new search, sort or page size starts at page 1; when rows go away and no longer reach the current page, the last page that has some shows. The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (pure, also for a DetailOverlay's ‹ ›) |
+| Sort / filter / select / page rows | `DataTable` (`columns`, `search`, `selectable` + `bulkActions`, `pageSize`, `loading`). Many columns (a tablet beside the rail, a split view): give the less important ones `priority` 1–3; they fold into the first column's second line (meta size, each fact its column's `icon` + value, the header read to screen readers) when the table's **own box** is too narrow (3 first; the first column and columns without a priority never fold). The sorted column never folds (its header is the sort control). Folding is measured after hydration, so such a table may shift once on first load. What still does not fit scrolls sideways with a 2px strong line (outline-line) on each edge that has columns past it and the scroll box focusable; `stickyFirstColumn` keeps the names in place. A row with no figures yet shows one message over those columns with the column's `colSpan(row)` (#237): the same columns whatever is folded, on those of them still shown, on the folded line when none is; a covered column shows nothing of its own. With `stickyFirstColumn` a first cell over several columns wraps and never widens its columns. A new search, sort or page size starts at page 1; when rows go away and no longer reach the current page, the last page that has some shows. The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort)` (pure, also for a DetailOverlay's ‹ ›) |
 | Fixed-height scrolling list | `ScrollArea` (edge lines, optional thin scrollbar, keyboard focusable) |
 | Show that your own scroller on `bg-panel` continues | `useScrollEdges(ref)` + `SCROLL_EDGE` (the scroll edge effect, §14; built into `Modal`, `Drawer`, `confirmDialog`) |
 | Divider / key cap | `Separator` (horizontal, vertical, with a label); `Kbd` (`keys={["⌘", "K"]}`) |
@@ -1241,46 +1301,28 @@ Every exported component marks its root element with `data-semi="<ComponentName>
 - Names: icon-only controls carry `aria-label` (Button's type requires it); form controls get their label from `Field`.
 - Target size (WCAG 2.5.8): every control is at least 24 × 24 px or keeps 24px from the next one. A control drawn
   smaller (a carousel dot, a slider thumb, a text button in a line, a 16px checkbox) takes `HIT_AREA`
-  (`@semi/ui/styles`): a pseudo-element that grows the click area to 24px, 44px on touch screens, while the visible
-  size and layout stay; the control needs `relative` and no `::before` of its own.
-- Touch targets (#186): every control has a tap area of at least 44 × 44px on a touch screen, while the drawn size
-  with a mouse stays. Two shared helpers, nothing hand-made: `BTN_HIT` (`pointer-coarse` + `max-sm`, touch phones only,
+  (`@semi/ui/styles`): a pseudo-element that grows the click area to 24px, 44px on a touch screen below 640px, while the
+  visible size and layout stay; the control needs `relative` and no `::before` of its own.
+- Touch targets (#186): below 640px every control has a tap area of at least 44 × 44px on a touch screen; **from 640px a
+  touch screen looks and measures like the desktop** (1.12.0+: no 44px areas or touch sizes there; only field text stays
+  16px, or iOS zooms in). Two shared helpers, nothing hand-made: `BTN_HIT` (`pointer-coarse` + `max-sm`, touch phones only,
   real growth; in `Button`, `BTN_ICON`, `HEADER_ICON_BTN`, `MODAL_CLOSE`) for a control in a dense row or above
   content, whose 44px pseudo-element would cover a neighbour (Pagination, ViewSwitch, GuidedEmptyState step nav,
-  `SidePanelToggle`), and `HIT_AREA` (an invisible `::before`: 24px with a mouse, 44px with `any-pointer-coarse`, i.e.
-  any device with a touch screen at any width) for an isolated small control (Alert dismiss, MultiCombobox chip remove,
+  `SidePanelToggle`), and `HIT_AREA` (an invisible `::before`: 24px, 44px below 640px with a touch screen) for an isolated small control (Alert dismiss, MultiCombobox chip remove,
   SidePanel expand, CardActions ⋯, Calendar month nav). Never `HIT_AREA` on a row of small targets: Carousel dots sit in
-  real buttons with no gap (24 × 24, `any-pointer-coarse:size-11`), the dot drawn 6px inside. Inline chips (`Citation`)
+  real buttons with no gap (24 × 24, `max-sm:any-pointer-coarse:size-11`), the dot drawn 6px inside. Inline chips (`Citation`)
   get their own area: 4px wider each side (half the 8px between two chips, `mx-1`, so it is at least 24px wide), 24px
   tall, 44px on touch phones, so adjacent chips never overlap. A chevron inside a field (`CustomCombobox`) becomes its
   own 44px column with matching input padding, so its area never reaches the text. Pagination shows first · current ·
   last on a touch phone, chosen after mount (one list; the server renders the full window). `tests/touch-targets.spec.ts`
   measures a sample of each at 390 × 844 (touch), taps near each edge of the 44px box with `elementFromPoint`, checks the
   Carousel dots on a touch tablet and with a mouse, and checks the drawn size at 1440.
-- Touch spacing (1.5.0+, #250): with a coarse pointer from 640px up, icon-only controls next to each other are **44px from
-  centre to centre**, and each takes the taps of the 44 × 44px around its centre (invisible, so the areas never overlap).
-  The drawn size stays. The gap is 12px for 32 to 36px controls, 16px for 28px (`sm`, `ICON_BTN`) and 24px for 24px and
-  less (`xs`, `pill`); in compact density, where most are drawn smaller, what 44px needs. It is on for every coarse pointer, no
-  prop. Semi's own rows carry it: the shell's bottom row and rail, the route header's right slot, `PageTitle` and
-  `SubpageToolbar` actions, `PageActions`, `SectionHeader`, `GuidedEmptyState` steps, `Item` actions, `ReaderHeader`,
-  `AppHeader`, the `AIChat` header, `BarActions`, `DataTable` bulk actions. A row with fewer than two icon-only controls keeps its gap; one that is hidden (`hidden`, `sm:hidden`, the `hidden`
-  attribute) or placed (`absolute`, `fixed`, `sticky`, also with `sm:`) does not count. What an app set stays: a plain gap class
-  larger than the step (`gap-4` up, `gap-5` up between 28px, `gap-7` up between 24px; `gap-group`, `gap-section`), an unlayered gap of its stylesheet
-  or a style attribute, a control's position, and a `before:` of its own (it gets no area then, nor does a placed one, one not `relative` with an
-  `absolute` child, or one in an `items-baseline` row). The areas make nothing scroll (`contain: layout` on the control).
-  **Limits:** a larger gap written another way (`md:gap-6`, `gap-x-6`, `gap-[24px]`, a CSS layer) becomes the step: use the plain class.
-  A control hidden by another condition (`md:hidden`) still counts, and `hidden sm:flex` never does: write `max-sm:hidden`. A
-  hand-sized one (`BTN_ICON` with `!w-7`) counts as 34px: use `size="sm"` / `"xs"` or `ICON_BTN`. Inside a control of such
-  a row a `fixed` child is placed from it, `z-index` stays in it (a badge reaching over the next control lies under it),
-  and a baseline alignment from elsewhere takes its lower edge: a stylesheet's, a baseline row around the spaced row
-(`items-baseline`), a `vertical-align: baseline` table cell. The ‹ ›
-  of `DetailOverlay` are 44px apart already and only take the area. An app's own row adds `TOUCH_ROW` (`@semi/ui/styles`)
-  beside its gap: `cn("flex gap-2", TOUCH_ROW)`; the controls must be its direct children. `SubNav` group actions (20px, area 44px) are 24px apart at every width, wherever
-  their area is 44px. Segments of one choice (`ViewSwitch`, `ToggleGroup`, `ThemeSwitcher`), joined groups
-  (`ButtonGroup`, `SplitButton`) and Pagination keep their gaps. Below 640px, with a mouse and inside a text size nothing
-  is added: there the controls are 44px themselves, or need not be. `semi a11y` warns where it is missing (`touch-spacing`).
-- Touch targets under a text size (#249; nothing set included from 1.6.0): every rule here applies on every touch width (tablets,
-  touch laptops, windows under 64rem), not only on a touch phone, and the size is 44px in every density: each
+- Rows of icon-only controls (`TOUCH_ROW`, `@semi/ui/styles`) need nothing from 640px since 1.12.0 (the 44px
+  centre-to-centre spacing of 1.5.0 is gone with the touch sizes there); below 640px the controls are 44px themselves.
+  `SubNav` group actions keep 24px between them where their area is 44px. `semi a11y` still warns `touch-spacing` where two
+  areas overlap.
+- Touch targets under a text size (#249; nothing set included from 1.6.0): every rule here applies below 640px (also a
+  narrow desktop window), and the size is 44px in every density: each
   `pointer-coarse:max-sm:` class has a `semi-touch:` pair on `--semi-touch-target`, `h-control` / `h-field` are at least
   44px, and nav rows, sub-items, crumbs, menu and select options, calendar days and small icon buttons grow too. A `Table` /
   `DataTable` row is at least 44px there in compact density too (clickable or not, so loading rows match; #279); a cell's own `h-*` still
@@ -1289,15 +1331,14 @@ Every exported component marks its root element with `data-semi="<ComponentName>
   `pointer-coarse` + `max-sm`, real size, so neighbours never share a tap point): `SegmentedControl` (the track
   grows to 52px), `PillTabs`, `Tabs`, `TextTabs` (44px tall, the word stays on the baseline), `ToggleGroup` /
   `Toggle`, `ThemeSwitcher` segments, `Menubar` menus, `FilterChipRow` chips and "Xoá lọc", `ChatModelPicker` chips,
-  `Breadcrumb` links and "…", the `DataTable` sort buttons and select-all cell (the header row is 44px there; on any coarse pointer at every width and text size, the opt-out
-  too, the header row is 44px, so a tap near any edge of select-all's 44px area lands on it, #302), the
+  `Breadcrumb` links and "…", the `DataTable` sort buttons and select-all cell (the header row is 44px there, so a tap near any edge of select-all's
+  44px area lands on it, #302), the
   `Stepper` − + (44 × 44, flush with its 44px track). Rows that scroll keep scrolling sideways on one row; a
   `ToggleGroup` is never wider than its container and scrolls inside its own track (labels never wrap; ←/→ keep the
   focused option in view), so an app needs no wrapper. A labelled
   `Checkbox`, `RadioGroup` option or `Switch` is one `<label>` row: a tap anywhere on it toggles, and on a touch
   phone it gets 12px above and below (at least 44px tall); a box or switch without a visible label keeps `HIT_AREA`.
-  Inside a text size (dense, the default, and standard), on touch or in a window under 64rem (`semi-touch:`, a mouse
-  there too), a `Checkbox` without a label takes 24 × 24px of the layout (4px around the 16px box, WCAG 2.5.8; the
+  Inside a text size (dense, the default, and standard), below 640px (`semi-touch:`, a mouse there too), a `Checkbox` without a label takes 24 × 24px of the layout (4px around the 16px box, WCAG 2.5.8; the
   `DataTable` check column is 48px there, 40px elsewhere), so a list row with 10px above and below (`py-2.5`) is 44px
   from the next and the 44px areas of two select boxes never overlap. Known trade-off: a `py-2` list stays under 44px
   apart and still overlaps, so a list of select boxes keeps `py-2.5` or more; a 44px `Breadcrumb` link drops the `semi-marks` pair there, so it
@@ -1434,7 +1475,7 @@ catches and what it must not:
   - **`icon-size`** (#248): unless the app set `"textSize": "legacy"` (1.6.0+), warns on a hand-written size (`w-*`, `h-*`, `size-*`, 12 to 28px, also in a `cn()`, a ternary or a template) in the `className` of Semi's `<Icon>` (imported from `@semi/ui`): `<Icon size>` takes the role. Always a warning. With `legacy` nothing is said: the role and the class draw the same. Not checked: a class constant, a lookup or a computed size, a size no role has (a 10px mark, a 32px illustration), `em`, `full` and variables, a brand mark (`name="shopee"`), an icon in a tile or a picture's placeholder of the app (a square of 28px and up, or one that fills its frame, that nobody presses), other icon libraries, an app's `<svg>`; `import * as` and a default import beside the names (`import S, { Icon }`); a variant that names its parent (`[.dark_&]:w-4`); an icon after an apostrophe or a URL's `//` in text on the same line, or after a backtick or a `/*` in JSX text (the string reader loses its place there).
   - **`removed-token`:** warns on tokens, classes, CSS variables and style attributes removed in 1.0 (`bg-accent-subtle`, `border-accent-line`, `text-accent-fg`, `text-contrast`, `text-caption`, `text-label`, `text-title*`, `text-heading*`, `text-kpi`, `z-keypad`, `data-style`, `@semi/ui/styles.json`), naming the 1.0 replacement from `docs/MIGRATION-1.0.md`.
   - **`one-large-button` (#189):** warns on a second `<Button size="lg">` (or `SplitButton`) inside the same page header (`RouteHeader`, `AppHeader`, `WorkspaceHeader`, `MinimalHeader`, `ReaderHeader`, `PageHeader` or a `<header>`: its props such as `actions={…}` and its children). `lg` is the one call to action; give the other actions `md`. Mutually exclusive branches count once; `lg` outside a header is not checked.
-  - **`heading-weight`:** warns on `font-semibold` / `font-bold` (≥ 600) on `<h1>`–`<h6>`, `PageTitle`, or heading/display utilities (`text-hero`, `text-title-xl`, `text-tab-xl`, `text-section`), and `font-medium`+ on big `TextTabs` (`text-tab-xl`, weight 400). `text-overline` headings are exempt.
+  - **`heading-weight`:** warns on `font-semibold` / `font-bold` (≥ 600; a `text-lead` title is 600) on `<h1>`–`<h6>`, `PageTitle`, or heading/display utilities (`text-hero`, `text-title-xl`, `text-tab-xl`, `text-section`), and `font-medium`+ on big `TextTabs` (`text-tab-xl`, weight 400). `text-overline` headings are exempt.
   - **Opt-in allowance (with a reason):** for owner-approved exceptions (e.g. a second brand button or a product-specific brand colour), add `// semi-lint-allow <rule-id>: <reason>` on the same or immediately preceding line, or name the file with a reason under `skip` in `semi-lint.json` (`"skip": { "one-brand-button": { "app/checkout/page.tsx": "owner: dual CTA" } }`). An allowance without a reason is ignored.
 - **Emoji as icons (`emoji-icon`):** a brand whose voice allows emoji in copy disables the rule in `semi-lint.json`.
 
@@ -1453,7 +1494,7 @@ has it) also fails when the baseline, a
 - The colour / size rules read class tokens from every string literal (className, `cn()`, constants, template parts, `@apply`), not lines, so any spelling of a colour is caught.
 - **Illustrations and data colours** (a device drawing, a 3D scene palette, other companies' logos) are content, not UI chrome: name each file under `skip` in `semi-lint.json` with a reason, for `literal-colour-value`, `inline-svg-path` or `no-literal-palette` only: `"skip": { "literal-colour-value": { "lib/scenePalette.ts": "data colours: 3D scene" } }`. The `/semi-check` audit lists each one ("Minh hoạ / màu dữ liệu") and its codemod leaves them; never a whole folder, never the baseline.
 - **Overriding Card component (`card-class-override`):** Never pass any `bg-*` or `shadow-*` (with or without a variant such as `hover:`) to `<Card />`; use `TONAL_CONTAINER` on a plain element for a tinted card.
-- Gradients (`bg-gradient-*`, Tailwind 4 `bg-linear-*` / `bg-radial` / `bg-conic`, `linear-gradient()`), glow blobs, coloured glow shadows (`shadow-[0_0_…]`), "glassmorphism" panels. The one exception is the scroll edge effect, `SCROLL_EDGE` + `useScrollEdges` (§14, C-022), never a copy of it.
+- Gradients (`bg-gradient-*`, Tailwind 4 `bg-linear-*` / `bg-radial` / `bg-conic`, `linear-gradient()`), glow blobs, coloured glow shadows (`shadow-[0_0_…]`), "glassmorphism" panels. The one exception is an edge fade that says there is more content, drawn by Semi (§0, §14).
 - Solid greys for surfaces (`bg-gray-800/900`), `border-gray-700`, hard-coded hex colour classes (`bg-[#...]`, `text-[#...]`).
 - `font-bold` / `extrabold` / `black`, or a heading heavier than 500 (`font-semibold` on a title); `text-[9px]` / `text-[10px]`; `text-xs` / `text-sm`; `uppercase` labels; ALL-CAPS button text.
 - Raw or arbitrary radii (`rounded-lg`, `rounded-[10px]`) instead of the shape tokens; `font-mono` for numbers (fine on `<code>`, `<pre>`, `CodeBlock`, `Terminal` and `textarea` / `contentEditable` code editors); coloured icon tiles in front of every card title; one decorative icon colour per card (`decorative-icon-tones`, §19).

@@ -93,6 +93,10 @@ export function validateBrand(brand) {
     else if (!FONTS[family] && !(typeof f === "object" && f.weight))
       warnings.push(`fonts.${role}: "${family}" không nằm trong danh sách đã kiểm tra; nếu font không có bản variable, thêm "weight": ["400", "500"]`);
   }
+  const display = brand.fonts?.display ?? brand.fonts?.sans;
+  const displayWeight = (typeof display === "object" && display.weight) || FONTS[typeof display === "string" ? display : display?.family]?.weight;
+  if (displayWeight?.length === 1 && displayWeight[0] !== "700")
+    warnings.push(`fonts.display: chỉ có weight ${displayWeight[0]}; tab lớn (TextTabs) dùng 700 nên trình duyệt sẽ giả đậm. Chọn font có weight 700`);
   if (brand.semi && !/^([\^~]?\d+\.\d+(\.\d+)?|>=\d+\.\d+(\.\d+)? <\d+\.\d+(\.\d+)?)$/.test(brand.semi)) fail(errors, `semi: "${brand.semi}" phải là dải phiên bản như ">=1.0.0 <2.0.0" (từ minor này đến trước major kế tiếp) hoặc ^1.0.0`);
   validateGuide(brand, errors, warnings);
   return { errors, warnings };
@@ -308,7 +312,9 @@ export function resolveFonts(brand, tokens) {
       ...(weight ? { weight } : {}),
     });
   }
-  return [...seen.values()];
+  // the big TextTabs are the display face at 700 (1.12): a static display face loads it. A one-weight face has no other
+  // weight to ask for (the build warns, validateBrand)
+  return [...seen.values()].map((f) => (f.roles.includes("display") && f.weight?.length > 1 && !f.weight.includes("700") ? { ...f, weight: [...f.weight, "700"] } : f));
 }
 
 const block = (selectors, vars, pad = "") => `${pad}${selectors.join(`,\n${pad}`)} {\n${vars.map(([k, v]) => `${pad}  ${k}: ${v};`).join("\n")}\n${pad}}\n`;
