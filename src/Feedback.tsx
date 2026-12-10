@@ -8,7 +8,7 @@ import { Icon, type IconName } from "./Icon";
 import { STATUS_ICON, type StatusTone } from "./Toast";
 import { useSemiLocale } from "./locale";
 import { Button } from "./Button";
-import { EMPTY_PHONE_CAP, EMPTY_STATIC, TONAL_SURFACE } from "../styles/surfaces";
+import { EMPTY_PHONE_CAP, EMPTY_STATIC, BADGE_SURFACE } from "../styles/surfaces";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
 
 /** Callout inside a page or form (docs/DESIGN_SYSTEM.md §3b): tinted surface, tone icon, optional action / dismiss. */
@@ -113,7 +113,7 @@ export function Progress({
   );
 }
 
-const AVATAR_TONES = ["purple", "sky", "teal", "amber", "rose", "indigo", "emerald", "orange"] as const;
+const AVATAR_TONES = ["purple", "blue", "teal", "orange", "pink", "indigo", "green", "red"] as const;
 const AVATAR_SIZE = {
   sm: "w-6 h-6 text-chrome",
   md: "w-8 h-8 text-chrome",
@@ -165,7 +165,7 @@ export function Avatar({
           .join("") || "?";
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const surface = tone === "neutral" ? "bg-raised border-line text-strong" : TONAL_SURFACE[AVATAR_TONES[h % AVATAR_TONES.length]];
+  const surface = tone === "neutral" ? "bg-raised border-line text-strong" : cn("border-transparent", BADGE_SURFACE[AVATAR_TONES[h % AVATAR_TONES.length]]);
   const cls = cn("inline-flex items-center justify-center rounded-full shrink-0 overflow-hidden font-medium select-none border", AVATAR_SIZE[size], className);
   const label = trimmed || "?";
   if (src) {
@@ -180,7 +180,7 @@ export function Avatar({
   );
 }
 
-/** One-letter neutral avatar: the name's first letter upper-cased with the `vi` locale ("?" when empty) on a neutral fill; accessible name = the full name. */
+/** One-letter avatar: the name's first letter upper-cased with the `vi` locale ("?" when empty) on a colour picked from the name; accessible name = the full name. */
 export function LetterAvatar({
   name,
   src,
@@ -193,7 +193,7 @@ export function LetterAvatar({
   size?: keyof typeof AVATAR_SIZE;
   className?: string;
 }) {
-  return <Avatar data-semi="LetterAvatar" name={name} src={src} size={size} initials={1} tone="neutral" className={className} />;
+  return <Avatar data-semi="LetterAvatar" name={name} src={src} size={size} initials={1} className={className} />;
 }
 
 /**
