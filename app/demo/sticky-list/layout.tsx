@@ -189,6 +189,7 @@ export default function StickyListDemoLayout({ children }: { children: React.Rea
         <div className="max-md:hidden" data-testid="desktop-list">
           <DataTable
             label="Đơn hàng"
+            stickyHeader={f.params.get("head") === "1"}
             rows={filtered}
             columns={COLUMNS}
             getRowId={(r) => r.id}
