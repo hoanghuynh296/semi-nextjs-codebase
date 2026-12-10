@@ -21,7 +21,7 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 
 /**
  * Standard Bento Tag/Badge primitive with dual-theme tonal matching.
- * A calm opaque tint + text readable in dark and light modes; no border (#190). `tone="overlay"` on media.
+ * A solid Apple system colour + text readable in dark and light modes; no border (#190). `tone="overlay"` on media.
  */
 export function Badge({
   tone = "gray",

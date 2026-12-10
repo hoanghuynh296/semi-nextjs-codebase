@@ -128,24 +128,24 @@ export const TONAL_SURFACE: Record<SemanticTone, string> = {
   gray: "bg-field border-line text-muted",
 };
 
-/** Calm, opaque surface of a status chip (Badge, a toned Chip): a faint tint of the tone over the panel, text toned toward body. */
+/** Status chip surface (Badge, a toned Chip): a solid Apple system colour with its readable text (tokens color-chip-*). */
 export const BADGE_SURFACE: Record<SemanticTone, string> = {
-  purple: "bg-[color-mix(in_oklab,var(--color-purple-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-purple)_65%,var(--semi-text-body))]",
-  violet: "bg-[color-mix(in_oklab,var(--color-violet-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-violet)_65%,var(--semi-text-body))]",
-  indigo: "bg-[color-mix(in_oklab,var(--color-indigo-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-indigo)_65%,var(--semi-text-body))]",
-  blue: "bg-[color-mix(in_oklab,var(--color-blue-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-blue)_65%,var(--semi-text-body))]",
-  sky: "bg-[color-mix(in_oklab,var(--color-sky-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-sky)_65%,var(--semi-text-body))]",
-  cyan: "bg-[color-mix(in_oklab,var(--color-cyan-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-cyan)_65%,var(--semi-text-body))]",
-  teal: "bg-[color-mix(in_oklab,var(--color-teal-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-teal)_65%,var(--semi-text-body))]",
-  emerald: "bg-[color-mix(in_oklab,var(--color-emerald-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-emerald)_65%,var(--semi-text-body))]",
-  green: "bg-[color-mix(in_oklab,var(--color-emerald-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-emerald)_65%,var(--semi-text-body))]",
-  amber: "bg-[color-mix(in_oklab,var(--color-amber-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-amber)_65%,var(--semi-text-body))]",
-  yellow: "bg-[color-mix(in_oklab,var(--color-amber-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-amber)_65%,var(--semi-text-body))]",
-  orange: "bg-[color-mix(in_oklab,var(--color-orange-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-orange)_65%,var(--semi-text-body))]",
-  rose: "bg-[color-mix(in_oklab,var(--color-rose-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-rose)_65%,var(--semi-text-body))]",
-  red: "bg-[color-mix(in_oklab,var(--color-rose-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-rose)_65%,var(--semi-text-body))]",
-  pink: "bg-[color-mix(in_oklab,var(--color-pink-500)_8%,var(--semi-panel))] text-[color-mix(in_oklab,var(--semi-tone-pink)_65%,var(--semi-text-body))]",
-  gray: "bg-[color-mix(in_oklab,var(--semi-contrast)_7%,var(--semi-panel))] text-muted",
+  purple: "bg-(--semi-chip-purple) text-(--semi-chip-purple-on)",
+  violet: "bg-(--semi-chip-violet) text-(--semi-chip-violet-on)",
+  indigo: "bg-(--semi-chip-indigo) text-(--semi-chip-indigo-on)",
+  blue: "bg-(--semi-chip-blue) text-(--semi-chip-blue-on)",
+  sky: "bg-(--semi-chip-cyan) text-(--semi-chip-cyan-on)",
+  cyan: "bg-(--semi-chip-cyan) text-(--semi-chip-cyan-on)",
+  teal: "bg-(--semi-chip-teal) text-(--semi-chip-teal-on)",
+  emerald: "bg-(--semi-chip-green) text-(--semi-chip-green-on)",
+  green: "bg-(--semi-chip-green) text-(--semi-chip-green-on)",
+  amber: "bg-(--semi-chip-amber) text-(--semi-chip-amber-on)",
+  yellow: "bg-(--semi-chip-yellow) text-(--semi-chip-yellow-on)",
+  orange: "bg-(--semi-chip-orange) text-(--semi-chip-orange-on)",
+  rose: "bg-(--semi-chip-red) text-(--semi-chip-red-on)",
+  red: "bg-(--semi-chip-red) text-(--semi-chip-red-on)",
+  pink: "bg-(--semi-chip-pink) text-(--semi-chip-pink-on)",
+  gray: "bg-(--semi-chip-gray) text-(--semi-chip-gray-on)",
 };
 
 /** Tonal badge base class (12px pill, no border since #190: the tone's tint alone; TONAL_SURFACE's border colour has no width here). */

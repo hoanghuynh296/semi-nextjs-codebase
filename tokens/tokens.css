@@ -418,6 +418,32 @@
 [data-theme="dark"],
 [data-theme="system"],
 .dark {
+  --semi-chip-red: #ff453a;
+  --semi-chip-red-on: #000000;
+  --semi-chip-orange: #ff9f0a;
+  --semi-chip-orange-on: #000000;
+  --semi-chip-amber: #ff9f0a;
+  --semi-chip-amber-on: #000000;
+  --semi-chip-yellow: #ffd60a;
+  --semi-chip-yellow-on: #000000;
+  --semi-chip-green: #30d158;
+  --semi-chip-green-on: #000000;
+  --semi-chip-teal: #40c8e0;
+  --semi-chip-teal-on: #000000;
+  --semi-chip-cyan: #70d7ff;
+  --semi-chip-cyan-on: #000000;
+  --semi-chip-blue: #409cff;
+  --semi-chip-blue-on: #000000;
+  --semi-chip-indigo: #7d7aff;
+  --semi-chip-indigo-on: #000000;
+  --semi-chip-violet: #a78bfa;
+  --semi-chip-violet-on: #000000;
+  --semi-chip-purple: #bf5af2;
+  --semi-chip-purple-on: #000000;
+  --semi-chip-pink: #ff6482;
+  --semi-chip-pink-on: #000000;
+  --semi-chip-gray: #98989d;
+  --semi-chip-gray-on: #000000;
   --semi-contrast: #ffffff;
   --semi-canvas: #101010;
   --semi-app: #161616;
@@ -514,6 +540,32 @@
 /* Semantic Tokens: Light Mode */
 [data-theme="light"],
 .light {
+  --semi-chip-red: #d70015;
+  --semi-chip-red-on: #ffffff;
+  --semi-chip-orange: #c93400;
+  --semi-chip-orange-on: #ffffff;
+  --semi-chip-amber: #ff9500;
+  --semi-chip-amber-on: #000000;
+  --semi-chip-yellow: #ffcc00;
+  --semi-chip-yellow-on: #000000;
+  --semi-chip-green: #1e7b34;
+  --semi-chip-green-on: #ffffff;
+  --semi-chip-teal: #00767d;
+  --semi-chip-teal-on: #ffffff;
+  --semi-chip-cyan: #55bef0;
+  --semi-chip-cyan-on: #000000;
+  --semi-chip-blue: #0063d1;
+  --semi-chip-blue-on: #ffffff;
+  --semi-chip-indigo: #3634a3;
+  --semi-chip-indigo-on: #ffffff;
+  --semi-chip-violet: #6236c9;
+  --semi-chip-violet-on: #ffffff;
+  --semi-chip-purple: #8944ab;
+  --semi-chip-purple-on: #ffffff;
+  --semi-chip-pink: #d30f45;
+  --semi-chip-pink-on: #ffffff;
+  --semi-chip-gray: #636366;
+  --semi-chip-gray-on: #ffffff;
   --semi-contrast: #000000;
   --semi-canvas: #ebebeb;
   --semi-app: #f3f3f3;
@@ -610,6 +662,32 @@
 /* data-theme="system": follows the OS without JS (ThemeScript resolves it to dark|light before paint) */
 @media (prefers-color-scheme: light) {
   [data-theme="system"] {
+    --semi-chip-red: #d70015;
+    --semi-chip-red-on: #ffffff;
+    --semi-chip-orange: #c93400;
+    --semi-chip-orange-on: #ffffff;
+    --semi-chip-amber: #ff9500;
+    --semi-chip-amber-on: #000000;
+    --semi-chip-yellow: #ffcc00;
+    --semi-chip-yellow-on: #000000;
+    --semi-chip-green: #1e7b34;
+    --semi-chip-green-on: #ffffff;
+    --semi-chip-teal: #00767d;
+    --semi-chip-teal-on: #ffffff;
+    --semi-chip-cyan: #55bef0;
+    --semi-chip-cyan-on: #000000;
+    --semi-chip-blue: #0063d1;
+    --semi-chip-blue-on: #ffffff;
+    --semi-chip-indigo: #3634a3;
+    --semi-chip-indigo-on: #ffffff;
+    --semi-chip-violet: #6236c9;
+    --semi-chip-violet-on: #ffffff;
+    --semi-chip-purple: #8944ab;
+    --semi-chip-purple-on: #ffffff;
+    --semi-chip-pink: #d30f45;
+    --semi-chip-pink-on: #ffffff;
+    --semi-chip-gray: #636366;
+    --semi-chip-gray-on: #ffffff;
     --semi-contrast: #000000;
     --semi-canvas: #ebebeb;
     --semi-app: #f3f3f3;
