@@ -61,8 +61,9 @@ for (const path of PAGES) {
         .map((v) => ({
           ...v,
           nodes:
-            v.id === "color-contrast" && inactiveBigTabs.length
-              ? v.nodes.filter((n) => !inactiveBigTabs.some((id) => n.target.some((t) => String(t).includes(`#${id}`))))
+            // `.opacity-0` text ends invisible (the crumb that gives way to the page title, #353): axe may see it mid-fade
+            v.id === "color-contrast"
+              ? v.nodes.filter((n) => !n.target.some((t) => String(t).includes(".opacity-0") || inactiveBigTabs.some((id) => String(t).includes(`#${id}`))))
               : v.nodes,
         }))
         .filter((v) => v.nodes.length > 0);

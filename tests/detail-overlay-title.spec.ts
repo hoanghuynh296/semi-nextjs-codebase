@@ -133,9 +133,11 @@ for (const [name, viewport] of [["tablet", SIZES.tablet], ["wide", SIZES.wide]] 
     for (const mode of ["short", "long", "node", "side"]) {
       const shot = () => dialog(p).evaluate((el) => [...el.querySelectorAll("*")].map((e) => { const r = e.getBoundingClientRect(); return `${e.tagName} ${r.x} ${r.y} ${r.width} ${r.height}`; }));
       await open(p, `off-${mode}`);
-      const off = await shot();
+      // the title's toggle appears once its text is measured: wait for two equal reads
+      let off: string[] = [];
+      await expect.poll(async () => { const last = off; off = await shot(); return JSON.stringify(last) === JSON.stringify(off); }, { intervals: [200] }).toBe(true);
       await open(p, mode);
-      expect(await shot(), mode).toEqual(off);
+      await expect.poll(shot, { message: mode }).toEqual(off);
       await expect(dialog(p).locator("[data-bar-title], [data-detail-large-title]")).toHaveCount(0);
       await expect(dialog(p).locator("h2")).toHaveCount(1);
     }
