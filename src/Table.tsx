@@ -9,7 +9,7 @@ import React from "react";
 import { cn } from "../styles/utils";
 
 export const TABLE = "w-full text-ui border-collapse";
-export const TABLE_HEAD_CELL = "h-9 px-3 text-left text-chrome font-medium text-muted whitespace-nowrap first:rounded-tl-card last:rounded-tr-card";
+export const TABLE_HEAD_CELL = "h-9 px-3 text-left text-chrome font-medium text-muted whitespace-nowrap";
 /** A body cell: 44px, scaled by density, never under the touch target on touch inside a text size (`h-11-touch`, #279). */
 export const TABLE_CELL = "h-11 h-11-touch px-3 py-2 text-body whitespace-nowrap";
 /** A clickable row: the hover fill, also while pressed (touch screens have no hover); a row never shrinks (#218). */
@@ -21,7 +21,7 @@ const ALIGN: Record<Align, string> = { left: "text-left", right: "text-right", c
 /** A dense data table (transactions, logs, admin lists) in its own horizontal scroller; compose it with THead, TBody, TR, TH, TD. */
 export function Table({ className, children, ...rest }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div data-semi="Table" className="w-full rounded-card overflow-x-auto overflow-y-hidden overscroll-x-contain">
+    <div data-semi="Table" className="w-full rounded-b-card overflow-x-auto overflow-y-hidden overscroll-x-contain">
       <table className={cn(TABLE, className)} {...rest}>
         {children}
       </table>

@@ -314,7 +314,7 @@ export function DataTable<T>({
         </div>
       )}
       {/* overflow-clip, not hidden: no scroll container, so the header can stick to the page's scroller */}
-      <div className={cn("rounded-card overflow-clip", stickyFirstColumn && "bg-card")}>
+      <div className={cn("rounded-b-card overflow-clip", stickyFirstColumn && "bg-card")}>
         {/* scrolls sideways when the columns still do not fit: focusable then, so the arrow keys scroll it */}
         <div
           ref={scrollRef}
