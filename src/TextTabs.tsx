@@ -15,8 +15,9 @@ import {
   type TabActivation,
   type TabBeforeChange,
 } from "./tabUtils";
+import { useLargeTitle } from "./largeTitle";
 import type { TabChangeMeta } from "./useTabParam";
-import { cn, FOCUS_RING } from "../styles/utils";
+import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 export interface TextTabItem<T extends string = string> {
   key: T;
@@ -40,6 +41,8 @@ export interface TextTabsProps<T extends string = string> {
   label: string;
   /** Wrap the tabs in the page's `h1` (default): they are the page heading. Set false when the page has its own h1. */
   heading?: boolean;
+  /** The page's action buttons, at the right end of the tab row (they wrap under it on a narrow screen). The tabs are the page title: no PageTitle then. */
+  actions?: React.ReactNode;
   /** The current tab's content, rendered in the tab panel (28px below the tab row by default). Omit to render content below. */
   children?: React.ReactNode;
   className?: string;
@@ -54,11 +57,14 @@ export function TextTabs<T extends string = string>({
   activation = "automatic",
   label,
   heading = true,
+  actions,
   children,
   className,
   panelClassName = "pt-7",
 }: TextTabsProps<T>) {
   const base = useId();
+  // the heading tabs are the page title: while they show, the route header drops the current page's crumb
+  const titleRef = useLargeTitle(heading, undefined, undefined, false);
   const itemsKey = items.map((i) => `${i.key}:${Boolean(i.disabled)}`).join("|");
   const { scrollerRef, listRef, edges, onScroll } = useTabRowLayout({
     activeSelector: '[role="tab"][aria-selected="true"]',
@@ -134,7 +140,16 @@ export function TextTabs<T extends string = string>({
 
   return (
     <div data-semi="TextTabs" data-text-tabs="" className={cn("mb-7 min-w-0", className)}>
-      {heading ? <h1 className="m-0 min-w-0">{list}</h1> : list}
+      {(() => {
+        const title = heading ? <h1 ref={titleRef} className="m-0 min-w-0 max-w-full">{list}</h1> : list;
+        if (!actions) return title;
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-w-0">
+            {title}
+            <div className={cn("flex flex-wrap items-center justify-end gap-2 shrink-0 ml-auto", TOUCH_ROW)}>{actions}</div>
+          </div>
+        );
+      })()}
       {hasPanel && (
         <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${current}`} tabIndex={0} className={cn("rounded-control", FOCUS_RING, panelClassName)}>
           {children}

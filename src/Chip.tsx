@@ -8,7 +8,7 @@
 // in a row never share a tap point); with a mouse it stays 34px.
 import React from "react";
 import { Icon, TONE_TEXT, type TileTone } from "./Icon";
-import { type SemanticTone, TONAL_SURFACE } from "../styles/surfaces";
+import { type SemanticTone, BADGE_SURFACE } from "../styles/surfaces";
 
 export const CHIP_BASE =
   "shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 h-control pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-full text-ui font-medium whitespace-nowrap transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer";
@@ -64,7 +64,7 @@ export function Chip({
   tone?: SemanticTone;
   className?: string;
 }) {
-  const activeStyle = tone && TONAL_SURFACE[tone] ? TONAL_SURFACE[tone] : CHIP_ON;
+  const activeStyle = tone && BADGE_SURFACE[tone] ? BADGE_SURFACE[tone] : CHIP_ON;
   const chipStyle = active ? activeStyle : CHIP_OFF;
   return (
     <button data-semi="Chip"

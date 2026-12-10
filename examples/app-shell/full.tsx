@@ -5,7 +5,6 @@ import {
   AppShell,
   Button,
   Card,
-  PageTitle,
   TextTabs,
   Tooltip,
   type ShellNavItem,
@@ -126,15 +125,17 @@ export default function FullShell() {
         },
       }}
     >
-      <PageTitle
-        title="Đơn hàng"
+      <TextTabs
+        label="Đơn hàng"
+        items={[...TABS]}
+        value={tab}
+        onChange={setTab}
         actions={
           <Button variant="inverse" icon="plus">
             Tạo đơn
           </Button>
         }
-      />
-      <TextTabs label="Đơn hàng" items={[...TABS]} value={tab} onChange={setTab}>
+      >
         <div className="@container">
         <div className="grid gap-group @2xl:grid-cols-2 @5xl:grid-cols-3">
           {["DH-1042", "DH-1041", "DH-1039", "DH-1037", "DH-1036", "DH-1033"].map((id, i) => (

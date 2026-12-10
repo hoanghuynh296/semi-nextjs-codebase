@@ -29,7 +29,7 @@ export default function TableOrders() {
                 </span>
               </TD>
               <TD>
-                <Badge tone={o.status[0]} dot>
+                <Badge tone={o.status[0]}>
                   {o.status[1]}
                 </Badge>
               </TD>

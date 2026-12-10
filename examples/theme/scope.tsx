@@ -8,7 +8,7 @@ export default function ThemeScope() {
           <Card className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-ui font-medium text-strong">data-theme="{t}"</span>
-              <Badge tone="emerald" dot>
+              <Badge tone="emerald">
                 Online
               </Badge>
             </div>

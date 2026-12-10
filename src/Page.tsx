@@ -9,6 +9,7 @@
 //   the intro (or to the toolbar), 32px between blocks, 16px from a section heading to its content (`PageSection`),
 //   8px inside grids and cards (`PageGrid`).
 import React, { useRef, useState } from "react";
+import { TextTabs } from "./TextTabs";
 import Link from "next/link";
 import { Drawer } from "./Drawer";
 import { Icon, type IconName } from "./Icon";
@@ -365,8 +366,11 @@ export function Page({
   const subNavRef = useRef<HTMLDivElement>(null);
   // any subNav: one from a server page is a lazy reference here, not yet a <SubNav>
   const pane = usePaneHide("subnav", layout === "two-column" && subNav ? hideSubNav : undefined, subNavRef);
-  const hasTitle = title !== undefined && title !== null && title !== false;
-  const beside = pane.enabled && (hasTitle || Boolean(actions));
+  // big TextTabs are the page title: no PageTitle beside them, the page's actions sit on the tab row
+  const headTabs = React.isValidElement<React.ComponentProps<typeof TextTabs>>(tabs) && tabs.type === TextTabs && tabs.props.heading !== false ? tabs : null;
+  const rowActions = headTabs ? null : actions;
+  const hasTitle = !headTabs && title !== undefined && title !== null && title !== false;
+  const beside = pane.enabled && (hasTitle || Boolean(rowActions));
   // only while the SubNav sits beside the main card: not stacked (below md), not the sheet trigger (#196)
   const paneToggle = pane.enabled ? <PaneToggle kind="subnav" pane={pane} className={cn("hidden md:flex shrink-0 -ml-1.5", beside && "self-start mr-2", SUBNAV_COLLAPSE.hide)} /> : null;
   const hasTabs = tabs !== undefined && tabs !== null && tabs !== false;
@@ -387,19 +391,19 @@ export function Page({
         hasToolbar ? "mb-7" : fixed ? "mb-4" : "mb-8",
       )}
     >
-      {(hasTitle || actions) &&
+      {(hasTitle || rowActions) &&
         (paneToggle ? (
           <>
             {/* at the start of the row: it keeps its place when the title's lines change with the width */}
             <React.Fragment key="toggle">{paneToggle}</React.Fragment>
-            <PageTitle key="title" title={title ?? ""} actions={actions} variant={resolvedVariant} {...large} className="!mb-0 col-start-2 self-center" />
+            <PageTitle key="title" title={title ?? ""} actions={rowActions} variant={resolvedVariant} {...large} className="!mb-0 col-start-2 self-center" />
           </>
         ) : (
           <>
-            <PageTitle key="title" title={title ?? ""} actions={actions} variant={resolvedVariant} {...large} className="!mb-0" />
+            <PageTitle key="title" title={title ?? ""} actions={rowActions} variant={resolvedVariant} {...large} className="!mb-0" />
           </>
         ))}
-      {hasTabs && <div className={cn(beside && "col-span-full", "min-w-0 *:!mb-0")}>{tabs}</div>}
+      {hasTabs && <div className={cn(beside && "col-span-full", "min-w-0 *:!mb-0")}>{headTabs && actions ? React.cloneElement(headTabs, { actions }) : tabs}</div>}
       {hasIntro && <div data-page-intro="" className={cn(beside && "col-span-full", "text-lead text-muted max-w-3xl")}>{intro}</div>}
     </header>
   ) : null;
@@ -498,7 +502,7 @@ export function Page({
           )}
         >
           {/* a fragment either way, the sheet first in it: it stays mounted when the toggle's row comes or goes */}
-          {paneToggle && !hasTitle && !actions ? (
+          {paneToggle && !hasTitle && !rowActions ? (
             <>
               {sheet}
               <div className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div>
