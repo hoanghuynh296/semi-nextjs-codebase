@@ -324,6 +324,17 @@ html:has(body [data-semi="AppShell"]) body {
     padding-bottom: 1rem;
   }
 }
+/* Touch (iPad): a swipe has no wheel to forward, and iOS gives the whole swipe to the scroller under the finger. So the
+   list scrolls only once the bar is stuck: before that a swipe on the list scrolls the card to the pin. Its overscroll
+   chains, so a swipe down at the top of the list unpins. */
+@media (min-width: 768px) and (pointer: coarse) {
+  [data-sticky-host]:not(:has([data-sticky-bar][data-stuck])) [data-page-body]:not(:has(> [data-list-reader])) {
+    overflow-y: hidden;
+  }
+  [data-sticky-host] [data-page-body]:not(:has(> [data-list-reader])) {
+    overscroll-behavior-y: auto;
+  }
+}
 
 /* BarActions inside SearchPill trailing: hidden (out of flow and a11y tree) until StickyContextBar is stuck and
    not searching. 8px apart, last action inset matches the "/" shortcut hint (0.375rem = mr-1.5). */
