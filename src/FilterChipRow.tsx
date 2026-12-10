@@ -363,7 +363,13 @@ export function FilterChipRow({
     const el = ref.current;
     if (!el) return;
     const update = () => {
-      setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
+      const next = { left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 };
+      const side = (document.activeElement as HTMLElement | null)?.dataset.scrollArrow as "left" | "right" | undefined;
+      if (side && !next[side] && el.parentElement?.contains(document.activeElement)) {
+        const chips = el.querySelectorAll<HTMLElement>("button");
+        chips[side === "left" ? 0 : chips.length - 1]?.focus({ preventScroll: true });
+      }
+      setEdges(next);
       // the right group on a row of its own (touch under a text size): no divider there; its width stays, so it cannot flip back
       const right = rightRef.current;
       setWrapped(Boolean(right) && right!.getBoundingClientRect().top >= el.getBoundingClientRect().bottom);
@@ -397,18 +403,21 @@ export function FilterChipRow({
       ? selection.moreActions(selection.selected)
       : selection.moreActions
     : undefined;
+  // OWNER EXCEPTION to the no-gradient rule (draft/owner-feedback): "more chips than fit" is a fade into whatever surface
+  // is behind the row (a mask, so page / card / panel, light and dark all work) with a bare chevron on top.
+  const mask = `linear-gradient(to right, ${edges.left ? "transparent 20px, #000 68px" : "#000 0"}, ${edges.right ? "#000 calc(100% - 68px), transparent calc(100% - 20px)" : "#000 100%"})`; // semi-lint-ignore gradient: owner-declared scroll edge fade
   const arrow =
-    "absolute top-1/2 -translate-y-1/2 z-10 w-8 h-8 semi-touch:size-(--semi-touch-target) rounded-full bg-panel shadow-overlay flex items-center justify-center text-strong hover:bg-raised transition-hover motion-safe:active:scale-[0.98] cursor-pointer";
+    "absolute inset-y-0 z-10 w-8 semi-touch:w-(--semi-touch-target) flex items-center rounded-control bg-transparent text-body hover:text-strong transition-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
   return (
     <div data-semi="FilterChipRow" data-filter-row="" className={cn("min-h-9 flex semi-touch:flex-wrap items-center gap-2 min-w-0", className)}>
       {leading && <div className="shrink-0 flex items-center gap-1 pr-2 border-r border-divider">{leading}</div>}
       <div className="relative flex-1 min-w-0 semi-touch:min-w-40">
         {edges.left && (
-          <button type="button" tabIndex={-1} aria-hidden onClick={() => scroll(-1)} title={t.scrollLeft} className={cn(arrow, "left-0")}>
+          <button type="button" onClick={() => scroll(-1)} aria-label={t.scrollLeft} title={t.scrollLeft} data-scroll-arrow="left" className={cn(arrow, "left-0 justify-start")}>
             <Icon name="back" size="sm" className="icon-unset-4" />
           </button>
         )}
-        <div ref={ref} role="group" aria-label={label ?? t.filters} className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth py-0.5 px-0.5 -mx-0.5">
+        <div ref={ref} role="group" aria-label={label ?? t.filters} style={{ maskImage: mask, WebkitMaskImage: mask, scrollPaddingInline: 68 }} className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth py-0.5 px-0.5 -mx-0.5">
           {filters.map((f) => (
             <FilterChip key={f.key} def={f} onChange={(s) => onChange(f.key, s)} />
           ))}
@@ -423,7 +432,7 @@ export function FilterChipRow({
           )}
         </div>
         {edges.right && (
-          <button type="button" tabIndex={-1} aria-hidden onClick={() => scroll(1)} title={t.scrollRight} className={cn(arrow, "right-0")}>
+          <button type="button" onClick={() => scroll(1)} aria-label={t.scrollRight} title={t.scrollRight} data-scroll-arrow="right" className={cn(arrow, "right-0 justify-end")}>
             <Icon name="chevron" size="sm" className="icon-unset-4" />
           </button>
         )}
