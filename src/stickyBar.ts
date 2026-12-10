@@ -9,7 +9,7 @@
 // - keeps the stuck state across new results (filter, sort, search): while stuck the content is at least pin + view
 //   tall, so fewer results never clamp the range under the pin, and the results start right under the bar.
 import { useEffect, type RefObject } from "react";
-import { subscribeUrl } from "./urlState";
+import { resultsSearch, subscribeUrl } from "./urlState";
 
 /** Smooth focus-pin duration (ms); instant under `prefers-reduced-motion: reduce`. */
 const PIN_SCROLL_MS = 250;
@@ -212,7 +212,14 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
         resetRaf = requestAnimationFrame(keepAtPin);
       });
     };
-    const unsubscribeUrl = subscribeUrl(toPin);
+    // opening or closing a record or switching a tab writes the URL too, but the results are the same: leave the scroll
+    let results = resultsSearch();
+    const unsubscribeUrl = subscribeUrl(() => {
+      const next = resultsSearch();
+      if (next === results) return;
+      results = next;
+      toPin();
+    });
     bar.addEventListener("input", toPin);
     // the user's own scrolling ends the hold at once
     const release = () => {

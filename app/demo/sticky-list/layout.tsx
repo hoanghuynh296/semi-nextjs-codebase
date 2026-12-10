@@ -54,6 +54,8 @@ const SPECS = [
       { value: "billing", label: "Kế toán" },
     ],
   },
+  // a menu of commands, shown with ?action=1 (tests/sticky-bar.spec.ts)
+  { key: "add", label: "Thêm bộ lọc", kind: "action" as const, options: [{ value: "owner", label: "Người phụ trách" }] },
 ] as const satisfies readonly FilterSpec[];
 
 const SORT_OPTIONS = [
@@ -164,7 +166,9 @@ export default function StickyListDemoLayout({ children }: { children: React.Rea
               />
               <FilterChipRow
                 className="max-md:hidden"
-                filters={f.filters}
+                filters={f.filters
+                  .filter((x) => x.kind !== "action" || f.params.get("action") === "1")
+                  .map((x) => (x.kind === "action" ? { ...x, onPick: (v: string) => setActionLog(`picked ${v}`) } : x))}
                 onChange={f.onChange}
                 onClear={f.onClear}
                 sort={f.sortDef}

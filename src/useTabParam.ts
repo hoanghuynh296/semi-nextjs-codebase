@@ -4,7 +4,7 @@
 // no useSearchParams). Arrow-key stepping in automatic tabs replaces the current entry so arrowing across tabs never
 // stacks one history entry per key (#121, #147).
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { currentSearch, patchSearch, subscribeUrl } from "./urlState";
+import { currentSearch, patchSearch, subscribeUrl, viewParams } from "./urlState";
 
 export interface TabChangeMeta {
   /** How the tab was chosen: `"keyboard"` for automatic arrow-key stepping, `"click"` for a click or Enter / Space commit. */
@@ -34,6 +34,7 @@ export function useTabParam<T extends string>(
   options: UseTabParamOptions<T> = {},
 ): readonly [T, (next: T, meta?: TabChangeMeta) => void] {
   const { param = "tab", values, history = "replace" } = options;
+  viewParams.add(param);
   const search = useSyncExternalStore(subscribeUrl, currentSearch, () => "");
   const valuesKey = values ? values.join("\0") : "";
   const value = useMemo(() => {

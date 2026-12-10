@@ -134,7 +134,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
       <Menu data-semi="FilterChip"
         align="left"
         label={def.label}
-        items={(def.options ?? []).map((o) => ({ label: o.label, icon: o.icon, onSelect: () => onChange([o.value]) }))}
+        items={(def.options ?? []).map((o) => ({ label: o.label, icon: o.icon, onSelect: () => (def.onPick ? def.onPick(o.value) : onChange([o.value])) }))}
         trigger={
           <button data-semi="FilterChip" type="button" className={cn(CHIP, CHIP_OFF)}>
             {icon}

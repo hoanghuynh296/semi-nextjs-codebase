@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { useDialog } from "./a11y";
 import { BarTitle, LargeTitleStore, useLargeTitle, useLargeTitleBar, useLargeTitleOn } from "./largeTitle";
-import { currentSearch, navigationApi, patchSearch, subscribeUrl } from "./urlState";
+import { currentSearch, navigationApi, patchSearch, subscribeUrl, viewParams } from "./urlState";
 import { useSemiLocale } from "./locale";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { cn } from "../styles/utils";
@@ -78,6 +78,7 @@ export function openDetail(id: string, key = "open") {
  * Forward), else removes the param (a deep link), so the list never gets a duplicate entry.
  */
 export function useDetailParam(key = "open"): DetailParamState {
+  viewParams.add(key);
   const search = useSyncExternalStore(subscribeUrl, currentSearch, () => "");
   const openId = useMemo(() => new URLSearchParams(search).get(key), [search, key]);
   const open = useCallback((id: string) => openDetail(id, key), [key]);

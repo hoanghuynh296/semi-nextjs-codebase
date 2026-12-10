@@ -27,9 +27,13 @@ export interface FilterSpec {
    * `multi` (default): a chip with a popover of `options`. `switch`: an on / off chip (a switch in the phone panel).
    * `single`: one of `options` (a mailbox, a folder, a warehouse): a chip "Hộp thư: Tất cả" with a radio menu, a radio
    * group in FilterPanel, one value in the URL.
-   * `action`: not a filter but a menu of commands ("add a filter"): a pick calls `onChange(key, [value])` at once, nothing stays selected, no marks; FilterPanel leaves it out. Never fake it with a `multi` filter.
+   * `action`: not a filter but a menu of commands ("add a filter"): a pick calls `onPick(value)` (without it,
+   * `onChange(key, [value])`), nothing is written to the URL or counts as active, no marks; FilterPanel leaves it out.
+   * Never fake it with a `multi` filter.
    */
   kind?: "multi" | "switch" | "single" | "action";
+  /** `action` only: runs the picked command. */
+  onPick?: (value: string) => void;
   options?: FilterOption[];
   /**
    * `single` only: the option shown while nothing is chosen ("all", or the page's default view). It is never written
@@ -68,6 +72,7 @@ function toParams(params: ParamsInput): URLSearchParams {
 }
 
 function clean(spec: FilterSpec, raw: string[]): string[] {
+  if (spec.kind === "action") return []; // commands, never state
   if (spec.kind === "switch") return raw.includes(SWITCH_ON) ? [SWITCH_ON] : [];
   const values = raw.filter(Boolean);
   if (spec.kind === "single") {

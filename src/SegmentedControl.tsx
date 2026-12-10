@@ -89,7 +89,7 @@ export function SegmentedControl<T extends string = string>({
             <span
               aria-hidden
               data-pill=""
-              className="pointer-events-none absolute top-0.75 bottom-[3px] left-0 rounded-full bg-item-hover transition-slide motion-reduce:transition-none"
+              className="pointer-events-none absolute top-0.75 bottom-0.75 left-0 rounded-full bg-item-hover transition-slide motion-reduce:transition-none"
               style={{ transform: `translateX(${pill.left}px)`, width: pill.width }}
             />
           )}

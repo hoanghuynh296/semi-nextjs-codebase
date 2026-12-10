@@ -9,6 +9,18 @@ export function currentSearch() {
   return typeof window === "undefined" ? "" : window.location.search;
 }
 
+/** Params that say what is on top of the results (the open record, a tab), not which results there are. useDetailParam
+ *  and useTabParam add their own names. */
+export const viewParams = new Set(["open", "tab"]);
+
+/** The search without the view params: it changes when a filter, the sort or the query does. */
+export function resultsSearch(search = currentSearch()) {
+  const params = new URLSearchParams(search);
+  for (const key of viewParams) params.delete(key);
+  params.sort();
+  return params.toString();
+}
+
 /** Fired after a write here, so every hook on the page (and a second one) re-reads the URL. */
 export const URL_EVENT = "semi:urlchange";
 

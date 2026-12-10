@@ -348,3 +348,58 @@ test("short-list focus-pin works below md (< 768px), reduced-motion pins instant
   expect(afterCancel.mainScroll).toBeLessThan(afterCancel.pinVar - 2);
   expect(afterCancel.stuck).toBe(false);
 });
+
+// opening and closing a record writes the URL, but the results are the same: the scroll stays where it was
+test("opening and closing a record from deep in the results keeps the scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto("/demo/sticky-list/");
+  await pinReady(page);
+  const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
+  await page.evaluate(() => {
+    const m = document.getElementById("main")!;
+    m.scrollTop = parseFloat(m.style.getPropertyValue("--sticky-pin")) + 400;
+  });
+  const row = page.getByTestId("desktop-list").locator("tbody tr").nth(14);
+  await row.scrollIntoViewIfNeeded();
+  const before = await top();
+  await row.locator("td").nth(2).click();
+  await expect(page).toHaveURL(/open=/);
+  await page.waitForTimeout(400);
+  expect(await top()).toBe(before);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/open=/);
+  await page.waitForTimeout(400);
+  expect(await top()).toBe(before);
+});
+
+test("a table header with stickyHeader sticks under the bar, and at the top without one", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto("/demo/sticky-list/?head=1");
+  await pinReady(page);
+  const gap = () =>
+    page.evaluate(() => {
+      const m = document.getElementById("main")!;
+      const th = m.querySelector("[data-testid='desktop-list'] thead th")!.getBoundingClientRect();
+      const bar = m.querySelector("[data-sticky-bar]");
+      return Math.round(th.top - (bar ? bar.getBoundingClientRect().bottom : m.getBoundingClientRect().top));
+    });
+  const deep = () => page.evaluate(() => void (document.getElementById("main")!.scrollTop = 600));
+  await deep();
+  await expect.poll(async () => Math.abs(await gap())).toBeLessThanOrEqual(1);
+  await page.getByTestId("toggle-bar").evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator("[data-sticky-bar]")).toHaveCount(0);
+  await deep();
+  await expect.poll(async () => Math.abs(await gap())).toBeLessThanOrEqual(1);
+});
+
+test("an action chip runs its command: nothing in the URL, nothing counted as a filter", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto("/demo/sticky-list/?action=1");
+  await pinReady(page);
+  const bar = page.locator("[data-sticky-bar]");
+  await bar.getByRole("button", { name: "Thêm bộ lọc" }).click();
+  await page.getByRole("menuitem", { name: "Người phụ trách" }).click();
+  await expect(page.getByTestId("action-log")).toHaveText("picked owner");
+  expect(new URL(page.url()).search).toBe("?action=1");
+  await expect(bar.getByRole("button", { name: "Xoá lọc" })).toHaveCount(0);
+});

@@ -26,7 +26,7 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 - `KpiCard action` (one control at the end of the label row) and `chart` (a small chart under the figure).
 - `CellStack` (`title`, `secondary`): a two-line table cell; `DataTable` column `icon` (shown with the value when the column folds) and `stickyHeader`.
 - `sticky` on `TextTabs`, `PillTabs`, `Tabs`, `SegmentedControl`; `TextTabs actions`.
-- `FilterSpec kind: "action"`: a menu of commands in the filter row.
+- `FilterSpec kind: "action"` with `onPick`: a menu of commands in the filter row; never written to the URL.
 - `animate` on the charts, `Sparkline`, `ContextMeter` and `Progress` (default true; the reduced-motion setting stops it).
 - `<Icon filled>` and filled twins of the status glyphs.
 - Tokens: `text-page-title`, `text-field-floor`, `bg-track`, `text-{danger,success,warning,info}-icon`; private chip and table stripe colours.
@@ -47,6 +47,8 @@ Each is a changed default; the migration is in "What apps must do" or none.
 - **`TOUCH_ROW`** changes nothing any more (the touch spacing of 1.5.0 is gone with the touch sizes from 640px); it stays exported. `semi a11y` asks for 44px centre to centre only below 640px.
 - **Long labels** in `Item`, `MediaCard`, `KpiCard`, `WorkspaceHeader` and menus wrap in full instead of being cut.
 - **Breadcrumb** links and the toast action are at least 24px tall.
+- **`Page` with `tabs={<TextTabs />}`:** the tabs are the page title now, so `Page` ignores `title`, `largeTitle` and `barTitle` and puts `actions` on the tab row. Pass `PillTabs` if the page needs its own title.
+- **Status icons** amber, yellow and cyan are darker in the light theme (3:1).
 - **Overflow:** chip and tab rows show an edge fade with a bare chevron and move only sideways; cut-off lists fade at the cut edge (the one allowed gradient).
 - **Breadcrumb:** the current page's crumb is left out while its title is on screen.
 - **Confirm dialog** spacing, **filter option popovers** compact, **Menu** reserves a check column only for state items.

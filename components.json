@@ -18,14 +18,17 @@
       "chip-orange-on",
       "chip-amber",
       "chip-amber-on",
+      "chip-amber-icon",
       "chip-yellow",
       "chip-yellow-on",
+      "chip-yellow-icon",
       "chip-green",
       "chip-green-on",
       "chip-teal",
       "chip-teal-on",
       "chip-cyan",
       "chip-cyan-on",
+      "chip-cyan-icon",
       "chip-blue",
       "chip-blue-on",
       "chip-indigo",
@@ -3870,6 +3873,13 @@
       "summary": ""
     },
     {
+      "name": "resultsSearch",
+      "kind": "function",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "The search without the view params: it changes when a filter, the sort or the query does."
+    },
+    {
       "name": "navigationApi",
       "kind": "function",
       "module": "src/urlState.ts",
@@ -4178,6 +4188,13 @@
       "module": "src/locale.tsx",
       "client": true,
       "summary": ""
+    },
+    {
+      "name": "viewParams",
+      "kind": "constant",
+      "module": "src/urlState.ts",
+      "client": true,
+      "summary": "Params that say what is on top of the results (the open record, a tab), not which results there are. useDetailParam and useTabParam add their own names."
     },
     {
       "name": "URL_EVENT",

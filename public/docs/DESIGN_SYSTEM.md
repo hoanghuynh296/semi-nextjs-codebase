@@ -573,7 +573,8 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   touch), with no layout shift, also on a short list.
 - **State is kept.** A filter, sort, search or data change while stuck leaves the bar stuck and starts the results right
   under it, also with few, no or still-loading results (the page keeps pin + view height meanwhile); a router scroll
-  reset that follows the URL write is undone. Unstuck stays unstuck.
+  reset that follows the URL write is undone. Unstuck stays unstuck. Opening or closing a record (`useDetailParam`) or switching a
+  `useTabParam` tab leaves the scroll where it is.
 - **List + reader under the bar** uses that same scroller: the list flows in the page; side by side the reader sticks
   under the bar and scrolls on its own (ordinary nested scrolling: at its end the page takes over on the next gesture,
   and no script changes that), and with one pane the reader flows too, its header sticking under the bar. Without
@@ -804,7 +805,7 @@ Related actions are one control, not a row of separate buttons (`Menu`, `SplitBu
 `Menu` items carry an icon, a `description` line, a `shortcut` (or a short hint such as a port), `checked`
 (menuitemcheckbox; with `radio`, menuitemradio: one choice of a set, and the menu opens on the checked one; set it only
 on items that hold a state: **a list that acts at once shows no checkbox or mark column**; a `FilterSpec` of
-`kind: "action"` is such a menu, for "add a filter"), `loading`, `href` (a `next/link`), `disabled` (a string says why and keeps it reachable), `hidden`
+`kind: "action"` with `onPick` is such a menu, for "add a filter": never in the URL or the active count, left out of `FilterPanel`), `loading`, `href` (a `next/link`), `disabled` (a string says why and keeps it reachable), `hidden`
 (left out: a permission or device the user lacks; an empty group disappears) and `group` (a `text-overline` heading,
 a divider between groups). A file picker item calls the hidden input's `click()` in `onSelect`. Below `sm` a `Menu`
 opens as a bottom sheet (`sheet={false}` keeps the dropdown). Lint rules for G7–G11 come with #94 PR 6.
