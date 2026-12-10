@@ -641,3 +641,26 @@ test("a hidden Page inside PageEnter keeps the shell padding; a visible Page, tw
   await open("shell-visible-fixed");
   expect(await page.locator("[data-shell-card]").evaluate((el) => getComputedStyle(el).overflowY)).toBe("hidden");
 });
+
+test("AppShell marks <html> (the document does not scroll) before hydration; a page without a shell is never marked, also after a client navigation from one", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const marked = () => page.evaluate(() => document.documentElement.hasAttribute("data-shell-screen"));
+  // no hydration (its scripts blocked): what the server HTML's inline script does alone
+  await page.route("**/_next/static/chunks/*.js", (route) => route.abort());
+  await page.goto(`${BASE}/shell/a`, { waitUntil: "domcontentloaded" });
+  expect(await marked()).toBe(true);
+  // not by navScript, which an app may run in its root layout, on pages without a shell too
+  const scripts = await page.evaluate(() => [...document.scripts].map((s) => s.text).filter((t) => t.includes("data-semi-nav")));
+  expect(scripts.length).toBeGreaterThan(0);
+  expect(scripts.filter((t) => t.includes("data-shell-screen"))).toEqual([]);
+  await page.goto(`${BASE}/text-fit`, { waitUntil: "domcontentloaded" });
+  expect(await marked()).toBe(false);
+  await page.unroute("**/_next/static/chunks/*.js");
+  // hydrated: the shell keeps the mark; Next's router to a page without a shell takes it off
+  await page.goto(`${BASE}/shell/a`);
+  await page.waitForFunction(() => !!(window as unknown as { next?: { router?: unknown } }).next?.router);
+  expect(await marked()).toBe(true);
+  await page.evaluate(() => (window as unknown as { next: { router: { push: (h: string) => void } } }).next.router.push("/text-fit"));
+  await expect(page.locator("[data-fit]").first()).toBeVisible();
+  expect(await marked()).toBe(false);
+});

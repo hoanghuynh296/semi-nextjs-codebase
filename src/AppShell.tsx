@@ -316,19 +316,24 @@ function readNavChoice(storageKey: string): "rail" | "full" | null {
 
 /** Sets the stored nav choice on <html> before the first paint, so the server HTML's width is the user's (the rules of `readNavChoice`). */
 export function navScript(storageKey: string) {
-  return `document.documentElement.setAttribute("data-shell-screen","");(function(k,o){try{var s=localStorage,v=s.getItem(k);if(v===null&&k!==o){v=s.getItem(o);if(v!==null)s.removeItem(o)}if(v==="1"||v==="0"){v=v==="1"?"rail":"full";s.setItem(k,v)}if(v==="rail"||v==="full")document.documentElement.setAttribute("data-semi-nav",v)}catch(e){}})(${JSON.stringify(storageKey)},${JSON.stringify(LEGACY_NAV_KEY)})`;
+  return `(function(k,o){try{var s=localStorage,v=s.getItem(k);if(v===null&&k!==o){v=s.getItem(o);if(v!==null)s.removeItem(o)}if(v==="1"||v==="0"){v=v==="1"?"rail":"full";s.setItem(k,v)}if(v==="rail"||v==="full")document.documentElement.setAttribute("data-semi-nav",v)}catch(e){}})(${JSON.stringify(storageKey)},${JSON.stringify(LEGACY_NAV_KEY)})`;
 }
 
+/** Marks <html> before first paint while a shell is on screen. Not in `navScript`: an app that runs that in its root
+ *  layout would lock the scroll of its pages without a shell (login, marketing). */
+const SHELL_SCREEN_SCRIPT = `document.documentElement.setAttribute("data-shell-screen","")`;
+let shellsMounted = 0;
 /** Marks <html> while a shell is on screen (the document does not scroll then, base-global.css). The inline script
- *  does it before first paint; this covers client navigation and takes the mark off with the shell. */
+ *  does it before first paint; this covers client navigation and takes the mark off with the last shell. */
 function ShellScreen() {
   React.useLayoutEffect(() => {
+    shellsMounted++;
     document.documentElement.setAttribute("data-shell-screen", "");
     return () => {
-      document.documentElement.removeAttribute("data-shell-screen");
+      if (--shellsMounted === 0) document.documentElement.removeAttribute("data-shell-screen");
     };
   }, []);
-  return null;
+  return <script dangerouslySetInnerHTML={{ __html: SHELL_SCREEN_SCRIPT }} />;
 }
 
 /** The nav width rules: the rail from md, expanded from `railBelow` unless the user chose the rail, from lg if they chose expanded. */
