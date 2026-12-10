@@ -7,7 +7,7 @@ import React, { createContext, useCallback, useContext, useEffect, useLayoutEffe
 import { cn } from "../styles/utils";
 
 /** The condition of `semi-large:` (styles/base-global.css). */
-const LARGE_TITLE_QUERY = "(width < 64rem), (pointer: coarse)";
+const LARGE_TITLE_QUERY = "(width < 40rem)";
 /** The bar takes over while the last strip of the heading (under its baseline) still shows. */
 const EARLY_PX = 8;
 

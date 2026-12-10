@@ -20,7 +20,7 @@ export const PRESS = "motion-safe:active:scale-[0.98]";
  * around its centre (WCAG 2.5.8), 44 × 44 px on a touch screen (and on every touch width under a text size, `semi-touch:`), from a pseudo-element, so the visible size and the
  * layout stay. The control needs `relative` (or another position) and no ::before of its own. */
 export const HIT_AREA =
-  "before:absolute before:top-1/2 before:left-1/2 before:size-6 before:min-w-full before:min-h-full before:-translate-1/2 any-pointer-coarse:before:size-[44px] semi-touch:before:size-(--semi-touch-target)";
+  "before:absolute before:top-1/2 before:left-1/2 before:size-6 before:min-w-full before:min-h-full before:-translate-1/2 max-sm:any-pointer-coarse:before:size-[44px] semi-touch:before:size-(--semi-touch-target)";
 
 /** A flex row (or column) of icon-only controls (#250): with a coarse pointer from 640px they are 44px from centre to centre
  * (gap 12, 16 for `sm`, 24 for `xs` / `pill`) and each takes the taps of 44px around its centre; the drawn size stays.

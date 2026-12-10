@@ -1313,7 +1313,7 @@
   --text-input: var(--semi-text-input-compact);
   --text-input--line-height: var(--semi-text-input-compact--line-height);
 }
-@media (width < 64rem), (pointer: coarse) {
+@media (width < 40rem) {
   :is([data-text-size="dense"], [data-text-size="standard"], :root:where(:not([data-text-size="legacy"]))) {
     --semi-touch-target: 2.75rem;
     --spacing-control: max(var(--semi-spacing-control), var(--semi-touch-target, 0rem));

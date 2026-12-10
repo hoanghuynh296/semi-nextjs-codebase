@@ -104,7 +104,7 @@ function SwatchRow({ swatches, value, onChange, label }: { swatches: string[]; v
   };
   return (
     // 28px swatches: 16px apart with a coarse pointer, so their 44px tap areas (HIT_AREA) never overlap
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2 any-pointer-coarse:gap-4 semi-touch:gap-4">
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2 max-sm:any-pointer-coarse:gap-4 semi-touch:gap-4">
       {list.map((hex, i) => {
         const on = i === current;
         return (

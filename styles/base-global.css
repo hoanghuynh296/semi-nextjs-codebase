@@ -10,7 +10,7 @@
    (data-text-size="legacy" on <html>) no such class applies outside a dense / standard wrapper, as on v1.4.0.
    `:where` adds no specificity; Tailwind orders it after its own variants (max-sm, pointer-coarse). */
 @custom-variant semi-touch {
-  @media (width < 64rem), (pointer: coarse) {
+  @media (width < 40rem) {
     &:where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
       @slot;
     }
@@ -25,62 +25,17 @@
 }
 /* `semi-large:` (#246): the same touch width, with or without a text size (the large page title, an opt-in). */
 @custom-variant semi-large {
-  @media (width < 64rem), (pointer: coarse) {
+  @media (width < 40rem) {
     @slot;
   }
 }
-/* Touch spacing (#250): with a coarse pointer from 640px, icon-only controls that stand next to each other are 44px from
-   centre to centre and each takes the taps of 44 × 44px around its centre; the drawn size stays. The gap is 12px (32 to
-   36px controls), 16px (28px) or 24px (24px and less); in compact density what 44px needs. Nothing inside a text size.
-   `semi-touch-row` (TOUCH_ROW) marks a row, `semi-icon-btn` an icon-only control, `semi-touch-hit` one that only needs the
-   area. Only under the text size opt-out (issue 287). No specificity: a stylesheet of the app wins. A row with a larger gap class keeps it; a hidden or placed control
-   does not count. */
 :where(.semi-bar-actions) { gap: 0.5rem; }
-@media (pointer: coarse) and (width >= 40rem) {
-  :not(:where(:root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *)) {
-    /* a text button before a pager (SectionHeader) stays clear of the area of ‹, also in compact */
-    &:where(.semi-touch-pager) { gap: max(var(--semi-spacing) * 2, 22px - var(--semi-spacing) * 3.5); }
-    &:where(.semi-touch-row:has(> :nth-child(2 of .semi-icon-btn:not([hidden], .hidden, .sm\:hidden, .absolute, .fixed, .sticky, .sm\:absolute, .sm\:fixed, .sm\:sticky)), > .semi-icon-btn + .semi-touch-row > .semi-icon-btn)) {
-      &:where(:not(.gap-7, .gap-8, .gap-9, .gap-10, .gap-11, .gap-12, .gap-14, .gap-16, .gap-section)) {
-        &:where(:not(.gap-4, .gap-5, .gap-6, .gap-group)) { gap: max(var(--semi-spacing) * 3, 44px - var(--semi-spacing) * 8); }
-        &:where(:has(> .semi-icon-btn-sm):not(.gap-5, .gap-6)) { gap: max(var(--semi-spacing) * 4, 44px - var(--semi-spacing) * 7); }
-        &:where(:has(> .semi-icon-btn-xs)) { gap: max(var(--semi-spacing) * 6, 44px - var(--semi-spacing) * 6); }
-      }
-      /* Left alone: a pseudo-element or a position of the app, a badge placed on the row, a baseline (containment has none).
-         Not seen: a baseline from a stylesheet, of a row around this one, of a table cell */
-      @layer base {
-        :where(& > .semi-icon-btn, & > .semi-touch-row > .semi-icon-btn):where(:not([class*="before:"], .absolute, .fixed, .sm\:absolute, .sm\:fixed, :not(.relative):has(.absolute), .items-baseline > *)) {
-          contain: layout;
-          &::before { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
-        }
-      }
-    }
-    &.semi-touch-hit {
-      contain: layout;
-      &::before { content: ""; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; translate: -50% -50%; }
-    }
-    /* ‹ › of DetailOverlay: 8px is 44px from centre to centre already (compact: 32px); the toggle of a cut title before them */
-    &.semi-touch-row-lg { gap: max(var(--semi-spacing) * 2, 44px - var(--semi-spacing) * 9); }
-    &.semi-touch-title-end { margin-inline-end: max(var(--semi-spacing), 44px - 16px - var(--semi-spacing) * 6); }
-    /* the rail of AppShell: logo, main action and first item 16px apart, then its items, icon-only there. An item with
-       `right` is a button inside its row: area and Alt number both sit on the row, which is positioned */
-    @container nav (width < 120px) {
-      &.semi-touch-rail-top:not(.overflow-y-auto) { gap: max(var(--semi-spacing) * 4, 44px - var(--semi-spacing) * 8); }
-      &.semi-touch-rail-top.overflow-y-auto { padding-top: max(var(--semi-spacing) * 4, 44px - var(--semi-spacing) * 8); }
-      &.semi-touch-rail { gap: max(var(--semi-spacing) * 3, 44px - var(--semi-spacing) * 8); }
-      .semi-touch-rail > &.semi-touch-rail-hit, .semi-touch-rail > * > &.semi-touch-rail-hit { position: relative; }
-      .semi-touch-rail > &.semi-touch-rail-hit::before, .semi-touch-rail > * > &:is(.semi-touch-rail-hit, .semi-touch-rail-in)::before {
-        content: ""; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; translate: -50% -50%;
-      }
-    }
-  }
-}
 /* SubNav group actions: their hit areas (HIT_AREA) are 44px wherever a touch screen is attached or a text size is at a
    touch width, at every width, so the gap follows the same conditions. */
-@media (any-pointer: coarse) {
+@media (any-pointer: coarse) and (width < 40rem) {
   .semi-touch-actions { gap: max(var(--semi-spacing) * 6, 44px - var(--semi-spacing) * 5); }
 }
-@media (width < 64rem), (pointer: coarse) {
+@media (width < 40rem) {
   .semi-touch-actions:where(:root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) { gap: max(var(--semi-spacing) * 6, 44px - var(--semi-spacing) * 5); }
 }
 /* Hover follows any-hover, not Tailwind's default (hover: hover) (#218): iPadOS reports its primary input as touch even
@@ -400,17 +355,11 @@
   :where(.text-info-fg) svg, svg.text-info-fg { color: var(--semi-info-icon); }
 }
 
-/* Tablet touch (from 640px, at a touch width inside a text size): buttons and chips keep the 44px hit box but draw at
-   their desktop height, as iPadOS does (44pt hit region, smaller bordered control). Transparent block borders with the
-   fill clipped to the padding box: same box, same layout, smaller pill. Bordered controls (fields, outline buttons) keep
-   their full height: their border is the drawing. Phones keep 44px controls. */
-@media ((width < 64rem) or (pointer: coarse)) and (width >= 40rem) {
-  :is(button, a, [role="button"], label):is(.h-control, .h-8, .h-9):not([class~="border"], [class*=" border-"], .semi-icon-btn, [data-semi="NavItem"]):where(:root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) {
-    background-clip: padding-box;
-    border-block: 0 solid transparent;
-    &.h-control { border-block-width: max(0px, (var(--semi-touch-target, 0px) - var(--semi-spacing-control)) / 2); }
-    &.h-8 { border-block-width: max(0px, (var(--semi-touch-target, 0px) - 2rem) / 2); }
-    &.h-9 { border-block-width: max(0px, (var(--semi-touch-target, 0px) - 2.25rem) / 2); }
+/* From 640px a touch screen looks like the desktop. One difference: iOS zooms into a field under 16px, so with a coarse
+   pointer the fields of a text size stay at 16px. */
+@media (pointer: coarse) and (width >= 40rem) {
+  :where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"]) :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"], [type="hidden"]), textarea, select) {
+    font-size: 1rem;
   }
 }
 
