@@ -245,7 +245,7 @@ export function MultiCombobox({
           <span
             aria-hidden
             className={cn(
-              "w-4 h-4 self-start mt-[calc((1lh-1rem)/2)] rounded-chip border flex items-center justify-center shrink-0 transition-hover",
+              "w-4 h-4 self-start mt-[calc((1lh-(--spacing(4)))/2)] rounded-chip border flex items-center justify-center shrink-0 transition-hover",
               checked ? "bg-inverted border-transparent text-on-inverted" : "bg-field border-control-line",
             )}
           >
@@ -256,7 +256,7 @@ export function MultiCombobox({
           <span className="block break-words">{opt.label}</span>
           {opt.hint && <span className="block text-chrome text-muted break-words">{opt.hint}</span>}
         </span>
-        {single && <span aria-hidden className="w-4 h-4 self-start mt-[calc((1lh-1rem)/2)] flex items-center justify-center shrink-0">{checked && <Icon name="check" size="sm" />}</span>}
+        {single && <span aria-hidden className="w-4 h-4 self-start mt-[calc((1lh-(--spacing(4)))/2)] flex items-center justify-center shrink-0">{checked && <Icon name="check" size="sm" />}</span>}
       </div>
     );
   };

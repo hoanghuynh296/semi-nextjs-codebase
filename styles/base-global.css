@@ -400,7 +400,7 @@ html:has(body [data-semi="AppShell"]) body {
    pointer the fields of a text size stay at 16px. */
 @media (pointer: coarse) and (width >= 40rem) {
   :where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"]) :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"], [type="hidden"]), textarea, select) {
-    font-size: 1rem;
+    font-size: var(--text-field-floor);
   }
 }
 

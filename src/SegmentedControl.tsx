@@ -83,13 +83,13 @@ export function SegmentedControl<T extends string = string>({
           aria-label={label}
           onKeyDown={onListKeyDown}
           onBlur={onListBlur}
-          className="relative inline-flex items-center gap-1 p-[3px] h-[38px] pointer-coarse:max-sm:h-auto semi-touch:h-auto w-max rounded-full border border-divider bg-item-hover"
+          className="relative inline-flex items-center gap-1 p-0.75 h-9.5 pointer-coarse:max-sm:h-auto semi-touch:h-auto w-max rounded-full border border-divider bg-item-hover"
         >
           {pill && (
             <span
               aria-hidden
               data-pill=""
-              className="pointer-events-none absolute top-[3px] bottom-[3px] left-0 rounded-full bg-item-hover transition-slide motion-reduce:transition-none"
+              className="pointer-events-none absolute top-0.75 bottom-[3px] left-0 rounded-full bg-item-hover transition-slide motion-reduce:transition-none"
               style={{ transform: `translateX(${pill.left}px)`, width: pill.width }}
             />
           )}
@@ -106,7 +106,7 @@ export function SegmentedControl<T extends string = string>({
                 tabIndex={o.key === tabStopKey ? 0 : -1}
                 onClick={(e) => onItemClick(o, e)}
                 className={cn(
-                  "relative z-10 inline-flex items-center justify-center shrink-0 whitespace-nowrap h-[30px] px-3.5 py-1.5 rounded-full text-control font-normal leading-none transition-hover motion-reduce:transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus",
+                  "relative z-10 inline-flex items-center justify-center shrink-0 whitespace-nowrap h-7.5 px-3.5 py-1.5 rounded-full text-control font-normal leading-none transition-hover motion-reduce:transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus",
                   BTN_HIT,
                   o.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
                   on ? "text-strong" : "text-muted hover:text-strong",
