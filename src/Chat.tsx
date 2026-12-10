@@ -97,7 +97,7 @@ export function AssistantMessage({
       <ChatAvatar busy={busy} />
       <div className="min-w-0 flex-1 pt-0.5">
         <div className="text-ui text-body leading-relaxed break-words">{children}</div>
-        {actions && !busy && <div className="mt-1 -ml-1.5 flex items-center gap-0.5">{actions}</div>}
+        {actions && !busy && <div className="mt-1 -ml-1.5 flex items-center gap-2">{actions}</div>}
       </div>
     </div>
   );
@@ -783,7 +783,7 @@ export function ChatPanel({
       )}
       <div className={cn("relative px-4 pt-3 pb-2.5 flex items-center gap-2.5 border-b border-divider shrink-0", TOUCH_ROW)}>
         <IconTile name={icon} tone="green" size="sm" />
-        <h2 id={titleId} className="min-w-0 flex-1 text-lead font-medium text-strong tracking-tight truncate semi-marks">
+        <h2 id={titleId} className="min-w-0 flex-1 text-lead font-medium text-strong tracking-tight break-words line-clamp-2">
           {title}
         </h2>
         {actions}

@@ -123,18 +123,18 @@ export function SectionHeader({ title, description, actions, pager, headingLevel
   }
 
   return (
-    <div data-semi="SectionHeader" data-section-header="" className={cn("flex justify-between gap-x-4 gap-y-2 min-w-0", description ? "items-end" : "items-center", className)}>
-      <div className="min-w-0 flex flex-col gap-1">
+    <div data-semi="SectionHeader" data-section-header="" className={cn("flex flex-wrap justify-between gap-x-4 gap-y-2 min-w-0", description ? "items-end" : "items-center", className)}>
+      <div className="min-w-0 flex-1 basis-60 flex flex-col gap-1">
         <H id={headingId} className="text-section text-strong min-w-0">
           {title}
         </H>
-        {description && <p className="text-ui text-muted">{description}</p>}
+        {description && <p className="text-ui text-muted max-w-prose leading-relaxed">{description}</p>}
       </div>
       {(actions || pager) && (
         <div className={cn("semi-touch-pager shrink-0 flex items-center gap-2", TOUCH_ROW)}>
           {actions}
           {prev && next && (
-            <div role="group" aria-labelledby={headingId} className={cn("flex items-center gap-1", TOUCH_ROW)}>
+            <div role="group" aria-labelledby={headingId} className={cn("flex items-center gap-2", TOUCH_ROW)}>
               <Button iconOnly variant="subtle" size="sm" shape="round" icon="back" aria-label={pager?.prevLabel ?? t.prevItem} onClick={prev.onClick} disabled={prev.disabled} />
               <Button iconOnly variant="subtle" size="sm" shape="round" icon="chevron" aria-label={pager?.nextLabel ?? t.nextItem} onClick={next.onClick} disabled={next.disabled} />
             </div>

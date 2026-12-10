@@ -27,7 +27,7 @@ export const VIEWPORT_TOOL_ON = "bg-raised !border-strong text-strong";
 
 /** Undo / redo pill at the bottom centre of the 3D view. */
 export const VIEWPORT_PILL =
-  "absolute bottom-4 left-1/2 -translate-x-1/2 z-20 pointer-events-auto flex items-center bg-panel/95 border border-line backdrop-blur-md rounded-panel p-1 gap-1 select-none shadow-float";
+  "absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20 pointer-events-auto flex items-center bg-panel/95 border border-line backdrop-blur-md rounded-panel p-1 gap-1 select-none shadow-float";
 export const VIEWPORT_PILL_BTN =
   "w-10 h-10 sm:w-11 sm:h-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) rounded-card text-muted hover:text-strong hover:bg-raised flex items-center justify-center transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus motion-safe:active:scale-[0.98] disabled:opacity-30 disabled:pointer-events-none";
 
@@ -37,4 +37,4 @@ export const VIEWPORT_ROUND_BTN =
 
 /** Info badge at the bottom right of the 3D view (size, count). */
 export const VIEWPORT_BADGE =
-  "absolute bottom-4 right-4 z-20 bg-panel/80 backdrop-blur-md border border-line px-3 py-1.5 rounded-card text-chrome text-muted tabular-nums flex items-center gap-1.5 shadow-float select-none";
+  "absolute bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-20 bg-panel/80 backdrop-blur-md border border-line px-3 py-1.5 rounded-card text-chrome text-muted tabular-nums flex items-center gap-1.5 shadow-float select-none";
