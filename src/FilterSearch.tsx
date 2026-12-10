@@ -82,7 +82,7 @@ const Option = React.memo(function Option({ id, index, option, checked, active, 
       onClick={() => onPick(option.value)}
       onPointerMove={() => !active && onActive(index)}
       className={cn(
-        "w-full shrink-0 min-h-7 max-sm:min-h-8 semi-touch:min-h-(--semi-touch-target) px-2 max-sm:px-2.5 py-[3px] max-sm:py-1.5 rounded-control text-ui flex items-center gap-1.5 max-sm:gap-2 select-none cursor-pointer [content-visibility:auto] [contain-intrinsic-size:auto_28px]",
+        "w-full shrink-0 min-h-8 semi-touch:min-h-(--semi-touch-target) px-2 max-sm:px-2.5 py-[5px] max-sm:py-1.5 rounded-control text-ui flex items-center gap-1.5 max-sm:gap-2 select-none cursor-pointer [content-visibility:auto] [contain-intrinsic-size:auto_32px]",
         active ? "bg-item-hover text-strong" : checked ? "text-strong" : "text-body",
       )}
     >

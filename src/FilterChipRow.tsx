@@ -206,7 +206,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
           <button
             type="button"
             onClick={() => onChange([])}
-            className="w-full h-7 max-sm:h-8 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-medium text-muted hover:text-strong hover:bg-tint transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="w-full h-8 semi-touch:min-h-(--semi-touch-target) rounded-control text-ui font-medium text-muted hover:text-strong hover:bg-tint transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             {t.clearSelection}
           </button>
@@ -233,7 +233,7 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
       {(searchable ? shown : def.options)?.map((o) => menu ? (
         <label
           key={o.value}
-          className="relative shrink-0 flex items-start gap-1.5 min-h-7 semi-touch:min-h-(--semi-touch-target) px-2 py-[3px] semi-touch:py-3 rounded-control text-ui text-body select-none cursor-pointer hover:bg-item-hover hover:text-strong has-checked:text-strong has-focus-visible:bg-item-hover has-focus-visible:text-strong transition-hover"
+          className="relative shrink-0 flex items-start gap-1.5 min-h-8 semi-touch:min-h-(--semi-touch-target) px-2 py-[5px] semi-touch:py-3 rounded-control text-ui text-body select-none cursor-pointer hover:bg-item-hover hover:text-strong has-checked:text-strong has-focus-visible:bg-item-hover has-focus-visible:text-strong transition-hover"
         >
           <input
             type="checkbox"
