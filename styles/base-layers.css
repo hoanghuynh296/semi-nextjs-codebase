@@ -99,11 +99,11 @@
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
 
-/* Table stripes: odd rows show the surface the table sits on, even rows a translucent tint over it.
+/* Table stripes: translucent over whatever surface the table sits on, so neither row shade is the parent's.
    A pinned cell is opaque: the same shade over the card. */
 @layer components {
   [data-semi="TH"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 10%, transparent); background-color: var(--semi-row); }
-  [data-semi="TBody"] > [data-semi="TR"] { --semi-row: transparent; background-color: var(--semi-row); }
+  [data-semi="TBody"] > [data-semi="TR"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 3%, transparent); background-color: var(--semi-row); }
   [data-semi="TBody"] > [data-semi="TR"]:nth-child(even) { --semi-row: color-mix(in oklab, var(--semi-contrast) 7%, transparent); }
   [data-semi="TBody"] > [data-semi="TR"][data-clickable]:is(:hover, :active) { --semi-row: color-mix(in oklab, var(--semi-contrast) 11%, transparent); }
   [data-semi="TBody"] > [data-semi="TR"][aria-selected="true"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 14%, transparent); }
