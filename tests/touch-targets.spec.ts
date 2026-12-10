@@ -113,9 +113,11 @@ for (const size of ["dense", "standard"]) {
         const out: Record<string, Awaited<ReturnType<typeof boxes>>> = {};
         let at = "";
         const open = async (path: string) => {
+          // hydrated and fonts loaded, not networkidle: that waits 500ms of quiet on each of 13 pages, twice, which on a
+          // CI runner took the test to its 30s limit
           await page.goto(path);
-          await page.waitForLoadState("networkidle");
-          await page.evaluate((s) => document.documentElement.setAttribute("data-text-size", s), size);
+          await hydrated(page);
+          await page.evaluate((s) => document.fonts.ready.then(() => document.documentElement.setAttribute("data-text-size", s)), size);
         };
         for (const [doc, sel, name] of CONTROLS) {
           if (doc !== at) await open(`/components/${(at = doc)}/`);
