@@ -251,7 +251,7 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
       {(searchable ? shown : def.options)?.map((o) => menu ? (
         <label
           key={o.value}
-          className="relative shrink-0 flex items-start gap-1.5 min-h-8 semi-touch:min-h-(--semi-touch-target) px-2 py-[5px] semi-touch:py-3 rounded-control text-ui text-body select-none cursor-pointer hover:bg-item-hover hover:text-strong has-checked:text-strong has-focus-visible:bg-item-hover has-focus-visible:text-strong transition-hover"
+          className="relative shrink-0 flex items-start gap-1.5 min-h-8 semi-touch:min-h-(--semi-touch-target) px-2 py-[calc((--spacing(8)-1lh)/2)] semi-touch:py-3 rounded-control text-ui text-body select-none cursor-pointer hover:bg-item-hover hover:text-strong has-checked:text-strong has-focus-visible:bg-item-hover has-focus-visible:text-strong transition-hover"
         >
           <input
             type="checkbox"
