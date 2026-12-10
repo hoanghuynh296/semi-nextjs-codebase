@@ -101,7 +101,7 @@ export default function DetailOverlayList() {
                 <div>
                   <dt className="text-ui text-muted">Thanh toán</dt>
                   <dd>
-                    <Badge tone={order.paid ? "emerald" : "amber"} dot size="sm">
+                    <Badge tone={order.paid ? "emerald" : "amber"} size="sm">
                       {order.paid ? "Đã trả" : "Chưa trả"}
                     </Badge>
                   </dd>

@@ -50,7 +50,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | Doc | Components | When to use |
 |---|---|---|
 | [Command](command.md) | `Command`, `CommandDialog`, `CommandPalette` | Every app with more than a few pages: mount CommandPalette once in the root layout to jump to a place or record and start a create action from anywhere on ⌘K (L1). |
-| [Confirm dialog](confirm-dialog.md) | `ConfirmHost` | Before an irreversible action: delete, stop a print, discard changes. confirmDelete names the object. |
+| [Confirm dialog](confirm-dialog.md) | `ConfirmHost` | Before a dangerous action: it affects data, something sensitive or money (judge from the project). Then still offer toast.undo. |
 | [Context menu](context-menu.md) | `ContextMenu` | Power-user shortcuts on canvases, file grids and rows, when the same actions also exist in a visible Menu or toolbar. |
 | [Detail overlay](detail-overlay.md) | `DetailOverlay` | Open a record from a list, grid or table and step through the results without losing the list (suppliers, orders, leads). |
 | [Drawer](drawer.md) | `Drawer` | Filters of a list, details of a row, a secondary form that keeps the page visible. |
@@ -106,7 +106,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Chart](chart.md) | `BarChart`, `LineChart`, `DonutChart`, `Sparkline` | Compare categories (BarChart), show change over time (LineChart), parts of a whole with ≤ 5 parts (DonutChart), a trend next to a KPI (Sparkline). |
 | [Code block](code-block.md) | `CodeBlock` | API keys and commands to copy, config snippets, developer docs. |
 | [Collapsible](collapsible.md) | `Collapsible` | Hide rarely used options (“Tuỳ chọn khác”), long details. |
-| [Data table](data-table.md) | `DataTable` | Admin lists: orders, customers, inventory, logs — sort by a column, search, act on several rows. |
+| [Data table](data-table.md) | `DataTable`, `CellStack` | Admin lists: orders, customers, inventory, logs — sort by a column, search, act on several rows. |
 | [Description list](description-list.md) | `DescriptionList`, `DescriptionItem` | Show the details of one record (order, customer, invoice, device, print job settings, product specs) as label / value pairs. |
 | [Icon](icon.md) | `Icon`, `IconTile` | Every icon in the UI: pick the semantic name (trash = delete, close = dismiss, refresh = reload). See docs/ICONS.md. |
 | [Item](item.md) | `Item`, `ItemGroup` | Settings lists, files, members, notifications, linked records. |

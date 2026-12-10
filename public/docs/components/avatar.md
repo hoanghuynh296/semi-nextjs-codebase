@@ -115,7 +115,7 @@ Person or team mark: photo, else initials on a tone picked from the name (stable
 
 ### LetterAvatar
 
-One-letter neutral avatar: the name's first letter upper-cased with the `vi` locale ("?" when empty) on a neutral fill; accessible name = the full name.
+One-letter avatar: the name's first letter upper-cased with the `vi` locale ("?" when empty) on a colour picked from the name; accessible name = the full name.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|

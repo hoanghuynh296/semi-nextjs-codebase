@@ -59,7 +59,8 @@ function ask(opts: Asked): Promise<boolean> {
 export interface ConfirmDeleteOptions {
   /** The object that goes: shown in the title, so the user sees what is lost ("Xoá "Máy in 3"?"). */
   name: string;
-  /** Replaces the locale's `deleteMessage` ("Thao tác này không thể hoàn tác."); say what else goes: "12 bản in cũng bị xoá". */
+  /** Replaces the locale's `deleteMessage` (empty by default). Say what else goes ("12 bản in cũng bị xoá"), and that it
+   *  cannot be undone only when no undo follows. */
   message?: string;
   /** Default: the locale's `delete` ("Xoá"). Name the verb when it is not a delete ("Ngắt kết nối"). */
   confirmLabel?: string;
@@ -68,8 +69,9 @@ export interface ConfirmDeleteOptions {
   cancelLabel?: string;
 }
 
-/** For an irreversible action: a dialog that names the object, with a red button ("Xoá") and Huỷ. A reversible one
- *  is done at once and offers `toast.undo` instead. The texts come from the locale of the provider that wraps
+/** For a dangerous delete (it affects data, something sensitive or money; the builder judges from the project): a dialog
+ *  that names the object, with a red button ("Xoá") and Huỷ, followed by `toast.undo`. A normal action skips the dialog
+ *  and only offers the undo (DESIGN_SYSTEM.md §14c). The texts come from the locale of the provider that wraps
  *  `<ConfirmHost />` (`deleteTitle(name)`, `deleteMessage`, `delete`); a prop wins. */
 export function confirmDelete(o: ConfirmDeleteOptions): Promise<boolean> {
   return ask({ ...o, kind: "delete", tone: "danger" });

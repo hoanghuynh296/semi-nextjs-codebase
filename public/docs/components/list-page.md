@@ -83,7 +83,7 @@ const SPECS: (FilterSpec & { key: "channel" | "branch" | "big" })[] = [
 const COLUMNS: DataTableColumn<Order>[] = [
   { key: "id", header: "Mã đơn", sortable: true, cell: (o) => <span className="font-medium text-strong">{o.id}</span> },
   { key: "customer", header: "Khách hàng", sortable: true },
-  { key: "status", header: "Trạng thái", priority: 2, value: (o) => STATUS[o.status][1], cell: (o) => <Badge tone={STATUS[o.status][0]} dot>{STATUS[o.status][1]}</Badge> },
+  { key: "status", header: "Trạng thái", priority: 2, value: (o) => STATUS[o.status][1], cell: (o) => <Badge tone={STATUS[o.status][0]}>{STATUS[o.status][1]}</Badge> },
   { key: "date", header: "Ngày", priority: 3, sortable: true },
   { key: "total", header: "Tổng", sortable: true, numeric: true, cell: (o) => `${o.total.toLocaleString("vi-VN")} ₫` },
 ];
@@ -215,7 +215,7 @@ export default function ListPage() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-lead font-medium text-strong">{o.id}</span>
-                  <Badge tone={STATUS[o.status][0]} dot>{STATUS[o.status][1]}</Badge>
+                  <Badge tone={STATUS[o.status][0]}>{STATUS[o.status][1]}</Badge>
                 </div>
                 <span className="text-ui text-body">{o.customer}</span>
                 <span className="text-chrome text-muted tabular-nums">{o.total.toLocaleString("vi-VN")} ₫ · {o.date}</span>

@@ -31,7 +31,7 @@ import { TextTabs, useTabParam } from "@semi/ui";
 "use client";
 
 import { useState } from "react";
-import { TextTabs } from "@semi/ui";
+import { Button, TextTabs } from "@semi/ui";
 
 const VIEWS = [
   { key: "discover", label: "Khám phá", intro: "Các mẫu in 3D nổi bật được cộng đồng hoàn thiện trong tuần qua." },
@@ -49,6 +49,11 @@ export default function TextTabsHeading() {
       value={view}
       onChange={(next) => setView(next)}
       items={[...VIEWS]}
+      actions={
+        <Button variant="inverse" icon="plus">
+          Đăng mẫu
+        </Button>
+      }
     >
       <p className="text-lead text-muted">{current.intro}</p>
     </TextTabs>
@@ -122,9 +127,11 @@ export default function TextTabsLinked() {
 | `activation` | `'automatic' \| 'manual'` | `"automatic"` | `"automatic"` (default) switches button tabs as arrows move; `"manual"` moves focus with arrows and commits on Enter / Space. |
 | `label` * | `string` |  | Accessible name of the tab list ("Khám phá"). |
 | `heading` | `boolean` | `true` | Wrap the tabs in the page's `h1` (default): they are the page heading. Set false when the page has its own h1. |
+| `actions` | `React.ReactNode` |  | The page's action buttons, at the right end of the tab row (they wrap under it on a narrow screen). The tabs are the page title: no PageTitle then. |
 | `children` | `React.ReactNode` |  | The current tab's content, rendered in the tab panel (28px below the tab row by default). Omit to render content below. |
 | `className` | `string` |  |  |
 | `panelClassName` | `string` | `"pt-7"` |  |
+| `sticky` | `boolean` |  | Keep the tab bar at the top of the page's scroller while the content below it scrolls (an opaque strip, one scroller, CSS position: sticky; the tabs still scroll sideways). Use it on a long page whose tabs are the only thing at the top: not with a StickyContextBar or a DataTable `stickyHeader` (one sticky layer at a time; Page ignores it then), not inside a box that scrolls on its own. Inside Page's `tabs` the bar sticks above the whole page body. |
 
 ## Accessibility
 

@@ -6,14 +6,14 @@ export const FOUNDATIONS = {
       "cls": "bg-canvas",
       "note": "Nền trang, khung quanh các panel",
       "dark": "#101010",
-      "light": "#ebebeb"
+      "light": "#f4f4f4"
     },
     {
       "key": "color-app",
       "cls": "bg-app",
       "note": "Cột nội dung, chứa header của route",
       "dark": "#161616",
-      "light": "#f3f3f3"
+      "light": "#fafafa"
     },
     {
       "key": "color-panel",
@@ -41,7 +41,7 @@ export const FOUNDATIONS = {
       "cls": "bg-raised",
       "note": "Track segmented, nút toolbar, vạch chia nhóm nav",
       "dark": "#2b2b2b",
-      "light": "#e6e6e6"
+      "light": "#efefef"
     },
     {
       "key": "color-raised-2",
@@ -105,29 +105,29 @@ export const FOUNDATIONS = {
       "key": "color-item-hover",
       "cls": "bg-item-hover",
       "note": "Hover của dòng, mục nav và sub-nav",
-      "dark": "contrast 5%",
-      "light": "contrast 9%"
+      "dark": "contrast 4%",
+      "light": "contrast 3%"
     },
     {
       "key": "color-item-selected",
       "cls": "bg-item-selected",
       "note": "Mục nav đang chọn, dòng đang mở",
-      "dark": "contrast 15%",
-      "light": "contrast 15%"
+      "dark": "contrast 9%",
+      "light": "contrast 5%"
     },
     {
       "key": "color-item-checked",
       "cls": "bg-item-checked",
       "note": "Dòng / thẻ được tick khi chọn nhiều",
-      "dark": "contrast 9%",
-      "light": "contrast 12%"
+      "dark": "contrast 7%",
+      "light": "contrast 4%"
     },
     {
       "key": "color-subtle-button",
       "cls": "bg-subtle-button",
       "note": "Nền nút thường trong nội dung",
       "dark": "contrast 5%",
-      "light": "contrast 5%"
+      "light": "contrast 4%"
     },
     {
       "key": "color-primary",
@@ -192,12 +192,20 @@ export const FOUNDATIONS = {
       "size": "20px / 1.3"
     },
     {
+      "cls": "text-page-title",
+      "size": "22px / 1.3"
+    },
+    {
       "cls": "text-figure",
       "size": "18px / 1.25"
     },
     {
       "cls": "text-lead",
       "size": "15px / 1.6"
+    },
+    {
+      "cls": "text-field-floor",
+      "size": "16px"
     },
     {
       "cls": "text-input",
@@ -233,7 +241,7 @@ export const FOUNDATIONS = {
     }
   ],
   "textSize": {
-    "touch": "(width < 64rem), (pointer: coarse)",
+    "touch": "(width < 40rem)",
     "ids": [
       "dense",
       "standard"
@@ -268,6 +276,13 @@ export const FOUNDATIONS = {
         "standard": "22 / 28"
       },
       {
+        "cls": "text-page-title",
+        "today": "22 / 28.6",
+        "desktop": "22 / 28.6",
+        "dense": "22 / 28.6",
+        "standard": "22 / 28.6"
+      },
+      {
         "cls": "text-figure",
         "today": "18 / 22.5",
         "desktop": "18 / 22.5",
@@ -277,9 +292,16 @@ export const FOUNDATIONS = {
       {
         "cls": "text-lead",
         "today": "15 / 24",
-        "desktop": "16 / 25.6",
+        "desktop": "16 / 22",
         "dense": "17 / 22",
         "standard": "17 / 22"
+      },
+      {
+        "cls": "text-field-floor",
+        "today": "16 / NaN",
+        "desktop": "16 / NaN",
+        "dense": "16 / NaN",
+        "standard": "16 / NaN"
       },
       {
         "cls": "text-input",
@@ -347,7 +369,7 @@ export const FOUNDATIONS = {
       "desktop": 12,
       "dense": 12,
       "standard": 12,
-      "stroke": 1.75
+      "stroke": 2.4
     },
     {
       "cls": "icon-sm",
@@ -356,7 +378,7 @@ export const FOUNDATIONS = {
       "desktop": 15,
       "dense": 16,
       "standard": 16,
-      "stroke": 1.6
+      "stroke": 2.1
     },
     {
       "cls": "icon-md",
@@ -365,7 +387,7 @@ export const FOUNDATIONS = {
       "desktop": 16,
       "dense": 20,
       "standard": 22,
-      "stroke": 1.9
+      "stroke": 2
     },
     {
       "cls": "icon-md-control",
@@ -374,7 +396,7 @@ export const FOUNDATIONS = {
       "desktop": 16,
       "dense": 20,
       "standard": 20,
-      "stroke": 1.9
+      "stroke": 2
     },
     {
       "cls": "icon-lg",
@@ -383,7 +405,7 @@ export const FOUNDATIONS = {
       "desktop": 20,
       "dense": 24,
       "standard": 28,
-      "stroke": 1.4
+      "stroke": 1.8
     },
     {
       "cls": "icon-xl",

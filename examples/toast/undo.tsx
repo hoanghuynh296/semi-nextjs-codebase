@@ -4,7 +4,7 @@ import { Button, toast } from "@semi/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-// A reversible destructive action: do it at once, then offer "Hoàn tác" for 8 seconds. No question first.
+// A normal destructive action: do it at once, then offer "Hoàn tác" for 8 seconds. No question first.
 // onCommit runs when the window closes without an undo: that is where a real app deletes on the server, and its
 // undo must restore on the server too (it can run after this component is gone).
 export default function ToastUndo() {

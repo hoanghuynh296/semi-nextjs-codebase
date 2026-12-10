@@ -4,6 +4,51 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+## 1.12.0 - 2026-12-11
+
+**Summary.** Minor (#353; the owner's feedback batch). Looks and several defaults change, mostly for the better without code: a recoloured light theme, borderless striped tables, status as icon + text, stronger big tabs and work page titles, desktop sizes on touch screens from 640px, one native scroller, and undo as the answer to destructive actions. No export, prop, class constant or token is removed or renamed (`Badge dot` is deprecated and draws nothing).
+
+**What apps must do.** Run `/semi-sync`. There is no `1.12.0` migration script: nothing can be rewritten safely by a codemod. Check these by hand:
+1. **Destructive actions (new rule):** every one offers `toast.undo` (hold the real delete or send until `onCommit`); a dangerous one (data, something sensitive, money) also confirms first. `confirmDelete`'s default message is now **empty**: where an action really cannot be undone, pass `message` and say so.
+2. **A page with big `TextTabs`:** remove its `PageTitle` (the tabs are the title) and move the page buttons to `TextTabs actions`.
+3. **Pages that relied on a sticky table header:** `DataTable stickyHeader` (opt-in now). Tab bars: `sticky` (opt-in), only where nothing else holds the top.
+4. **Tablets and touch laptops:** from 640px there are desktop sizes and no 44px floor. Look at your pages at 820 and 1180 with touch.
+5. **Code that relied on fills or marks:** `Badge` has no fill (a status draws a filled icon); `Menu` shows a check column only for items whose `checked` is set; a filter that was really a command list is `FilterSpec kind: "action"`.
+6. **Brand kits with a static display face:** rebuild the kit (`/semi-brand update`) so the face's 700 is loaded for `TextTabs`; a one-weight face gets a warning.
+7. **Own overrides** of colours, table borders or icon stroke widths: drop them and see the new defaults first.
+
+**Verified.** `npm run check` (exit 0).
+
+**UNVERIFIED:** a real iPad or phone (scrolling, the sticky bar, tab bar swipe, the keyboard); `ListReader` panels still pin with the wheel handling and are likely to pause on iPad; a table that scrolls sideways has no sticky header; edge fades in the light theme and on a phone; Safari and Firefox; Vietnamese IME in search fields.
+
+### Added
+
+- `KpiCard action` (one control at the end of the label row) and `chart` (a small chart under the figure).
+- `CellStack` (`title`, `secondary`): a two-line table cell; `DataTable` column `icon` (shown with the value when the column folds) and `stickyHeader`.
+- `sticky` on `TextTabs`, `PillTabs`, `Tabs`, `SegmentedControl`; `TextTabs actions`.
+- `FilterSpec kind: "action"`: a menu of commands in the filter row.
+- `animate` on the charts, `Sparkline`, `ContextMeter` and `Progress` (default true; the reduced-motion setting stops it).
+- `<Icon filled>` and filled twins of the status glyphs.
+- Tokens: `text-page-title`, `text-field-floor`, `bg-track`, `text-{danger,success,warning,info}-icon`; private chip and table stripe colours.
+
+### Changed
+
+Each is a changed default; the migration is in "What apps must do" or none.
+
+- **Feedback rule** (§14c): confirm and undo for dangerous actions, undo alone for the rest; `deleteMessage` is empty.
+- **Rules** are rewritten as principles with one source each (`DESIGN_SYSTEM.md` §0): as little text as possible, show only what a row needs, a fill never matches what is under it, one sticky layer.
+- **Light theme** recoloured (lighter canvas and app, quieter item fills, brighter status icons); **item fills** quieter in both themes.
+- **Tables:** no border, no header fill, alternating rows (2% / 6%); folded values read as icon + value.
+- **Status** (`Badge`): coloured icon + text, no fill, a distinct icon per tone; `dot` deprecated. **Avatar** initials take a colour picked from the name.
+- **Type:** work page title 22 / 500; `text-lead` titles 600 with 16/22 (15/20 compact); big `TextTabs` 700; `SegmentedControl` 500; filter chips, sort and clear use `text-control`.
+- **Icons:** outline stroke follows the weight of the text beside it (1.75 to 2.4); filled for status and selection.
+- **Touch:** the touch sizes apply below 640px only (`pointer: coarse` no longer counts from 640px); field text stays at least 16px.
+- **Scrolling:** one native scroller; scrolling up releases the sticky search bar in the same gesture; a filter or sort change keeps it stuck; no page scroll under `AppShell` on iPad.
+- **Overflow:** chip and tab rows show an edge fade with a bare chevron and move only sideways; cut-off lists fade at the cut edge (the one allowed gradient).
+- **Breadcrumb:** the current page's crumb is left out while its title is on screen.
+- **Confirm dialog** spacing, **filter option popovers** compact, **Menu** reserves a check column only for state items.
+- **semi-lint:** only relaxes: Semi's own edge fades and the 700 `TextTabs` pass, `text-lead` titles may be 600, messages state the new stroke range. No new error.
+
 ## 1.11.0 - 2026-12-10
 
 **Summary.** Minor (#339, #340, #341, #344; group "v1.11.0"). New: `StepIndicator` (where the user is in an ordered multi-step flow, #339) and `DescriptionList` / `DescriptionItem` (a record's read-only label / value pairs, #340). Changed: `MinimalHeader` `left` is optional and docs no longer show a `Breadcrumb` under `AppShell`; `/semi-check` gains the warn-only `duplicate-breadcrumb` (#344). Fixed: `/semi-check` false positives of `tab-url` and `subpage-toolbar`, plus the `// semi-check-allow subpage-toolbar: <reason>` comment (#341). No export, prop or token is renamed or removed; `tokens/tokens.json`, `styles/`, `brand/generate.mjs` and `lint/semi-lint.mjs` are as in 1.10.1.

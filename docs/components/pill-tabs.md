@@ -208,6 +208,7 @@ export default function TabsWhenToUseWhich() {
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
+| `sticky` | `boolean` |  | Keep the tab bar at the top of the page's scroller while the content below it scrolls (an opaque strip, one scroller, CSS position: sticky; the tabs still scroll sideways). Use it on a long page whose tabs are the only thing at the top: not with a StickyContextBar or a DataTable `stickyHeader` (one sticky layer at a time; Page ignores it then), not inside a box that scrolls on its own. Inside Page's `tabs` the bar sticks above the whole page body. |
 | `items` * | `PillTabItem<T>[]` |  |  |
 | `value` * | `T` |  |  |
 | `onChange` | `(key: T, meta: TabChangeMeta) => void` |  | Called when the active tab changes; receives `{ via }` so URL state hooks can replace on arrow keys. |

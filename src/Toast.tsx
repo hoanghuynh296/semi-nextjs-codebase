@@ -21,8 +21,8 @@ export interface ToastOptions {
   /** ms before it closes; 0 keeps it until dismissed (default 4000, danger 6000, with an action or undo 8000). */
   duration?: number;
   action?: { label: string; onClick: () => void };
-  /** Reverses what just happened: shows the locale's "Hoàn tác" button (`undo`), runs this, closes the toast. For a
-   *  reversible destructive action; an irreversible one asks first with `confirmDelete` / `confirmDialog`. */
+  /** Reverses what just happened: shows the locale's "Hoàn tác" button (`undo`), runs this, closes the toast. Every
+   *  destructive action offers it; a dangerous one also asks first with `confirmDelete` / `confirmDialog`. */
   undo?: () => void;
   /** With `undo`: runs once when the undo window closes without an undo (timeout, dismissed, evicted, the page changed,
    *  and on `pagehide`: tab close or reload). It is **best effort and fire-and-forget**: a closing page cannot wait for
@@ -106,7 +106,7 @@ interface ToastApi {
   error: Kind;
   warning: Kind;
   info: Kind;
-  /** A reversible destructive action that already happened: `toast.undo("Đã xoá 3 dòng", restore)` shows "Hoàn tác" for 8 s. */
+  /** A destructive action that already happened: `toast.undo("Đã xoá 3 dòng", restore)` shows "Hoàn tác" for 8 s. */
   undo: (title: React.ReactNode, onUndo: () => void, opts?: ToastExtras) => number;
   /** Follow a promise: a spinner toast, then success or danger in the same place. Resolves to the promise's value. */
   promise: <T>(promise: Promise<T>, msgs: ToastPromiseMessages<T>) => Promise<T>;

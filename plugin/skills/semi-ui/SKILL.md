@@ -87,7 +87,8 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
   `Forbidden`, `PageSkeleton shape`; each route group gets `loading.tsx`, `error.tsx`, `not-found.tsx`
   (`npx semi example states`). A list, grid or table never swaps its rows for a `Spinner`.
 - **Feedback** (`DESIGN_SYSTEM.md` §14c): one toast API (`toast.success|error|warning|info`, `toast.undo(title, restore)`,
-  `toast.promise`), no toast library or local wrapper; `confirmDelete({ name })` names the object; other dialogs are
+  `toast.promise`), no toast library or local wrapper; confirm-or-just-undo is your judgment (§14c): `confirmDelete({ name })`
+  names the object and is followed by `toast.undo`; other dialogs are
   `Modal` / `Drawer` / `confirmDialog` (`npx semi example toast`).
 - **Forms** (`DESIGN_SYSTEM.md` §9b): `FormActions` (Huỷ ghost, then Lưu / Tạo, destructive on the left, sticky on a
   page, `placement="modal"` in a Modal footer), `Field kind="email|tel|number|money|url|search|password"`,
@@ -96,7 +97,8 @@ Full rules: `node_modules/@semi/ui/docs/DESIGN_SYSTEM.md` (§0 first).
 - **List pages** (`DESIGN_SYSTEM.md` §4d): a list people search and filter opens with `StickyContextBar` (`SearchPill`
   with `BarActions` in `trailing`, `FilterChipRow` with `sort` and `selection` on `md+`, `PhoneFilterBar` +
   `FilterPanel` on phones), no `ResultLine`, filter and sort state in the URL (`useFilterParams`), chips on one line,
-  never wrapped rows; bulk actions swap in place on the filter row at the same height (`useListSelection`).
+  never wrapped rows; the filter bar is the one sticky layer (a table's `stickyHeader` and a tab bar's `sticky` only when
+  nothing else holds the top); bulk actions swap in place on the filter row at the same height (`useListSelection`).
 - **Density budgets** (`DESIGN_SYSTEM.md` §4c, measured by `semi density`): at most three frames inside each other, four
   text sizes and three colours (brand + status) in one box, text 12px from a box's sides and 8px from its top and
   bottom, a list row at least `h-control` tall, 8px or more between boxes, one line between two things (no `border-b` on

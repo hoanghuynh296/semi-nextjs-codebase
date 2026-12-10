@@ -171,6 +171,7 @@ segments. Hover or ←/→ on the focused chart shows every series of a category
 | `height` | `number` |  | Plot height in px (default 240). |
 | `format` | `(value: number) => string` |  | How values read (tooltip, table, labels); axis ticks are compacted (1,2K). |
 | `formatIndex` | `(value: string) => string` |  | How an index value reads ("2026-10" → "T10"). |
+| `animate` | `boolean` |  | Marks grow in and glide on data change (default true). |
 | `className` | `string` |  |  |
 | `stacked` | `boolean` |  |  |
 
@@ -188,6 +189,7 @@ to the nearest index on hover or ←/→ and lists every series.
 | `height` | `number` |  | Plot height in px (default 240). |
 | `format` | `(value: number) => string` |  | How values read (tooltip, table, labels); axis ticks are compacted (1,2K). |
 | `formatIndex` | `(value: string) => string` |  | How an index value reads ("2026-10" → "T10"). |
+| `animate` | `boolean` |  | Marks grow in and glide on data change (default true). |
 | `className` | `string` |  |  |
 | `area` | `boolean` |  |  |
 
@@ -203,6 +205,7 @@ the total (or `centerLabel`); the legend lists every slice with its value and sh
 | `format` | `(value: number) => string` | `(v) => v.toLocaleString("vi-VN")` |  |
 | `centerLabel` | `string` |  | Text under the centre figure ("Tổng đơn"). |
 | `size` | `number` | `180` |  |
+| `animate` | `boolean` | `true` | The ring sweeps in and its slices glide on data change (default true). |
 | `className` | `string` |  |  |
 
 ### Sparkline
@@ -216,6 +219,7 @@ the label states the trend for screen readers (first, last, min, max).
 | `label` * | `string` |  |  |
 | `width` | `number` | `96` |  |
 | `height` | `number` | `28` |  |
+| `animate` | `boolean` | `true` |  |
 | `className` | `string` |  |  |
 
 ## Accessibility

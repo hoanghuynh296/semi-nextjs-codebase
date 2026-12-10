@@ -11,17 +11,21 @@ its fonts, its logo and its voice (`docs/BRANDS.md`).
 
 | Utility | Role | Dark | Light |
 |---|---|---|---|
-| `bg-canvas` | page background, frame around the panels | #101010 | #ebebeb |
-| `bg-app` | content column, holds the route header; the panel colour inside the AppShell content card (`SHELL_CARD` sets `--semi-app: var(--semi-panel)`), so sticky strips on `bg-app` match the card | #161616 | #f3f3f3 |
+| `bg-canvas` | page background, frame around the panels | #101010 | #f4f4f4 |
+| `bg-app` | content column, holds the route header; the panel colour inside the AppShell content card (`SHELL_CARD` sets `--semi-app: var(--semi-panel)`), so sticky strips on `bg-app` match the card | #161616 | #fafafa |
 | `bg-panel` | nav panel, content card, sub-nav card, modal, popover | #1a1a1a | #ffffff |
 | `bg-field` | input fill at rest | #222222 | #ffffff |
 | `bg-field-focus` | input fill on focus (one step darker) | #161616 | #f7f7f7 |
-| `bg-raised` | segmented track, toolbar buttons, nav group dividers | #2b2b2b | #e6e6e6 |
+| `bg-raised` | segmented track, toolbar buttons, nav group dividers | #2b2b2b | #efefef |
 | `bg-raised-2` | active pill of a segmented control (on `raised`) | #424242 | #ffffff |
 
 Kept from 0.x (neutral, derived from the above): `bg-panel-0…4`, `bg-card`, `bg-card-field`, `bg-tint` /
 `bg-tint-hover` (until the 1.0 buttons replace them with `subtle-button`), `bg-inverted` / `bg-inverted-hover` /
 `text-on-inverted` (the opposite of the page: checked controls, the inverse button).
+
+`bg-track` (1.12.0) is the neutral fill that must show on any surface (progress and slider track, skeleton, off
+switch, gray tiles): translucent (the contrast colour at 15% dark, 14% light), so it never equals what it sits on. The table row fills (`stripe`, `stripe-alt`, `stripe-hover`,
+`stripe-selected`, `stripe-active`: 2 / 6 / 11 / 14 / 18% of the contrast colour) are private to Semi's tables: no utility.
 
 ## Text tiers
 
@@ -52,16 +56,13 @@ private `--semi-contrast`, which every line and fill below mixes; it has no util
 | `border-field-line` | input border at rest | white 10% | black 10% |
 | `border-field-line-focus` | input border on focus | white 25% | black 25% |
 | `border-outline-line` | outline buttons, a selected card's border | white 20% | black 20% |
-| `bg-item-hover` | hover on rows, nav and sub-nav items | white 5% | black 9% |
-| `bg-item-selected` | selected nav / sub-nav item, selected row (the open record), selected option | white 15% | black 15% |
-| `bg-item-checked` | checked rows / cards in selection mode | white 9% | black 12% |
-| `bg-subtle-button` | ordinary content button fill | white 5% | black 5% |
+| `bg-item-hover` | hover on rows, nav and sub-nav items | white 4% | black 3% |
+| `bg-item-selected` | selected nav / sub-nav item, selected row (the open record), selected option | white 9% | black 5% |
+| `bg-item-checked` | checked rows / cards in selection mode | white 7% | black 4% |
+| `bg-subtle-button` | ordinary content button fill | white 5% | black 4% |
 
-Light item fills step hover < checked < selected and each is visible on a card (composited black over `bg-card`
-#e3e3e3, ratio against the card; over the panel about the same): hover 9% #cfcfcf 1.21:1 · checked 12% #c8c8c8
-1.30:1 · selected 15% #c1c1c1 1.40:1. In 0.x / the first 1.0 draft they were 4% (1.09:1), 5% (1.11:1) and 6%
-(1.14:1), hard to tell from the card and from each other; the light `text-muted` went to #4f4f4f so it still reaches
-4.5:1 on a selected row in a card.
+The item fills step hover < checked < selected in both themes and stay quiet (1.12.0): a mark or a weight says which
+row is chosen, the fill only backs it up.
 
 Kept: `border-line`, `border-line-hover`, `border-divider`, `border-control-line` (checkboxes, radios; the 1.0 fields
 move to `field-line`). Focus is neutral: `ring-focus` / `border-focus` are the strong text colour (≥ 3:1 on every
@@ -86,7 +87,7 @@ values are tokens.json "contrast", and `tokens.css` carries them in one media bl
 | `border-control-line` | muted 65%, #a8a8a8 | muted 80%, #585858 |
 | `border-control-line-hover` | muted, the strong text colour | muted, the strong text colour |
 | `border-danger-border`, `-success-`, `-warning-`, `-info-` | tint 25%, the status text | tint 30%, the status text |
-| `text-*-fg`, `text-tone-*` | 300 / 400, the 200 shade | 800, halfway between 900 and 950 |
+| `text-*-fg`, `text-tone-*`, `text-*-icon` | 300 / 400, the 200 shade | 700 / 800, halfway between 900 and 950 |
 
 - **Ratios**, checked by the token build on every surface (canvas to panel, card, card-field, field, field-focus,
   raised; raised-2 without a fill over it) and on the item, tint and subtle-button fills over them: every text tier,
@@ -129,7 +130,10 @@ Buttons (1.0, #146): `subtle` = `bg-subtle-button` (hover `tint-hover`), `surfac
 
 Nothing else in Semi uses the brand colour. The brand kit sets the fills; the generator checks 4.5:1 for the text on
 each and picks the on-colour. Status colours (`*-fg`, `*-bg`, `*-border`, `*-solid` for danger, success, warning, info)
-and `text-tone-*` are one fixed palette for every brand. Their text (light: the 800 shade; dark: 300 / 400) reaches
+and `text-tone-*` are one fixed palette for every brand. A status icon takes `text-{danger,success,warning,info}-icon`
+(brighter than the text colour in light, 3:1 on every surface; the same as `-fg` in dark; an `<Icon>` inside
+`text-*-fg` takes it by itself). The `color-chip-*` tokens are private to Semi's status and avatar fills: no utility to
+use. Their text (light: the 700 or 800 shade; dark: 300 / 400) reaches
 4.5:1 on its own tint (`*-bg`, `bg-<hue>-500/10`) over every surface, a card and the field in a card included.
 
 ## Type scale
@@ -143,9 +147,11 @@ The table gives the sizes under `data-text-size="legacy"`: the v1.4.0 sizes, whi
 | `text-hero` | 36, 32 below sm · lh 1.1 · −0.01em | hero (`font-display`, 400) |
 | `text-title-xl` | 44 · lh 1.2 · −0.01em | title of a one-column reading page (`font-display`, 500) |
 | `text-tab-xl` | 28, 24 below sm · lh 1.2 · −0.01em | big text tabs (`font-display`) |
+| `text-page-title` | 22 · 500 · lh 1.3 · −0.01em | title of a work page, above the section heading (1.12.0) |
 | `text-section` | 20 · 500 · lh 1.3 · −0.01em | section heading |
 | `text-figure` | 18 · lh 1.25 | numeric figures; the page title in a content card (400) |
-| `text-lead` | 15 · lh 24 | lead text, card titles |
+| `text-lead` | 15 · lh 24 | lead text; card, dialog and empty-state titles (600) |
+| `text-field-floor` | 16 | smallest field text on any touch screen: iOS zooms into a field under it |
 | `text-input` | 16 · lh 24 | text you type in, below `sm` only (`max-sm:text-input`): iOS zooms into a field under 16px |
 | `text-ui` | **14 · lh 22, the content size** (13 compact) | list and table rows, form labels and help text, field values and placeholders, buttons, menu items, dialog text, body and reading copy |
 | `text-control` | 12 · lh 18 (1.5.0+; the same as `text-chrome` under `legacy`, 13 / 15 under a text size, below) | chrome you press: a nav item, a toolbar or compact button, a tab, a segment, a small chip, a breadcrumb link; never a form label. Semi's own pressed chrome uses it (list below); its filter chips and `Chip` are content (`text-ui`) |
@@ -180,9 +186,9 @@ drawer of the shell (touch rows stay 14).
 (`TABLE_HEAD_CELL`, DataTable's head), `BTN_SM` (the compact toolbar button), `headerPrimary` (the main action in an app
 header).
 
-Weights: headings are not bold. 400 and 500 do almost everything (`font-title` is 500); 600 only for overlines and a
-few emphasised labels; 700 only in count badges. Phones: fields you type in stay 16px below `sm` (`text-input`, iOS zoom) and touch
-targets stay 44px.
+Weights: headings are not bold. 400 and 500 do almost everything (`font-title` is 500); 600 for overlines, `text-lead` titles and
+a few emphasised labels; 700 in count badges and big `TextTabs`. Fields you type in stay at least 16px on touch screens
+(`text-field-floor`, iOS zoom) and touch targets are 44px on a phone.
 
 Density and type scale (`data-density`, `data-type-scale` on `<html>`): compact sets `text-ui` 13 and `text-lead`
 14; the contrast type scale raises figure 22, section 24, tab-xl 32, title-xl 52, hero 44 (hero and tab-xl still step
@@ -199,7 +205,8 @@ server-rendered `<html>`: set after mount (`setAttribute`, `dataset`, an effect)
 `/semi-new-app` writes `dense` for a tool or an app and `standard` for a store or a landing page; an existing app asks for
 a change ("chữ to hơn": `look.mjs --text-size dense|standard|legacy`), `dense` unless its content should be larger.
 Values are size / line height in px, shipped in `rem`; a missing line height keeps the token's own ratio. Touch is
-`(width < 64rem), (pointer: coarse)`: a phone, a tablet both ways, a narrow window.
+`(width < 40rem)` (1.12.0): a phone or a window as narrow. From 640px a touch screen uses the desktop sizes and no 44px
+floor; only field text keeps `text-field-floor` there.
 
 | Utility | `legacy` (v1.4.0) | Desktop (both) | Touch, `dense` | Touch, `standard` |
 |---|---|---|---|---|
@@ -209,7 +216,7 @@ Values are size / line height in px, shipped in `rem`; a missing line height kee
 | `text-title-xl` | 44 | 44 | 34/41 | 34/41 |
 | `text-tab-xl` | 28 (24 below sm) | 28 | 28/34 | 28/34 |
 | `text-figure` | 18 | 18 | 20/25 | 20/25 |
-| `text-lead` | 15/24 | 16 | 17/22 | 17/22 |
+| `text-lead` | 15/24 | 16/22 | 17/22 | 17/22 |
 | `text-input` | 16/24 | 15/22 (as `text-ui`) | 17/22 | 17/22 |
 | `text-control` | 12/18 | 13/18 | 15/20 | 15/20 |
 | `text-chrome` | 12/18 | 12/16 | 13/18 | 13/18 |
@@ -217,7 +224,7 @@ Values are size / line height in px, shipped in `rem`; a missing line height kee
 | `text-nav-label`, `text-tag` | 10 | 11 | 12/16 | 12/16 |
 | `text-badge` | 10 | 11 | 11 | 11 |
 
-- **Compact density** under a text size: on desktop `text-ui` 14/22, `text-lead` 15/24 and `text-input` 14/22; on touch
+- **Compact density** under a text size: on desktop `text-ui` 14/22, `text-lead` 15/20 and `text-input` 14/22; on touch
   it changes no size (`text-ui` 15 dense, 17 standard). Its spacing stays compact. Under `legacy` compact is 13 / 14.
 - **The contrast type scale** keeps its headings and their line heights (figure 22, section 24, tab-xl 32, title-xl 52,
   hero 44), never under the table: below sm hero is 34/41 and tab-xl 28/34 (not 32 / 24).
@@ -237,10 +244,10 @@ Values are size / line height in px, shipped in `rem`; a missing line height kee
 - **Components** under a text size, on touch: chrome you press (nav items, SubNav, compact buttons, tabs, segments,
   breadcrumb) is `text-control`; `MobileTabBar` labels are 11; a field you type in is `text-input` (17) on every touch
   width, a bare `input` / `textarea` / `select` too; `h-control`, `h-field`, buttons, rows and options are at least
-  44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), on tablets and narrow windows too; a table row in
+  44px (`--semi-touch-target`, 2.75rem; a kit's larger size stays), below 640px only; a table row in
   compact density as well (`h-11-touch`, internal: the cell's `h-11` with that floor, an app's taller `h-*` wins; an app with
   two Tailwind builds whose later sheet compiles its own `h-11` keeps the old row). The `semi-touch:`
-  variant (base.css) is this condition: touch, inside a text size (nothing set included). `legacy`: every size, height and area as in v1.4.0.
+  variant (base.css) is this condition: below 640px, inside a text size (nothing set included). `legacy`: every size, height and area as in v1.4.0.
 - **Fit** under a text size, on touch: a label that truncates on one line takes a second one (nav labels, section heads and
   the nav's main action, `Item`, `KpiCard` label and delta, `WorkspaceHeader`, `MediaCard`, `FileDrop`, `FileTree`,
   `PhoneFilterBar`, `ToolCall`, `TaskList`, `Sources`; `PageTitle` takes it at every size); `FilterChipRow` and `VIEWPORT_TOOLBAR` wrap; `DetailOverlay`'s header stays one row on a tablet.
@@ -265,15 +272,15 @@ Removed sizes and their 1.0 names (the `1.0.0-foundation` migration rewrites the
 
 An icon is sized by the text beside it (Apple's rule). `<Icon size="…">` takes a role; the same class on an `<svg>` of your
 own does the same. Under `legacy` every role draws what it drew before (its own size, or the call site's) with stroke
-1.75. Under a text size (nothing set included), in px, stroke in the 24 box:
+2 (1.12.0: stroke matches the weight of the text beside it; outline by default, `filled` for status and selection). Under a text size (nothing set included), in px, stroke in the 24 box:
 
 | Role | For | `legacy` | Desktop | Touch, dense | Touch, standard | Stroke |
 |---|---|---|---|---|---|---|
-| `icon-xs` | in a tag, a badge, a check | 12 | 12 | 12 | 12 | 1.75 |
-| `icon-sm` | chevron, close, in-field, meta, a 24px button | 14 | 15 | 16 | 16 | 1.6 |
-| `icon-md` | nav, button and menu icon beside `text-ui` | 16 | 16 | 20 | 22 | 1.9 |
-| `icon-md-control` | the same beside `text-control` | 16 | 16 | 20 | 20 | 1.9 |
-| `icon-lg` | icon-only bar button, tab bar | 20 | 20 | 24 | 28 | 1.4 |
+| `icon-xs` | in a tag, a badge, a check | 12 | 12 | 12 | 12 | 2.4 |
+| `icon-sm` | chevron, close, in-field, meta, a 24px button | 14 | 15 | 16 | 16 | 2.1 |
+| `icon-md` | nav, button and menu icon beside `text-ui` | 16 | 16 | 20 | 22 | 2 |
+| `icon-md-control` | the same beside `text-control` | 16 | 16 | 20 | 20 | 2 |
+| `icon-lg` | icon-only bar button, tab bar | 20 | 20 | 24 | 28 | 1.8 |
 | `icon-xl` | empty state, number pad | 24 | 24 | 28 | 28 | 1.75 |
 
 - Density never changes these sizes under a text size (under `legacy` a role follows the density unit, as `w-4` does).

@@ -97,11 +97,11 @@
    A pinned cell is opaque: the same shade over the card. */
 @layer components {
   [data-th] { --semi-row: transparent; background-color: var(--semi-row); }
-  [data-tbody] > [data-tr] { --semi-row: color-mix(in oklab, var(--semi-contrast) 2%, transparent); background-color: var(--semi-row); }
-  [data-tbody] > [data-tr]:nth-child(even) { --semi-row: color-mix(in oklab, var(--semi-contrast) 6%, transparent); }
-  [data-tbody] > [data-tr][data-clickable]:is(:hover, :active) { --semi-row: color-mix(in oklab, var(--semi-contrast) 11%, transparent); }
-  [data-tbody] > [data-tr][aria-selected="true"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 14%, transparent); }
-  [data-tbody] > [data-tr][aria-selected="true"][data-clickable]:is(:hover, :active) { --semi-row: color-mix(in oklab, var(--semi-contrast) 18%, transparent); }
-  [data-tbody] > [data-tr][aria-current="true"]:nth-child(n) { --semi-row: color-mix(in oklab, var(--semi-contrast) 18%, transparent); }
+  [data-tbody] > [data-tr] { --semi-row: var(--semi-stripe); background-color: var(--semi-row); }
+  [data-tbody] > [data-tr]:nth-child(even) { --semi-row: var(--semi-stripe-alt); }
+  [data-tbody] > [data-tr][data-clickable]:is(:hover, :active) { --semi-row: var(--semi-stripe-hover); }
+  [data-tbody] > [data-tr][aria-selected="true"] { --semi-row: var(--semi-stripe-selected); }
+  [data-tbody] > [data-tr][aria-selected="true"][data-clickable]:is(:hover, :active) { --semi-row: var(--semi-stripe-active); }
+  [data-tbody] > [data-tr][aria-current="true"]:nth-child(n) { --semi-row: var(--semi-stripe-active); }
   [data-th].sticky, [data-td].sticky { background: linear-gradient(var(--semi-row), var(--semi-row)), var(--semi-card); }
 }

@@ -45,6 +45,7 @@ in a tooltip. Turns amber from 80% and red from 95%, when the app should summari
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
+| `animate` | `boolean` | `true` |  |
 | `used` * | `number` |  |  |
 | `total` * | `number` |  |  |
 | `label` | `string` |  |  |

@@ -5,6 +5,7 @@ A metric card: label, a large tabular figure in the style's figure font, a sub l
 ## When to use
 
 - The metric row at the top of a dashboard (2–4 per row), with the screen's main number as the featured card.
+- A figure with one open action or a small chart: the `action` and `chart` slots, never a button floated over the card or a chart inside `sub`.
 
 ## Use something else when
 
@@ -23,14 +24,14 @@ import { KpiCard } from "@semi/ui";
 ### Dashboard row with a featured figure
 
 ```tsx
-import { KpiCard } from "@semi/ui";
+import { Button, KpiCard } from "@semi/ui";
 
 export default function KpiCardRow() {
   return (
     <div className="grid gap-3 grid-cols-2 @3xl:grid-cols-4">
       <KpiCard featured label="Doanh thu tháng" value="48,2 tr ₫" sub="+8,6% so với tháng trước" tone="good" />
       <KpiCard label="Đơn mới" value="1.842" sub="+12% so với tuần trước" />
-      <KpiCard label="Đơn trễ" value="14" sub="3 đơn quá 2 ngày" tone="danger" icon="clock" iconTone="amber" />
+      <KpiCard label="Đơn trễ" value="14" sub="3 đơn quá 2 ngày" tone="danger" icon="clock" iconTone="amber" action={<Button size="xs" variant="ghost">Xem</Button>} />
     </div>
   );
 }
@@ -51,6 +52,8 @@ export default function KpiCardRow() {
 | `iconTone` | `TileTone` |  | Colour of the icon. Unset = neutral (text-muted). Give a colour only when it means something (a status), never one decorative colour per card. |
 | `featured` | `boolean` | `false` | The screen's main number: larger figure, spans two columns of the grid it sits in. Use one per row at most. |
 | `loading` | `boolean` | `false` | Show a shimmer skeleton in place of the value while loading. |
+| `action` | `React.ReactNode` |  | A control that opens or acts on this figure (one icon-only button or link), at the end of the label row. |
+| `chart` | `React.ReactNode` |  | A small chart of the figure's trend (`Sparkline`), under the figure and its sub line. |
 | `className` | `string` | `""` |  |
 
 ## Accessibility
