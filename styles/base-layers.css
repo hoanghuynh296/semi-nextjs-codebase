@@ -103,8 +103,8 @@
    A pinned cell is opaque: the same shade over the card. */
 @layer components {
   [data-semi="TH"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 10%, transparent); background-color: var(--semi-row); }
-  [data-semi="TBody"] > [data-semi="TR"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 3%, transparent); background-color: var(--semi-row); }
-  [data-semi="TBody"] > [data-semi="TR"]:nth-child(even) { --semi-row: color-mix(in oklab, var(--semi-contrast) 7%, transparent); }
+  [data-semi="TBody"] > [data-semi="TR"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 2%, transparent); background-color: var(--semi-row); }
+  [data-semi="TBody"] > [data-semi="TR"]:nth-child(even) { --semi-row: color-mix(in oklab, var(--semi-contrast) 6%, transparent); }
   [data-semi="TBody"] > [data-semi="TR"][data-clickable]:is(:hover, :active) { --semi-row: color-mix(in oklab, var(--semi-contrast) 11%, transparent); }
   [data-semi="TBody"] > [data-semi="TR"][aria-selected="true"] { --semi-row: color-mix(in oklab, var(--semi-contrast) 14%, transparent); }
   [data-semi="TBody"] > [data-semi="TR"][aria-selected="true"][data-clickable]:is(:hover, :active) { --semi-row: color-mix(in oklab, var(--semi-contrast) 18%, transparent); }
