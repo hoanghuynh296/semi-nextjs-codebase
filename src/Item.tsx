@@ -11,7 +11,6 @@ import { Icon, type IconName } from "./Icon";
 import { useSemiLocale } from "./locale";
 import { CARD } from "../styles/surfaces";
 import { FOCUS_RING, cn, TOUCH_ROW } from "../styles/utils";
-import { WRAP_TOUCH } from "./wrapTouch";
 
 export function Item({
   icon,
@@ -79,16 +78,18 @@ export function Item({
   const main = (
     <>
       {media ?? (icon && <Icon name={icon} size="md" className="text-muted shrink-0" />)}
-      <span className="min-w-0 flex-1">
-        <span className={cn("block text-ui font-medium truncate semi-marks", WRAP_TOUCH, locked ? "text-muted" : "text-strong")}>{title}</span>
-        {description && <span className={cn("block text-ui text-muted truncate semi-marks", WRAP_TOUCH)}>{description}</span>}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+      <span className="min-w-0 flex-1 basis-40">
+        <span className={cn("block text-ui font-medium break-words", locked ? "text-muted" : "text-strong")}>{title}</span>
+        {description && <span className="block text-chrome text-muted break-words">{description}</span>}
         {reason && (
-          <span id={reasonId} className="block text-ui text-muted">
+          <span id={reasonId} className="block text-chrome text-muted">
             {reason}
           </span>
         )}
       </span>
       {meta && <span className="shrink-0 text-chrome text-muted tabular-nums">{meta}</span>}
+      </span>
       {rowActs && !locked && !actions && <Icon name="chevron" size="sm" className="icon-unset-4 text-muted shrink-0" />}
     </>
   );
@@ -130,7 +131,7 @@ export function Item({
       ) : (
         <div className={rowCls}>{main}</div>
       )}
-      {actions && <div className={cn("relative z-10 flex shrink-0 items-center gap-1", TOUCH_ROW)}>{actions}</div>}
+      {actions && <div className={cn("relative z-10 flex shrink-0 items-center gap-2", TOUCH_ROW)}>{actions}</div>}
     </div>
   );
 }
@@ -139,7 +140,7 @@ export function Item({
 export function ItemGroup({ label, showLabel = false, className, children }: { label: string; showLabel?: boolean; className?: string; children: React.ReactNode }) {
   return (
     <section data-semi="ItemGroup" aria-label={label} className={cn("space-y-2", className)}>
-      {showLabel && <h3 className="px-1 text-ui font-medium text-muted">{label}</h3>}
+      {showLabel && <h3 className="px-4 text-ui font-medium text-muted">{label}</h3>}
       <div className={cn(CARD, "divide-y divide-divider overflow-hidden")}>{children}</div>
     </section>
   );

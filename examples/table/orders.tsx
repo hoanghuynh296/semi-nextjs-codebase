@@ -8,7 +8,7 @@ const ORDERS = [
 
 export default function TableOrders() {
   return (
-    <div className="rounded-card border border-line overflow-hidden">
+    <div className="rounded-card overflow-hidden">
       <Table>
         <THead>
           <TR>
@@ -29,7 +29,7 @@ export default function TableOrders() {
                 </span>
               </TD>
               <TD>
-                <Badge tone={o.status[0]} dot>
+                <Badge tone={o.status[0]}>
                   {o.status[1]}
                 </Badge>
               </TD>

@@ -97,7 +97,7 @@ export function AssistantMessage({
       <ChatAvatar busy={busy} />
       <div className="min-w-0 flex-1 pt-0.5">
         <div className="text-ui text-body leading-relaxed break-words">{children}</div>
-        {actions && !busy && <div className="mt-1 -ml-1.5 flex items-center gap-0.5">{actions}</div>}
+        {actions && !busy && <div className="mt-1 -ml-1.5 flex items-center gap-2">{actions}</div>}
       </div>
     </div>
   );
@@ -119,7 +119,7 @@ export function ChatError({
   return (
     <div data-semi={semi} role={tone === "danger" ? "alert" : "status"} className="self-start flex gap-2 max-w-[96%]">
       <span className={cn("w-6 h-6 rounded-control border flex items-center justify-center shrink-0", s.surface, s.fg)}>
-        <Icon name="alert" size="sm" />
+        <Icon name="alert" filled size="sm" />
       </span>
       <div className="min-w-0 flex flex-col items-start gap-1.5">
         {/* body colour like Alert: tone text on its tint misses AA on canvas in light mode */}
@@ -167,7 +167,7 @@ export function ChatIntro({ icon = "sparkles", title, children }: { icon?: IconN
   return (
     <div data-semi="ChatIntro" className="flex flex-col items-center text-center gap-2.5 pt-2">
       <IconTile name={icon} tone="green" size="lg" />
-      <div className="text-lead font-medium text-strong tracking-tight">{title}</div>
+      <div className="text-lead font-semibold text-strong tracking-tight">{title}</div>
       {children && <p className="text-ui text-muted max-w-[300px] leading-relaxed">{children}</p>}
     </div>
   );
@@ -783,7 +783,7 @@ export function ChatPanel({
       )}
       <div className={cn("relative px-4 pt-3 pb-2.5 flex items-center gap-2.5 border-b border-divider shrink-0", TOUCH_ROW)}>
         <IconTile name={icon} tone="green" size="sm" />
-        <h2 id={titleId} className="min-w-0 flex-1 text-lead font-medium text-strong tracking-tight truncate semi-marks">
+        <h2 id={titleId} className="min-w-0 flex-1 text-lead font-semibold text-strong tracking-tight break-words line-clamp-2 semi-marks">
           {title}
         </h2>
         {actions}

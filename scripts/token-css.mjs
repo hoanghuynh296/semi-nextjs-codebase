@@ -149,7 +149,7 @@ export function iconUtilities(tokens) {
     iconRoles(tokens)
       .map((k) => {
         const box = `var(--semi-${k}, var(--semi-icon-unset, --spacing(${tokens.icon[k].unset})))`;
-        return `/* ${tokens.icon[k].note} */\n@utility ${k} {\n  --tw-sort: size;\n  width: ${box};\n  height: ${box};\n  &:where(${inside}) {\n    stroke-width: var(--semi-icon-stroke, var(--semi-${k}-stroke));\n  }\n}\n\n`;
+        return `/* ${tokens.icon[k].note} */\n@utility ${k} {\n  --tw-sort: size;\n  width: ${box};\n  height: ${box};\n  &:where(${inside}) {\n    stroke-width: calc(var(--semi-icon-stroke, var(--semi-${k}-stroke)) * var(--semi-icon-weight, 1));\n  }\n}\n\n`;
       })
       .join("") + `/* The size of one icon under the text size opt-out, when it is not its role's (icon-unset-4 = 16px) */\n@utility icon-unset-* {\n  --semi-icon-unset: --spacing(--value(number));\n}\n\n`
   );

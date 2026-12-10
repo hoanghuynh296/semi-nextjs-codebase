@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { TextTabs } from "@semi/ui";
+import { Button, TextTabs } from "@semi/ui";
 
 const VIEWS = [
   { key: "discover", label: "Khám phá", intro: "Các mẫu in 3D nổi bật được cộng đồng hoàn thiện trong tuần qua." },
@@ -19,6 +19,11 @@ export default function TextTabsHeading() {
       value={view}
       onChange={(next) => setView(next)}
       items={[...VIEWS]}
+      actions={
+        <Button variant="inverse" icon="plus">
+          Đăng mẫu
+        </Button>
+      }
     >
       <p className="text-lead text-muted">{current.intro}</p>
     </TextTabs>

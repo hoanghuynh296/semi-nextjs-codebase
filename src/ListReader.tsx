@@ -23,6 +23,7 @@ import { PaneToggle, usePaneHide, visibleToggle } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
 import { CARD } from "../styles/surfaces";
 import { cn, TOUCH_ROW } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 // The width (container query on the layout, not the viewport) from which list and reader sit side by side: the list
 // width + the 16px gap + a 360px reader (#188). Below it the reader replaces the list (with ReaderHeader's Back).
@@ -129,7 +130,7 @@ export function ReaderHeader({
           {/* tabIndex -1: ListReaderLayout moves focus here when the reader replaces the focused list row */}
           <H
             tabIndex={-1}
-            className={cn("flex-1 min-w-0 text-lead font-medium text-strong break-words outline-none", !clamp.expanded && "line-clamp-3 semi-marks")}
+            className={cn("flex-1 min-w-0 text-lead font-semibold text-strong break-words outline-none", !clamp.expanded && "line-clamp-3 semi-marks")}
             ref={clamp.ref}
             id={titleId}
             data-reader-focus=""
@@ -206,6 +207,8 @@ const SPLIT = {
  * When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail,
  * a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s
  * Back button), so the reader never drops below 360px (#188).
+ * Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,
+ * side by side, the reader sticks under the bar and scrolls on its own, so one gesture sticks and releases the bar.
  */
 export function ListReaderLayout({
   list,
@@ -263,6 +266,7 @@ export function ListReaderLayout({
   /** The person has been in the list: an opening comes from there (Safari does not focus a clicked button). */
   const listTouched = useRef(false);
   const pane = usePaneHide("list", hideList, listRef);
+  useEffect(() => { scrollFade(listRef.current); scrollFade(readerRef.current); });
   // nothing open: the list always shows (an empty reader alone would be a dead end)
   const listHidden = pane.hidden && open;
   useEffect(() => {

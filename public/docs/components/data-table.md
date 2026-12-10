@@ -7,6 +7,7 @@ A table that sorts, filters, selects and pages rows on the client, built on Tabl
 - Admin lists: orders, customers, inventory, logs — sort by a column, search, act on several rows.
 - A row whose figures are not there yet (running, failed, offline): one message over those columns (`colSpan`).
 - Many columns on a tablet or beside a rail: give the less important ones a `priority`, they fold into the first column instead of being cut.
+- A cell with a main value and a quieter second line (name + e-mail domain, product + SKU): `CellStack`.
 
 ## Use something else when
 
@@ -19,7 +20,7 @@ A table that sorts, filters, selects and pages rows on the client, built on Tabl
 ## Import
 
 ```tsx
-import { DataTable, type DataTableColumn, type DataTableSort } from "@semi/ui";
+import { DataTable, CellStack, type DataTableColumn, type DataTableSort } from "@semi/ui";
 ```
 
 ## Examples
@@ -45,7 +46,7 @@ const ORDERS: Order[] = Array.from({ length: 23 }, (_, i) => ({
 const COLUMNS: DataTableColumn<Order>[] = [
   { key: "id", header: "Mã đơn", sortable: true, cell: (o) => <span className="font-medium text-strong">{o.id}</span> },
   { key: "customer", header: "Khách hàng", sortable: true },
-  { key: "status", header: "Trạng thái", value: (o) => STATUS[o.status][1], cell: (o) => <Badge tone={STATUS[o.status][0]} dot>{STATUS[o.status][1]}</Badge> },
+  { key: "status", header: "Trạng thái", value: (o) => STATUS[o.status][1], cell: (o) => <Badge tone={STATUS[o.status][0]}>{STATUS[o.status][1]}</Badge> },
   { key: "date", header: "Ngày", sortable: true },
   { key: "total", header: "Tổng", sortable: true, numeric: true, cell: (o) => `${o.total.toLocaleString("vi-VN")} ₫` },
 ];
@@ -75,6 +76,32 @@ export default function DataTableOrders() {
 }
 ```
 
+### Two-line cells: CellStack
+
+```tsx
+"use client";
+
+import { Badge, CellStack, DataTable, type DataTableColumn } from "@semi/ui";
+
+type Product = { sku: string; name: string; stock: number };
+const PRODUCTS: Product[] = [
+  { sku: "SKU-0142", name: "Cuộn nhựa PLA trắng", stock: 24 },
+  { sku: "SKU-0187", name: "Đầu in 0,4 mm", stock: 0 },
+  { sku: "SKU-0203", name: "Tấm bàn in PEI", stock: 6 },
+];
+
+// One cell, two lines: the value people scan, and a quieter detail under it.
+const COLUMNS: DataTableColumn<Product>[] = [
+  { key: "name", header: "Sản phẩm", sortable: true, cell: (p) => <CellStack title={p.name} secondary={p.sku} /> },
+  { key: "state", header: "Tình trạng", value: (p) => (p.stock ? "Còn hàng" : "Hết hàng"), cell: (p) => <Badge tone={p.stock ? "emerald" : "rose"}>{p.stock ? "Còn hàng" : "Hết hàng"}</Badge> },
+  { key: "stock", header: "Tồn kho", sortable: true, numeric: true },
+];
+
+export default function DataTableCells() {
+  return <DataTable label="Sản phẩm" rows={PRODUCTS} columns={COLUMNS} getRowId={(p) => p.sku} />;
+}
+```
+
 ### Many columns: priority folds, sticky first column
 
 Switch the width: at Máy tính bảng the priority 3 columns fold under the name; at Hẹp the priority 2 ones too, and the columns without a priority scroll sideways with the name kept in place and a strong line on the edge that has more columns.
@@ -83,7 +110,7 @@ Switch the width: at Máy tính bảng the priority 3 columns fold under the nam
 "use client";
 
 import { useState } from "react";
-import { Badge, DataTable, ToggleGroup, type DataTableColumn } from "@semi/ui";
+import { Badge, CellStack, DataTable, ToggleGroup, type DataTableColumn } from "@semi/ui";
 
 type Customer = { id: string; name: string; phone: string; city: string; source: string; owner: string; lastContact: string; orders: number; spent: number };
 const CUSTOMERS: Customer[] = Array.from({ length: 6 }, (_, i) => ({
@@ -100,12 +127,12 @@ const CUSTOMERS: Customer[] = Array.from({ length: 6 }, (_, i) => ({
 
 // priority 3 folds first, then 2, then 1; the first column and columns without a priority always stay
 const COLUMNS: DataTableColumn<Customer>[] = [
-  { key: "name", header: "Khách hàng", sortable: true, cell: (c) => <span className="font-medium text-strong">{c.name}</span> },
-  { key: "phone", header: "Điện thoại", priority: 2 },
+  { key: "name", header: "Khách hàng", sortable: true, cell: (c) => <CellStack title={c.name} secondary={c.id} /> },
+  { key: "phone", header: "Điện thoại", icon: "smartphone", priority: 2 },
   { key: "city", header: "Tỉnh / thành", sortable: true },
-  { key: "source", header: "Nguồn", priority: 3, cell: (c) => <Badge size="sm">{c.source}</Badge> },
-  { key: "owner", header: "Người phụ trách", priority: 3 },
-  { key: "lastContact", header: "Liên lạc", sortable: true, priority: 2 },
+  { key: "source", header: "Nguồn", icon: "megaphone", priority: 3, cell: (c) => <Badge size="sm">{c.source}</Badge> },
+  { key: "owner", header: "Người phụ trách", icon: "user", priority: 3 },
+  { key: "lastContact", header: "Liên lạc", icon: "calendar", sortable: true, priority: 2 },
   { key: "orders", header: "Đơn", sortable: true, numeric: true },
   { key: "spent", header: "Doanh số", sortable: true, numeric: true, cell: (c) => `${c.spent.toLocaleString("vi-VN")} ₫` },
 ];
@@ -233,12 +260,22 @@ The order it shows is `sortRows(searchRows(rows, columns, search), columns, sort
 | `empty` | `React.ReactNode` |  | Shown when there are no rows (or none match the search). |
 | `onRowClick` | `(row: T) => void` |  | Make rows clickable (open the record). Keep a link or button in the row for keyboard users. |
 | `stickyFirstColumn` | `boolean` | `false` | Keep the first column (and the checkbox column) in place while the table scrolls sideways, so every row stays named. The table then sits on `bg-card`. |
+| `stickyHeader` | `boolean` | `false` | Keep the header in view while the page scrolls (below a `StickyContextBar` when there is one). Off by default: it takes height from the rows. Turn it on only for a page with little above the table, or when the user asks for it. No effect while the table scrolls sideways. |
 | `className` | `string` |  |  |
+
+### CellStack
+
+A two-line cell: a title and one secondary line (12px, muted).
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `title` * | `React.ReactNode` |  |  |
+| `secondary` | `React.ReactNode` |  |  |
 
 ## Accessibility
 
 - Sortable headers are buttons with aria-sort on the header cell; the caption names the table; row checkboxes and select-all are labelled; aria-busy while loading.
-- A folded value keeps its header for screen readers (“Nguồn: Facebook”) on the first cell's second line; when the table still scrolls sideways its scroll box is a named, focusable region, so the arrow keys scroll it.
+- A folded value shows its column's icon (or name) with the value; the column name is always there for screen readers. When the table still scrolls sideways its scroll box is a named, focusable region, so the arrow keys scroll it.
 - A cell over several columns is one td with a native colspan, read under each of their headers; the header row is unchanged and every row adds up to it. A folded covered column is not read for that row.
 
 ## Notes

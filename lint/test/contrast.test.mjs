@@ -18,7 +18,7 @@ test("under increased contrast every text pair is 4.5:1 and every control border
   for (const k of ["canvas", "app", "panel", "field", "field-focus", "raised", "raised-2", "panel-1", "panel-3", "card", "card-field"]) assert.ok(CONTRAST_SURFACES.includes(`color-${k}`), k);
   // the lowest ratios, as docs/TOKENS.md gives them
   const low = Object.fromEntries(["dark", "light"].map((t) => [t, ["text", "border", "divider"].map((k) => (Math.floor(worst(t, k) * 100) / 100).toFixed(2))]));
-  assert.deepEqual(low, { dark: ["4.92", "3.05", "2.23"], light: ["4.88", "3.10", "2.25"] });
+  assert.deepEqual(low, { dark: ["5.67", "3.51", "2.33"], light: ["6.79", "4.32", "2.35"] });
 });
 
 test("secondary text moves up a tier, every line gets stronger, the focus ring does not get weaker, surfaces stay", () => {
@@ -92,7 +92,7 @@ test("the build refuses a brand token, a token without both themes, a weak line 
     assert.match(broken((c) => (c[k] = { dark: "#ffffff", light: "#000000" })), new RegExp(`contrast ${k}: a brand token`));
   assert.match(broken((c) => (c["color-line"] = { dark: "#9a9a9a" })), /color-line: not a semantic token, or without/);
   assert.match(broken((c) => (c["color-nope"] = { dark: "#fff", light: "#000" })), /color-nope: not a semantic token/);
-  assert.match(broken((c) => (c["color-line"].dark = "#8a8a8a")), /dark color-line on color-item-selected over color-card-field: 2\.\d+:1, needs 3:1/);
+  assert.match(broken((c) => (c["color-line"].dark = "#8a8a8a")), /dark color-line on color-raised-2: 2\.\d+:1, needs 3:1/);
   assert.match(broken((c) => (c["color-text-faint"].light = "#656565")), /light color-text-faint on .* needs 4\.5:1/);
   assert.match(broken((c) => (c["color-text-strong"] = { dark: "#dddddd", light: "#222222" })), /color-focus on .*: weaker/);
 });

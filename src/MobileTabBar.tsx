@@ -53,7 +53,7 @@ export function MobileTabBar({
   const renderInner = (icon: IconName, label: string, on: boolean) => (
     <>
       <span className={`w-12 h-7 semi-touch:h-[2rem] rounded-full flex items-center justify-center transition ${on ? "bg-item-selected" : ""}`}>
-        <Icon name={icon} size="lg" />
+        <Icon name={icon} filled={on} size="lg" />
       </span>
       <span className={`text-chrome semi-touch:text-badge semi-touch:leading-normal font-medium truncate semi-marks max-w-full px-1 ${on ? "text-strong" : "text-muted"}`}>
         {label}

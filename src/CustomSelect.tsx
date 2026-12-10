@@ -8,6 +8,7 @@ import { useField } from "./Field";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { FLOATING_LAYER } from "./a11y";
+import { scrollFade } from "./scrollFade";
 
 export interface CustomSelectOption {
   value: string;
@@ -79,6 +80,7 @@ export function CustomSelect({
   const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number; minWidth: number; maxHeight: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(popRef.current));
   const listId = useId();
   const selected = options.find((o) => o.value === value);
   const block = variant === "field" || variant === "inline";
@@ -241,7 +243,7 @@ export function CustomSelect({
                     title={opt.title}
                     onClick={() => pick(opt)}
                     onPointerEnter={() => setActive(i)}
-                    className={`w-full semi-touch:min-h-(--semi-touch-target) text-left px-3 py-2 rounded-control text-ui transition-hover cursor-pointer flex items-center justify-between gap-3 disabled:opacity-40 disabled:cursor-not-allowed ${
+                    className={`w-full shrink-0 min-h-8 semi-touch:min-h-(--semi-touch-target) text-left px-2 max-sm:px-3 py-[calc((--spacing(8)-1lh)/2)] max-sm:py-2 rounded-control text-ui transition-hover cursor-pointer flex items-center justify-between gap-3 disabled:opacity-40 disabled:cursor-not-allowed ${
                       isSelected
                         ? "bg-item-selected text-strong font-medium"
                         : i === active
@@ -251,7 +253,7 @@ export function CustomSelect({
                   >
                     <span className="flex items-center gap-1.5 min-w-0">
                       {iconsInList && opt.icon}
-                      <span className="truncate semi-marks">{opt.label}</span>
+                      <span className="min-w-0 break-words">{opt.label}</span>
                     </span>
                     {isSelected && <Icon name="check" size="xs" className="icon-unset-3.5 text-strong shrink-0" />}
                   </button>

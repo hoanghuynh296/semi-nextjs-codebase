@@ -4,11 +4,13 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { classCss, isTouch, VIEWPORTS } from "./text-sizes";
+import { classCss, VIEWPORTS } from "./text-sizes";
 
 const FIXTURE = join(process.cwd(), "tests/fixtures/icon-sizes-1.4.0.json");
 const ROOT = process.env.SEMI_TYPE_ROOT ?? process.cwd();
 const DENSITIES = ["", "compact", "regular", "airy"];
+/** Touch sizes are for widths below 40rem only (1.12.0): a touch screen from 640px draws the desktop sizes. */
+const isTouch = ([, width]: (typeof VIEWPORTS)[number]) => width < 640;
 
 async function at(browser: Browser, [, width, height, touch]: (typeof VIEWPORTS)[number], run: (page: Page) => Promise<void>, js = true) {
   const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width, height }, hasTouch: touch, isMobile: touch, javaScriptEnabled: js, reducedMotion: "reduce" });
@@ -61,8 +63,13 @@ test("icons · the opt-out on <html>: every icon of the components has its v1.4.
   expect(Object.keys(now).length).toBeGreaterThan(150);
   // the error line moved to a file of its own after v1.4.0
   now["Field alert#1"] = now["fieldMessage alert#1"];
-  expect(Object.keys(was).filter((k) => !now[k])).toEqual([]);
-  expect(Object.fromEntries(Object.entries(now).filter(([k]) => was[k]))).toEqual(was);
+  // 1.12.0: Badge picks its glyph by tone (the call site was renamed); FilterChipRow's ‹ › are the shared bare chevron
+  now["Badge icon#1"] = now["Badge iconName#1"];
+  // and its compact option popovers draw an option's icon 14px (was 16)
+  expect(now["FilterChipRow o.icon#1"]).toMatch(/^14x14/);
+  delete now["FilterChipRow o.icon#1"];
+  expect(Object.keys(was).filter((k) => !now[k]).sort()).toEqual(["FilterChipRow back#1", "FilterChipRow chevron#1", "FilterChipRow o.icon#1"]);
+  expect(Object.fromEntries(Object.entries(now).filter(([k]) => was[k]))).toEqual(Object.fromEntries(Object.entries(was).filter(([k]) => now[k])));
 });
 
 test("icons · nothing set: every icon of the components draws as under an explicit dense, in every density (#287)", async ({ browser }) => {
@@ -86,15 +93,15 @@ test("icons · nothing set: every icon of the components draws as under an expli
 // ---------- Under a text size: the table ----------
 
 const TABLE: Record<string, { desktop: number; dense: number; standard: number; stroke: number; unset: number }> = {
-  "icon-xs": { unset: 12, desktop: 12, dense: 12, standard: 12, stroke: 1.75 },
-  "icon-sm": { unset: 14, desktop: 15, dense: 16, standard: 16, stroke: 1.6 },
-  "icon-md": { unset: 16, desktop: 16, dense: 20, standard: 22, stroke: 1.9 },
-  "icon-md-control": { unset: 16, desktop: 16, dense: 20, standard: 20, stroke: 1.9 },
-  "icon-lg": { unset: 20, desktop: 20, dense: 24, standard: 28, stroke: 1.4 },
+  "icon-xs": { unset: 12, desktop: 12, dense: 12, standard: 12, stroke: 2.4 },
+  "icon-sm": { unset: 14, desktop: 15, dense: 16, standard: 16, stroke: 2.1 },
+  "icon-md": { unset: 16, desktop: 16, dense: 20, standard: 22, stroke: 2 },
+  "icon-md-control": { unset: 16, desktop: 16, dense: 20, standard: 20, stroke: 2 },
+  "icon-lg": { unset: 20, desktop: 20, dense: 24, standard: 28, stroke: 1.8 },
   "icon-xl": { unset: 24, desktop: 24, dense: 28, standard: 28, stroke: 1.75 },
 };
 const measure = (page: Page): Promise<Record<string, number[]>> =>
-  page.evaluate(() => Object.fromEntries([...document.querySelectorAll<SVGElement>("svg")].map((e) => [e.dataset.k!, [getComputedStyle(e).width, getComputedStyle(e).height, getComputedStyle(e).strokeWidth].map((n) => Math.round(parseFloat(n) * 100) / 100)])));
+  page.evaluate(() => Object.fromEntries([...document.querySelectorAll<SVGElement>("svg")].map((e) => [e.dataset.k!, [getComputedStyle(e).width, getComputedStyle(e).height, getComputedStyle(e).strokeWidth].map((n) => Math.round(parseFloat(n.replace(/^calc\((.*)\)$/, "$1")) * 100) / 100)])));
 
 for (const entry of ["base", "scoped"] as const)
   test(`icons · dense and standard match the table on <html> and on a wrapper, in every density; nothing set is dense (${entry}.css)`, async ({ browser }) => {
@@ -123,12 +130,13 @@ for (const entry of ["base", "scoped"] as const)
     const body =
       one("role", "shrink-0 icon-md") + one("w h", "icon-md w-6 h-6") + one("size", "icon-md size-7") + one("px", "icon-lg w-[18px] h-[18px]") + one("sm", "icon-md sm:size-8") + one("default", "w-6 h-6") + one("stroke", "icon-md stroke-2") +
       one("stroke px", "icon-md [stroke-width:1]") + one("prop", "icon-md", 'style="--semi-icon-stroke:2.5" stroke-width="2.5"') + one("parent", "icon-md", "", "[&_svg]:size-9") + one("css", "icon-md", "", "app") + one("inline", "icon-md", 'style="width:33px;height:33px"');
-    await at(browser, VIEWPORTS[1], async (page) => {
+    for (const v of [VIEWPORTS[0], VIEWPORTS[1]]) await at(browser, v, async (page) => {
       for (const id of ["legacy", "", "dense"]) {
         await page.setContent(`<!doctype html><html${html({ "data-text-size": id })}><head><meta name="viewport" content="width=device-width"><style>${css}</style></head><body>${body}</body></html>`);
         const sized = id !== "legacy";
-        const [box, s] = sized ? [20, 1.9] : [16, 1.75];
-        expect(await measure(page), id).toEqual({ role: [box, box, s], "w h": [24, 24, s], size: [28, 28, s], px: [18, 18, sized ? 1.4 : 1.75], sm: [32, 32, s], default: [24, 24, 1.75], stroke: [box, box, 2], "stroke px": [box, box, 1], prop: [box, box, 2.5], parent: [36, 36, s], css: [31, 31, s], inline: [33, 33, s] });
+        const [box, s] = [sized && isTouch(v) ? 20 : 16, sized ? 2 : 1.75];
+        const sm = v[1] >= 640 ? 32 : box; // sm:size-8 applies from 640px
+        expect(await measure(page), id).toEqual({ role: [box, box, s], "w h": [24, 24, s], size: [28, 28, s], px: [18, 18, sized ? 1.8 : 1.75], sm: [sm, sm, s], default: [24, 24, 1.75], stroke: [box, box, 2], "stroke px": [box, box, 1], prop: [box, box, 2.5], parent: [36, 36, s], css: [31, 31, s], inline: [33, 33, s] });
       }
     });
   });
@@ -198,12 +206,19 @@ test("icons · the served HTML has the final sizes (no JavaScript), and a portal
     await textSize(page, "standard");
     served = await nav(page);
     expect(served.length).toBeGreaterThan(3);
-    expect(served).toContain("20px");
+    expect(served).toContain("16px"); // a touch screen from 640px: desktop sizes
+    expect(served).not.toContain("20px");
   }, false); // prettier-ignore
   await at(browser, v, async (page) => {
     await page.goto("/demo/app-shell/");
     await textSize(page, "standard");
     expect(await nav(page)).toEqual(served);
+    await page.goto("/components/menu/");
+    await textSize(page, "standard");
+    await page.locator("main [aria-haspopup=menu]").first().click();
+    expect(await page.locator("[role=menu] svg").first().evaluate((e) => getComputedStyle(e).width)).toBe("16px");
+  });
+  await at(browser, VIEWPORTS[0], async (page) => {
     await page.goto("/components/menu/");
     await textSize(page, "standard");
     await page.locator("main [aria-haspopup=menu]").first().click();
@@ -321,7 +336,7 @@ const OVERLAYS: [string, string, string][] = [
 ];
 for (const id of ["dense", "standard"])
   for (const v of [VIEWPORTS[0], VIEWPORTS[1], VIEWPORTS[3]])
-    test(`icons · ${id}: open overlays keep each icon in its button, centred, and 44px targets on touch (${v[0]}, regular and compact)`, async ({ browser }) => {
+    test(`icons · ${id}: open overlays keep each icon in its button, centred, and 44px targets on a phone, 24px elsewhere (${v[0]}, regular and compact)`, async ({ browser }) => {
       await at(browser, v, async (page) => {
         for (const [doc, opener, surface] of OVERLAYS) {
           if (doc === "number-input" && !v[3]) continue; // the pad opens on touch
@@ -346,7 +361,7 @@ for (const id of ["dense", "standard"])
             );
             expect(seen.length, where).toBeGreaterThan(0);
             expect(seen.filter((s) => s.out), where).toEqual([]);
-            if (isTouch(v)) expect(seen.filter((s) => Math.min(s.w, s.h) < 43.9), where).toEqual([]);
+            expect(seen.filter((s) => Math.min(s.w, s.h) < (isTouch(v) ? 43.9 : 23.9)), where).toEqual([]);
             expect(off(await centres(page, surface)), where).toEqual([]);
             await page.keyboard.press("Escape");
             await expect(box).toBeHidden();
@@ -390,21 +405,37 @@ test("icons · an icon-only button of a bar takes icon-lg, one in the content ic
     });
 });
 
-test("icons · the sort icon of a table header takes no more width on touch than before, so no column folds for it", async ({ browser }) => {
-  await at(browser, VIEWPORTS[1], async (page) => {
-    await page.goto("/components/data-table/");
-    for (const id of ["dense", "standard"])
-      for (const [density, unit] of [["regular", 4], ["compact", 3.6]] as const) {
-        await textSize(page, id, density);
-        // found and measured in one call: a locator does it in two, and a table that folds in between (it does once React
-        // has hydrated, which is late on a slow machine) takes a header out of the page, with no styles left to read
-        const heads = await page.evaluate(() =>
-          [...document.querySelectorAll("main th button:has(> svg)")]
-            .filter((b) => b.checkVisibility({ visibilityProperty: true }))
-            .map((b) => parseFloat(getComputedStyle(b).columnGap) + b.querySelector("svg")!.getBoundingClientRect().width),
-        );
-        expect(heads.length).toBeGreaterThan(2);
-        for (const w of heads) expect(w, `${id} ${density}`).toBeCloseTo(4.5 * unit, 1);
-      }
-  });
+test("icons · the sort icon of a table header takes the same width on a touch screen from 640px as with a mouse, so no column folds for it", async ({ browser }) => {
+  const measured: Record<string, number[]> = {};
+  for (const touch of [true, false])
+    await at(browser, ["820", 820, 1180, touch], async (page) => {
+      await page.goto("/components/data-table/");
+      // the server HTML shows every column; the tables fold only once React has hydrated them (late on a slow machine)
+      await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("main table")].every((t) => Object.keys(t).some((k) => k.startsWith("__reactFiber$"))))).toBe(true);
+      for (const id of ["dense", "standard"])
+        for (const density of ["regular", "compact"]) {
+          await textSize(page, id, density);
+          // found and measured in one call: a locator does it in two, and a table that folds in between takes a header out
+          // of the page, with no styles left to read. A new text size refolds after a ResizeObserver callback and a React
+          // render: measured until two frames in a row agree.
+          const heads = await page.evaluate(async () => {
+            const read = () =>
+              [...document.querySelectorAll("main th button:has(> svg)")]
+                .filter((b) => b.checkVisibility({ visibilityProperty: true }))
+                .map((b) => Math.round((parseFloat(getComputedStyle(b).columnGap) + b.querySelector("svg")!.getBoundingClientRect().width) * 10) / 10);
+            const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+            await document.fonts.ready;
+            let [prev, next] = [read(), [] as number[]];
+            for (let i = 0; i < 50; i++, prev = next) {
+              await frame();
+              if ((next = read()).join() === prev.join()) break;
+            }
+            return next;
+          });
+          expect(heads.length).toBeGreaterThan(2);
+          const key = `${id} ${density}`;
+          if (touch) measured[key] = heads;
+          else expect(measured[key], key).toEqual(heads);
+        }
+    });
 });

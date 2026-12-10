@@ -42,7 +42,7 @@ export default function HoverCardUser() {
           <div className="space-y-1">
             <div className="text-ui font-medium text-strong">Minh Anh</div>
             <div className="text-ui text-muted">Quản lý xưởng · Khu A</div>
-            <Badge tone="emerald" dot size="sm">
+            <Badge tone="emerald" size="sm">
               Đang trực
             </Badge>
           </div>

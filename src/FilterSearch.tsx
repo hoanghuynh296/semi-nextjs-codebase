@@ -10,6 +10,7 @@ import { useSemiLocale } from "./locale";
 import type { FilterDef, FilterOption } from "./filterParams";
 import { FIELD_INPUT } from "../styles/surfaces";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export function useOptionSearch(options: FilterOption[] | undefined) {
   const [query, setQuery] = useState("");
@@ -58,14 +59,14 @@ export function SearchField({ label, className, onKeyDown, onChange, autoFocus =
 }
 
 /** Padding of the field at the top of a popover. */
-export const POPOVER_SEARCH = "p-1.5 pb-1";
+export const POPOVER_SEARCH = "p-1 max-sm:p-1.5 pb-1 max-sm:pb-1";
 /** In FilterPanel: pinned to the top of the panel's scroller while its facet is in view. */
 export const PANEL_SEARCH = "sticky top-0 z-10 bg-panel px-4 py-2";
 
 export function NoResults() {
   const t = useSemiLocale();
   return (
-    <div role="status" className="px-2.5 py-2 text-ui text-muted">
+    <div role="status" className="px-2 max-sm:px-2.5 py-2 text-ui text-muted">
       {t.noResults}
     </div>
   );
@@ -82,16 +83,16 @@ const Option = React.memo(function Option({ id, index, option, checked, active, 
       onClick={() => onPick(option.value)}
       onPointerMove={() => !active && onActive(index)}
       className={cn(
-        "w-full shrink-0 min-h-control semi-touch:min-h-(--semi-touch-target) px-2.5 py-1.5 rounded-control text-ui flex items-center gap-2.5 select-none cursor-pointer [content-visibility:auto] [contain-intrinsic-size:auto_36px]",
+        "w-full shrink-0 min-h-8 semi-touch:min-h-(--semi-touch-target) px-2 max-sm:px-2.5 py-[calc((--spacing(8)-1lh)/2)] max-sm:py-1.5 rounded-control text-ui flex items-center gap-1.5 max-sm:gap-2 select-none cursor-pointer [content-visibility:auto] [contain-intrinsic-size:auto_--spacing(8)]",
         active ? "bg-item-hover text-strong" : checked ? "text-strong" : "text-body",
       )}
     >
-      {option.icon && <Icon name={option.icon} size="md" className="text-muted shrink-0" />}
+      <span aria-hidden className="w-3 shrink-0 flex items-center justify-center">
+        {checked && <Icon name="check" size="xs" />}
+      </span>
+      {option.icon && <Icon name={option.icon} size="md" className="icon-unset-3.5 text-muted shrink-0" />}
       <span className="flex-1 min-w-0 break-words semi-marks">{option.label}</span>
       {option.count !== undefined && <span className="text-chrome text-muted tabular-nums">{option.count}</span>}
-      <span aria-hidden className="w-4 h-4 flex items-center justify-center shrink-0">
-        {checked && <Icon name="check" size="sm" />}
-      </span>
     </div>
   );
 });
@@ -100,6 +101,7 @@ const Option = React.memo(function Option({ id, index, option, checked, active, 
 export function FilterSingleSearch({ def, onPick, onClose }: { def: FilterDef; onPick: (value: string) => void; onClose: () => void }) {
   const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(listRef.current));
   const current = def.selected[0] ?? def.clearValue;
   const { query, setQuery, shown } = useOptionSearch(def.options);
   // with an empty query the chosen option is the active one (-1 when it is not in the list)
@@ -158,7 +160,7 @@ export function FilterSingleSearch({ def, onPick, onClose }: { def: FilterDef; o
           }
         }}
       />
-      <div ref={listRef} id={listId} role="listbox" aria-label={def.label} className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-0.5 p-1.5 pt-0.5">
+      <div ref={listRef} id={listId} role="listbox" aria-label={def.label} className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col gap-0.5 p-1 max-sm:p-1.5 pt-0.5 max-sm:pt-0.5">
         {shown.map((o, i) => (
           <Option key={o.value} id={optionId(i)} index={i} option={o} checked={o.value === current} active={i === active} onPick={pick} onActive={setActive} />
         ))}

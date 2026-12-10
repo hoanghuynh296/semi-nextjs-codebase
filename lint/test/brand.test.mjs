@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { contrast } from "../../brand/color.mjs";
-import { REMOVED_FIELDS, generateBrand, validateBrand } from "../../brand/generate.mjs";
+import { REMOVED_FIELDS, generateBrand, resolveFonts, validateBrand } from "../../brand/generate.mjs";
 import { scan } from "../semi-lint.mjs";
 import { preparePreview } from "../../brand/cli.mjs";
 
@@ -362,4 +362,12 @@ test("1.0 New tag (#146): the generator writes the New tag text per theme by the
   assert.equal(t.newTag.light, tokens.semantic["color-text-strong"].light.toLowerCase());
   assert.match(css, /--semi-new-tag-text-dark: #ffd400;/);
   assert.match(css, /--semi-new-tag-text-light: #111111;/);
+});
+
+test("a static display face loads 700 for the big TextTabs; a one-weight face warns instead", () => {
+  const fonts = (display) => resolveFonts({ fonts: { sans: "Geist", display } }, undefined).find((f) => f.family === "Lora");
+  assert.deepEqual(fonts({ family: "Lora", weight: ["400", "500"] }).weight, ["400", "500", "700"]);
+  assert.deepEqual(fonts({ family: "Lora", weight: ["400"] }).weight, ["400"]);
+  const warnings = validateBrand({ name: "A", package: "@a/brand", primary: "#00ae42", fonts: { sans: "Geist", display: { family: "Lora", weight: ["400"] } } }).warnings;
+  assert.ok(warnings.some((w) => /^fonts\.display: chỉ có weight 400/.test(w)), warnings.join("\n"));
 });

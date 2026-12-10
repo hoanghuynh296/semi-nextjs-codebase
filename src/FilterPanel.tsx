@@ -18,10 +18,11 @@ import type { FilterDef } from "./filterParams";
 import type { SortDef } from "./SearchPill";
 import { cn } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
+import { scrollFade } from "./scrollFade";
 
 const ROW = "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) flex items-stretch rounded-full bg-tint overflow-hidden divide-x divide-divider";
 const SEG =
-  "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:py-1 flex items-center justify-center gap-1.5 text-ui font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
+  "h-11 semi-touch:h-auto semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:py-1 flex items-center justify-center gap-1.5 text-control font-medium text-strong hover:bg-tint-hover outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer";
 
 /**
  * The filter controls of a phone list page in one row: an optional type menu (the page's views), "Bộ lọc" with the
@@ -302,7 +303,7 @@ export function FilterPanel({
           >
             <Icon name="close" size="sm" className="icon-unset-5" />
           </button>
-          <h2 id={titleId} className="flex-1 text-center text-lead font-medium text-strong truncate semi-marks">
+          <h2 id={titleId} className="flex-1 text-center text-lead font-semibold text-strong truncate semi-marks">
             {label}
           </h2>
           <button
@@ -313,7 +314,7 @@ export function FilterPanel({
             {t.clearFilters}
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain">
+        <div ref={scrollFade} className="flex-1 overflow-y-auto overscroll-contain">
           {sort && (
             <div className={cn(section, "px-4 py-3")} role="group" aria-labelledby={`${titleId}-sort`}>
               <h3 id={`${titleId}-sort`} className="text-ui font-medium text-muted pb-2">
@@ -345,7 +346,7 @@ export function FilterPanel({
               </div>
             ))}
           {filters
-            .filter((f) => f.kind !== "switch")
+            .filter((f) => f.kind !== "switch" && f.kind !== "action")
             .map((f) => {
               const isOpen = openKeys.includes(f.key);
               const bodyId = `${titleId}-${f.key}`;
@@ -363,7 +364,7 @@ export function FilterPanel({
                       className="w-full flex items-center gap-3 min-h-14 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus cursor-pointer hover:bg-tint"
                     >
                       {f.icon && <Icon name={f.icon} size="md" className="icon-unset-5 text-muted shrink-0" />}
-                      <span className="flex-1 min-w-0 truncate semi-marks text-ui font-medium text-strong">{f.label}</span>
+                      <span className="flex-1 min-w-0 break-words text-ui font-medium text-strong">{f.label}</span>
                       {summary !== undefined && <span className="max-w-40 truncate semi-marks text-ui text-muted tabular-nums">{summary}</span>}
                       <Icon name={isOpen ? "chevronUp" : "chevronDown"} size="sm" className="icon-unset-4 text-muted shrink-0" />
                     </button>

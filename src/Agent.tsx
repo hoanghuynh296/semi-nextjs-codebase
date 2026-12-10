@@ -130,7 +130,7 @@ export function ToolCall({
     <div data-semi="ToolCall" className={cn("w-full rounded-card border border-line bg-panel", className)}>
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className={cn(DISCLOSURE_ROW, "px-3 py-2 hover:bg-raised rounded-card")}>
         <Icon name={icon} size="md" className="text-muted shrink-0" />
-        <span className={cn("flex-1 min-w-0 truncate semi-marks text-ui font-medium text-strong", WRAP_TOUCH)}>{title ?? name}</span>
+        <span className={"flex-1 min-w-0 break-words text-ui font-medium text-strong"}>{title ?? name}</span>
         <StatusBadge status={status} />
         {chevron(open)}
       </button>
@@ -186,8 +186,8 @@ export function Sources({ sources, defaultOpen = false, className }: { sources: 
             <ExternalLink href={s.href} className={cn("flex gap-2.5 rounded-control px-2 py-1.5 hover:bg-raised transition", FOCUS_RING)}>
               <span className="w-5 h-5 shrink-0 rounded-chip bg-field border border-line text-chrome text-muted tabular-nums flex items-center justify-center">{i + 1}</span>
               <span className="min-w-0">
-                <span className={cn("block text-ui font-medium text-strong truncate semi-marks", WRAP_TOUCH)}>{s.title}</span>
-                <span className="block text-chrome text-muted truncate semi-marks">{s.description ?? host(s.href)}</span>
+                <span className={"block text-ui font-medium text-strong break-words"}>{s.title}</span>
+                <span className="block text-chrome text-muted break-words">{s.description ?? host(s.href)}</span>
               </span>
             </ExternalLink>
           </li>
@@ -264,7 +264,7 @@ export function TaskList({ title, steps, className }: { title?: React.ReactNode;
     <section data-semi="TaskList" aria-labelledby={title ? id : undefined} className={cn("w-full rounded-card border border-line bg-panel p-3", className)}>
       <div className="flex items-center gap-2 mb-2">
         {title && (
-          <h3 id={id} className={cn("flex-1 min-w-0 truncate semi-marks text-ui font-medium text-strong", WRAP_TOUCH)}>
+          <h3 id={id} className={"flex-1 min-w-0 break-words text-ui font-medium text-strong"}>
             {title}
           </h3>
         )}
@@ -516,7 +516,7 @@ const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFracti
  * How much of the model's context window is used: a small ring and the percent (role="meter"), with the token counts
  * in a tooltip. Turns amber from 80% and red from 95%, when the app should summarise or start a new chat.
  */
-export function ContextMeter({ used, total, label, showValue = true, className }: { /** Tokens used. */ used: number; /** Context window size in tokens. */ total: number; label?: string; showValue?: boolean; className?: string }) {
+export function ContextMeter({ used, total, label, showValue = true, animate = true, className }: { /** The ring fills in and glides on change (default true). */ animate?: boolean; /** Tokens used. */ used: number; /** Context window size in tokens. */ total: number; label?: string; showValue?: boolean; className?: string }) {
   const t = useSemiLocale();
   const pct = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0;
   const tone = pct >= 95 ? "text-danger-fg" : pct >= 80 ? "text-warning-fg" : "text-strong";
@@ -537,7 +537,7 @@ export function ContextMeter({ used, total, label, showValue = true, className }
       >
         <svg viewBox="0 0 16 16" className={cn("w-4 h-4 -rotate-90 shrink-0", tone)} aria-hidden>
           <circle cx="8" cy="8" r={r} fill="none" stroke="var(--semi-line-fill, var(--color-line))" strokeWidth={2.5} />
-          <circle cx="8" cy="8" r={r} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} />
+          <circle cx="8" cy="8" r={r} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} className={animate ? "semi-chart-ring transition-[stroke-dasharray] duration-300 ease-out motion-reduce:transition-none" : undefined} />
         </svg>
         {showValue && <span>{pct}%</span>}
       </span>

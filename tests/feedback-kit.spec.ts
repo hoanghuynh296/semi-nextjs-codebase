@@ -172,7 +172,9 @@ test("confirmDelete and the undo button take their texts from the provider's loc
   await page.getByRole("button", { name: "Delete server" }).click();
   const dialog = page.getByRole("alertdialog", { name: 'Delete "Server 1"?' });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("This cannot be undone.");
+  // the default message is empty (1.12.0): the title and the buttons only, and nothing describes the dialog
+  await expect(dialog.locator("p")).toHaveCount(0);
+  await expect(dialog).not.toHaveAttribute("aria-describedby", /.*/);
   await expect(dialog.getByRole("button", { name: "Delete", exact: true })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused(); // danger: the safe button has focus
   await dialog.getByRole("button", { name: "Cancel" }).click();

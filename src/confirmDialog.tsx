@@ -59,7 +59,8 @@ function ask(opts: Asked): Promise<boolean> {
 export interface ConfirmDeleteOptions {
   /** The object that goes: shown in the title, so the user sees what is lost ("Xoá "Máy in 3"?"). */
   name: string;
-  /** Replaces the locale's `deleteMessage` ("Thao tác này không thể hoàn tác."); say what else goes: "12 bản in cũng bị xoá". */
+  /** Replaces the locale's `deleteMessage` (empty by default). Say what else goes ("12 bản in cũng bị xoá"), and that it
+   *  cannot be undone only when no undo follows. */
   message?: string;
   /** Default: the locale's `delete` ("Xoá"). Name the verb when it is not a delete ("Ngắt kết nối"). */
   confirmLabel?: string;
@@ -68,8 +69,9 @@ export interface ConfirmDeleteOptions {
   cancelLabel?: string;
 }
 
-/** For an irreversible action: a dialog that names the object, with a red button ("Xoá") and Huỷ. A reversible one
- *  is done at once and offers `toast.undo` instead. The texts come from the locale of the provider that wraps
+/** For a dangerous delete (it affects data, something sensitive or money; the builder judges from the project): a dialog
+ *  that names the object, with a red button ("Xoá") and Huỷ, followed by `toast.undo`. A normal action skips the dialog
+ *  and only offers the undo (DESIGN_SYSTEM.md §14c). The texts come from the locale of the provider that wraps
  *  `<ConfirmHost />` (`deleteTitle(name)`, `deleteMessage`, `delete`); a prop wins. */
 export function confirmDelete(o: ConfirmDeleteOptions): Promise<boolean> {
   return ask({ ...o, kind: "delete", tone: "danger" });
@@ -127,7 +129,7 @@ export function ConfirmHost() {
             )}
           >
             {c.icon && <div className="flex justify-center pb-1">{c.icon}</div>}
-            <h3 id={titleId} className="text-lead font-medium text-strong break-words">
+            <h3 id={titleId} className="text-lead font-semibold text-strong break-words">
               {title}
             </h3>
             {message && (
@@ -139,7 +141,7 @@ export function ConfirmHost() {
           {scrollEdgeFades(edges)}
         </div>
         <div
-          className={`px-5 pb-5 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-2 shrink-0 ${c.icon ? "*:flex-1" : "justify-end max-sm:*:flex-1"}`}
+          className={`px-5 pt-4 pb-5 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-2 shrink-0 ${c.icon ? "*:flex-1" : "justify-end max-sm:*:flex-1"}`}
         >
           <button type="button" data-autofocus={danger ? "" : undefined} onClick={() => resolveConfirm(false)} className={MODAL_BTN_SUBTLE}>
             {c.cancelLabel || t.cancel}

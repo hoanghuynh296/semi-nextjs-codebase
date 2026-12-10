@@ -126,8 +126,11 @@ test("confirmDialog: title and message scroll together, named and described, foc
   await page.keyboard.press("PageDown");
   await expect.poll(() => scrolling.evaluate((el) => el.scrollTop)).toBeGreaterThan(50);
   await expect.poll(() => shown(dialog, "top")).toBe(true);
-  await page.keyboard.press("End");
-  await expect.poll(() => shown(dialog, "bottom")).toBe(false);
+  // pressed again until it lands: an End sent while PageDown is still animating is dropped
+  await expect(async () => {
+    await page.keyboard.press("End");
+    expect(await shown(dialog, "bottom")).toBe(false);
+  }).toPass();
   // the buttons stay reachable and Escape closes
   await page.keyboard.press("Tab");
   await expect(dialog.getByRole("button", { name: "Huỷ" })).toBeFocused();

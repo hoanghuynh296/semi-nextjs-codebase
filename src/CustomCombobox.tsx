@@ -13,6 +13,7 @@ import { useAnchoredPosition } from "./floating";
 import { normalizeSearch } from "./listQuery";
 import { FIELD_INPUT } from "../styles/surfaces";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export interface CustomComboboxOption {
   value: string;
@@ -55,6 +56,7 @@ export function CustomCombobox({
   const [active, setActive] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(listRef.current));
   const listId = useId();
   // the list is portaled with fixed positioning, so a scrolling panel or a modal never clips it
   const pos = useAnchoredPosition(containerRef, open, { minWidth: 0, gap: 6 });
@@ -151,7 +153,7 @@ export function CustomCombobox({
         onClick={() => pick(opt)}
         onPointerEnter={() => !opt.disabled && setActive(i)}
         className={cn(
-          "w-full semi-touch:min-h-(--semi-touch-target) text-left px-3 py-1.5 rounded-control text-ui transition-hover flex items-center justify-between gap-2",
+          "w-full min-h-8 semi-touch:min-h-(--semi-touch-target) text-left px-2 max-sm:px-3 py-[calc((--spacing(8)-1lh)/2)] max-sm:py-1.5 rounded-control text-ui transition-hover flex items-center justify-between gap-2",
           opt.disabled
             ? "opacity-40 cursor-not-allowed text-muted"
             : isSelected

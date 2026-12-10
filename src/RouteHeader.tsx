@@ -8,7 +8,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "./Icon";
 import { LetterAvatar } from "./Feedback";
 import { Menu, Tooltip, type MenuItem } from "./Overlay";
-import { BarTitle, repeatsTitle, useLargeTitleBar, type LargeTitleState } from "./largeTitle";
+import { BarTitle, useLargeTitleBar, type LargeTitleState } from "./largeTitle";
 import { useSemiLocale } from "./locale";
 import { themeChoices, useOptionalTheme } from "./ThemeProvider";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
@@ -93,7 +93,7 @@ export function AccountMenu({ name, detail, avatarSrc, items = [], onSignOut, th
       }
       trigger={
         <Tooltip content={name}>
-          <button type="button" aria-label={label} className={cn("semi-icon-btn w-8 h-8 max-md:w-11 max-md:h-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
+          <button type="button" aria-label={label} className={cn("semi-icon-btn w-8 h-8 max-sm:w-11 max-sm:h-11 semi-touch:size-(--semi-touch-target) shrink-0 rounded-full flex items-center justify-center cursor-pointer", FOCUS_RING)}>
             <span aria-hidden className="inline-flex">
               <LetterAvatar name={name} src={avatarSrc} size="md" />
             </span>
@@ -137,13 +137,16 @@ function SlotSkeleton() {
 }
 
 /**
- * `large` (#246): a title that collapses into the bar. The current page's crumb gives way to it where the two say the
- * same; its row reaches the slot's end, and the copy shows there once the title has scrolled away. In a slot under 28rem
+ * `large` (#246): a title that collapses into the bar. The current page's crumb is left out while
+ * the title is on screen; its row reaches the slot's end, and the copy shows there once the title has scrolled away. In a slot under 28rem
  * the copy covers the whole trail, which stays in the accessibility tree and comes back on keyboard focus. Opacity only.
  */
 function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: RouteCrumb[]; className?: string; label: string; hidden?: boolean; large?: LargeTitleState }) {
   const fade = large && "motion-safe:transition-opacity motion-safe:duration-150";
-  const replaced = !!crumbs.length && repeatsTitle(crumbs[crumbs.length - 1].label, large);
+  // the page's title is on screen: the current page's crumb is not repeated above it
+  const titled = !!large && !large.collapsed;
+  // the title has scrolled away and the bar draws its copy in the crumb's place
+  const copied = !!large && large.collapsed && large.bar;
   const body = (
     <ol className={cn("flex flex-nowrap items-center gap-1 min-w-0 text-control font-normal text-muted", large && "group/trail")}>
       {crumbs.map((c, i) => {
@@ -162,7 +165,7 @@ function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: Rou
               "flex items-center gap-1 min-w-0",
               last ? "shrink" : "shrink-[4] max-sm:hidden",
               large && (last ? "grow @min-[28rem]/route-left:relative" : fade),
-              large?.collapsed && !last && "@max-[28rem]/route-left:[ol:not(:has(:focus-visible))>&]:opacity-0 @max-[28rem]/route-left:[ol:not(:has(:focus-visible))>&]:pointer-events-none",
+              copied && !last && "@max-[28rem]/route-left:[ol:not(:has(:focus-visible))>&]:opacity-0 @max-[28rem]/route-left:[ol:not(:has(:focus-visible))>&]:pointer-events-none",
             )}
           >
             {c.href && !last ? (
@@ -175,14 +178,14 @@ function Trail({ crumbs, className, label, hidden, large = null }: { crumbs: Rou
                 className={cn(
                   "inline-flex items-center gap-1 min-w-0",
                   last && fade,
-                  last && (large?.collapsed || replaced) && "opacity-0",
-                  last && large?.collapsed && "@max-[28rem]/route-left:group-has-[:focus-visible]/trail:opacity-100",
+                  last && (titled || copied) && "opacity-0",
+                  last && copied && "@max-[28rem]/route-left:group-has-[:focus-visible]/trail:opacity-100",
                 )}
               >
                 {inner}
               </span>
             )}
-            {!last && <Icon name="chevron" size="sm" className={cn("semi-touch:-mx-px shrink-0", fade, i === crumbs.length - 2 && replaced && !large?.collapsed && "opacity-0")} />}
+            {!last && <Icon name="chevron" size="sm" className={cn("semi-touch:-mx-px shrink-0", fade, i === crumbs.length - 2 && titled && "opacity-0")} />}
             {large && last && !hidden && <BarTitle large={large} className="absolute inset-x-0 top-1/2 -translate-y-1/2 @max-[28rem]/route-left:group-has-[:focus-visible]/trail:opacity-0" />}
           </li>
         );
@@ -226,7 +229,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
     was.current = large;
   });
   if (prev.key !== key) {
-    setLeaving(was.current?.collapsed ? null : { ...prev, large: was.current });
+    setLeaving(was.current?.collapsed && was.current.bar ? null : { ...prev, large: was.current });
     setPrev({ key, crumbs });
     setAnimate(true);
   }
@@ -237,7 +240,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
   }, [leaving]);
 
   return (
-    <header ref={barRef} data-semi="RouteHeader" data-large-title={large ? (large.collapsed ? "bar" : "rest") : undefined} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", className)}>
+    <header ref={barRef} data-semi="RouteHeader" data-large-title={large?.bar ? (large.collapsed ? "bar" : "rest") : undefined} className={cn("group/route-header shrink-0 h-14 lg:h-15 px-4 flex items-center gap-3 min-w-0", className)}>
       {onMenu && (
         <button
           type="button"
@@ -258,7 +261,7 @@ export function RouteHeader({ crumbs = [], left, middle, right, actions, account
           <>
             {left}
             {/* the app's own left slot stays; the title takes what is left of it */}
-            {large && <BarTitle large={large} className="flex-1 *:pl-2" />}
+            {large && large.bar && <BarTitle large={large} className="flex-1 *:pl-2" />}
           </>
         ) : (
           <>

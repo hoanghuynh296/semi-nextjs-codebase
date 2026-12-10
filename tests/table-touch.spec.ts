@@ -39,13 +39,13 @@ const every = async (page: Page, id: string, want: number, at: string) => {
 
 for (const view of VIEWS) {
   const [width, touch] = view;
-  test(`table rows at ${width}${touch ? " touch" : ""}: 44px on touch under a text size (also with nothing set), under the opt-out as in 1.5.0 (#279)`, async ({ browser }) => {
+  test(`table rows at ${width}${touch ? " touch" : ""}: 44px below 640px under a text size (also with nothing set), as with a mouse from there; under the opt-out as in 1.5.0 (#279)`, async ({ browser }) => {
     const page = await open(browser, view, URL);
     for (const size of SIZES)
       for (const [density, px] of Object.entries(ROWS)) {
         await set(page, size, density);
         const at = `${size || "no text size"} ${density || "no density"}`;
-        const target = size !== "legacy" && (touch || width < 1024) ? 44 : 0;
+        const target = size !== "legacy" && width < 640 ? 44 : 0; // from 640px a touch screen is the desktop (1.12.0)
         const rows = Math.max(px, target);
         for (const id of ["click", "select", "still", "loading", "own"]) await every(page, id, rows, at);
         // The app's own height on the cell: what beat h-11 before still does, taller or shorter; h-10 never did.
@@ -99,9 +99,9 @@ for (const view of [[375, true], [375, false], [1280, false]] as [number, boolea
         const all = await headers(page, '[data-testid="click"]');
         const plain = all.find((h) => !h.sortable)!;
         for (const h of all) expect.soft(Math.abs(h.top - plain.top), `${at} "${h.text}" beside a plain header`).toBeLessThanOrEqual(0.1);
-        // The opt-out: 36px times the density unit, 44px and half the line where the sort buttons are 44px.
+        // The opt-out: 36px times the density unit, 44px where the sort buttons are 44px (no border line since 1.12.0).
         const u = ROWS[density] / 11;
-        if (size === "legacy") expect.soft(Math.abs(all[0].height - (touch && width < 640 ? 11 * u + 0.5 : 9 * u)), `${at} header ${all[0].height}`).toBeLessThan(0.1);
+        if (size === "legacy") expect.soft(Math.abs(all[0].height - (touch && width < 640 ? 11 * u : 9 * u)), `${at} header ${all[0].height}`).toBeLessThan(0.1);
       }
     await docs.close();
     await page.close();

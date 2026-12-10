@@ -26,17 +26,17 @@ const warn = (code, { file = "app/layout.tsx", cfg = {} } = {}) => {
 const px = (table) => Object.fromEntries(Object.entries(table).map(([k, { size, line }]) => [k.slice(5), line ? `${size}/${line}` : `${size}`]));
 
 test("text size: the owner's table (C-025, C-027)", () => {
-  const desktop = { ui: "15/22", lead: "16", input: "15/22", control: "13/18", chrome: "12/16", overline: "11", "nav-label": "11", tag: "11", badge: "11" };
+  const desktop = { ui: "15/22", lead: "16/22", input: "15/22", control: "13/18", chrome: "12/16", overline: "11", "nav-label": "11", tag: "11", badge: "11" };
   const touch = { hero: "34/41", "title-xl": "34/41", "tab-xl": "28/34", figure: "20/25", lead: "17/22", input: "17/22", control: "15/20", chrome: "13/18", overline: "12/16", "nav-label": "12/16", tag: "12/16", badge: "11" };
   assert.deepEqual(textSizeIds(tokens), ["dense", "standard"]);
   for (const id of ["dense", "standard"]) assert.deepEqual(px(textSizeTable(tokens, id, "desktop")), desktop);
   assert.deepEqual(px(textSizeTable(tokens, "dense", "touch")), { ...touch, ui: "15/20", section: "20/25" });
   assert.deepEqual(px(textSizeTable(tokens, "standard", "touch")), { ...touch, ui: "17/22", section: "22/28" });
-  assert.equal(tokens.product.textSize.$touch, "(width < 64rem), (pointer: coarse)");
+  assert.equal(tokens.product.textSize.$touch, "(width < 40rem)");
 });
 
 test("text size: compact is 14 / 15 on desktop and the plain table on touch; contrast keeps its headings, never under the table", () => {
-  assert.deepEqual(px(textSizeCompact(tokens, "dense", "desktop")), { ui: "14/22", lead: "15/24", input: "14/22" });
+  assert.deepEqual(px(textSizeCompact(tokens, "dense", "desktop")), { ui: "14/22", lead: "15/20", input: "14/22" });
   assert.deepEqual(px(textSizeCompact(tokens, "dense", "touch")), { ui: "15/20", lead: "17/22", input: "17/22" });
   assert.deepEqual(px(textSizeCompact(tokens, "standard", "touch")), { ui: "17/22", lead: "17/22", input: "17/22" });
   for (const id of textSizeIds(tokens)) {
@@ -80,11 +80,11 @@ test("text size: semi-touch and the bare-field rule are the tokens' touch widths
   assert.equal(textSizeScopes(tokens), `:root:not([data-text-size="legacy"]), ${ids.map((id) => `[data-text-size="${id}"]`).join(", ")}, :root:not([data-text-size="legacy"]) *, ${ids.map((id) => `[data-text-size="${id}"] *`).join(", ")}`);
   const layers = readFileSync(join(root, "styles/base-layers.css"), "utf8");
   const self = textSizeScopes(tokens, { inside: false });
-  assert.ok(layers.includes(`@media ${tokens.product.textSize.$touch} {\n    :where(${self}) :is(input`));
+  // from 640px a touch screen keeps field text at 16px (iOS zooms into anything smaller)
+  assert.ok(global.includes(`:where(${self}) :where(input:not(`) && global.includes("font-size: var(--text-field-floor);"));
   assert.ok(layers.includes(`:where(${self}) :where(.semi-marks) {`));
   // every other place that asks "under a text size": <html> without the opt-out counts (#287)
   const inside = textSizeScopes(tokens, { self: false });
-  assert.ok(global.includes(`:not(:where(${inside})) {`));
   assert.ok(global.includes(`.semi-touch-actions:where(${inside}) {`));
   assert.ok(readFileSync(join(root, "src/AppShell.tsx"), "utf8").includes(`"in-[${self.replaceAll('"', "").replaceAll(", ", ",")}]:@max-[120px]/nav:justify-center"`));
   assert.ok(readFileSync(join(root, "lint/density.mjs"), "utf8").includes(`const TEXT_SIZE = '${self}';`));
@@ -97,7 +97,7 @@ test("text size: semi-touch and the bare-field rule are the tokens' touch widths
         places++;
         assert.match(line, /:root:not\(\[data-text-size="?legacy"?\]\)/, `${f}: ${line.trim()}`);
       }
-  assert.equal(places, 6); // semi-touch, touch spacing, the SubNav gap, bare fields, semi-marks, the AppShell rail
+  assert.equal(places, 5); // semi-touch, the SubNav gap, the field floor, semi-marks, the AppShell rail
   assert.ok(css.includes("--semi-touch-target: 2.75rem;"));
   let classes = 0;
   for (const dir of ["src", "styles"])
@@ -142,7 +142,7 @@ test("text size: every truncating label of the components carries semi-marks, an
       }
     }
   }
-  assert.ok(labels > 80, String(labels));
+  assert.ok(labels > 60, String(labels)); // 1.12: many labels wrap instead (HIG: truncation is the last resort)
   assert.ok(consts > 0, "no class constant read (LINK_HIT)");
 });
 
@@ -432,7 +432,7 @@ test("icon-size is a warning and nothing else; its brand marks are those of src/
   assert.deepEqual([...block.matchAll(/^ {2}(\w+): \(/gm)].map((m) => m[1]), BRAND_ICONS);
   const stroke = RATCHET.find(([id]) => id === "thick-stroke")[2];
   const strokes = iconRoles(tokens).map((k) => tokens.icon[k].stroke);
-  assert.match(stroke, new RegExp(`${Math.min(...strokes)} to ${Math.max(...strokes)}\\b.*1\\.75 without`));
+  assert.match(stroke, new RegExp(`${Math.min(...strokes)} to ${Math.max(...strokes)}\\b.*2 without`));
   for (const k of iconRoles(tokens)) assert.match(WARN.find(([id]) => id === "icon-size")[1], new RegExp(`[:·] ${k.slice(5)} `), k);
 });
 
@@ -476,7 +476,7 @@ test("icon sizes: one utility per role, its size and stroke from tokens.json onl
   for (const role of iconRoles(tokens)) {
     assert.match(css, new RegExp(`@utility ${role} \\{\\n  --tw-sort: size;\\n  width: var\\(--semi-${role}, var\\(--semi-icon-unset, --spacing\\(${tokens.icon[role].unset}\\)\\)\\)`));
     assert.ok(css.includes(`--semi-${role}-stroke: ${tokens.icon[role].stroke};`), role);
-    assert.ok(tokens.icon[role].stroke < 2, `${role}: thick-stroke blocks 2`);
+    assert.ok(tokens.icon[role].stroke <= 2.4, `${role}: the heaviest drawn stroke`);
   }
   // the utilities read the sizes and never set them; inside them the attribute only guards the stroke
   const utilities = iconUtilities(tokens);
@@ -486,7 +486,7 @@ test("icon sizes: one utility per role, its size and stroke from tokens.json onl
   assert.doesNotMatch(css.replace(textSizeCss(tokens), ""), /--semi-icon-(?!unset:)[\w-]+: [\d.]/);
 });
 
-test("Icon: without a role its markup is v1.4.0's, whatever the app passes; with one the stroke an app sets is kept (#248)", async () => {
+test("Icon: without a role no size is added, whatever the app passes; with one the stroke an app sets is kept (#248)", async () => {
   const require = createRequire(import.meta.url);
   const ts = require("typescript");
   const utils = await import("../../styles/utils.ts");
@@ -496,13 +496,13 @@ test("Icon: without a role its markup is v1.4.0's, whatever the app passes; with
   const mod = {};
   new Function("exports", "require", code)(mod, (id) => (id.endsWith("styles/utils") ? utils : require(id)));
   const open = (props) => renderToStaticMarkup(createElement(mod.Icon, { name: "check", ...props })).match(/^<svg[^>]*>/)[0];
-  const svg = (cls, { stroke = 1.75, style = "", title } = {}) => `<svg data-semi="Icon" class="${cls}" fill="none" stroke="currentColor" stroke-width="${stroke}"${style ? ` style="${style}"` : ""} viewBox="0 0 24 24" aria-hidden="${!title}"${title ? ' role="img"' : ""}>`;
-  // what v1.4.0 wrote: `shrink-0 ${className}`, "w-4 h-4" by default, no style
+  const svg = (cls, { stroke = 2, style = "", title } = {}) => `<svg data-semi="Icon" class="semi-icon ${cls}" fill="none" stroke="currentColor" stroke-width="${stroke}"${style ? ` style="${style}"` : ""} viewBox="0 0 24 24" aria-hidden="${!title}"${title ? ' role="img"' : ""}>`;
+  // `semi-icon shrink-0 ${className}`, "w-4 h-4" by default; the stroke goes through the variable the stylesheet reads
   assert.equal(open({}), svg("shrink-0 w-4 h-4"));
   assert.equal(open({ className: "w-5 h-5 text-muted" }), svg("shrink-0 w-5 h-5 text-muted"));
   assert.equal(open({ className: "text-muted" }), svg("shrink-0 text-muted"));
-  assert.equal(open({ strokeWidth: 1.5 }), svg("shrink-0 w-4 h-4", { stroke: 1.5 }));
-  assert.equal(open({ className: "w-5 h-5", strokeWidth: 2.5 }), svg("shrink-0 w-5 h-5", { stroke: 2.5 }));
+  assert.equal(open({ strokeWidth: 1.5 }), svg("shrink-0 w-4 h-4", { stroke: 1.5, style: "--semi-icon-stroke:1.5" }));
+  assert.equal(open({ className: "w-5 h-5", strokeWidth: 2.5 }), svg("shrink-0 w-5 h-5", { stroke: 2.5, style: "--semi-icon-stroke:2.5" }));
   assert.equal(open({ title: "Xong" }), svg("shrink-0 w-4 h-4", { title: true }));
   // a role: its class alone, no size class of the default beside it
   assert.equal(open({ size: "md" }), svg("shrink-0 icon-md"));

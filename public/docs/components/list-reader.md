@@ -365,6 +365,8 @@ closes); pass `recordTitle` to add the open record to `RouteHeader` breadcrumbs 
 When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail,
 a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s
 Back button), so the reader never drops below 360px (#188).
+Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,
+side by side, the reader sticks under the bar and scrolls on its own, so one gesture sticks and releases the bar.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|

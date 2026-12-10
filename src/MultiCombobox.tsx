@@ -16,6 +16,7 @@ import { normalizeSearch } from "./listQuery";
 import { useSemiLocale } from "./locale";
 import { FIELD_INPUT } from "../styles/surfaces";
 import { cn, HIT_AREA } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export interface MultiComboboxOption {
   value: string;
@@ -230,7 +231,7 @@ export function MultiCombobox({
         onClick={() => !opt.disabled && toggle(opt.value)}
         onPointerEnter={() => !opt.disabled && setActive(i)}
         className={cn(
-          "w-full min-h-control semi-touch:min-h-(--semi-touch-target) px-2.5 py-1.5 rounded-control text-ui transition-hover flex items-center gap-2.5 select-none",
+          "w-full shrink-0 min-h-8 max-sm:min-h-control semi-touch:min-h-(--semi-touch-target) px-2 max-sm:px-2.5 py-[calc((--spacing(8)-1lh)/2)] max-sm:py-1.5 rounded-control text-ui transition-hover flex items-center gap-2.5 select-none",
           opt.disabled
             ? "opacity-40 cursor-not-allowed text-muted"
             : isActive
@@ -244,7 +245,7 @@ export function MultiCombobox({
           <span
             aria-hidden
             className={cn(
-              "w-4 h-4 rounded-chip border flex items-center justify-center shrink-0 transition-hover",
+              "w-4 h-4 self-start mt-[calc((1lh-(--spacing(4)))/2)] rounded-chip border flex items-center justify-center shrink-0 transition-hover",
               checked ? "bg-inverted border-transparent text-on-inverted" : "bg-field border-control-line",
             )}
           >
@@ -252,10 +253,10 @@ export function MultiCombobox({
           </span>
         )}
         <span className="flex-1 min-w-0">
-          <span className="block truncate semi-marks">{opt.label}</span>
-          {opt.hint && <span className="block text-chrome text-muted truncate semi-marks">{opt.hint}</span>}
+          <span className="block break-words">{opt.label}</span>
+          {opt.hint && <span className="block text-chrome text-muted break-words">{opt.hint}</span>}
         </span>
-        {single && <span aria-hidden className="w-4 h-4 flex items-center justify-center shrink-0">{checked && <Icon name="check" size="sm" />}</span>}
+        {single && <span aria-hidden className="w-4 h-4 self-start mt-[calc((1lh-(--spacing(4)))/2)] flex items-center justify-center shrink-0">{checked && <Icon name="check" size="sm" />}</span>}
       </div>
     );
   };
@@ -370,7 +371,7 @@ export function MultiCombobox({
               width: pos.minWidth,
               maxHeight: Math.max(pos.maxHeight, 220),
             }}
-            className="fixed z-popover bg-panel border border-line rounded-card shadow-overlay p-2 flex flex-col gap-2"
+            className="fixed z-popover bg-panel border border-line rounded-card shadow-overlay p-1 max-sm:p-2 flex flex-col gap-1 max-sm:gap-2"
           >
             <input
               ref={searchRef}
@@ -391,6 +392,7 @@ export function MultiCombobox({
               className={FIELD_INPUT}
             />
             <div
+              ref={scrollFade}
               id={listId}
               role="listbox"
               aria-multiselectable={single ? undefined : true}

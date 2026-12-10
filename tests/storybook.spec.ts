@@ -61,8 +61,9 @@ for (const path of PAGES) {
         .map((v) => ({
           ...v,
           nodes:
-            v.id === "color-contrast" && inactiveBigTabs.length
-              ? v.nodes.filter((n) => !inactiveBigTabs.some((id) => n.target.some((t) => String(t).includes(`#${id}`))))
+            // `.opacity-0` text ends invisible (the crumb that gives way to the page title, #353): axe may see it mid-fade
+            v.id === "color-contrast"
+              ? v.nodes.filter((n) => !n.target.some((t) => String(t).includes(".opacity-0") || inactiveBigTabs.some((id) => String(t).includes(`#${id}`))))
               : v.nodes,
         }))
         .filter((v) => v.nodes.length > 0);
@@ -226,7 +227,7 @@ test("brand preview: a #brand= link sets the brand fills on every page, passes c
     await pickTheme(page, theme === "dark" ? "Tối" : "Sáng");
     // 1.0: the brand fill is the brand colour as given, the same in both themes; the surfaces stay Semi's neutrals.
     await expect.poll(primary).toBe("#2563eb");
-    await expect.poll(canvas).toBe(theme === "dark" ? "#101010" : "#ebebeb");
+    await expect.poll(canvas).toBe(theme === "dark" ? "#101010" : "#f4f4f4");
     expect(await lowContrast(page)).toEqual([]);
   }
   await pickTheme(page, "Tối");
@@ -666,7 +667,7 @@ test("Field wires label, hint and error to the input", async ({ page }) => {
 });
 
 // The opt-out only (#287): v1.4.0's 14 / 12 are its subject; nothing set is tests/text-size.spec.ts's dense fixture.
-test("type sizes (#155): content is text-ui 14px, shell chrome is text-chrome 12px", async ({ page }) => {
+test("type sizes (#155): content is text-ui 14px, folded values and shell chrome are text-chrome 12px", async ({ page }) => {
   const size = (l: import("@playwright/test").Locator) => l.evaluate((el) => getComputedStyle(el).fontSize);
   await page.setViewportSize({ width: 1440, height: 900 });
   // content: folded DataTable values (row content) and a field's help text
@@ -675,7 +676,7 @@ test("type sizes (#155): content is text-ui 14px, shell chrome is text-chrome 12
   const dt = example(page, "data-table/columns");
   await dt.getByRole("radio", { name: "Máy tính bảng" }).click();
   await expect(dt.locator("[data-folded]").first()).toBeVisible();
-  expect(await size(dt.locator("[data-folded]").first())).toBe("14px");
+  expect(await size(dt.locator("[data-folded]").first())).toBe("12px");
   await optOut(page);
   await open(page, "/components/field/", "dark");
   const hint = example(page, "field/basic").getByText("Hiện trên thẻ và trong thông báo.");
@@ -838,8 +839,8 @@ for (const size of ["legacy", ""] as const)
   const bell = aside.getByRole("button", { name: "Thông báo 12" });
   const help = aside.getByRole("button", { name: "Trợ giúp" });
   const [bb, hb] = [await bell.boundingBox(), await help.boundingBox()];
-  expect(bb).toMatchObject(size ? { width: 32, height: 32 } : { width: 44, height: 44 }); // nothing set (dense): the touch target at 834
-  expect(hb!.y).toBe(bb!.y + (size ? 32 : 44) + 4);
+  expect(bb).toMatchObject({ width: 32, height: 32 }); // touch sizes are below 640px only
+  expect(hb!.y).toBe(bb!.y + 32 + 4);
   await expect(bell.getByText("12")).toBeVisible();
   await help.focus();
   await expect(tip).toHaveText("Trợ giúp");
@@ -1751,15 +1752,13 @@ test("FilterChipRow: a chip's popover by keyboard, state in the URL, Back / Forw
   await expect(page).not.toHaveURL(/o\./);
 });
 
-test("FilterChipRow: ‹ › scroll a row that overflows and stay out of the tab order and the accessibility tree", async ({ page }) => {
+test("FilterChipRow: ‹ › are named buttons that scroll a row that overflows", async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 800 });
   await open(page, "/components/filter-chip-row/", "light");
   const ex = example(page, "filter-chip-row/many");
   const right = ex.locator('button[title="Cuộn phải"]');
   await expect(right).toBeVisible();
-  await expect(right).toHaveAttribute("aria-hidden", "true");
-  await expect(right).toHaveAttribute("tabindex", "-1");
-  await expect(ex.getByRole("button", { name: "Cuộn phải" })).toHaveCount(0);
+  await expect(ex.getByRole("button", { name: "Cuộn phải" })).toHaveCount(1);
   await right.click();
   await expect(ex.locator('button[title="Cuộn trái"]')).toBeVisible();
   // the last chip is reachable by Tab (it scrolls into view)
@@ -2556,7 +2555,7 @@ for (const size of ["legacy", ""] as const)
     const cs = getComputedStyle(el);
     return { h: Math.round(el.getBoundingClientRect().height), r: parseFloat(cs.borderTopLeftRadius), size: cs.fontSize, weight: cs.fontWeight };
   });
-  expect(metrics).toMatchObject({ h: 30, size: size ? "12px" : "13px", weight: "600" }); // nothing set: text-control 13
+  expect(metrics).toMatchObject({ h: 30, size: size ? "12px" : "13px", weight: "400" }); // nothing set: text-control 13
   expect(metrics.r).toBeGreaterThanOrEqual(9999);
 
   // Sliding pill moves with the active tab
@@ -2646,7 +2645,7 @@ for (const size of ["legacy", ""] as const)
 });
 
 for (const size of ["legacy", ""] as const)
-  test(`SegmentedControl (#147): raised track h32, h24 items, sliding raised-2 pill in dark & light, counts, radiogroup arrows (←/→/↑/↓/Home/End), manual, guard, 430 overflow · ${size || "nothing set"}`, async ({ browser }) => {
+  test(`SegmentedControl (#147): round quiet track h38, h30 items, sliding soft pill in dark & light, counts, radiogroup arrows (←/→/↑/↓/Home/End), manual, guard, 430 overflow · ${size || "nothing set"}`, async ({ browser }) => {
   for (const theme of THEMES) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await optOut(page, undefined, size);
@@ -2662,15 +2661,17 @@ for (const size of ["legacy", ""] as const)
       const cs = getComputedStyle(el);
       return { h: Math.round(el.getBoundingClientRect().height), r: cs.borderTopLeftRadius, bg: cs.backgroundColor };
     });
-    expect(trackMetrics).toMatchObject({ h: 32, r: "8px", bg: theme === "dark" ? "rgb(43, 43, 43)" : "rgb(230, 230, 230)" });
+    expect(trackMetrics.h).toBe(38);
+    expect(parseFloat(trackMetrics.r)).toBeGreaterThanOrEqual(9999);
+    expect(trackMetrics.bg).toBe(await group.evaluate((el) => { const probe = el.appendChild(document.createElement("i")); probe.className = "bg-item-hover"; const bg = getComputedStyle(probe).backgroundColor; probe.remove(); return bg; }));
     const pillBg = await pill.evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(pillBg).toBe(theme === "dark" ? "rgb(66, 66, 66)" : "rgb(255, 255, 255)");
+    expect(pillBg).toBe(trackMetrics.bg); // the same item-hover tint, one layer on the track
 
     const itemMetrics = await all.evaluate((el) => {
       const cs = getComputedStyle(el);
       return { h: Math.round(el.getBoundingClientRect().height), size: cs.fontSize, weight: cs.fontWeight };
     });
-    expect(itemMetrics).toMatchObject({ h: 24, size: size ? "12px" : "13px", weight: "600" });
+    expect(itemMetrics).toMatchObject({ h: 30, size: size ? "12px" : "13px", weight: "400" });
 
     // ←/→ and ↑/↓ and Home/End
     await expect(async () => {
@@ -2718,7 +2719,7 @@ for (const size of ["legacy", ""] as const)
 });
 
 for (const size of ["legacy", ""] as const)
-  test(`Big TextTabs (#147): 24/28px font-display weight 400, opacity 0.2 inactive, 2px brand underline at 6px, 28px to intro, href guard · ${size || "nothing set"}`, async ({ browser }) => {
+  test(`Big TextTabs (#147): 24/28px font-display weight 700, opacity 0.2 inactive, 2px brand underline at 6px, 28px to intro, href guard · ${size || "nothing set"}`, async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await optOut(page, undefined, size);
   await open(page, "/components/text-tabs/", "dark");
@@ -2741,7 +2742,7 @@ for (const size of ["legacy", ""] as const)
       tracking: cs.letterSpacing,
     };
   });
-  expect(activeCss).toMatchObject({ size: "28px", weight: "400", opacity: "1", deco: "underline", thickness: "2px", offset: "6px" });
+  expect(activeCss).toMatchObject({ size: "28px", weight: "700", opacity: "1", deco: "underline", thickness: "2px", offset: "6px" });
   expect(parseFloat(activeCss.tracking)).toBeLessThan(0);
 
   const inactiveOpacity = await inactive.evaluate((el) => getComputedStyle(el).opacity);
@@ -2780,7 +2781,7 @@ for (const size of ["legacy", ""] as const)
   await page.close();
 });
 
-// v1.4.0's type sizes per width are this test's subject (h1 18, title-xl 44, labels 10 / 12): the opt-out only; the dense
+// v1.4.0's type sizes per width are this test's subject (title-xl 44, labels 10 / 12): the opt-out only; the dense
 // sizes are tests/text-size.spec.ts's v1.5.1 fixtures
 for (const size of ["legacy"] as const)
   test(`Page layouts and vertical rhythm at 1440, 834 and 430: work, reading and two-column (#149) · ${size || "nothing set"}`, async ({ browser }) => {
@@ -2809,8 +2810,8 @@ for (const size of ["legacy"] as const)
     expect(wm.padX, `work padX at ${width}`).toBe(width < 768 ? 16 : 24);
     expect(wm.padTop, `work padTop at ${width}`).toBe(32);
     expect(wm.headerToBody, `work header->body at ${width}`).toBe(32);
-    expect(wm.h1Size).toBe(18);
-    expect(wm.h1Weight).toBe(400);
+    expect(wm.h1Size).toBe(22); // text-page-title, under every text size
+    expect(wm.h1Weight).toBe(500);
 
     // 2. Reading layout
     const reading = example(page, "page/reading").locator('[data-page-layout="reading"]');
@@ -2910,14 +2911,15 @@ for (const size of ["legacy", "", "dense", "standard"] as const)
   const ex = example(page, "list-page/page");
   const firstRow = ex.locator("tbody tr").first();
   await expect(firstRow).toBeVisible();
-  const topBefore = (await firstRow.boundingBox())!.y;
+  const rowTop = async () => (await firstRow.boundingBox())!.y - (await ex.boundingBox())!.y; // in the example: focus may scroll the page
+  const topBefore = await rowTop();
 
   const chon = ex.getByRole("button", { name: "Chọn", exact: true }).filter({ visible: true });
   await chon.focus();
   await page.keyboard.press("Enter");
   const doneBtn = ex.getByRole("button", { name: "Xong", exact: true }).filter({ visible: true });
   await expect(doneBtn).toBeFocused();
-  expect(Math.abs((await firstRow.boundingBox())!.y - topBefore)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs((await rowTop()) - topBefore)).toBeLessThanOrEqual(0.5);
 
   const cb1 = firstRow.getByRole("checkbox");
   await cb1.focus();
@@ -2925,11 +2927,11 @@ for (const size of ["legacy", "", "dense", "standard"] as const)
   const countEl = ex.locator("[data-selection-bar]").getByRole("status").filter({ visible: true });
   await expect(countEl).toHaveText("1 đã chọn");
   expect(await countEl.evaluate((el) => parseInt(getComputedStyle(el).fontWeight, 10))).toBe(600);
-  expect(Math.abs((await firstRow.boundingBox())!.y - topBefore)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs((await rowTop()) - topBefore)).toBeLessThanOrEqual(0.5);
 
   await doneBtn.click();
   await expect(chon).toBeFocused();
-  expect(Math.abs((await firstRow.boundingBox())!.y - topBefore)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs((await rowTop()) - topBefore)).toBeLessThanOrEqual(0.5);
 
   // Card grid: checkbox toggles check without opening detail
   await ex.getByRole("button", { name: "Lưới" }).click();

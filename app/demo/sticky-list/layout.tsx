@@ -54,7 +54,13 @@ const SPECS = [
       { value: "billing", label: "Kế toán" },
     ],
   },
+  // a menu of commands, shown with ?action=1 (tests/sticky-bar.spec.ts)
+  { key: "add", label: "Thêm bộ lọc", kind: "action" as const, options: [{ value: "owner", label: "Người phụ trách" }] },
 ] as const satisfies readonly FilterSpec[];
+
+/** SPECS with a state-dependent command: the log keeps every pick. */
+const withPick = (log: string, set: (v: string) => void) =>
+  SPECS.map((s) => (s.key === "add" ? { ...s, onPick: (v: string) => set(`${log}picked ${v};`) } : s));
 
 const SORT_OPTIONS = [
   { value: "id.asc", label: "Mã tăng dần" },
@@ -75,7 +81,8 @@ const COLUMNS: DataTableColumn<Row>[] = [
 ];
 
 export default function StickyListDemoLayout({ children }: { children: React.ReactNode }) {
-  const f = useFilterParams(SPECS, {
+  const [actionLog, setActionLog] = useState("");
+  const f = useFilterParams(withPick(actionLog, setActionLog), {
     sort: {
       defaultSort: { key: "id", dir: "asc" },
       options: SORT_OPTIONS,
@@ -87,7 +94,6 @@ export default function StickyListDemoLayout({ children }: { children: React.Rea
   const [panel, setPanel] = useState(false);
   const [view, setView] = useState<"list" | "grid">("list");
   const [mountBar, setMountBar] = useState(true);
-  const [actionLog, setActionLog] = useState("");
   const q = f.params.get("q") ?? "";
   const isShort = f.params.get("short") === "1";
 
@@ -164,7 +170,7 @@ export default function StickyListDemoLayout({ children }: { children: React.Rea
               />
               <FilterChipRow
                 className="max-md:hidden"
-                filters={f.filters}
+                filters={f.filters.filter((x) => x.kind !== "action" || f.params.get("action") === "1")}
                 onChange={f.onChange}
                 onClear={f.onClear}
                 sort={f.sortDef}
@@ -189,6 +195,7 @@ export default function StickyListDemoLayout({ children }: { children: React.Rea
         <div className="max-md:hidden" data-testid="desktop-list">
           <DataTable
             label="Đơn hàng"
+            stickyHeader={f.params.get("head") === "1"}
             rows={filtered}
             columns={COLUMNS}
             getRowId={(r) => r.id}

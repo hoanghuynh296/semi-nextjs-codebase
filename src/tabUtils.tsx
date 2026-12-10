@@ -7,6 +7,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { TabChangeMeta } from "./useTabParam";
 import { cn } from "../styles/utils";
+import { STICKY_TABS } from "../styles/surfaces";
 
 export type TabActivation = "automatic" | "manual";
 export type TabBeforeChange<T extends string = string> = (key: T) => boolean | Promise<boolean>;
@@ -115,6 +116,22 @@ export function useTabRowLayout({
 }
 
 /** Thin 2px neutral edge line shown on each overflowing side; fades in 150ms (instant under reduced motion). */
+/** The `sticky` prop's TSDoc, shared by the tab bars. */
+export type StickyTabsProp = {
+  /**
+   * Keep the tab bar at the top of the page's scroller while the content below it scrolls (an opaque strip, one
+   * scroller, CSS position: sticky; the tabs still scroll sideways). Use it on a long page whose tabs are the only thing
+   * at the top: not with a StickyContextBar or a DataTable `stickyHeader` (one sticky layer at a time; Page ignores it
+   * then), not inside a box that scrolls on its own. Inside Page's `tabs` the bar sticks above the whole page body.
+   */
+  sticky?: boolean;
+};
+
+/** Wraps `node` in the sticky strip when `on`. */
+export function stickyTabs(on: boolean | undefined, node: React.ReactNode) {
+  return on ? <div data-sticky-tabs="" className={STICKY_TABS}>{node}</div> : node;
+}
+
 export function TabEdgeCue({
   side,
   shown,

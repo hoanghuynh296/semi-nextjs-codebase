@@ -8,10 +8,11 @@ import React, { useCallback, useContext, useEffect, useMemo, useRef, useState, u
 import { Button } from "./Button";
 import { BAR_ICON } from "./barIcon";
 import { Icon, type IconName } from "./Icon";
+import { useScrollCue } from "./scrollCue";
 import { Popover } from "./Popover";
 import { Menu, type MenuItem } from "./Overlay";
 import { useSemiLocale } from "./locale";
-import { composing, FilterSingleSearch, NoResults, POPOVER_SEARCH, SearchField, SearchPlacement, useOptionSearch } from "./FilterSearch";
+import { composing, FilterSingleSearch, NoResults, POPOVER_SEARCH, PANEL_SEARCH, SearchField, SearchPlacement, useOptionSearch } from "./FilterSearch";
 import { Checkbox } from "./Choice";
 import { MenuWrapContext } from "./menuWrap";
 import {
@@ -32,6 +33,7 @@ import type { DataTableSort } from "./DataTable";
 import type { SortDef } from "./SearchPill";
 import { currentSearch, patchSearch, subscribeUrl, writeSearch } from "./urlState";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 /** The one filled bulk action shown directly on the filter row in selection mode; every other action goes into •••. */
 export interface BulkAction {
@@ -100,10 +102,10 @@ export function useListSelection(initial: string[] = []) {
 }
 
 const CHIP =
-  "shrink-0 inline-flex items-center gap-1.5 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-3 rounded-full text-ui font-medium whitespace-nowrap transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer";
+  "shrink-0 inline-flex items-center gap-1.5 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-3 rounded-full text-control font-medium whitespace-nowrap transition-hover motion-safe:active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer";
 // a fixed width, so the popover does not jump while the list is filtered
 const SEARCH_WIDTH = 320;
-const SEARCH_PANEL = "p-0 flex flex-col overflow-hidden w-80 max-w-[calc(100vw-16px)]";
+const SEARCH_PANEL = "p-0 flex flex-col overflow-hidden w-80 sm:w-96 max-w-[calc(100vw-16px)]";
 const CHIP_ON = "bg-inverted text-on-inverted hover:bg-inverted-hover";
 const CHIP_OFF = "bg-subtle-button text-body hover:text-strong hover:bg-tint-hover";
 
@@ -125,6 +127,22 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
         {icon}
         {def.label}
       </button>
+    );
+  }
+  if (def.kind === "action") {
+    return (
+      <Menu data-semi="FilterChip"
+        align="left"
+        label={def.label}
+        items={(def.options ?? []).map((o) => ({ label: o.label, icon: o.icon, onSelect: () => (def.onPick ? def.onPick(o.value) : onChange([o.value])) }))}
+        trigger={
+          <button data-semi="FilterChip" type="button" className={cn(CHIP, CHIP_OFF)}>
+            {icon}
+            {def.label}
+            <Icon name="chevronDown" size="sm" className="shrink-0 opacity-70" />
+          </button>
+        }
+      />
     );
   }
   if (def.kind === "single") {
@@ -190,7 +208,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
   return (
     <Popover data-semi="FilterChip"
       label={def.label}
-      width={def.searchable ? SEARCH_WIDTH : 240}
+      width={def.searchable ? SEARCH_WIDTH : 180}
       className={def.searchable ? SEARCH_PANEL : "p-0 max-w-[min(360px,calc(100vw-16px))]"}
       trigger={
         <button type="button" aria-label={single ? `${def.label}: ${text}` : undefined} className={cn(CHIP, on ? CHIP_ON : CHIP_OFF)}>
@@ -202,7 +220,7 @@ export function FilterChip({ def, onChange }: { def: FilterDef; onChange: (selec
     >
       <FilterOptions def={def} onChange={onChange} />
       {on && (
-        <div className="shrink-0 border-t border-divider p-1.5">
+        <div className="shrink-0 border-t border-divider p-1">
           <button
             type="button"
             onClick={() => onChange([])}
@@ -226,22 +244,59 @@ export function FilterOptions({ def, onChange, className }: { def: FilterDef; on
     onChange(checked ? [...def.selected, value] : def.selected.filter((s) => s !== value));
   const { query, setQuery, shown } = useOptionSearch(def.options);
   const searchable = def.searchable;
+  // FilterPanel (the phone sheet) keeps its boxed checkboxes; popovers are menus: a check in a leading column
+  const menu = searchClassName !== PANEL_SEARCH;
   const list = (
-    <div data-semi="FilterOptions" role="group" aria-label={def.label} className={cn("flex flex-col gap-0.5 p-1.5 max-h-72 overflow-y-auto overscroll-contain", searchable && "flex-1 min-h-0 pt-0.5", className)}>
-      {(searchable ? shown : def.options)?.map((o) => (
-        <div key={o.value} className="flex items-center gap-2 min-h-9 px-2 rounded-control hover:bg-tint transition-hover">
+    <div ref={scrollFade} data-semi="FilterOptions" role="group" aria-label={def.label} className={cn("flex flex-col gap-0.5 max-h-72 overflow-y-auto overscroll-contain", menu ? "p-1" : "p-1.5", searchable && "flex-1 min-h-0 pt-0.5", className)}>
+      {(searchable ? shown : def.options)?.map((o) => menu ? (
+        <label
+          key={o.value}
+          className="relative shrink-0 flex items-start gap-1.5 min-h-8 semi-touch:min-h-(--semi-touch-target) px-2 py-[calc((--spacing(8)-1lh)/2)] semi-touch:py-3 rounded-control text-ui text-body select-none cursor-pointer hover:bg-item-hover hover:text-strong has-checked:text-strong has-focus-visible:bg-item-hover has-focus-visible:text-strong transition-hover"
+        >
+          <input
+            type="checkbox"
+            checked={def.selected.includes(o.value)}
+            onChange={(e) => toggle(o.value, e.target.checked)}
+            className="peer absolute inset-0 appearance-none rounded-control cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+          />
+          <span aria-hidden className="h-[1lh] w-3 shrink-0 flex items-center justify-center invisible peer-checked:visible">
+            <Icon name="check" size="xs" className="text-strong" />
+          </span>
+          {o.icon && (
+            <span className="h-[1lh] shrink-0 flex items-center">
+              <Icon name={o.icon} size="md" className="icon-unset-3.5 text-muted" />
+            </span>
+          )}
+          <span className="flex-1 min-w-0 break-words">{o.label}</span>
+          {o.count !== undefined && (
+            <span className="h-[1lh] shrink-0 flex items-center pl-3">
+              <span className="text-chrome text-muted tabular-nums">{o.count}</span>
+            </span>
+          )}
+        </label>
+      ) : (
+        <div key={o.value} className="shrink-0 flex items-start gap-2 min-h-9 px-2 rounded-control hover:bg-tint transition-hover">
           <Checkbox
             checked={def.selected.includes(o.value)}
             onChange={(c) => toggle(o.value, c)}
             label={
-              <span className="inline-flex items-center gap-2">
-                {o.icon && <Icon name={o.icon} size="md" className="text-muted shrink-0" />}
-                {o.label}
+              <span className="inline-flex items-start gap-2">
+                {o.icon && (
+                  <span className="h-[1lh] shrink-0 flex items-center">
+                    <Icon name={o.icon} size="md" className="text-muted" />
+                  </span>
+                )}
+                <span className="min-w-0 break-words">{o.label}</span>
               </span>
             }
             className="flex-1 min-w-0 py-1.5"
           />
-          {o.count !== undefined && <span className="text-chrome text-muted tabular-nums">{o.count}</span>}
+          {o.count !== undefined && (
+            // on the label's first line: one text-ui line high, below the same padding as the label (Checkbox ROW_HIT)
+            <span className="shrink-0 py-1.5 pointer-coarse:max-sm:py-3 semi-touch:py-3 text-ui">
+              <span className="h-[1lh] flex items-center text-chrome text-muted tabular-nums">{o.count}</span>
+            </span>
+          )}
         </div>
       ))}
       {searchable && shown.length === 0 && <NoResults />}
@@ -316,28 +371,26 @@ export function FilterChipRow({
   const exitRef = useRef<HTMLButtonElement>(null);
   const pendingFocus = useRef<"enter" | "exit" | null>(null);
   const rightRef = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState({ left: false, right: false });
   const [wrapped, setWrapped] = useState(false);
   const selecting = Boolean(selection && (selection.active || selection.selected.length > 0));
 
   const hasRight = Boolean(sort || selection || trailing);
 
+  const cue = useScrollCue(ref, [filters.length, selecting]);
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const update = () => {
-      setEdges({ left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 });
       // the right group on a row of its own (touch under a text size): no divider there; its width stays, so it cannot flip back
       const right = rightRef.current;
       setWrapped(Boolean(right) && right!.getBoundingClientRect().top >= el.getBoundingClientRect().bottom);
     };
     update();
-    el.addEventListener("scroll", update, { passive: true });
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     ro?.observe(el);
     if (rightRef.current) ro?.observe(rightRef.current);
     return () => {
-      el.removeEventListener("scroll", update);
       ro?.disconnect();
     };
   }, [filters.length, selecting, hasRight]);
@@ -352,7 +405,6 @@ export function FilterChipRow({
     }
   }, [selecting]);
 
-  const scroll = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * Math.max(160, (ref.current?.clientWidth ?? 480) * 0.6), behavior: "smooth" });
   const active = activeFilterCount(filters) > 0;
   const currentSort = sort?.options.find((o) => o.value === sort.value);
   const moreItems = selection
@@ -360,18 +412,12 @@ export function FilterChipRow({
       ? selection.moreActions(selection.selected)
       : selection.moreActions
     : undefined;
-  const arrow =
-    "absolute top-1/2 -translate-y-1/2 z-10 w-8 h-8 semi-touch:size-(--semi-touch-target) rounded-full bg-panel shadow-overlay flex items-center justify-center text-strong hover:bg-raised transition-hover motion-safe:active:scale-[0.98] cursor-pointer";
   return (
     <div data-semi="FilterChipRow" data-filter-row="" className={cn("min-h-9 flex semi-touch:flex-wrap items-center gap-2 min-w-0", className)}>
       {leading && <div className="shrink-0 flex items-center gap-1 pr-2 border-r border-divider">{leading}</div>}
       <div className="relative flex-1 min-w-0 semi-touch:min-w-40">
-        {edges.left && (
-          <button type="button" tabIndex={-1} aria-hidden onClick={() => scroll(-1)} title={t.scrollLeft} className={cn(arrow, "left-0")}>
-            <Icon name="back" size="sm" className="icon-unset-4" />
-          </button>
-        )}
-        <div ref={ref} role="group" aria-label={label ?? t.filters} className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth py-0.5 px-0.5 -mx-0.5">
+        {cue.prev}
+        <div ref={ref} role="group" aria-label={label ?? t.filters} style={cue.style} className="flex items-center gap-2 overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar scroll-smooth py-0.5 px-0.5 -mx-0.5">
           {filters.map((f) => (
             <FilterChip key={f.key} def={f} onChange={(s) => onChange(f.key, s)} />
           ))}
@@ -379,17 +425,13 @@ export function FilterChipRow({
             <button
               type="button"
               onClick={onClear}
-              className="shrink-0 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-control text-ui font-medium text-muted hover:text-strong transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+              className="shrink-0 h-8 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) px-2 rounded-control text-control font-medium text-muted hover:text-strong transition-hover outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
             >
               {t.clearFilters}
             </button>
           )}
         </div>
-        {edges.right && (
-          <button type="button" tabIndex={-1} aria-hidden onClick={() => scroll(1)} title={t.scrollRight} className={cn(arrow, "right-0")}>
-            <Icon name="chevron" size="sm" className="icon-unset-4" />
-          </button>
-        )}
+        {cue.next}
       </div>
       {hasRight && (
         <div
@@ -565,6 +607,9 @@ export function useFilterParams<K extends string>(
     () => (defaultSortKey && (defaultSortDir === "asc" || defaultSortDir === "desc") ? { key: defaultSortKey, dir: defaultSortDir } : null),
     [defaultSortKey, defaultSortDir],
   );
+  // stableSpecs is keyed by the specs' JSON, which has no functions: read each `onPick` from the latest render
+  const specsRef = useRef(specs);
+  specsRef.current = specs;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const sortAllowed = useMemo(() => sortOpt?.allowedKeys, [sortAllowedKey]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -618,7 +663,9 @@ export function useFilterParams<K extends string>(
   }, [stableSpecs, prefix]);
 
   return useMemo(() => {
-    const filters = readFilters(search, stableSpecs, prefix);
+    const filters = readFilters(search, stableSpecs, prefix).map((f) =>
+      f.onPick ? { ...f, onPick: (value: string) => specsRef.current.find((s) => s.key === f.key)?.onPick?.(value) } : f,
+    );
     const sort = readSort(search, { param: sortParam, defaultSort, allowedKeys: sortAllowed });
     const setSort = (next: DataTableSort | null, mode: "push" | "replace" = "push") =>
       writeSearch((current) => writeSort(current, next, { param: sortParam, defaultSort }), mode);

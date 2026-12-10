@@ -45,11 +45,13 @@ for (const size of ["legacy", "", "dense", "standard"])
       ["toolbar-short", 1],
       ["title-two", 2],
       ["toolbar-two", 2],
-      ["title-unbroken", 2],
     ] as const) {
       expect(await lines(section(page, id).locator("h1")), id).toBe(n);
       await expect(toggleOf(section(page, id)), id).toHaveCount(0);
     }
+    // one unbroken word breaks inside the row; at 22px it needs more than two lines (1.12.0)
+    expect(await lines(section(page, "title-unbroken").locator("h1"))).toBe(2);
+    await expect(toggleOf(section(page, "title-unbroken"))).toHaveCount(1);
     // the page never gets wider, a word longer than the row breaks
     expect(await page.evaluate(() => [...document.querySelectorAll("h1, [data-title-toggle]")].filter((e) => e.getBoundingClientRect().right > innerWidth).length)).toBe(0);
     await page.close();
@@ -192,6 +194,11 @@ for (const [w, h, touch] of [
       for (const id of OTHERS.flatMap((o) => [`node-${o}`, `node-${o}-actions`])) {
         const now = section(page, id);
         const was = page.locator(`[data-was="${id}"]`);
+        // 1.12.0: the work title is 22 / 500; every other class of the old h1 stays
+        await was.locator("h1").evaluate((h1) => {
+          h1.classList.replace("text-figure", "text-page-title");
+          h1.classList.replace("font-normal", "font-medium");
+        });
         expect(await drawing(now), id).toEqual(await drawing(was));
         if (size === "legacy") {
           // without the text-size classes of #262: v1.4.0's own
@@ -200,8 +207,8 @@ for (const [w, h, touch] of [
         }
         await expect(now.locator("[data-title-toggle], [data-work-title]"), id).toHaveCount(0);
       }
-      // a long one is cut on its line, with an ellipsis; two lines on touch under a text size
-      if (size === "legacy" || !touch) {
+      // a long one is cut on its line, with an ellipsis; two lines on touch (below 640px) under a text size
+      if (size === "legacy" || w >= 640) {
         const cut = await section(page, "node-nowrap").locator("h1").evaluate((el) => [getComputedStyle(el).textOverflow, getComputedStyle(el).whiteSpace]);
         expect(cut).toEqual(["ellipsis", "nowrap"]);
         const one = (await section(page, "title-short").locator("h1").boundingBox())!.height;
@@ -278,9 +285,10 @@ test("SubpageToolbar: an expanded title never takes more than 40% of the screen,
 });
 
 test("the toggle depends on the width only: the same going down and up (#242)", async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 900 });
+  test.setTimeout(90_000); // about 100 resizes: close to the default 30s
+  await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
-  const widths = [1100, ...Array.from({ length: 48 }, (_, i) => 780 - i * 8)];
+  const widths = [1440, ...Array.from({ length: 48 }, (_, i) => 780 - i * 8)];
   const at = async (w: number) => {
     await page.setViewportSize({ width: w, height: 900 });
     return page.evaluate(async () => {

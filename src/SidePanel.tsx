@@ -7,6 +7,7 @@ import React from "react";
 import { useSemiLocale } from "./locale";
 import { Icon } from "./Icon";
 import { cn, HIT_AREA } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export const SIDE_PANEL_WIDTH = 320;
 export const SIDE_PANEL_COLLAPSED = 48;
@@ -52,7 +53,7 @@ export function SidePanel({
   return (
     <div data-semi="SidePanel"
       id={id}
-      className="flex-shrink-0 bg-panel border-r border-divider z-10 select-none h-full relative overflow-hidden [transition:width_var(--motion-disclosure)] motion-reduce:transition-none"
+      className="flex-shrink-0 bg-panel border-r border-divider z-10 h-full relative overflow-hidden [transition:width_var(--motion-disclosure)] motion-reduce:transition-none"
       style={{ width: `${collapsed ? SIDE_PANEL_COLLAPSED : width}px` }}
       onTransitionEnd={(e) => {
         if (e.target === e.currentTarget && e.propertyName === "width") setSettling(false);
@@ -61,7 +62,7 @@ export function SidePanel({
       {/* Collapsed: a thin rail with the expand button (same toggle as the home menu) */}
       <div
         inert={!collapsed}
-        className={`absolute inset-y-0 left-0 w-12 semi-touch:w-[3rem] flex flex-col items-center pt-3 semi-touch:pt-1 transition-hover ${
+        className={`select-none absolute inset-y-0 left-0 w-12 semi-touch:w-[3rem] flex flex-col items-center pt-3 semi-touch:pt-1 transition-hover ${
           collapsed ? "opacity-100 delay-100" : "opacity-0 pointer-events-none"
         }`}
       >
@@ -77,6 +78,7 @@ export function SidePanel({
       </div>
 
       <div
+        ref={scrollFade}
         inert={collapsed}
         className={`h-full flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar relative transition-hover ${
           collapsed ? "opacity-0 pointer-events-none" : "opacity-100 delay-75"

@@ -33,6 +33,7 @@ import { BTN_PRIMARY } from "../styles/buttons";
 import { SHELL_CARD, SHELL_COLUMN, SHELL_CONTAINER, SHELL_NAV, SHELL_OUTER } from "../styles/surfaces";
 import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 import { WRAP_TOUCH } from "./wrapTouch";
+import { scrollFade } from "./scrollFade";
 
 /** A sub-item under a nav item (a mailbox folder, a saved view). Neutral like the menu: no colour, no count (§4). */
 export interface ShellNavChild {
@@ -316,6 +317,23 @@ function readNavChoice(storageKey: string): "rail" | "full" | null {
 /** Sets the stored nav choice on <html> before the first paint, so the server HTML's width is the user's (the rules of `readNavChoice`). */
 export function navScript(storageKey: string) {
   return `(function(k,o){try{var s=localStorage,v=s.getItem(k);if(v===null&&k!==o){v=s.getItem(o);if(v!==null)s.removeItem(o)}if(v==="1"||v==="0"){v=v==="1"?"rail":"full";s.setItem(k,v)}if(v==="rail"||v==="full")document.documentElement.setAttribute("data-semi-nav",v)}catch(e){}})(${JSON.stringify(storageKey)},${JSON.stringify(LEGACY_NAV_KEY)})`;
+}
+
+/** Marks <html> before first paint while a shell is on screen. Not in `navScript`: an app that runs that in its root
+ *  layout would lock the scroll of its pages without a shell (login, marketing). */
+const SHELL_SCREEN_SCRIPT = `document.documentElement.setAttribute("data-shell-screen","")`;
+let shellsMounted = 0;
+/** Marks <html> while a shell is on screen (the document does not scroll then, base-global.css). The inline script
+ *  does it before first paint; this covers client navigation and takes the mark off with the last shell. */
+function ShellScreen() {
+  React.useLayoutEffect(() => {
+    shellsMounted++;
+    document.documentElement.setAttribute("data-shell-screen", "");
+    return () => {
+      if (--shellsMounted === 0) document.documentElement.removeAttribute("data-shell-screen");
+    };
+  }, []);
+  return <script dangerouslySetInnerHTML={{ __html: SHELL_SCREEN_SCRIPT }} />;
 }
 
 /** The nav width rules: the rail from md, expanded from `railBelow` unless the user chose the rail, from lg if they chose expanded. */
@@ -876,10 +894,11 @@ export function AppShell({
     <AppShellContext.Provider value={{ submenuVisible, rail, shortcuts: shortcutMap }}>
       <RecordCrumbContext.Provider value={recordValue}>
         <LargeTitleScope>
+        <ShellScreen />
         <PageActionsProvider>
           <script dangerouslySetInnerHTML={{ __html: navScript(storageKey) }} />
           <style dangerouslySetInnerHTML={{ __html: navWidthCss(railBelow, railWidth) }} />
-          <div data-semi="AppShell" className={SHELL_OUTER}>
+          <div data-semi="AppShell" data-app-shell="" className={SHELL_OUTER}>
             {/* The nav panel (md+): its width is CSS (above), what the rail hides is a container query on it */}
             <aside
               ref={asideRef}
@@ -955,7 +974,7 @@ export function AppShell({
               </div>
 
               {/* Scrollable nav: sections, then the pinned group; the padding keeps the rail's corner badges visible */}
-              <div className="semi-touch-rail-top flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden px-(--semi-nav-pad) py-4">
+              <div ref={scrollFade} className="semi-touch-rail-top flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden px-(--semi-nav-pad) py-4">
                 {sections.map((section, idx) => {
                   if (!section.loading && (!section.items || section.items.length === 0)) return null;
                   const open = isSectionOpen(section, idx);
@@ -1087,6 +1106,8 @@ export function AppShell({
                   TAB_BAR_PAD only pads the end of the scroll. A non-modal sheet over it (#247): styles/base-global.css */}
               <main
                 id="main"
+                ref={scrollFade}
+                data-fade-inset=""
                 data-shell-card=""
                 data-page={page}
                 className={cn(
@@ -1141,7 +1162,7 @@ export function AppShell({
             {/* tabs mode: the bottom sheet when the app has more routes than fit on MobileTabBar */}
             {hasMoreSheet && moreOpen && (
               <div className="md:hidden fixed inset-0 z-sticky bg-overlay backdrop-blur-sm flex flex-col justify-end pb-16" role="presentation" onClick={() => setMoreOpen(false)}>
-                <div className="bg-panel border-t border-line rounded-t-panel p-4 max-h-[75dvh] overflow-y-auto space-y-3" role="presentation" onClick={(e) => e.stopPropagation()}>
+                <div ref={scrollFade} className="bg-panel border-t border-line rounded-t-panel p-4 max-h-[75dvh] overflow-y-auto space-y-3" role="presentation" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-between px-1">
                     <span className="font-display text-lead font-semibold text-strong">{productName}</span>
                     <button
@@ -1358,7 +1379,7 @@ function PhoneDrawer({
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2 pb-3 flex flex-col gap-4">
+      <div ref={scrollFade} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2 pb-3 flex flex-col gap-4">
         {level ? (
           <ul className="flex flex-col gap-0.5">
             {level.rows.map((c) => {

@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Checkbox } from "./Choice";
 import { EmptyState } from "./Feedback";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { Pagination } from "./Pagination";
 import { Skeleton } from "./Skeleton";
 import { skeletonCellClass } from "./skeletonShape";
@@ -19,6 +19,8 @@ import { BTN_HIT } from "../styles/buttons";
 export interface DataTableColumn<T> {
   key: string;
   header: string;
+  /** Shown before the value when the column is folded (the header is read to screen readers). */
+  icon?: IconName;
   /** Value used to sort and search (default: row[key]). */
   value?: (row: T) => string | number | null | undefined;
   /** What the cell shows (default: the value). */
@@ -84,6 +86,7 @@ export function DataTable<T>({
   empty,
   onRowClick,
   stickyFirstColumn = false,
+  stickyHeader = false,
   className,
 }: {
   rows: T[];
@@ -121,6 +124,12 @@ export function DataTable<T>({
    * named. The table then sits on `bg-card`.
    */
   stickyFirstColumn?: boolean;
+  /**
+   * Keep the header in view while the page scrolls (below a `StickyContextBar` when there is one). Off by default: it
+   * takes height from the rows. Turn it on only for a page with little above the table, or when the user asks for it.
+   * No effect while the table scrolls sideways.
+   */
+  stickyHeader?: boolean;
   className?: string;
 }) {
   const t = useSemiLocale();
@@ -290,23 +299,11 @@ export function DataTable<T>({
           // the pinned column's edge is a ::before line, not a border: a collapsed table's borders do not move with a sticky cell
           className: cn(
             "sticky z-sticky",
-            isFirst && cn("before:pointer-events-none before:absolute before:inset-y-0 before:right-0", edges.left ? "before:w-0.5 before:bg-outline-line" : "before:w-px before:bg-line"),
+            isFirst && cn("before:pointer-events-none before:absolute before:inset-y-0 before:right-0", edges.left && "before:w-0.5 before:bg-outline-line"),
           ),
           style: { left },
         }
       : { className: undefined, style: undefined };
-  // a sticky body cell paints the card under the row's own fill, so scrolled cells do not show through it
-  const pinnedBody = (isSel: boolean, isOpen = false) =>
-    sticky &&
-    cn(
-      "bg-card after:pointer-events-none after:absolute after:inset-0 after:-z-10",
-      isOpen
-        ? "after:bg-item-selected"
-        : isSel
-          ? cn("after:bg-item-checked", onRowClick && "group-hover/row:after:bg-item-selected")
-          : onRowClick && "group-hover/row:after:bg-item-hover",
-    );
-
   const toggleSort = (key: string) => {
     const next: DataTableSort | null = !sort || sort.key !== key ? { key, dir: "asc" } : sort.dir === "asc" ? { key, dir: "desc" } : null;
     if (sortProp === undefined) setOwnSort(next);
@@ -323,7 +320,8 @@ export function DataTable<T>({
           <span className={cn("ml-auto flex flex-wrap gap-2", TOUCH_ROW)}>{bulkActions(selected)}</span>
         </div>
       )}
-      <div className={cn("rounded-card border border-line overflow-hidden", stickyFirstColumn && "bg-card")}>
+      {/* overflow-clip, not hidden: no scroll container, so the header can stick to the page's scroller */}
+      <div className={cn("rounded-b-card overflow-clip", stickyFirstColumn && "bg-card")}>
         {/* scrolls sideways when the columns still do not fit: focusable then, so the arrow keys scroll it */}
         <div
           ref={scrollRef}
@@ -332,14 +330,16 @@ export function DataTable<T>({
           aria-label={edges.scrolls ? label : undefined}
           tabIndex={edges.scrolls ? 0 : undefined}
           data-edges={edges.scrolls ? [edges.left && "left", edges.right && "right"].filter(Boolean).join(" ") || "none" : undefined}
-          className={cn("w-full overflow-x-auto overscroll-x-contain isolate outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", edgeLines)}
+          className={cn("w-full overscroll-x-contain isolate", edges.scrolls ? "overflow-x-auto overflow-y-hidden" : "overflow-x-clip", "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus", edgeLines)}
         >
           <table ref={tableRef} className={TABLE} aria-busy={loading || undefined}>
             <caption className="sr-only">{label}</caption>
-            <THead>
+            {/* stickyHeader: below the StickyContextBar (--semi-sticky-head); not while the table scrolls sideways, since that
+                box is then the header's scroller */}
+            <THead className={stickyHeader && !edges.scrolls ? cn("[&>tr>th]:sticky [&>tr>th]:top-(--semi-sticky-head,0px) [&>tr>th]:z-sticky", stickyFirstColumn ? "[&>tr>th]:bg-card" : "[&>tr>th]:bg-app") : undefined}>
               <TR>
                 {selectable && (
-                  <TH data-check="" {...pinned(false, 0)} className={cn("w-10 any-pointer-coarse:h-11 semi-touch:h-(--semi-touch-target)", pinned(false, 0).className)}>
+                  <TH data-check="" {...pinned(false, 0)} className={cn("w-10 max-sm:any-pointer-coarse:h-11 semi-touch:h-(--semi-touch-target)", pinned(false, 0).className)}>
                     <Checkbox
                       checked={onPage > 0 && onPage === visibleIds.length}
                       indeterminate={onPage > 0 && onPage < visibleIds.length}
@@ -387,14 +387,14 @@ export function DataTable<T>({
                     // the table says aria-busy
                     <TR key={`s${i}`} aria-hidden>
                       {selectable && (
-                        <TD {...pinned(false, 0)} className={cn(pinned(false, 0).className, pinnedBody(false))}>
+                        <TD {...pinned(false, 0)}>
                           <Skeleton className="w-4 h-4 !rounded-chip" />
                         </TD>
                       )}
                       {shown.map((c, ci) => {
                         const pin = ci === 0 ? pinned(true, lead.check) : null;
                         return (
-                          <TD key={c.key} numeric={c.numeric} className={cn(pin?.className, pin && pinnedBody(false))} style={pin?.style}>
+                          <TD key={c.key} numeric={c.numeric} className={pin?.className} style={pin?.style}>
                             <Skeleton className={cn("h-3.5", skeletonCellClass(ci, i, c.numeric))} />
                           </TD>
                         );
@@ -412,16 +412,10 @@ export function DataTable<T>({
                         onClick={onRowClick ? () => onRowClick(row) : undefined}
                         aria-selected={selectable ? isSel : undefined}
                         aria-current={isOpen ? "true" : undefined}
-                        // open record is item-selected; a checked row is item-checked (item-selected on hover)
-                        className={cn(
-                          "group/row",
-                          isOpen
-                            ? "bg-item-selected hover:!bg-item-selected"
-                            : isSel && cn("bg-item-checked", onRowClick && "hover:!bg-item-selected"),
-                        )}
+                        className="group/row"
                       >
                         {selectable && (
-                          <TD onClick={(e) => e.stopPropagation()} {...pinned(false, 0)} className={cn(pinned(false, 0).className, pinnedBody(isSel, isOpen))}>
+                          <TD onClick={(e) => e.stopPropagation()} {...pinned(false, 0)}>
                             <Checkbox checked={isSel} onChange={(on) => toggleRow(id, on)} aria-label={t.selectRow} />
                           </TD>
                         )}
@@ -449,7 +443,7 @@ export function DataTable<T>({
                                 colSpan={span > 1 && !split ? span : undefined}
                                 numeric={c.numeric}
                                 wrap={c.wrap && keys.length === 1}
-                                className={cn(pin?.className, pin && pinnedBody(isSel, isOpen))}
+                                className={pin?.className}
                                 style={pin?.style}
                               >
                                 {ci === 0 && shown.length < columns.length ? (
@@ -457,7 +451,7 @@ export function DataTable<T>({
                                     <div>{content}</div>
                                     {/* the folded values: w-0 + min-w-full, so this line wraps in the column's width
                                         instead of widening it */}
-                                    <div className="w-0 min-w-full whitespace-normal text-ui text-muted mt-0.5" data-folded="">
+                                    <div className="w-0 min-w-full whitespace-normal flex flex-wrap items-start gap-x-3 gap-y-1 text-chrome text-muted mt-1.5" data-folded="">
                                       {cells.folded.map(({ column: f, keys: fKeys }) => {
                                         // no value, no "Header: " (a cell() may draw an element even for an empty value),
                                         // except a cell over several columns: it stands for values that are not there
@@ -466,9 +460,16 @@ export function DataTable<T>({
                                         const v = f.cell ? f.cell(row) : raw;
                                         if (fKeys.length > 1 && (v == null || v === "")) return null;
                                         return (
-                                          <span key={f.key} className="mr-3 inline-block">
+                                          // one fact = icon + value; it wraps as a unit (max-w-full, not min-w-0) and, when longer than the line,
+                                          // under itself, the icon on its first line
+                                          <span key={f.key} className="inline-flex items-start gap-1 max-w-full">
+                                            {f.icon && (
+                                              <span className="h-[1lh] shrink-0 flex items-center">
+                                                <Icon name={f.icon} size="sm" />
+                                              </span>
+                                            )}
                                             <span className="sr-only">{f.header}: </span>
-                                            {v}
+                                            <span className="min-w-0">{v}</span>
                                           </span>
                                         );
                                       })}

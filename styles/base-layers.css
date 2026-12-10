@@ -31,12 +31,6 @@
       font-size: var(--text-input);
     }
   }
-  /* Under a text size (data-text-size; nothing set on <html> = the default) on every touch width: an iPad zooms too. */
-  @media (width < 64rem), (pointer: coarse) {
-    :where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"]) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"], [type="hidden"]), textarea, select) {
-      font-size: var(--text-input);
-    }
-  }
 }
 
 /* Semi's own truncating labels, under a text size. The lines are tighter there (17/22, 20/25): a stacked Vietnamese capital
@@ -55,13 +49,22 @@
   }
   /* A large page title (semi-large:, #246): the line height of a text size (41 / 34), with and without one, because at 1.1 a
      stacked capital overlaps the descenders of the line above; room for marks above the lines, for descenders below them. */
-  @media (width < 64rem), (pointer: coarse) {
+  @media (width < 40rem) {
     .semi-large-title {
       --text-hero--line-height: calc(41 / 34);
       padding-block: 0.2em 0.1em;
       margin-block: -0.2em -0.1em;
     }
   }
+}
+
+/* Icon stroke follows the weight of the text beside it (Apple HIG): 400-500 is the default, semibold and bold thicken it,
+   whether the weight is set on a parent or on a sibling of the icon. */
+@layer base {
+  .semi-icon { stroke-width: calc(var(--semi-icon-stroke, 2) * var(--semi-icon-weight, 1)); }
+  :where(.font-normal, .font-medium) { --semi-icon-weight: 1; }
+  :where(.font-semibold, h1, h2, h3, h4, th), :where(:has(> .semi-icon):has(> .font-semibold)) { --semi-icon-weight: 1.12; }
+  :where(.font-bold, strong, b), :where(:has(> .semi-icon):has(> .font-bold, > strong, > b)) { --semi-icon-weight: 1.25; }
 }
 
 @layer base {
@@ -88,4 +91,17 @@
 @layer components {
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+/* Table stripes: translucent over whatever surface the table sits on, so neither row shade is the parent's.
+   A pinned cell is opaque: the same shade over the card. */
+@layer components {
+  [data-th] { --semi-row: transparent; background-color: var(--semi-row); }
+  [data-tbody] > [data-tr] { --semi-row: var(--semi-stripe); background-color: var(--semi-row); }
+  [data-tbody] > [data-tr]:nth-child(even) { --semi-row: var(--semi-stripe-alt); }
+  [data-tbody] > [data-tr][data-clickable]:is(:hover, :active) { --semi-row: var(--semi-stripe-hover); }
+  [data-tbody] > [data-tr][aria-selected="true"] { --semi-row: var(--semi-stripe-selected); }
+  [data-tbody] > [data-tr][aria-selected="true"][data-clickable]:is(:hover, :active) { --semi-row: var(--semi-stripe-active); }
+  [data-tbody] > [data-tr][aria-current="true"]:nth-child(n) { --semi-row: var(--semi-stripe-active); }
+  [data-th].sticky, [data-td].sticky { background: linear-gradient(var(--semi-row), var(--semi-row)), var(--semi-card); }
 }

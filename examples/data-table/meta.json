@@ -3,7 +3,8 @@
   "group": "Data display",
   "description": "A table that sorts, filters, selects and pages rows on the client, built on Table: give it rows and columns, it keeps the state (or you control it).",
   "components": [
-    "DataTable"
+    "DataTable",
+    "CellStack"
   ],
   "imports": [
     "type DataTableColumn",
@@ -12,7 +13,8 @@
   "when": [
     "Admin lists: orders, customers, inventory, logs — sort by a column, search, act on several rows.",
     "A row whose figures are not there yet (running, failed, offline): one message over those columns (`colSpan`).",
-    "Many columns on a tablet or beside a rail: give the less important ones a `priority`, they fold into the first column instead of being cut."
+    "Many columns on a tablet or beside a rail: give the less important ones a `priority`, they fold into the first column instead of being cut.",
+    "A cell with a main value and a quieter second line (name + e-mail domain, product + SKU): `CellStack`."
   ],
   "instead": [
     {
@@ -30,13 +32,17 @@
   ],
   "a11y": [
     "Sortable headers are buttons with aria-sort on the header cell; the caption names the table; row checkboxes and select-all are labelled; aria-busy while loading.",
-    "A folded value keeps its header for screen readers (“Nguồn: Facebook”) on the first cell's second line; when the table still scrolls sideways its scroll box is a named, focusable region, so the arrow keys scroll it.",
+    "A folded value shows its column's icon (or name) with the value; the column name is always there for screen readers. When the table still scrolls sideways its scroll box is a named, focusable region, so the arrow keys scroll it.",
     "A cell over several columns is one td with a native colspan, read under each of their headers; the header row is unchanged and every row adds up to it. A folded covered column is not read for that row."
   ],
   "examples": [
     {
       "file": "orders",
       "title": "Orders: search, sort, select, page"
+    },
+    {
+      "file": "cells",
+      "title": "Two-line cells: CellStack"
     },
     {
       "file": "columns",

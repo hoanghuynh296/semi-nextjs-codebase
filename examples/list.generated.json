@@ -318,7 +318,7 @@
     "id": "confirm-dialog",
     "title": "Confirm dialog",
     "group": "Overlays",
-    "description": "confirmDialog() asks one yes / no question and resolves to true or false; confirmDelete({ name }) is the irreversible-action form (names the object, red Xoá). Mount ConfirmHost once in the root layout. Never window.confirm.",
+    "description": "confirmDialog() asks one yes / no question and resolves to true or false; confirmDelete({ name }) is the delete form (names the object, red Xoá). Mount ConfirmHost once in the root layout. Never window.confirm.",
     "components": [
       "ConfirmHost"
     ]
@@ -399,7 +399,7 @@
     "id": "toast",
     "title": "Toast",
     "group": "Overlays",
-    "description": "One toast API for feedback after an action: toast.success / error / warning / info, toast.undo for a reversible destructive action, toast.promise for work in progress. Irreversible actions ask first (confirmDelete). Mount ToastHost once in the root layout.",
+    "description": "One toast API for feedback after an action: toast.success / error / warning / info, toast.undo after a destructive action, toast.promise for work in progress. Dangerous actions also ask first (confirmDelete). Mount ToastHost once in the root layout.",
     "components": [
       "ToastHost"
     ]
@@ -536,7 +536,7 @@
     "id": "pill-tabs",
     "title": "Pill tabs",
     "group": "Navigation & layout",
-    "description": "Default section tabs for pages with 5+ sections or sections with icons (settings-like pages): no track, h30 round pills with 16px icons and 12px/600 labels, and one item-hover pill that slides to the active tab in 300ms ease-out.",
+    "description": "Default section tabs for pages with 5+ sections or sections with icons (settings-like pages): a quiet round track (1px divider border) with h30 round pills, 16px icons and `text-control` 400 labels, and one soft pill that slides to the active tab in 300ms ease-out.",
     "components": [
       "PillTabs"
     ]
@@ -590,7 +590,7 @@
     "id": "segmented-control",
     "title": "Segmented control",
     "group": "Navigation & layout",
-    "description": "Small single-choice filter sets shown in full (2–5 values, often with tabular-nums counts): a `raised` track (h32, radius 8, padding 4, gap 4) with h24 items (12px/600) and one solid `raised-2` pill (white in light theme) sliding in 300ms ease-out.",
+    "description": "Small single-choice filter sets shown in full (2–5 values, often with tabular-nums counts): a quiet round track (h38, 1px divider border) with h30 round segments (400) and one soft round pill sliding in 300ms ease-out.",
     "components": [
       "SegmentedControl"
     ]
@@ -647,7 +647,7 @@
     "id": "text-tabs",
     "title": "Text tabs",
     "group": "Navigation & layout",
-    "description": "Big display tabs (`font-display text-tab-xl`, 24px below sm / 28px from sm, weight 400) for 2–4 top-level views of a discovery or reading page: every tab in strong text colour, inactive at opacity 0.2 (raised on hover in 150ms), active with a 2px brand underline at 6px offset under the word only.",
+    "description": "Big display tabs (`font-display text-tab-xl`, 24px below sm / 28px from sm, weight 700) for 2–4 top-level views of a discovery or reading page, as its title: every tab in strong text colour, inactive at opacity 0.2 (raised on hover in 150ms), active with a 2px brand underline at 6px offset under the word only. The page's actions sit on the same row (`actions`); no PageTitle above.",
     "components": [
       "TextTabs"
     ]
@@ -756,7 +756,8 @@
     "group": "Data display",
     "description": "A table that sorts, filters, selects and pages rows on the client, built on Table: give it rows and columns, it keeps the state (or you control it).",
     "components": [
-      "DataTable"
+      "DataTable",
+      "CellStack"
     ]
   },
   {

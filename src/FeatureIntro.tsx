@@ -10,6 +10,7 @@ import { Button } from "./Button";
 import { useBackdropClose, useDialog } from "./a11y";
 import { useSemiLocale } from "./locale";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export interface FeatureIntroSlide {
   title: string;
@@ -78,6 +79,7 @@ export function FeatureIntro({
 }) {
   const t = useSemiLocale();
   const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(ref.current));
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const storeRef = useRef(store);
@@ -164,10 +166,10 @@ export function FeatureIntro({
           {s.visual}
         </div>
         <div aria-live="polite" className="p-card sm:p-panel flex flex-col gap-2">
-          <h2 id={titleId} className="text-lead font-title font-medium text-strong">
+          <h2 id={titleId} className="text-lead font-title font-semibold text-strong">
             {s.title}
           </h2>
-          <p id={`${titleId}-body`} className="text-ui text-body">
+          <p id={`${titleId}-body`} className="text-ui text-body leading-relaxed">
             {s.body}
           </p>
         </div>

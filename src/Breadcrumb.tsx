@@ -14,7 +14,7 @@ import { FOCUS_RING, cn } from "../styles/utils";
 // rather than giving its links areas that overlap the chevrons and each other (#187). Inside a text size a 44px link has
 // room for marks around its centred text, so it drops the semi-marks pair (pt + negative mt): that pair pulled its box
 // 0.12em above the "…" button and the other items of the row (#294).
-const LINK_HIT = "pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 pointer-coarse:max-sm:justify-center semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:justify-center semi-touch:pt-0 semi-touch:mt-0";
+const LINK_HIT = "min-h-6 min-w-6 pointer-coarse:max-sm:min-h-11 pointer-coarse:max-sm:min-w-11 pointer-coarse:max-sm:justify-center semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target) semi-touch:justify-center semi-touch:pt-0 semi-touch:mt-0";
 
 export interface BreadcrumbItem {
   label: string;
@@ -55,7 +55,7 @@ export function Breadcrumb({
                   align="left"
                   items={hidden.map((h) => ({ label: h.label, icon: h.icon, onSelect: () => h.href && router.push(h.href) }))}
                   trigger={
-                    <button type="button" aria-label={t.showHidden} className={cn("px-1 rounded-chip text-muted hover:text-strong", LINK_HIT, FOCUS_RING)}>
+                    <button type="button" aria-label={t.showHidden} className={cn("inline-flex items-center justify-center px-1 rounded-chip text-muted hover:text-strong", LINK_HIT, FOCUS_RING)}>
                       …
                     </button>
                   }

@@ -12,6 +12,7 @@ import { useDialog } from "./a11y";
 import { useSemiLocale } from "./locale";
 import { normalizeSearch } from "./listQuery";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export interface CommandItem {
   id: string;
@@ -119,6 +120,7 @@ export function Command({
   const [active, setActive] = useState(0);
   const base = useId();
   const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(listRef.current));
   const inputRef = useRef<HTMLInputElement>(null);
   // Inside a dialog the focus trap focuses `data-autofocus` after it has recorded the opener (React's own `autoFocus`
   // runs before it, so the trap took the input for the opener and gave focus back to the page body). The trap focuses
@@ -227,9 +229,9 @@ export function Command({
                 onClick={(e) => (e.metaKey || e.ctrlKey ? newTab(it) : run(it))}
                 onAuxClick={(e) => e.button === 1 && it.href && newTab(it)}
                 className={cn(
-                  "flex items-center rounded-control text-ui cursor-pointer",
+                  "shrink-0 flex items-center rounded-control text-ui cursor-pointer",
                   "semi-touch:min-h-(--semi-touch-target)",
-                  lg ? "gap-3 px-2.5 py-2" : cn("gap-2.5 px-2.5", it.hint ? "py-1.5" : "h-9"),
+                  lg ? "gap-3 px-2.5 py-2" : cn("gap-2.5 px-2.5", it.hint ? "py-1.5" : "min-h-9 py-1.5"),
                   it.disabled ? "opacity-40 cursor-not-allowed" : index === active ? "bg-item-selected text-strong" : "text-body",
                 )}
               >
@@ -245,11 +247,11 @@ export function Command({
                   ))}
                 {it.hint ? (
                   <span className="flex-1 min-w-0">
-                    <span className={cn("block truncate semi-marks", lg && "text-ui font-medium text-strong")}>{it.label}</span>
-                    <span className="block text-chrome text-muted truncate semi-marks">{it.hint}</span>
+                    <span className={cn("block break-words", lg && "text-ui font-medium text-strong")}>{it.label}</span>
+                    <span className="block text-chrome text-muted break-words">{it.hint}</span>
                   </span>
                 ) : (
-                  <span className={cn("flex-1 min-w-0 truncate semi-marks", lg && "text-ui font-medium text-strong")}>{it.label}</span>
+                  <span className={cn("flex-1 min-w-0 break-words", lg && "text-ui font-medium text-strong")}>{it.label}</span>
                 )}
                 {it.shortcut && <Kbd keys={it.shortcut} />}
               </div>

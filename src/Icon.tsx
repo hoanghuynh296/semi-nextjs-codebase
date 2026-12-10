@@ -421,7 +421,30 @@ const ICON_SIZES = {
 
 export type IconSize = keyof typeof ICON_SIZES;
 
+/** Filled twins (SF Symbols ".fill") for status marks: one even-odd path in the 24 box, drawn by `<Icon filled>`. */
+const FILLED: Partial<Record<IconName, string>> = {
+  check: "M12 2a10 10 0 100 20 10 10 0 000-20z M17.2 9.3l-6.7 6.9-3.7-3.7 1.5-1.5 2.2 2.2 5.2-5.4z",
+  circleX: "M12 2a10 10 0 100 20 10 10 0 000-20z M8.5 7.1l3.5 3.5 3.5-3.5 1.4 1.4-3.5 3.5 3.5 3.5-1.4 1.4-3.5-3.5-3.5 3.5-1.4-1.4 3.5-3.5-3.5-3.5z",
+  alert: "M10.3 3.9a2 2 0 013.4 0l8 13.6a2 2 0 01-1.7 3H4a2 2 0 01-1.7-3z M11 8.5h2V14h-2z M12 15.4a1.3 1.3 0 100 2.6 1.3 1.3 0 000-2.6z",
+  info: "M12 2a10 10 0 100 20 10 10 0 000-20z M12 6a1.4 1.4 0 100 2.8 1.4 1.4 0 000-2.8z M11 10.5h2v7h-2z",
+  clock: "M12 2a10 10 0 100 20 10 10 0 000-20z M11 6.5h2v5l3.5 2.1-1 1.7L11 12.6z",
+  hourglass: "M5 2h14v2h-1v2.2a3 3 0 01-.9 2.1L13.4 12l3.7 3.7a3 3 0 01.9 2.1V20h1v2H5v-2h1v-2.2a3 3 0 01.9-2.1l3.7-3.7-3.7-3.7A3 3 0 016 6.2V4H5z",
+  shield: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+  badgeCheck: "M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z M17.2 9.3l-6.7 6.9-3.7-3.7 1.5-1.5 2.2 2.2 5.2-5.4z",
+  thumbsUp: "M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z M2 12a2 2 0 012-2h1.5v12H4a2 2 0 01-2-2z",
+  zap: "M13 2L4 14h7l-1 8 9-12h-7z",
+  play: "M7 4.8a1.5 1.5 0 012.3-1.27l11 7.2a1.5 1.5 0 010 2.54l-11 7.2A1.5 1.5 0 017 19.2z",
+  pause: "M6 4h4v16H6z M14 4h4v16h-4z",
+  shieldAlert: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 01-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 011-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 011.52 0C14.51 3.81 17 5 19 5a1 1 0 011 1z M11 7.5h2V13h-2z M12 14.4a1.3 1.3 0 100 2.6 1.3 1.3 0 000-2.6z",
+  minus: "M12 2a10 10 0 100 20 10 10 0 000-20z M7 11h10v2H7z",
+  calendar: "M7 2h2v2h6V2h2v2h2a2 2 0 012 2v13a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2h2z M5 9v1.6h14V9z",
+  star: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z",
+  sparkles: "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3zm7 12l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z",
+  heart: "M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5z",
+};
+
 export function Icon({
+  filled = false,
   name,
   size,
   className,
@@ -429,6 +452,8 @@ export function Icon({
   title,
 }: {
   name: IconName;
+  /** Draw the filled glyph (status marks) when the name has one; else the outline. */
+  filled?: boolean;
   /**
    * Its role: `xs` in a tag or a check · `sm` chevron, close, in-field, meta · `md` beside `text-ui` (nav, button, menu) ·
    * `md-control` beside `text-control` · `lg` icon-only bar button, tab bar · `xl` empty state. The size follows the text
@@ -445,21 +470,22 @@ export function Icon({
   const cls = className ?? (role ? "" : "w-4 h-4");
   const isMonochrome = /\btext-(?!tone-)/.test(cls);
   const brandContent = !isMonochrome ? BRAND_PATHS[name] : null;
+  const solid = filled ? FILLED[name] : undefined;
 
   return (
     <svg data-semi="Icon"
-      className={cn("shrink-0", role, cls)}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth ?? 1.75}
-      // a stroke the caller sets also wins over the role's (a role reads this variable first); without a role nothing is added
-      style={strokeWidth === undefined || !(role || /(?:^|[\s:])icon-(?:xs|sm|md|lg|xl)/.test(cls)) ? undefined : ({ "--semi-icon-stroke": strokeWidth } as React.CSSProperties)}
+      className={cn("semi-icon shrink-0", role, cls)}
+      fill={solid ? "currentColor" : "none"}
+      stroke={solid ? "none" : "currentColor"}
+      strokeWidth={strokeWidth ?? 2}
+      // the stylesheet draws the stroke (it follows the weight of the text beside the icon), so a caller's value goes through the variable
+      style={strokeWidth === undefined ? undefined : ({ "--semi-icon-stroke": strokeWidth } as React.CSSProperties)}
       viewBox="0 0 24 24"
       aria-hidden={!title}
       role={title ? "img" : undefined}
     >
       {title && <title>{title}</title>}
-      {brandContent || <path strokeLinecap="round" strokeLinejoin="round" d={ICONS[name]} />}
+      {solid ? <path fillRule="evenodd" d={solid} /> : brandContent || <path strokeLinecap="round" strokeLinejoin="round" d={ICONS[name]} />}
     </svg>
   );
 }
@@ -482,7 +508,7 @@ export const TILE_TONES = {
   cyan: "bg-cyan-500/15 text-tone-cyan", // TikTok, tech
   teal: "bg-teal-500/15 text-tone-teal", // ZaloPay, fintech
   amber: "bg-amber-500/15 text-tone-amber", // Chợ Tốt, Be, TGDD, lights
-  gray: "bg-raised text-muted", // neutral / unknown
+  gray: "bg-track text-body", // neutral / unknown
 } as const;
 
 /** Icon colour of each tone when it stands alone (inactive nav item). */

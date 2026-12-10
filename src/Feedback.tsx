@@ -8,7 +8,7 @@ import { Icon, type IconName } from "./Icon";
 import { STATUS_ICON, type StatusTone } from "./Toast";
 import { useSemiLocale } from "./locale";
 import { Button } from "./Button";
-import { EMPTY_PHONE_CAP, EMPTY_STATIC, TONAL_SURFACE } from "../styles/surfaces";
+import { EMPTY_PHONE_CAP, EMPTY_STATIC, BADGE_SURFACE } from "../styles/surfaces";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
 
 /** Callout inside a page or form (docs/DESIGN_SYSTEM.md §3b): tinted surface, tone icon, optional action / dismiss. */
@@ -36,7 +36,7 @@ export function Alert({
   const s = STATUS_ICON[tone];
   return (
     <div data-semi={semi} role={tone === "danger" ? "alert" : "status"} className={cn("rounded-card border p-3 flex items-start gap-2.5", s.surface, className)}>
-      <Icon name={icon ?? s.icon} size="md" className={cn("mt-px shrink-0", s.fg)} />
+      <Icon name={icon ?? s.icon} filled size="md" className={cn("mt-px shrink-0", s.fg)} />
       <div className="flex-1 min-w-0 space-y-1">
         {title && <div className={cn("text-ui font-medium", s.fg)}>{title}</div>}
         {children && <div className="text-ui text-body leading-relaxed">{children}</div>}
@@ -72,6 +72,7 @@ export function Progress({
   label,
   showValue = false,
   size = "md",
+  animate = true,
   className,
   "aria-label": ariaLabel,
 }: {
@@ -83,6 +84,8 @@ export function Progress({
   label?: React.ReactNode;
   showValue?: boolean;
   size?: "sm" | "md";
+  /** The bar fills in and glides on value change (default true; the OS "reduce motion" setting also stops it). */
+  animate?: boolean;
   className?: string;
   /** Accessible name when there is no string `label` (the bar's text is elsewhere). */
   "aria-label"?: string;
@@ -102,10 +105,10 @@ export function Progress({
         aria-valuemax={max}
         aria-valuenow={value}
         aria-label={typeof label === "string" ? label : ariaLabel}
-        className={cn("relative w-full overflow-hidden rounded-full bg-raised", size === "sm" ? "h-1" : "h-1.5")}
+        className={cn("relative w-full overflow-hidden rounded-full bg-track", size === "sm" ? "h-1" : "h-1.5")}
       >
         <div
-          className={cn("h-full rounded-full transition-[width] duration-300", PROGRESS_FILL[tone], pct === undefined && "w-1/3 absolute progress-indeterminate")}
+          className={cn("h-full rounded-full", animate && "transition-[width] duration-300 ease-out motion-reduce:transition-none", animate && pct !== undefined && "semi-chart-grow-x", PROGRESS_FILL[tone], pct === undefined && "w-1/3 absolute progress-indeterminate")}
           style={pct === undefined ? undefined : { width: `${pct}%` }}
         />
       </div>
@@ -113,7 +116,7 @@ export function Progress({
   );
 }
 
-const AVATAR_TONES = ["purple", "sky", "teal", "amber", "rose", "indigo", "emerald", "orange"] as const;
+const AVATAR_TONES = ["purple", "blue", "teal", "orange", "pink", "indigo", "green", "red"] as const;
 const AVATAR_SIZE = {
   sm: "w-6 h-6 text-chrome",
   md: "w-8 h-8 text-chrome",
@@ -165,7 +168,7 @@ export function Avatar({
           .join("") || "?";
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const surface = tone === "neutral" ? "bg-raised border-line text-strong" : TONAL_SURFACE[AVATAR_TONES[h % AVATAR_TONES.length]];
+  const surface = tone === "neutral" ? "bg-track border-line text-strong" : cn("border-transparent", BADGE_SURFACE[AVATAR_TONES[h % AVATAR_TONES.length]]);
   const cls = cn("inline-flex items-center justify-center rounded-full shrink-0 overflow-hidden font-medium select-none border", AVATAR_SIZE[size], className);
   const label = trimmed || "?";
   if (src) {
@@ -180,7 +183,7 @@ export function Avatar({
   );
 }
 
-/** One-letter neutral avatar: the name's first letter upper-cased with the `vi` locale ("?" when empty) on a neutral fill; accessible name = the full name. */
+/** One-letter avatar: the name's first letter upper-cased with the `vi` locale ("?" when empty) on a colour picked from the name; accessible name = the full name. */
 export function LetterAvatar({
   name,
   src,
@@ -193,7 +196,7 @@ export function LetterAvatar({
   size?: keyof typeof AVATAR_SIZE;
   className?: string;
 }) {
-  return <Avatar data-semi="LetterAvatar" name={name} src={src} size={size} initials={1} tone="neutral" className={className} />;
+  return <Avatar data-semi="LetterAvatar" name={name} src={src} size={size} initials={1} className={className} />;
 }
 
 /**

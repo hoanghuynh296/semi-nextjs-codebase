@@ -273,8 +273,8 @@ test("a11y · touch-spacing: warns about hit areas that overlap and centres unde
   const icon = (size: number, extra = "", name = "Xoá") => `<button class="ring ${extra}" aria-label="${name}" style="width:${size}px;height:${size}px;padding:0;border:0;background:#888"></button>`;
   const row = (gap: number, html: string) => `<div style="display:flex;gap:${gap}px;padding:24px">${html}</div>`;
   const AREA = "<style>.hit{position:relative}.hit::before{content:'';position:absolute;top:50%;left:50%;width:44px;height:44px;translate:-50% -50%}</style>";
-  const run = async (body: string, touch: boolean, wrap = "") => {
-    const page = await browser.newPage({ viewport: { width: 820, height: 800 }, ...(touch ? { isMobile: true, hasTouch: true } : {}) });
+  const run = async (body: string, touch: boolean, wrap = "", width = 390) => {
+    const page = await browser.newPage({ viewport: { width, height: 800 }, ...(touch ? { isMobile: true, hasTouch: true } : {}) });
     await page.setContent(`<html lang="vi"><head>${HEAD}${RING}${AREA}</head><body style="font:14px sans-serif;margin:0;background:#fff;color:#222"><div ${wrap}>${body}</div></body></html>`);
     const hits = await page.evaluate(a11yAudit, {});
     await page.close();
@@ -294,11 +294,15 @@ test("a11y · touch-spacing: warns about hit areas that overlap and centres unde
   expect(await run(near, true, 'data-a11y-skip="specimen"')).toEqual([]);
   // with a mouse: nothing
   expect(await run(near + overlap, false)).toEqual([]);
+  // from 640px a touch screen has the desktop spacing (1.12.0): only overlapping areas warn
+  expect(await run(near, true, "", 820)).toEqual([]);
+  expect(await run(overlap, true, "", 820)).toHaveLength(1);
 });
 
 test("a11y · the 820px touch pass runs in the theme it names", async ({ browser }) => {
-  const icon = (name: string) => `<button aria-label="${name}" style="width:34px;height:34px;border:0"></button>`;
-  const url = `data:text/html,${encodeURIComponent(`<html lang="vi"><style>div{display:flex;gap:8px}@media (prefers-color-scheme: light){div{gap:20px}}</style><body><div>${icon("Xoá")}${icon("Sửa")}</div>`)}`;
+  // two 20px buttons whose 44px hit areas overlap in the dark theme only
+  const icon = (name: string) => `<button aria-label="${name}" style="width:20px;height:20px;border:0;padding:0"></button>`;
+  const url = `data:text/html,${encodeURIComponent(`<html lang="vi"><style>div{display:flex;gap:4px;padding:24px}button{position:relative}button::before{content:'';position:absolute;top:50%;left:50%;width:44px;height:44px;translate:-50% -50%}@media (prefers-color-scheme: light){div{gap:40px}}</style><body><div>${icon("Xoá")}${icon("Sửa")}</div>`)}`;
   const dark = await touchTablet(browser, url, "dark");
   expect(dark.map((r) => [r.theme, r.width, r.hits.length, r.warnings.map((h) => h.rule)])).toEqual([["dark", 820, 0, ["touch-spacing"]]]);
   expect(await touchTablet(browser, url, "light")).toEqual([]);

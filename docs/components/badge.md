@@ -32,13 +32,13 @@ import { Badge } from "@semi/ui";
 export default function BadgeTones() {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Badge tone="emerald" dot>
+      <Badge tone="emerald">
         Hoàn thành
       </Badge>
-      <Badge tone="amber" dot>
+      <Badge tone="amber">
         Đang xử lý
       </Badge>
-      <Badge tone="rose" dot>
+      <Badge tone="rose">
         Thất bại
       </Badge>
       <Badge tone="sky" icon="server">
@@ -119,14 +119,14 @@ export default function BadgeAttention() {
 
 ### Badge
 
-Standard Bento Tag/Badge primitive with dual-theme tonal matching.
-A 10% alpha fill + high-contrast text adapted for dark and light modes; no border (#190). `tone="overlay"` on media.
+Status or category label: no fill, no border (#190). A status tone colours its icon; the text stays readable in both
+themes. `tone="overlay"` is the only filled one, on media.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `tone` | `SemanticTone \| "overlay"` | `"gray"` | Chromatic tone matching the theme (its 10% tint and text, no border). Defaults to "gray". `"overlay"`: only for text on an image or video (grey at 55% + 12px backdrop blur, strong text); never on a page or card surface. |
-| `icon` | `IconName` |  | Optional leading icon from the Semi standard registry. |
-| `dot` | `boolean` |  | Optional leading status dot in the tone's color. |
+| `tone` | `SemanticTone \| "overlay"` | `"gray"` | Status tone: a coloured icon + neutral text, no fill or border. `"gray"` (default) is a neutral category label: muted text, no icon unless given. `"overlay"`: only for text on an image or video (grey at 55% + 12px backdrop blur, strong text); never on a page or card surface. |
+| `icon` | `IconName` |  | Icon from the Semi registry; replaces the tone's default icon. |
+| `dot` | `boolean` |  |  |
 | `children` * | `React.ReactNode` |  |  |
 | `className` | `string` | `""` |  |
 | `size` | `'sm' \| 'md'` | `"md"` |  |

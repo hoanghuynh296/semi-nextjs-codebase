@@ -21,7 +21,8 @@ async function siteCrumbs(page: Page) {
     .locator('header[data-semi="RouteHeader"]')
     .first()
     .locator("ol > li")
-    .evaluateAll((lis) => lis.map((li) => (li as HTMLElement).innerText.trim()).filter(Boolean));
+    // without the header's aria-hidden copy of the page title (invisible while the title is on screen)
+    .evaluateAll((lis) => lis.map((li) => [...li.children].filter((c) => !c.matches("[data-bar-title]")).map((c) => (c as HTMLElement).innerText ?? "").join("").trim()).filter(Boolean));
 }
 
 test("every preview: none example has a full-screen route that renders it", async ({ page }) => {

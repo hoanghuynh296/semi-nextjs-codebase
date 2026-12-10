@@ -3,13 +3,13 @@ import { Badge } from "@semi/ui";
 export default function BadgeTones() {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Badge tone="emerald" dot>
+      <Badge tone="emerald">
         Hoàn thành
       </Badge>
-      <Badge tone="amber" dot>
+      <Badge tone="amber">
         Đang xử lý
       </Badge>
-      <Badge tone="rose" dot>
+      <Badge tone="rose">
         Thất bại
       </Badge>
       <Badge tone="sky" icon="server">

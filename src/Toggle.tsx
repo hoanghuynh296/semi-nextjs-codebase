@@ -104,7 +104,7 @@ export function ToggleGroup<T extends string>({
     <div data-semi="ToggleGroup"
       role={single ? "radiogroup" : "toolbar"}
       aria-label={label}
-      className={cn("inline-flex items-center gap-0.5 bg-raised p-1 h-control pointer-coarse:max-sm:h-auto semi-touch:h-auto rounded-control shrink-0 max-w-full overflow-x-auto overscroll-x-contain no-scrollbar", className)}
+      className={cn("inline-flex items-center gap-0.5 bg-raised p-1 h-control pointer-coarse:max-sm:h-auto semi-touch:h-auto rounded-control shrink-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar", className)}
     >
       {options.map((o, i) => {
         const on = value.includes(o.key);

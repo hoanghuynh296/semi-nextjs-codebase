@@ -1,7 +1,7 @@
 "use client";
 
-// Search and filters (#99, C-032 L2 + L17; 1.0 #150): the sticky context bar of a list page (layout-pin on md+,
-// focus-pin in 250ms ease-out, gesture-aware unpin, pinned BarActions slot) and its wide pill search.
+// Search and filters (#99, C-032 L2 + L17; 1.0 #150): the sticky context bar of a list page (position: sticky,
+// focus-pin in 250ms ease-out, pinned BarActions slot) and its wide pill search.
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "./Button";
 import { BAR_ICON } from "./barIcon";
@@ -109,19 +109,14 @@ export function BarActions({
  * The search and filter bar of a list page, pinned to the top of the scrolling content while the rows scroll under it.
  *
  * Pin behaviour (#150):
- * - Pins when the scroller scrolls past the bar, or when the search text field gets focus (250ms ease-out, instant
- *   under reduced motion, cancelled by wheel/touch; works on short lists too; chips/sort/view buttons do not pin).
- * - From `md` (768px), pins by layout: the scroller's exact scroll range equals `--sticky-pin` and the list area (or
- *   each `ListReaderLayout` panel) scrolls independently with `overscroll-behavior: contain`. Below `md`, keeps native
- *   touch scrolling.
- * - One upward gesture never unpins, with or without layout-pin (#207): it stops at the pin. Only a new upward wheel
- *   gesture, after a 400ms stop at the pin with the list at its top, unpins; momentum, flings and slow trackpad
- *   pauses (up to ~350ms) stay one gesture.
+ * - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page,
+ *   its reader sticks beside it): the browser alone sticks and releases it, in one gesture each way (wheel, trackpad,
+ *   touch, momentum). The bar never handles the wheel or writes `scrollTop` while the person scrolls.
+ * - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch;
+ *   works on short lists too; chips/sort/view buttons do not pin).
+ * - Stays stuck across new results (filter, sort, search): the results start right under the bar.
  * - Exposes `data-stuck` and `data-searching` on the bar and `--sticky-pin` / `--sticky-view` on the scroller, clearing
  *   them on unmount. The pin and `data-stuck` are measured from the scroller's padding edge (where sticky children stick).
- * - Never writes `scrollTop` while the browser scrolls natively (#193): holds are decided on the first wheel event of a
- *   gesture. Without layout-pin (below `md`, or a scroller outside `AppShell`), while pinned every wheel gesture over
- *   the page is driven by the bar from its first event (eased, clamped at the pin), so it never passes the pin.
  */
 export function StickyContextBar({
   children,
@@ -133,7 +128,7 @@ export function StickyContextBar({
   children: React.ReactNode;
   /** Accessible name of the region ("Tìm và lọc khách hàng"); leave it out when the bar holds only a search. */
   label?: string;
-  /** Enable trackpad-proven layout pinning, focus-pin and `data-stuck` / `data-searching` state (default `true`). */
+  /** Enable the sticky position, focus-pin and `data-stuck` / `data-searching` state (default `true`). */
   pin?: boolean;
   className?: string;
 }) {

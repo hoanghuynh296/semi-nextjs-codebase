@@ -80,6 +80,7 @@ export default function TabsLinked() {
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
+| `sticky` | `boolean` |  | Keep the tab bar at the top of the page's scroller while the content below it scrolls (an opaque strip, one scroller, CSS position: sticky; the tabs still scroll sideways). Use it on a long page whose tabs are the only thing at the top: not with a StickyContextBar or a DataTable `stickyHeader` (one sticky layer at a time; Page ignores it then), not inside a box that scrolls on its own. Inside Page's `tabs` the bar sticks above the whole page body. |
 | `items` * | `TabItem<T>[]` |  |  |
 | `value` * | `T` |  |  |
 | `onChange` * | `(key: T, meta: TabChangeMeta) => void` |  | Called when another tab is chosen, never for the current one. `meta.via` is `"keyboard"` for ←/→/Home/End and `"click"` for a click or Enter / Space, so `useTabParam`'s setter can be passed as is. |

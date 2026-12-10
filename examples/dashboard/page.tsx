@@ -51,7 +51,7 @@ export default function DashboardPage() {
       </div>
       <ItemGroup label="Đơn mới nhất" showLabel>
         {LATEST.map((o) => (
-          <Item key={o.id} title={o.id} description={o.customer} meta={<span className="tabular-nums">{o.total}</span>} actions={<Badge tone={o.status[0]} dot size="sm">{o.status[1]}</Badge>} href={`#${o.id}`} />
+          <Item key={o.id} title={o.id} description={o.customer} meta={<span className="tabular-nums">{o.total}</span>} actions={<Badge tone={o.status[0]} size="sm">{o.status[1]}</Badge>} href={`#${o.id}`} />
         ))}
       </ItemGroup>
     </div>

@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { cloneTrigger, useAnchoredPosition } from "./floating";
 import { FLOATING_LAYER, type SemiName } from "./a11y";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 const PANEL = "fixed z-popover overflow-y-auto overscroll-contain bg-panel border border-line rounded-card shadow-overlay";
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -49,6 +50,7 @@ export function Popover({
   );
   const triggerRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(panelRef.current));
   const id = useId();
   const pos = useAnchoredPosition(triggerRef, open, { align, minWidth: width, gap: 6 });
 
@@ -110,7 +112,7 @@ export function Popover({
               if (next && !panelRef.current?.contains(next) && !triggerRef.current?.contains(next)) setOpen(false);
             }}
             style={{ left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.minWidth, maxHeight: Math.max(pos.maxHeight, 200) }}
-            className={cn(PANEL, "p-3 outline-none", className)}
+            className={cn(PANEL, !/(^|\s)p-0(\s|$)/.test(className ?? "") && "p-3", "outline-none", className)}
           >
             {children}
           </div>,

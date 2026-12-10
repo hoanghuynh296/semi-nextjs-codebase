@@ -9,6 +9,7 @@
 //   the intro (or to the toolbar), 32px between blocks, 16px from a section heading to its content (`PageSection`),
 //   8px inside grids and cards (`PageGrid`).
 import React, { useRef, useState } from "react";
+import { TextTabs } from "./TextTabs";
 import Link from "next/link";
 import { Drawer } from "./Drawer";
 import { Icon, type IconName } from "./Icon";
@@ -19,6 +20,8 @@ import { useSemiLocale } from "./locale";
 import { PaneToggle, usePaneHide } from "./paneHide";
 import type { PaneHideOptions } from "./paneHideOptions";
 import { cn, FOCUS_RING, HIT_AREA } from "../styles/utils";
+import { STICKY_TABS } from "../styles/surfaces";
+import { scrollFade } from "./scrollFade";
 
 /** One destination or filter item inside a `SubNavSection`. */
 export interface SubNavItem {
@@ -77,7 +80,7 @@ export function SubNav({
     FOCUS_RING,
   );
   return (
-    <aside data-semi="SubNav"
+    <aside ref={scrollFade} data-semi="SubNav"
       aria-label={label ?? t.subNav}
       data-subnav=""
       className={cn("w-full bg-panel sm:rounded-panel py-5 px-2.5 flex flex-col", className)}
@@ -193,7 +196,7 @@ export function PageSection({
               {actions && <div className="shrink-0 flex items-center gap-2">{actions}</div>}
             </div>
           )}
-          {description && <p className="text-ui text-muted max-w-3xl">{description}</p>}
+          {description && <p className="text-ui text-muted max-w-prose leading-relaxed">{description}</p>}
         </div>
       )}
       {children}
@@ -350,7 +353,10 @@ export function Page({
   barTitle?: string;
   /** Actions at the right end of the title row (one `inverse` or `primary` action, optional `•••` `Menu` / `RefreshButton`). */
   actions?: React.ReactNode;
-  /** Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). */
+  /**
+   * Optional tab bar (`PillTabs`, `Tabs`, `SegmentedControl`, `TextTabs`). Its `sticky` prop keeps it at the top while
+   * the page scrolls (it then sits outside the header, above the body); ignored with a `toolbar`, an `intro` or `fixed`.
+   */
   tabs?: React.ReactNode;
   /** Optional lead intro under the title or tabs (28px below). */
   intro?: React.ReactNode;
@@ -365,18 +371,31 @@ export function Page({
   const subNavRef = useRef<HTMLDivElement>(null);
   // any subNav: one from a server page is a lazy reference here, not yet a <SubNav>
   const pane = usePaneHide("subnav", layout === "two-column" && subNav ? hideSubNav : undefined, subNavRef);
-  const hasTitle = title !== undefined && title !== null && title !== false;
-  const beside = pane.enabled && (hasTitle || Boolean(actions));
+  // big TextTabs are the page title: no PageTitle beside them, the page's actions sit on the tab row
+  const headTabs = React.isValidElement<React.ComponentProps<typeof TextTabs>>(tabs) && tabs.type === TextTabs && tabs.props.heading !== false ? tabs : null;
+  const rowActions = headTabs ? null : actions;
+  const hasTitle = !headTabs && title !== undefined && title !== null && title !== false;
+  const beside = pane.enabled && (hasTitle || Boolean(rowActions));
   // only while the SubNav sits beside the main card: not stacked (below md), not the sheet trigger (#196)
   const paneToggle = pane.enabled ? <PaneToggle kind="subnav" pane={pane} className={cn("hidden md:flex shrink-0 -ml-1.5", beside && "self-start mr-2", SUBNAV_COLLAPSE.hide)} /> : null;
   const hasTabs = tabs !== undefined && tabs !== null && tabs !== false;
   const hasIntro = intro !== undefined && intro !== null && intro !== false;
   const hasToolbar = toolbar !== undefined && toolbar !== null && toolbar !== false;
   const hasFooter = footer !== undefined && footer !== null && footer !== false;
-  const hasHeader = hasTitle || hasTabs || hasIntro || Boolean(actions);
+  // a sticky tab bar leaves the header (a sticky element sticks only inside its parent) and sticks above the body; one
+  // sticky layer at a time: not with a toolbar (StickyContextBar), not over an intro, not on a fixed page
+  const stickyAsked = React.isValidElement<{ sticky?: boolean }>(tabs) && Boolean(tabs.props.sticky);
+  const liftTabs = stickyAsked && !hasToolbar && !hasIntro && !fixed;
+  const hasHeader = hasTitle || (hasTabs && !liftTabs) || hasIntro || Boolean(actions);
   const resolvedVariant = layout === "reading" ? titleVariant : "work";
 
   const large = { largeTitle: largeTitle && !fixed, barTitle };
+
+  const tabsNode = stickyAsked
+    ? React.cloneElement(tabs as React.ReactElement<{ sticky?: boolean; actions?: React.ReactNode }>, { sticky: false, ...(headTabs && actions ? { actions } : {}) })
+    : headTabs && actions
+      ? React.cloneElement(headTabs, { actions })
+      : tabs;
 
   const headerNode = hasHeader ? (
     <header
@@ -384,22 +403,22 @@ export function Page({
       className={cn(
         // the toggle beside the title without a box around the two: the title stays mounted when hideSubNav changes
         beside ? "shrink-0 grid grid-cols-[auto_minmax(0,1fr)] gap-y-7 min-w-0" : "shrink-0 flex flex-col gap-7 min-w-0",
-        hasToolbar ? "mb-7" : fixed ? "mb-4" : "mb-8",
+        hasToolbar || liftTabs ? "mb-7" : fixed ? "mb-4" : "mb-8",
       )}
     >
-      {(hasTitle || actions) &&
+      {(hasTitle || rowActions) &&
         (paneToggle ? (
           <>
             {/* at the start of the row: it keeps its place when the title's lines change with the width */}
             <React.Fragment key="toggle">{paneToggle}</React.Fragment>
-            <PageTitle key="title" title={title ?? ""} actions={actions} variant={resolvedVariant} {...large} className="!mb-0 col-start-2 self-center" />
+            <PageTitle key="title" title={title ?? ""} actions={rowActions} variant={resolvedVariant} {...large} className="!mb-0 col-start-2 self-center" />
           </>
         ) : (
           <>
-            <PageTitle key="title" title={title ?? ""} actions={actions} variant={resolvedVariant} {...large} className="!mb-0" />
+            <PageTitle key="title" title={title ?? ""} actions={rowActions} variant={resolvedVariant} {...large} className="!mb-0" />
           </>
         ))}
-      {hasTabs && <div className={cn(beside && "col-span-full", "min-w-0 *:!mb-0")}>{tabs}</div>}
+      {hasTabs && !liftTabs && <div className={cn(beside && "col-span-full", "min-w-0 *:!mb-0")}>{tabsNode}</div>}
       {hasIntro && <div data-page-intro="" className={cn(beside && "col-span-full", "text-lead text-muted max-w-3xl")}>{intro}</div>}
     </header>
   ) : null;
@@ -418,6 +437,7 @@ export function Page({
   const flow = (
     <>
       {headerNode}
+      {liftTabs && <div data-sticky-tabs="" className={cn(STICKY_TABS, "mb-6 min-w-0 *:!mb-0")}>{tabsNode}</div>}
       {toolbar}
       {bodyNode}
       {hasFooter && <div data-page-footer="" className={cn("shrink-0 min-w-0", !fixed && "mt-8")}>{footer}</div>}
@@ -498,7 +518,7 @@ export function Page({
           )}
         >
           {/* a fragment either way, the sheet first in it: it stays mounted when the toggle's row comes or goes */}
-          {paneToggle && !hasTitle && !actions ? (
+          {paneToggle && !hasTitle && !rowActions ? (
             <>
               {sheet}
               <div className={cn("hidden md:flex shrink-0 mb-4", SUBNAV_COLLAPSE.hide)}>{paneToggle}</div>

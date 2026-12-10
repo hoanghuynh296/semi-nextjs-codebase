@@ -1,11 +1,11 @@
 # Toast
 
-One toast API for feedback after an action: toast.success / error / warning / info, toast.undo for a reversible destructive action, toast.promise for work in progress. Irreversible actions ask first (confirmDelete). Mount ToastHost once in the root layout.
+One toast API for feedback after an action: toast.success / error / warning / info, toast.undo after a destructive action, toast.promise for work in progress. Dangerous actions also ask first (confirmDelete). Mount ToastHost once in the root layout.
 
 ## When to use
 
 - Confirm an action happened (Đã lưu): toast.success, shown once, never a modal.
-- Right after a reversible destructive action (archive, remove from a list, move): toast.undo with Hoàn tác.
+- Right after a destructive action (archive, remove, delete, move): toast.undo with Hoàn tác.
 - Work that takes a moment (save, import, send): toast.promise.
 
 ## Use something else when
@@ -13,7 +13,7 @@ One toast API for feedback after an action: toast.success / error / warning / in
 | Need | Use |
 |---|---|
 | A message that must stay on the page | Alert |
-| Ask before an irreversible action (delete, disconnect) | confirmDelete() / confirmDialog() |
+| Ask before a dangerous action (data, sensitive, money) | confirmDelete() / confirmDialog(), then toast.undo() |
 | A problem inside a field | Field error |
 
 ## Import
@@ -44,7 +44,7 @@ export default function ToastTones() {
 }
 ```
 
-### Undo after a reversible delete
+### Undo after a delete
 
 The row goes at once; the toast offers Hoàn tác for 8 seconds.
 
@@ -55,7 +55,7 @@ import { Button, toast } from "@semi/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-// A reversible destructive action: do it at once, then offer "Hoàn tác" for 8 seconds. No question first.
+// A normal destructive action: do it at once, then offer "Hoàn tác" for 8 seconds. No question first.
 // onCommit runs when the window closes without an undo: that is where a real app deletes on the server, and its
 // undo must restore on the server too (it can run after this component is gone).
 export default function ToastUndo() {
@@ -155,7 +155,7 @@ export default function ToastPromise() {
 ## Notes
 
 - <ToastHost /> goes once in the root layout (see Theme › Root layout); every toast() call anywhere shows there. No <Suspense> is needed around it: the route-change watcher inside ToastHost has its own boundary, so it is safe in a root layout that prerenders dynamic routes.
-- Feedback rule (§14c): reversible destructive action → toast.undo; irreversible → confirmDelete (names the object, red Xoá, Huỷ); success is one toast, never a modal. The same text still showing is replaced, not stacked.
+- Feedback rule (§14c): normal action → toast.undo only; dangerous → confirm, then toast.undo (hold the real delete / send until `onCommit`); success is one toast, never a modal. The same text still showing is replaced, not stacked.
 - `toast(opts)` keeps working; `toast.success(title, opts | ms)` etc. are shorthands. Use `updateToast(id, patch)` to change a toast that is still showing.
 - Undo: `onUndo` must restore on the server too (it can run after the component is gone); `onCommit` runs when the window closes without an undo (also on pagehide: best effort, use keepalive / sendBeacon; commit first, undo restores). Undo toasts already showing close on a route change; one shown just before the action's own navigation stays. `toast.promise` has `timeout` (default 30 s: a neutral "Vẫn đang xử lý…", not an error). `updateToast` keeps the id.
 

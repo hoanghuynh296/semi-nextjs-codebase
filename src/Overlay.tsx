@@ -14,6 +14,7 @@ import { FLOATING_LAYER, type SemiName } from "./a11y";
 import { useSemiLocale } from "./locale";
 import { BTN_ICON, BTN_SUBTLE } from "../styles/buttons";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 /**
  * Short hint for an icon-only control (one line, no interactive content). The trigger keeps its own aria-label;
@@ -136,7 +137,10 @@ export interface MenuItem {
   disabled?: boolean | string;
   /** Leave the item out (a permission or device the user lacks). A group whose items are all hidden disappears. */
   hidden?: boolean;
-  /** A toggle or the current choice: shows a check and makes the item `menuitemcheckbox` with aria-checked. */
+  /**
+   * A toggle or the current choice: shows a check and makes the item `menuitemcheckbox` with aria-checked. Set it
+   * (true or false) only on items that hold a state: the check column is reserved for them, so a command never has it.
+   */
   checked?: boolean;
   /**
    * With `checked`: the item is one choice of a set (`menuitemradio`): a view, a mailbox, a sort. The menu opens on
@@ -224,6 +228,7 @@ function MenuPanel({
   useEffect(() => {
     panelRef.current?.querySelector<HTMLElement>(`[data-idx="${active}"]`)?.focus();
   }, [active, panelRef]);
+  useEffect(() => scrollFade(panelRef.current));
   const step = (dir: 1 | -1) => {
     if (!enabled.length) return;
     const k = enabled.indexOf(active);
@@ -273,7 +278,7 @@ function MenuPanel({
   const wrap = useContext(MenuWrapContext);
   const rowCls = (it: MenuItem) =>
     cn(
-      "w-full semi-touch:min-h-(--semi-touch-target) text-left px-3 py-2 max-sm:py-3 rounded-control text-ui flex items-center gap-2 transition-hover outline-none",
+      "w-full shrink-0 semi-touch:min-h-(--semi-touch-target) text-left min-h-8 px-2 max-sm:px-3 py-[calc((--spacing(8)-1lh)/2)] max-sm:py-3 rounded-control text-ui flex items-center gap-1.5 max-sm:gap-2 transition-hover outline-none",
       it.disabled ? "opacity-40 cursor-not-allowed" : it.loading ? "cursor-progress" : "cursor-pointer",
       it.danger ? "text-danger-fg hover:bg-danger-bg focus-visible:bg-danger-bg" : "text-body hover:bg-item-hover active:bg-item-hover hover:text-strong focus-visible:bg-item-hover focus-visible:text-strong",
     );
@@ -317,7 +322,7 @@ function MenuPanel({
               <Spinner className="icon-md icon-unset-3.5 shrink-0" />
             ) : it.checked !== undefined ? (
               // in a box as wide as an icon or the spinner, so the labels of a mixed menu line up
-              <span className={cn("icon-md icon-unset-3.5 shrink-0 flex items-center justify-center", !it.checked && "invisible")}>
+              <span className={cn(items.some((x) => x.icon) ? "icon-md icon-unset-3.5" : "w-3.5", "shrink-0 flex items-center justify-center", !it.checked && "invisible")}>
                 <Icon name="check" size="xs" className="icon-unset-3.5" />
               </span>
             ) : (
@@ -327,11 +332,11 @@ function MenuPanel({
               <>
                 {lead}
                 <span className="flex-1 min-w-0">
-                  <span data-label className={wrap ? "block break-words semi-marks" : "block truncate semi-marks"}>
+                  <span data-label className="block break-words">
                     {it.label}
                   </span>
                   {(it.description || reason) && (
-                    <span id={descId} className="block text-chrome text-muted truncate semi-marks">
+                    <span id={descId} className="block text-chrome text-muted break-words">
                       {reason ?? it.description}
                     </span>
                   )}
@@ -360,7 +365,7 @@ function MenuPanel({
             <React.Fragment key={si}>
               {seg.items[0].it.separator && <div role="separator" className="my-1 h-px bg-divider" />}
             <div role="group" aria-labelledby={hid} className="flex flex-col gap-0.5">
-              <div id={hid} role="presentation" className="px-3 pt-1.5 pb-0.5 text-overline text-muted">
+              <div id={hid} role="presentation" className="px-2 max-sm:px-3 pt-1.5 pb-0.5 text-overline text-muted">
                 {seg.heading}
               </div>
               {rows}

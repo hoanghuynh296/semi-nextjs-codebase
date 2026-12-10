@@ -26,16 +26,12 @@ test("a failing tier or a non-hex value is reported (and fails the build)", () =
   assert.ok(errors.some((e) => e.includes("dark color-text-muted") && e.includes("#rrggbb")));
 });
 
-test("the 0.x muted / faint values fail on the card and on a selected row in a card (why 1.0 moved them)", () => {
+test("the 0.x faint value fails on the dark card (why 1.0 moved it)", () => {
   const old = structuredClone(tokens);
   Object.assign(old.semantic["color-text-muted"], { dark: "#ababab", light: "#636363" });
   Object.assign(old.semantic["color-text-faint"], { dark: "#858585", light: "#6a6a6a" });
   const errors = aaErrors(old);
-  assert.ok(errors.some((e) => /^dark color-text-muted #ababab on color-item-selected over color-card #444444: 4\.24:1/.test(e)), errors.join("\n"));
-  assert.ok(errors.some((e) => /^light color-text-muted #636363 on color-item-selected over color-card #c1c1c1: 3\.34:1/.test(e)), errors.join("\n"));
-  assert.ok(errors.some((e) => /^light color-text-muted #636363 on color-card-field #dadada/.test(e)));
-  assert.ok(errors.some((e) => /^dark color-text-faint #858585 on color-card #232323: 4\.26:1/.test(e)));
-  assert.ok(errors.some((e) => /^light color-text-faint #6a6a6a on color-card #e3e3e3: 4\.21:1/.test(e)));
+  assert.ok(errors.some((e) => /^dark color-text-faint #858585 on color-card #232323: 4\.26:1/.test(e)), errors.join("\n"));
   // faint is not checked on card-field / raised / item fills
   assert.ok(!errors.some((e) => /color-text-faint .* on (color-card-field|color-raised|color-item)/.test(e)));
 });
@@ -44,9 +40,9 @@ test("resolveColor: hex, var(--semi-*), color-mix in oklab (with transparent →
   assert.deepEqual(resolveColor(tokens, "color-panel", "light"), ["#ffffff", 1]);
   assert.deepEqual(resolveColor(tokens, "color-panel-4", "dark"), [tokens.semantic["color-panel"].dark, 1]);
   assert.deepEqual(resolveColor(tokens, "color-card", "dark"), ["#232323", 1]); // panel #1a1a1a 95% + white
-  assert.deepEqual(resolveColor(tokens, "color-card", "light"), ["#e3e3e3", 1]); // app #f3f3f3 95% + black
-  assert.deepEqual(resolveColor(tokens, "color-item-selected", "dark"), ["#ffffff", 0.15]);
-  assert.deepEqual(resolveColor(tokens, "color-item-selected", "light"), ["#000000", 0.15]);
+  assert.deepEqual(resolveColor(tokens, "color-card", "light"), ["#f3f3f3", 1]); // app #fafafa 98% + black
+  assert.deepEqual(resolveColor(tokens, "color-item-selected", "dark"), ["#ffffff", 0.09]);
+  assert.deepEqual(resolveColor(tokens, "color-item-selected", "light"), ["#000000", 0.05]);
   assert.equal(composite(["#000000", 0.5], "#ffffff"), "#808080");
   assert.equal(resolveColor({ semantic: { a: { dark: "oklch(0.5 0 0)" } } }, "a", "dark"), null);
   const t = { semantic: { "color-a": { x: "#000000" }, "color-b": { x: "#ffffff" }, m: { x: "color-mix(in oklab, var(--semi-a), var(--semi-b))" } } };
@@ -62,7 +58,7 @@ test("light item fills are visible on the card and step hover < checked < select
   const card = resolveColor(tokens, "color-card", "light")[0];
   const r = (f) => contrastRatio(composite(resolveColor(tokens, f, "light"), card), card);
   const [hover, checked, selected] = ["color-item-hover", "color-item-checked", "color-item-selected"].map(r);
-  assert.ok(hover >= 1.2 && checked > hover + 0.05 && selected > checked + 0.05, `${hover} ${checked} ${selected}`);
+  assert.ok(hover >= 1.05 && checked > hover + 0.015 && selected > checked + 0.015, `${hover} ${checked} ${selected}`);
 });
 
 test("1.0 buttons (#146): every variant's text on its fill, the count badge and the New tag reach 4.5:1 in both themes", async () => {

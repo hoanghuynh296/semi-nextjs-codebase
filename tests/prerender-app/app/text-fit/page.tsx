@@ -33,7 +33,7 @@ export default function TextFit() {
         <FileDrop className="max-w-[288px]" items={[{ id: "1", name: "ẪỔ hợp đồng cung cấp.pdf", size: 1200, status: "done" }]} onAdd={none} onRemove={none} />
       </div>
       <div data-fit="ToolCall">
-        <ToolCall className="max-w-[320px]" name="search" title={SHORT + " q4"} status="done" />
+        <ToolCall className="max-w-[320px]" name="search" title={LONG} status="done" />
       </div>
       <div data-fit="TaskList">
         <TaskList className="max-w-[300px]" title={LONG} steps={[]} />

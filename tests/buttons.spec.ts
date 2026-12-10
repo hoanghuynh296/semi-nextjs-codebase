@@ -231,7 +231,7 @@ test("Button badge: in the row and unsqueezed after text, on the corner over any
         els.map((el) => {
           const c = el.querySelector("[data-semi=CountBadge]");
           const [b, r] = [el.getBoundingClientRect(), c?.getBoundingClientRect()];
-          return [el.getAttribute("data-badge")!, r && { text: c!.textContent, w: r.width, fits: c!.scrollWidth <= c!.clientWidth, corner: getComputedStyle(c!).position === "absolute", past: r.right > b.right, above: r.top < b.top, neutral: c!.classList.contains("bg-raised") }];
+          return [el.getAttribute("data-badge")!, r && { text: c!.textContent, w: r.width, fits: c!.scrollWidth <= c!.clientWidth, corner: getComputedStyle(c!).position === "absolute", past: r.right > b.right, above: r.top < b.top, neutral: c!.classList.contains("bg-track") }];
         }),
       ),
     );

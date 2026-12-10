@@ -9,10 +9,11 @@ import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { useDialog } from "./a11y";
 import { BarTitle, LargeTitleStore, useLargeTitle, useLargeTitleBar, useLargeTitleOn } from "./largeTitle";
-import { currentSearch, navigationApi, patchSearch, subscribeUrl } from "./urlState";
+import { currentSearch, navigationApi, patchSearch, subscribeUrl, viewParams } from "./urlState";
 import { useSemiLocale } from "./locale";
 import { ClampToggle, useClampToggle } from "./clampedTitle";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 /** What useDetailParam returns: the open id and the ways to change it (all write the URL). */
 export interface DetailParamState {
@@ -77,6 +78,7 @@ export function openDetail(id: string, key = "open") {
  * Forward), else removes the param (a deep link), so the list never gets a duplicate entry.
  */
 export function useDetailParam(key = "open"): DetailParamState {
+  viewParams.add(key);
   const search = useSyncExternalStore(subscribeUrl, currentSearch, () => "");
   const openId = useMemo(() => new URLSearchParams(search).get(key), [search, key]);
   const open = useCallback((id: string) => openDetail(id, key), [key]);
@@ -150,7 +152,7 @@ export function DetailOverlay({
   /** Accessible name of the dialog when `title` is not plain text. */
   label?: string;
   /**
-   * On touch (under 1024px, or a coarse pointer at any width) the title and subtitle are whole on top of the content, the
+   * Below 640px the title and subtitle are whole on top of the content, the
    * title large (`text-tab-xl`), and the header, one row there, shows the title on one line once it has scrolled away
    * (1.5.0+). The header's copy is hidden from assistive technology: the `h2` stays the one heading and names the dialog.
    * Under 400px "n / N" is for screen readers only, so the title has the room. Elsewhere nothing changes.
@@ -169,6 +171,7 @@ export function DetailOverlay({
   const t = useSemiLocale();
   const ref = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(scrollRef.current));
   const titleId = useId();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -307,7 +310,7 @@ export function DetailOverlay({
           </div>
         </div>
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div data-detail-scroll className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 flex flex-col gap-6 min-w-0">
+          <div ref={scrollFade} data-detail-scroll className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 flex flex-col gap-6 min-w-0">
             {large && (
               <div data-detail-large-title="" className="wrap-anywhere">
                 <h2 ref={largeRef} id={titleId} className="text-tab-xl font-normal text-strong">
@@ -320,7 +323,7 @@ export function DetailOverlay({
             {related}
           </div>
           {side && (
-            <aside data-detail-scroll aria-label={t.actions} className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 lg:bg-panel-4 flex flex-col gap-5 max-lg:border-t max-lg:border-divider">
+            <aside ref={scrollFade} data-detail-scroll aria-label={t.actions} className="lg:overflow-y-auto lg:overscroll-contain p-4 sm:p-6 lg:bg-panel-4 flex flex-col gap-5 max-lg:border-t max-lg:border-divider">
               {side}
             </aside>
           )}

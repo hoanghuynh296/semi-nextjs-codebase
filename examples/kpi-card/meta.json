@@ -6,7 +6,8 @@
     "KpiCard"
   ],
   "when": [
-    "The metric row at the top of a dashboard (2–4 per row), with the screen's main number as the featured card."
+    "The metric row at the top of a dashboard (2–4 per row), with the screen's main number as the featured card.",
+    "A figure with one open action or a small chart: the `action` and `chart` slots, never a button floated over the card or a chart inside `sub`."
   ],
   "a11y": [
     "hint becomes the card's title (tooltip); the figure uses tabular-nums."

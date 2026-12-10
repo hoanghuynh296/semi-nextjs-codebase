@@ -99,7 +99,7 @@ export function GuidedEmptyState({
         className={cn("rounded-panel bg-card p-card sm:p-panel flex flex-col gap-group", EMPTY_PHONE_CAP, FOCUS_RING)}
       >
         <div className="flex items-start gap-3">
-          <H className="flex-1 min-w-0 text-lead font-title font-medium text-strong">{title}</H>
+          <H className="flex-1 min-w-0 text-lead font-title font-semibold text-strong">{title}</H>
           {tutorial && (
             <Link href={tutorial.href} className={cn("max-sm:hidden shrink-0 semi-touch:min-h-(--semi-touch-target) inline-flex items-center gap-1 text-ui font-medium text-strong hover:underline rounded-chip", FOCUS_RING)}>
               {tutorial.label}
@@ -115,7 +115,7 @@ export function GuidedEmptyState({
             <div className="flex flex-col gap-3 min-w-0">
               <div aria-live="polite" className="flex flex-col gap-2">
                 <span className="text-overline text-muted tabular-nums">{t.stepOf(at + 1, steps.length)}</span>
-                <H2 className="text-lead font-medium text-strong">{s.title}</H2>
+                <H2 className="text-lead font-semibold text-strong">{s.title}</H2>
                 <p className="text-ui text-body">{s.body}</p>
               </div>
               <div className={cn("flex flex-wrap items-center gap-2 pt-1", TOUCH_ROW)}>
@@ -173,7 +173,7 @@ export function GuidedEmptyState({
               ))}
           </div>
           {/* phones: one row that scrolls sideways (snap), so the starting points add one row, not a column of cards */}
-          <ul className="max-sm:flex max-sm:overflow-x-auto max-sm:snap-x max-sm:snap-mandatory max-sm:pb-1 sm:grid sm:grid-cols-2 xl:grid-cols-3 gap-stack">
+          <ul className="max-sm:flex max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:overscroll-x-contain max-sm:snap-x max-sm:snap-mandatory max-sm:pb-1 sm:grid sm:grid-cols-2 xl:grid-cols-3 gap-stack">
             {g.items.map((it) => {
               const body = (
                 <>

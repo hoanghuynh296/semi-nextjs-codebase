@@ -101,7 +101,7 @@ export default function DetailOverlayList() {
                 <div>
                   <dt className="text-ui text-muted">Thanh toán</dt>
                   <dd>
-                    <Badge tone={order.paid ? "emerald" : "amber"} dot size="sm">
+                    <Badge tone={order.paid ? "emerald" : "amber"} size="sm">
                       {order.paid ? "Đã trả" : "Chưa trả"}
                     </Badge>
                   </dd>
@@ -266,7 +266,7 @@ export default function DetailOverlayLarge() {
 | `onNext` | `() => void` |  |  |
 | `onCopyLink` | `() => void` |  | Shows a "copy link" button (the URL already opens this item). |
 | `label` | `string` |  | Accessible name of the dialog when `title` is not plain text. |
-| `largeTitle` | `boolean` | `false` | On touch (under 1024px, or a coarse pointer at any width) the title and subtitle are whole on top of the content, the title large (`text-tab-xl`), and the header, one row there, shows the title on one line once it has scrolled away (1.5.0+). The header's copy is hidden from assistive technology: the `h2` stays the one heading and names the dialog. Under 400px "n / N" is for screen readers only, so the title has the room. Elsewhere nothing changes. |
+| `largeTitle` | `boolean` | `false` | Below 640px the title and subtitle are whole on top of the content, the title large (`text-tab-xl`), and the header, one row there, shows the title on one line once it has scrolled away (1.5.0+). The header's copy is hidden from assistive technology: the `h2` stays the one heading and names the dialog. Under 400px "n / N" is for screen readers only, so the title has the room. Elsewhere nothing changes. |
 | `barTitle` | `string` |  | The text in the header when the title's own text is not it: a title with a `Badge`, or a short form (1.5.0+). |
 | `children` * | `React.ReactNode` |  | The item itself. |
 | `side` | `React.ReactNode` |  | The action panel: a SplitButton, a row of icon buttons, a ⋯ Menu, then facts. Right column from `lg`, below the content before. |

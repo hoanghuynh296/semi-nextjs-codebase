@@ -37,13 +37,13 @@ export function PageTitle({
    */
   actions?: React.ReactNode;
   /**
-   * `"work"` (default): 18 / 400 UI sans (`text-figure`), for lists, workspaces and two-column pages.
+   * `"work"` (default): 22 / 500 UI sans (`text-page-title`), for lists, workspaces and two-column pages.
    * `"reading"`: 44 / 500 display face (`text-title-xl`, lh 1.2, −0.01em), for one-column reading pages only.
    * @default "work"
    */
   variant?: "work" | "reading";
   /**
-   * On touch (under 1024px, or a coarse pointer at any width) the title is large (`text-hero`) at rest, and the route
+   * Below 640px the title is large (`text-hero`) at rest, and the route
    * header shows the same text on one line once it has scrolled away (1.5.0+). A long title of plain text takes three
    * lines, with the toggle past that. The header's copy is hidden from assistive technology: this `h1` stays the one
    * heading. `variant="reading"` keeps its size and only collapses. Elsewhere nothing changes. Needs a `RouteHeader` in
@@ -55,7 +55,7 @@ export function PageTitle({
   barTitle?: string;
   className?: string;
 }) {
-  const reading = useLargeTitle(largeTitle && variant === "reading", barTitle);
+  const reading = useLargeTitle(variant === "reading", barTitle, undefined, largeTitle);
   const heading = (layout?: string) =>
     variant === "reading" ? (
       <h1 ref={reading} className={cn(layout, PAGE_TITLE_READING_TEXT)}>{title}</h1>

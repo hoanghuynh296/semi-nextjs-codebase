@@ -45,6 +45,11 @@ export const STATUS_DOT = {
 export const STICKY_TOOLBAR =
   "sticky top-0 max-md:top-[env(safe-area-inset-top)] z-sticky -mx-4 sm:-mx-6 px-4 sm:px-6 -my-2.5 py-2.5 bg-app before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-app";
 
+/** A tab bar that sticks to the top of the scrolling content panel (the `sticky` prop of TextTabs, PillTabs, Tabs and
+ * SegmentedControl): STICKY_TOOLBAR's bleed and opaque strip, 8px above and below the row. */
+export const STICKY_TABS =
+  "sticky top-0 max-md:top-[env(safe-area-inset-top)] z-sticky -mx-4 sm:-mx-6 px-4 sm:px-6 -my-2 py-2 bg-app before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-app";
+
 /** Tonal tile inside a card (stats, readings, nested rows): one step off the card (bg-card-field), no border. */
 export const TILE = "rounded-control bg-card-field";
 
@@ -56,7 +61,7 @@ export const COUNT_PILL = "h-4 min-w-[18px] px-1.5 rounded-full bg-raised text-c
 /** Attention count (unread, to approve): the brand fill with its on-colour, text-badge (10/700). CountBadge renders it with the 99+ cap. */
 export const COUNT_BADGE = "inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full bg-primary text-on-primary text-badge tabular-nums";
 /** A plain count that is not an alert: neutral. */
-export const COUNT_BADGE_NEUTRAL = "inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full bg-raised text-strong text-badge tabular-nums";
+export const COUNT_BADGE_NEUTRAL = "inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full bg-track text-strong text-badge tabular-nums";
 /** Add to COUNT_BADGE to pin it to the top-right corner of a `relative` icon button. */
 export const COUNT_BADGE_CORNER = "absolute -top-1 -right-1 pointer-events-none";
 /** "Mới" / "New" tag: the brand colour at 18% (bg-new-tag) behind brand text (text-on-new-tag: the brand, or the strong text where the brand is not AA on that tint; the token build decides). */
@@ -128,6 +133,46 @@ export const TONAL_SURFACE: Record<SemanticTone, string> = {
   gray: "bg-field border-line text-muted",
 };
 
+/** Status Badge: only its icon is coloured (Apple system colour, tokens color-chip-*); the text stays neutral, no fill. */
+export const BADGE_ICON: Record<SemanticTone, string> = {
+  purple: "text-(--semi-chip-purple)",
+  violet: "text-(--semi-chip-violet)",
+  indigo: "text-(--semi-chip-indigo)",
+  blue: "text-(--semi-chip-blue)",
+  sky: "text-(--semi-chip-cyan-icon)",
+  cyan: "text-(--semi-chip-cyan-icon)",
+  teal: "text-(--semi-chip-teal)",
+  emerald: "text-(--semi-chip-green)",
+  green: "text-(--semi-chip-green)",
+  amber: "text-(--semi-chip-amber-icon)",
+  yellow: "text-(--semi-chip-yellow-icon)",
+  orange: "text-(--semi-chip-orange)",
+  rose: "text-(--semi-chip-red)",
+  red: "text-(--semi-chip-red)",
+  pink: "text-(--semi-chip-pink)",
+  gray: "text-faint",
+};
+
+/** Solid Apple system colour with its readable text (initials avatars; tokens color-chip-*). */
+export const BADGE_SURFACE: Record<SemanticTone, string> = {
+  purple: "bg-(--semi-chip-purple) text-(--semi-chip-purple-on)",
+  violet: "bg-(--semi-chip-violet) text-(--semi-chip-violet-on)",
+  indigo: "bg-(--semi-chip-indigo) text-(--semi-chip-indigo-on)",
+  blue: "bg-(--semi-chip-blue) text-(--semi-chip-blue-on)",
+  sky: "bg-(--semi-chip-cyan) text-(--semi-chip-cyan-on)",
+  cyan: "bg-(--semi-chip-cyan) text-(--semi-chip-cyan-on)",
+  teal: "bg-(--semi-chip-teal) text-(--semi-chip-teal-on)",
+  emerald: "bg-(--semi-chip-green) text-(--semi-chip-green-on)",
+  green: "bg-(--semi-chip-green) text-(--semi-chip-green-on)",
+  amber: "bg-(--semi-chip-amber) text-(--semi-chip-amber-on)",
+  yellow: "bg-(--semi-chip-yellow) text-(--semi-chip-yellow-on)",
+  orange: "bg-(--semi-chip-orange) text-(--semi-chip-orange-on)",
+  rose: "bg-(--semi-chip-red) text-(--semi-chip-red-on)",
+  red: "bg-(--semi-chip-red) text-(--semi-chip-red-on)",
+  pink: "bg-(--semi-chip-pink) text-(--semi-chip-pink-on)",
+  gray: "bg-(--semi-chip-gray) text-(--semi-chip-gray-on)",
+};
+
 /** Tonal badge base class (12px pill, no border since #190: the tone's tint alone; TONAL_SURFACE's border colour has no width here). */
 export const BADGE_BASE = "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-chrome font-medium whitespace-nowrap";
 
@@ -171,7 +216,7 @@ export const MODAL_PANEL =
 /** Modal header row: icon/title left, close button right. Includes safe-area padding on mobile. */
 export const MODAL_HEAD = "px-5 pt-4 max-sm:pt-[max(1rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-3 shrink-0";
 /** Modal title: wraps (never cut to one line, #222); `Modal` and `Drawer` clamp it to 3 lines with an expand toggle. */
-export const MODAL_TITLE = "min-w-0 text-lead font-medium text-strong tracking-tight break-words";
+export const MODAL_TITLE = "min-w-0 text-lead font-semibold text-strong tracking-tight break-words";
 /** Modal footer: buttons right-aligned; stretched on a phone with safe-area bottom padding. */
 export const MODAL_FOOT =
   "px-5 py-3 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-divider flex items-center justify-end gap-2 shrink-0 max-sm:*:flex-1";

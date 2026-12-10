@@ -12,6 +12,7 @@ import { NewTag } from "./CountBadge";
 import { FLOATING_LAYER } from "./a11y";
 import { useSemiLocale } from "./locale";
 import { cn, FOCUS_RING } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export interface MegaMenuItem {
   id: string;
@@ -69,6 +70,7 @@ export function MegaMenu({
 }: MegaMenuProps) {
   const t = useSemiLocale();
   const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(panelRef.current));
   const [place, setPlace] = useState<Place | null>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -181,7 +183,7 @@ export function MegaMenu({
                           <NewTag />
                         )}
                       </span>
-                      {it.hint && <span className="block text-chrome text-muted truncate semi-marks">{it.hint}</span>}
+                      {it.hint && <span className="block text-chrome text-muted break-words">{it.hint}</span>}
                     </span>
                   </Link>
                 </li>

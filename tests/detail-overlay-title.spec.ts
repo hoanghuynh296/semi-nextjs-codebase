@@ -6,6 +6,8 @@ import { PRERENDER_PORT } from "../playwright.config";
 
 const URL = `http://127.0.0.1:${PRERENDER_PORT}/large-title/overlay`;
 const SIZES = { phone: { width: 390, height: 844 }, tablet: { width: 820, height: 1180 }, wide: { width: 1180, height: 820 } };
+// the large title is below 640px (1.12.0)
+const LARGE = { narrow: { width: 360, height: 740 }, phone: SIZES.phone, edge: { width: 639, height: 900 } };
 // nothing may be logged or thrown, in any test
 const test = base.extend<{ quiet: void }>({
   quiet: [async ({ page }, use) => {
@@ -73,7 +75,7 @@ async function tree(p: Page) {
 const sideways = async (p: Page) => (await scroller(p)).evaluate((s) => Math.max(s.scrollWidth - s.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth));
 const shift = (p: Page) => p.evaluate(() => new Promise<number>((r) => requestAnimationFrame(() => setTimeout(() => r((window as unknown as { shift: number }).shift)))));
 
-for (const [name, viewport] of Object.entries(SIZES))
+for (const [name, viewport] of Object.entries(LARGE))
   // null: nothing set (dense since #287); "legacy": the opt-out, as v1.4.0
   for (const size of [null, "legacy", "dense", "standard"])
     test(`${name}, ${size ?? "no text size"}: rest, half, bar, back`, async ({ page: p }) => {
@@ -114,9 +116,9 @@ for (const [name, viewport] of Object.entries(SIZES))
           });
           // the copy's box in the middle of the row, its bottom border aside (#295)
           expect(bar.off, `${mode} centred`).toBeLessThan(0.1);
-          expect(bar).toMatchObject({ hidden: "true", weight: "500", size: size !== "legacy" ? "17px" : "15px", duration: "0.15s", inside: true, one: true, from: 12 });
+          expect(bar).toMatchObject({ hidden: "true", weight: "600", size: size !== "legacy" ? "17px" : "15px", duration: "0.15s", inside: true, one: true, from: 12 });
           expect(words(bar.text)).toBe(title);
-          expect(bar.room).toBeGreaterThan(viewport.width < 400 ? 200 : 400);
+          expect(bar.room).toBeGreaterThan(viewport.width < 390 ? 150 : 200);
           expect(bar.after).toBeGreaterThanOrEqual(7.9);
         }
         expect(await shift(p), mode).toBe(0);
@@ -124,6 +126,22 @@ for (const [name, viewport] of Object.entries(SIZES))
         await expect(behind(p)).toHaveAttribute("data-large-title", "rest");
       }
     });
+
+for (const [name, viewport] of [["tablet", SIZES.tablet], ["wide", SIZES.wide]] as const)
+  test(`${name}, touch from 640px: the dialog is the one without the prop`, async ({ page: p }) => {
+    await p.setViewportSize(viewport);
+    for (const mode of ["short", "long", "node", "side"]) {
+      const shot = () => dialog(p).evaluate((el) => [...el.querySelectorAll("*")].map((e) => { const r = e.getBoundingClientRect(); return `${e.tagName} ${r.x} ${r.y} ${r.width} ${r.height}`; }));
+      await open(p, `off-${mode}`);
+      // the title's toggle appears once its text is measured: wait for two equal reads
+      let off: string[] = [];
+      await expect.poll(async () => { const last = off; off = await shot(); return JSON.stringify(last) === JSON.stringify(off); }, { intervals: [200] }).toBe(true);
+      await open(p, mode);
+      await expect.poll(shot, { message: mode }).toEqual(off);
+      await expect(dialog(p).locator("[data-bar-title], [data-detail-large-title]")).toHaveCount(0);
+      await expect(dialog(p).locator("h2")).toHaveCount(1);
+    }
+  });
 
 test("no layout shift when it opens, and nothing of it in the page's HTML", async ({ page: p }) => {
   await go(p, "long");
@@ -203,7 +221,8 @@ test("a page with no large title behind: its header shows nothing", async ({ pag
   await open(p, "short-plain");
   await collapse(p);
   await expect(behind(p)).not.toHaveAttribute("data-large-title");
-  await expect(behind(p).locator("[data-bar-title]")).toHaveCount(0);
+  // its title is watched for the crumb only: the copy is never shown
+  await expect(behind(p).locator("[data-bar-title]")).toHaveCSS("opacity", "0");
 });
 
 test("a Page with a large title inside the overlay drives neither bar", async ({ page: p }) => {
@@ -360,7 +379,7 @@ test("n / N: under 400px only for screen readers, with the option only", async (
 });
 
 test("a node title laid out as flex or grid with one long word stays in the column; other titles break where they did", async ({ page: p }) => {
-  for (const width of [320, 390, 820]) {
+  for (const width of [320, 390, 639]) {
     await p.setViewportSize({ width, height: 844 });
     for (const mode of ["flex", "grid"]) {
       await open(p, mode);
@@ -398,18 +417,18 @@ test("320px: one row, room for the title, nothing sideways", async ({ page: p })
     }
 });
 
-test.describe("a window that crosses 1024px with a mouse", () => {
+test.describe("a window that crosses 640px with a mouse", () => {
   test.use(fine);
   test("large under it, as today over it, one h2 that names the dialog on both sides", async ({ page: p }) => {
     await open(p, "long");
-    await p.setViewportSize({ width: 1000, height: 800 });
+    await p.setViewportSize({ width: 600, height: 800 });
     await state(p, "rest");
     await expect(dialog(p).locator("h2")).toHaveCount(1);
     await expect(dialog(p)).toHaveAccessibleName(words(await h2(p).textContent()));
     await collapse(p);
-    await p.setViewportSize({ width: 1023, height: 800 });
+    await p.setViewportSize({ width: 639, height: 800 });
     await state(p, "bar");
-    await p.setViewportSize({ width: 1024, height: 800 });
+    await p.setViewportSize({ width: 640, height: 800 });
     await expect(copy(p)).toHaveCount(0);
     await expect(head(p).locator("h2")).toBeVisible();
     await expect(dialog(p).locator("h2")).toHaveCount(1);
@@ -431,7 +450,7 @@ for (const theme of ["light", "dark"])
       await p.setViewportSize(viewport);
       for (const size of [null, "legacy"]) {
         await open(p, "long-side", { size, theme });
-        for (const at of ["rest", "bar"] as const) {
+        for (const at of viewport.width < 640 ? (["rest", "bar"] as const) : (["rest"] as const)) {
           if (at === "bar") await collapse(p);
           const { violations } = await new AxeBuilder({ page: p }).include("[role=dialog]").analyze();
           expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);

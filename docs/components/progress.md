@@ -51,6 +51,7 @@ Determinate or indeterminate progress bar (uploads, quotas, print progress).
 | `label` | `React.ReactNode` |  | Visible label above the bar (also its accessible name). |
 | `showValue` | `boolean` | `false` |  |
 | `size` | `'sm' \| 'md'` | `"md"` |  |
+| `animate` | `boolean` | `true` | The bar fills in and glides on value change (default true; the OS "reduce motion" setting also stops it). |
 | `className` | `string` |  |  |
 | `aria-label` | `string` |  | Accessible name when there is no string `label` (the bar's text is elsewhere). |
 

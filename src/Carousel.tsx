@@ -69,7 +69,7 @@ export function Carousel({
             go(index + (e.key === "ArrowRight" ? 1 : -1));
           }
         }}
-        className="flex gap-3 overflow-x-auto snap-x snap-mandatory overscroll-x-contain scroll-smooth rounded-card outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="flex gap-3 overflow-x-auto overflow-y-hidden snap-x snap-mandatory overscroll-x-contain scroll-smooth rounded-card outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         {slides.map((slide, i) => (
           <div
@@ -97,7 +97,7 @@ export function Carousel({
           {/* a dot is drawn 6px inside a real button box, 24 × 24 with a mouse and 44 × 44 on any touch screen (phones, tablets,
               touch laptops), no gap: neighbouring boxes touch and never overlap (no pseudo-element hit area). Many dots shrink;
               under a text size they keep 44px and wrap */}
-          <div className="mt-1 any-pointer-coarse:mt-0 flex justify-center semi-touch:flex-wrap">
+          <div className="mt-1 max-sm:any-pointer-coarse:mt-0 flex justify-center semi-touch:flex-wrap">
             {Array.from({ length: pages }, (_, i) => (
               <button
                 key={i}
@@ -105,7 +105,7 @@ export function Carousel({
                 aria-label={t.goToSlide(i + 1)}
                 aria-current={i === index || undefined}
                 onClick={() => go(i)}
-                className={cn("group/dot flex items-center justify-center h-6 min-w-6 rounded-full any-pointer-coarse:size-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)", FOCUS_RING)}
+                className={cn("group/dot flex items-center justify-center h-6 min-w-6 rounded-full max-sm:any-pointer-coarse:size-11 semi-touch:min-h-(--semi-touch-target) semi-touch:min-w-(--semi-touch-target)", FOCUS_RING)}
               >
                 <span aria-hidden className={cn("block h-1.5 rounded-full transition-all", i === index ? "w-5 bg-inverted" : "w-1.5 bg-line-hover group-hover/dot:bg-muted")} />
               </button>

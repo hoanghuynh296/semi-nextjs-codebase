@@ -1,7 +1,7 @@
 {
   "title": "Pill tabs",
   "group": "Navigation & layout",
-  "description": "Default section tabs for pages with 5+ sections or sections with icons (settings-like pages): no track, h30 round pills with 16px icons and 12px/600 labels, and one item-hover pill that slides to the active tab in 300ms ease-out.",
+  "description": "Default section tabs for pages with 5+ sections or sections with icons (settings-like pages): a quiet round track (1px divider border) with h30 round pills, 16px icons and `text-control` 400 labels, and one soft pill that slides to the active tab in 300ms ease-out.",
   "components": [
     "PillTabs"
   ],
@@ -38,7 +38,8 @@
   "notes": [
     "Keep the section in the URL with `const [tab, setTab] = useTabParam(\"mail\", { values })` (or `useFilterParams().setParams({ tab }, \"replace\")`): arrow keys replace the entry so they never stack history entries.",
     "Pass `idPrefix` when the page renders its own `role=\"tabpanel\"` below (`${idPrefix}-panel` labelled by `${idPrefix}-tab-${key}`).",
-    "When to use which: PillTabs for 5+ sections or sections with icons · SegmentedControl for 2–5 filter values shown in full with counts · TextTabs for 2–4 top-level views of a discovery or reading page · FilterChipRow for filters."
+    "When to use which: PillTabs for 5+ sections or sections with icons · SegmentedControl for 2–5 filter values shown in full with counts · TextTabs for 2–4 top-level views of a discovery or reading page · FilterChipRow for filters.",
+    "`sticky` keeps the bar at the top of the page's scroller; only where nothing else holds the top."
   ],
   "examples": [
     {

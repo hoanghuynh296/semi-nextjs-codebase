@@ -1,7 +1,7 @@
 "use client";
 
 // Big text tabs as the page heading for 2–4 top-level views of a discovery or reading page (#96, #147):
-// display face (`font-display text-tab-xl`, 24px below sm / 28px from sm, weight 400, lh 1.2, tracking -0.01em),
+// display face (`font-display text-tab-xl`, 24px below sm / 28px from sm, weight 700, lh 1.2, tracking -0.01em),
 // every tab in `text-strong`, inactive at opacity 0.2 (raised on hover / keyboard focus in 150ms), active with a 2px
 // brand underline at 6px offset under the word only, gaps 16 / 20 / 24, 28px to the intro below. WAI-ARIA tabs with
 // overflow edge cues, manual activation and sync / async onBeforeChange guards on both button and link tabs (#121).
@@ -9,14 +9,17 @@ import React, { useId } from "react";
 import Link from "next/link";
 import {
   edgesAttr,
+  stickyTabs,
   TabEdgeCue,
+  type StickyTabsProp,
   useTabActivation,
   useTabRowLayout,
   type TabActivation,
   type TabBeforeChange,
 } from "./tabUtils";
+import { useLargeTitle } from "./largeTitle";
 import type { TabChangeMeta } from "./useTabParam";
-import { cn, FOCUS_RING } from "../styles/utils";
+import { cn, FOCUS_RING, TOUCH_ROW } from "../styles/utils";
 
 export interface TextTabItem<T extends string = string> {
   key: T;
@@ -26,7 +29,7 @@ export interface TextTabItem<T extends string = string> {
   disabled?: boolean;
 }
 
-export interface TextTabsProps<T extends string = string> {
+export type TextTabsProps<T extends string = string> = {
   items: TextTabItem<T>[];
   /** The current tab (read it from the URL for linked tabs, or via `useTabParam`). */
   value: T;
@@ -40,11 +43,13 @@ export interface TextTabsProps<T extends string = string> {
   label: string;
   /** Wrap the tabs in the page's `h1` (default): they are the page heading. Set false when the page has its own h1. */
   heading?: boolean;
+  /** The page's action buttons, at the right end of the tab row (they wrap under it on a narrow screen). The tabs are the page title: no PageTitle then. */
+  actions?: React.ReactNode;
   /** The current tab's content, rendered in the tab panel (28px below the tab row by default). Omit to render content below. */
   children?: React.ReactNode;
   className?: string;
   panelClassName?: string;
-}
+} & StickyTabsProp;
 
 export function TextTabs<T extends string = string>({
   items,
@@ -54,11 +59,15 @@ export function TextTabs<T extends string = string>({
   activation = "automatic",
   label,
   heading = true,
+  actions,
   children,
   className,
   panelClassName = "pt-7",
+  sticky,
 }: TextTabsProps<T>) {
   const base = useId();
+  // the heading tabs are the page title: while they show, the route header drops the current page's crumb
+  const titleRef = useLargeTitle(heading, undefined, undefined, false);
   const itemsKey = items.map((i) => `${i.key}:${Boolean(i.disabled)}`).join("|");
   const { scrollerRef, listRef, edges, onScroll } = useTabRowLayout({
     activeSelector: '[role="tab"][aria-selected="true"]',
@@ -85,7 +94,7 @@ export function TextTabs<T extends string = string>({
         ref={scrollerRef}
         onScroll={onScroll}
         data-edges={edgesAttr(edges)}
-        className="max-w-full overflow-x-auto overscroll-x-contain no-scrollbar"
+        className="max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain no-scrollbar"
       >
         <div
           ref={listRef}
@@ -108,7 +117,7 @@ export function TextTabs<T extends string = string>({
               onClick: (e: React.MouseEvent<HTMLElement>) => onItemClick(it, e),
               onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => onItemKeyDown(it, e),
               className: cn(
-                "shrink-0 whitespace-nowrap font-display text-tab-xl font-normal text-strong rounded-control underline decoration-2 underline-offset-6 transition-hover",
+                "shrink-0 whitespace-nowrap font-display text-tab-xl font-bold text-strong rounded-control underline decoration-2 underline-offset-6 transition-hover",
                 // touch phones: a 44px tall tap target; the word stays on the row's baseline, the extra height goes above it
                 "pointer-coarse:max-sm:inline-flex pointer-coarse:max-sm:items-end pointer-coarse:max-sm:min-h-11 semi-touch:inline-flex semi-touch:items-end semi-touch:min-h-(--semi-touch-target)",
                 it.disabled ? "opacity-20 cursor-not-allowed" : "cursor-pointer",
@@ -132,14 +141,24 @@ export function TextTabs<T extends string = string>({
     </div>
   );
 
-  return (
+  // with a panel the row sticks over it; without, the whole bar sticks over what follows it
+  return stickyTabs(sticky && !hasPanel, (
     <div data-semi="TextTabs" data-text-tabs="" className={cn("mb-7 min-w-0", className)}>
-      {heading ? <h1 className="m-0 min-w-0">{list}</h1> : list}
+      {stickyTabs(sticky && hasPanel, (() => {
+        const title = heading ? <h1 ref={titleRef} className="m-0 min-w-0 max-w-full">{list}</h1> : list;
+        if (!actions) return title;
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-w-0">
+            {title}
+            <div className={cn("flex flex-wrap items-center justify-end gap-2 shrink-0 ml-auto", TOUCH_ROW)}>{actions}</div>
+          </div>
+        );
+      })())}
       {hasPanel && (
         <div role="tabpanel" id={`${base}-panel`} aria-labelledby={`${base}-tab-${current}`} tabIndex={0} className={cn("rounded-control", FOCUS_RING, panelClassName)}>
           {children}
         </div>
       )}
     </div>
-  );
+  ));
 }

@@ -2,8 +2,9 @@
 
 // A scrolling region with a fixed size (a long list in a card, a wide table, a log). Semi hides scrollbars, so the
 // region shows a line on each edge that has more content, can show a thin scrollbar, and is reachable by keyboard.
-import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useLayoutEffect, useRef, useState, useEffect } from "react";
 import { cn } from "../styles/utils";
+import { scrollFade } from "./scrollFade";
 
 export function ScrollArea({
   label,
@@ -22,6 +23,7 @@ export function ScrollArea({
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => scrollFade(ref.current));
   // scrolls starts true: the server HTML and the page before hydration keep the region focusable (it usually scrolls);
   // the first measure removes the tab stop when it does not.
   const [edges, setEdges] = useState({ top: false, bottom: false, left: false, right: false, scrolls: true });
