@@ -34,7 +34,11 @@ export function scrollFade(el: HTMLElement | null): void {
       const height = Math.min(FADE, more);
       const paint = (node: Element) => {
         if (!(node instanceof HTMLElement) || pinned.includes(node)) return;
-        if (getComputedStyle(node).display === "contents" || pinned.some((p) => node.contains(p))) {
+        const style = getComputedStyle(node);
+        // a mask covers only the element's box: content that overflows it (a flex-1 min-h-0 page column, taller than
+        // itself) would lose the fade once the box has scrolled away, so its children are masked instead
+        const spills = style.overflowY === "visible" && node.children.length > 0 && node.scrollHeight > node.clientHeight + 1;
+        if (style.display === "contents" || spills || pinned.some((p) => node.contains(p))) {
           Array.from(node.children).forEach(paint);
           return;
         }
