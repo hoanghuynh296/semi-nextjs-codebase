@@ -426,3 +426,23 @@ html[data-shell-screen] body {
   [data-folded] [data-cell-stack] > * { display: inline; margin: 0; font: inherit; color: inherit; }
   [data-folded] [data-cell-stack] > * + *::before { content: " · "; }
 }
+
+/* Continuous corners (Apple consistency): one token, --semi-corner-shape (squircle; `round` turns it off). A capsule
+   (rounded-full) keeps its round ends; a browser without corner-shape keeps the plain border-radius. */
+@supports (corner-shape: squircle) {
+  [class*="rounded-"]:not(.rounded-full) {
+    corner-shape: var(--semi-corner-shape, round);
+  }
+}
+
+/* Concentric radius: a shape inset N spacing units inside an outer shape takes the outer radius minus that inset
+   (`rounded-in-card-2` inside a card with p-2). The inset is in the spacing unit, so it follows the density like the padding does. */
+@utility rounded-in-control-* {
+  border-radius: max(0px, calc(var(--semi-radius-control) - --spacing(--value(integer))));
+}
+@utility rounded-in-card-* {
+  border-radius: max(0px, calc(var(--semi-radius-card) - --spacing(--value(integer))));
+}
+@utility rounded-in-panel-* {
+  border-radius: max(0px, calc(var(--semi-radius-panel) - --spacing(--value(integer))));
+}
