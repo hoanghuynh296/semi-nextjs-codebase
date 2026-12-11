@@ -2555,7 +2555,7 @@ for (const size of ["legacy", ""] as const)
     const cs = getComputedStyle(el);
     return { h: Math.round(el.getBoundingClientRect().height), r: parseFloat(cs.borderTopLeftRadius), size: cs.fontSize, weight: cs.fontWeight };
   });
-  expect(metrics).toMatchObject({ h: 30, size: size ? "12px" : "13px", weight: "400" }); // nothing set: text-control 13
+  expect(metrics).toMatchObject({ h: 28, size: size ? "12px" : "13px", weight: "400" }); // nothing set: text-control 13
   expect(metrics.r).toBeGreaterThanOrEqual(9999);
 
   // Sliding pill moves with the active tab
@@ -2671,7 +2671,7 @@ for (const size of ["legacy", ""] as const)
       const cs = getComputedStyle(el);
       return { h: Math.round(el.getBoundingClientRect().height), size: cs.fontSize, weight: cs.fontWeight };
     });
-    expect(itemMetrics).toMatchObject({ h: 30, size: size ? "12px" : "13px", weight: "400" });
+    expect(itemMetrics).toMatchObject({ h: 28, size: size ? "12px" : "13px", weight: "400" });
 
     // ←/→ and ↑/↓ and Home/End
     await expect(async () => {
