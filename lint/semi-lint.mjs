@@ -158,7 +158,7 @@ export const RATCHET = [
   [
     "accent-state-token",
     null,
-    "States use the neutral tokens, never the brand scale: ring-focus (focus ring), border-focus / border-field-line-focus (focused field), bg-item-hover (hover), bg-item-selected (selected item, the open record), bg-item-checked (checked rows), border-outline-line (selected / outline border). primary-N/alpha is not checked in either theme and disappears for light brands.",
+    "States use the neutral tokens, never the brand scale: outline-focus (focus outline), border-focus / border-field-line-focus (focused field), bg-item-hover (hover), bg-item-selected (selected item, the open record), bg-item-checked (checked rows), border-outline-line (selected / outline border). primary-N/alpha is not checked in either theme and disappears for light brands.",
   ],
   [
     "primary-fill",
@@ -209,7 +209,7 @@ export const RATCHET = [
   [
     "focus-hidden",
     /(?<![\w:-])outline-none\b/g,
-    "outline-none hides the focus indicator: keep FOCUS_RING (or focus-visible:ring-2 focus-visible:ring-focus; a field: focus:border-focus focus:ring-1 focus:ring-focus) on the same element.",
+    "outline-none hides the focus indicator: keep FOCUS_RING (or focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid; a field: focus:border-focus and the frame's outline) on the same element.",
   ],
   ["emoji-icon", /[\u{1F300}-\u{1FAFF}\u{1F1E6}-\u{1F1FF}]/gu, "Icons are <Icon name> (docs/ICONS.md), not emoji. A brand whose voice allows emoji in copy disables this rule in semi-lint.json."],
   [
