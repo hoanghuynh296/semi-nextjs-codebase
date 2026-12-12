@@ -827,7 +827,7 @@ for (const size of ["legacy", ""] as const)
   await expect(tip).toHaveText(/^Hộp thư(Alt\+1|⌥1)$/);
   const [t, b] = [await tip.boundingBox(), await inbox.boundingBox()];
   expect(t!.x).toBeGreaterThan(b!.x + b!.width);
-  expect((await aside.getByRole("link", { name: "Đơn hàng" }).boundingBox())!.width).toBe(34);
+  expect((await aside.getByRole("link", { name: "Đơn hàng" }).boundingBox())!.width).toBe(34); // one control wide (the rail pad follows --spacing-control)
   const create = aside.getByRole("button", { name: "Tạo mới" });
   await create.focus();
   await expect(tip).toHaveText("Tạo mới");
@@ -2532,7 +2532,7 @@ test("HintTextarea: @ and / open a listbox; arrows, Enter inserts at the caret, 
 });
 
 for (const size of ["legacy", ""] as const)
-  test(`PillTabs (#147): h30 round pills, sliding item-hover pill, tablist/tabpanel, roving focus, manual activation, guard, ?section= without history spam, overflow at 430 · ${size || "nothing set"}`, async ({ browser }) => {
+  test(`PillTabs (#147): h28 round pills, sliding item-hover pill, tablist/tabpanel, roving focus, manual activation, guard, ?section= without history spam, overflow at 430 · ${size || "nothing set"}`, async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await optOut(page, undefined, size);
   await open(page, "/components/pill-tabs/", "dark");
@@ -2555,7 +2555,7 @@ for (const size of ["legacy", ""] as const)
     const cs = getComputedStyle(el);
     return { h: Math.round(el.getBoundingClientRect().height), r: parseFloat(cs.borderTopLeftRadius), size: cs.fontSize, weight: cs.fontWeight };
   });
-  expect(metrics).toMatchObject({ h: 30, size: size ? "12px" : "13px", weight: "400" }); // nothing set: text-control 13
+  expect(metrics).toMatchObject({ h: 28, size: size ? "12px" : "13px", weight: "400" }); // 34 track − 1px border − p-0.5 (#357: concentric); nothing set: text-control 13
   expect(metrics.r).toBeGreaterThanOrEqual(9999);
 
   // Sliding pill moves with the active tab
@@ -2645,7 +2645,7 @@ for (const size of ["legacy", ""] as const)
 });
 
 for (const size of ["legacy", ""] as const)
-  test(`SegmentedControl (#147): round quiet track h38, h30 items, sliding soft pill in dark & light, counts, radiogroup arrows (←/→/↑/↓/Home/End), manual, guard, 430 overflow · ${size || "nothing set"}`, async ({ browser }) => {
+  test(`SegmentedControl (#147): round quiet track h34, h28 items, sliding soft pill in dark & light, counts, radiogroup arrows (←/→/↑/↓/Home/End), manual, guard, 430 overflow · ${size || "nothing set"}`, async ({ browser }) => {
   for (const theme of THEMES) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await optOut(page, undefined, size);
@@ -2671,7 +2671,7 @@ for (const size of ["legacy", ""] as const)
       const cs = getComputedStyle(el);
       return { h: Math.round(el.getBoundingClientRect().height), size: cs.fontSize, weight: cs.fontWeight };
     });
-    expect(itemMetrics).toMatchObject({ h: 30, size: size ? "12px" : "13px", weight: "400" });
+    expect(itemMetrics).toMatchObject({ h: 28, size: size ? "12px" : "13px", weight: "400" }); // 34 track − 1px border − p-0.5 (#357)
 
     // ←/→ and ↑/↓ and Home/End
     await expect(async () => {

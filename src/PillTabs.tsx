@@ -1,7 +1,7 @@
 "use client";
 
 // Default tabs for pages with 5+ sections or sections with icons (settings-like pages, #147): a quiet round track
-// (1px divider border, padding 3) with h30 round pills (16px icon + 4px gap + 400 label), inactive muted, active strong, with one item-hover pill that
+// (1px divider border, padding 2) with h28 round pills (16px icon + 4px gap + 400 label), inactive muted, active strong, with one item-hover pill that
 // slides in 300ms ease-out (motion-slide). Scrolls sideways with edge cues when overflowing; WAI-ARIA tablist / tab /
 // tabpanel with roving tabindex, ←/→, Home / End, manual activation and sync / async onBeforeChange guards (#121).
 import React, { useId } from "react";
