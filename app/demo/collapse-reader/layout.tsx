@@ -32,27 +32,38 @@ function useCollapsingHeader(rootRef: React.RefObject<HTMLElement | null>) {
   React.useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+    const body = root.querySelector<HTMLElement>("[data-page-body]");
     const header = root.querySelector<HTMLElement>("[data-page-header]");
-    if (!header) return;
+    const column = body?.parentElement;
+    if (!body || !header || !column) return;
+    // everything above the body in its column (the title row, the folder trigger) goes away together, and the column's own
+    // top padding shrinks to the gap the panels keep from the card's edge
+    const above = Array.from(column.children).filter((c): c is HTMLElement => c instanceof HTMLElement && c !== body && !!(c.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING));
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    header.style.transition = reduced ? "none" : "margin-top 200ms ease-out, opacity 200ms ease-out";
+    const motion = reduced ? "none" : "margin-top 200ms ease-out, opacity 200ms ease-out, padding-top 200ms ease-out";
+    for (const el of above) el.style.transition = motion;
+    column.style.transition = reduced ? "none" : "padding-top 200ms ease-out";
+    const padTop = parseFloat(getComputedStyle(column).paddingTop) || 0;
     let collapsed = false;
     let size = 0;
     const measure = () => {
-      if (collapsed) return;
-      size = header.offsetHeight + (parseFloat(getComputedStyle(header).marginBottom) || 0);
+      if (collapsed || !above.length) return;
+      size = body.getBoundingClientRect().top - above[0].getBoundingClientRect().top;
     };
     const set = (next: boolean) => {
       if (next === collapsed) return;
       measure();
       collapsed = next;
-      header.style.marginTop = next ? `${-size}px` : "0px";
-      header.style.opacity = next ? "0" : "1";
-      header.style.pointerEvents = next ? "none" : "";
+      above.forEach((el, i) => {
+        if (i === 0) el.style.marginTop = next ? `${-size}px` : "0px";
+        el.style.opacity = next ? "0" : "1";
+        el.style.pointerEvents = next ? "none" : "";
+      });
+      column.style.paddingTop = next ? "var(--spacing-group)" : `${padTop}px`;
       root.toggleAttribute("data-collapsed", next);
     };
     const ro = new ResizeObserver(measure);
-    ro.observe(header);
+    for (const el of above) ro.observe(el);
     const last = new WeakMap<Element, number>();
     const lastEvent = { t: 0 };
     const FRESH_MS = 120;
@@ -171,11 +182,6 @@ export default function CollapseReaderDemoLayout({ children }: { children: React
         fixed
         subNav={<SubNav sections={sections} activeId={folder} onSelect={setFolder} label="Thư mục" />}
         title="Hộp thư"
-        actions={
-          <Button variant="inverse" icon="plus" onClick={() => setActionLog("compose")}>
-            Soạn thư
-          </Button>
-        }
       >
         <output data-testid="reader-action-log" className="sr-only">
           {actionLog}
@@ -189,7 +195,14 @@ export default function CollapseReaderDemoLayout({ children }: { children: React
           readerLabel="Nội dung thư"
           list={[
             <div key="search" className="sticky top-0 z-sticky shrink-0 bg-card p-3">
-              <SearchPill value={q} onChange={setQ} label="Tìm thư" focusKey="/" debounce={0} />
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <SearchPill value={q} onChange={setQ} label="Tìm thư" focusKey="/" debounce={0} />
+                </div>
+                <Button variant="inverse" icon="plus" className="shrink-0" onClick={() => setActionLog("compose")}>
+                  Soạn thư
+                </Button>
+              </div>
             </div>,
             ...filtered.map((m) => (
             <Item
