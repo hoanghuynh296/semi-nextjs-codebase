@@ -1,6 +1,6 @@
 # Sticky context bar
 
-The top of a list page that pins on scroll or search focus (250ms ease-out), holds at the pin against a hard upward scroll until it stops (the next scroll up unpins), and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.
+The top of a list page that pins on scroll or search focus (250ms ease-out), holds at the pin against a hard upward scroll until it is quiet for 120ms (mouse wheel and keyboard; the next scroll up unpins; touch is native sticky only), and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.
 
 ## When to use
 
@@ -127,9 +127,10 @@ The search and filter bar of a list page, pinned to the top of the scrolling con
 
 Pin behaviour (#150):
 - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page,
-  its reader sticks beside it): the browser sticks it natively and the bar holds it at the pin on an upward scroll until that
-  scroll stops (`scrollend`, 120ms fallback): a hard fling up never unpins it, and only the next upward scroll
-  releases it. The bar never takes over the wheel; it writes `scrollTop` only to hold the pin.
+  its reader sticks beside it): the browser sticks it natively and the bar holds it at the pin on an upward mouse-wheel or keyboard scroll until
+  it has been quiet for 120ms (`scrollend` only shortens the wait): a hard fling up never unpins it, and only the next upward
+  scroll releases it. Touch, momentum and a scrollbar drag rely on native sticky alone (rule 2 is best-effort there,
+  unverified on a device). The bar never takes over the wheel.
 - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch;
   works on short lists too; chips/sort/view buttons do not pin).
 - Stays stuck across new results (filter, sort, search): the results start right under the bar.

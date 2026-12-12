@@ -568,8 +568,11 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 
 - **One scroller.** `StickyContextBar` (`pin={true}` by default) is `position: sticky` in the content card's own scroller,
   so the content keeps moving under it (wheel, trackpad, touch): sticking never stalls. An upward scroll never unpins it,
-  however hard: the page is held at the pin until that scroll stops (`scrollend`, 120ms fallback), and only the next
-  upward scroll releases it. Semi never takes over the wheel; it writes `scrollTop` only to hold the pin. Focus in its search text field (not a
+  however hard: the page is held at the pin until that scroll has been quiet for 120ms (`scrollend` only shortens the wait), and only
+  the next upward scroll releases it; a keyboard `Home` or an app `scrollTo(0)` is held the same way, and the first
+  upward scroll after the focus pin releases at once. The hold applies to mouse wheel and keyboard only: touch,
+  momentum and a scrollbar drag use native sticky alone (rule 2 is best-effort there, unverified on a device). Semi
+  never takes over the wheel. Focus in its search text field (not a
   chip, sort or view button) scrolls smoothly to the pin in 250ms (instant under reduced motion, cancelled by wheel or
   touch), with no layout shift, also on a short list.
 - **State is kept.** A filter, sort, search or data change while stuck leaves the bar stuck and starts the results right
