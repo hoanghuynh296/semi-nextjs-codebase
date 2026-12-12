@@ -331,7 +331,7 @@ export function Page({
    * Fixed pages only: a workspace of panels that scroll alone. Everything above the body (title row, sub-nav trigger, intro,
    * toolbar) collapses as soon as any panel scrolls down and opens again when a panel that is at its top is scrolled up by a
    * new gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the top does not open it). The panels grow
-   * into the freed height, and the page keeps 16px (not 24px) to its sides and bottom. Without a scrolling panel nothing
+   * into the freed height. Without a scrolling panel nothing
    * collapses.
    * @default false
    */

@@ -329,6 +329,15 @@ html[data-shell-screen] body {
 [style*="--semi-bar-top:"] [data-sticky-bar]:not([data-page-fixed] *) {
   top: var(--semi-bar-top);
 }
+/* A page whose content has two or more panels in a row (ListReaderLayout, horizontal ResizablePanels: they mark themselves
+   with data-panels) keeps 16px to its sides and bottom, the gap between the panels, instead of the page's 24px: a workspace
+   spends its width on the panels. One rule for every such page; the 32px above the header and the layouts without
+   panels are unchanged. */
+[data-page-main]:has(> [data-page-body] [data-panels]),
+[data-page-layout="work"]:has(> [data-page-body] [data-panels]) {
+  padding-inline: var(--spacing-group);
+  padding-bottom: var(--spacing-group);
+}
 /* A ListReader under the bar stays in that one scroller: the list and, in one pane, the reader are part of the page (no
    scroller of their own; the reader's header sticks under the bar). Side by side (the container widths of ListReader's
    SPLIT) the reader is a panel that sticks under the bar, as tall as the view below it, and scrolls the open record on
