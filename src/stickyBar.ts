@@ -143,6 +143,15 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       } else if (t.style.minHeight !== min) t.style.minHeight = min;
     };
 
+    /** The gap the list keeps under the bar: a reader panel sticks at that distance below the bar, so it stops moving the
+     * moment the bar sticks (it would scroll on by the gap otherwise). */
+    const measureGap = () => {
+      const layout = scroller.querySelector<HTMLElement>("[data-list-reader]");
+      if (!layout || pin === null) return;
+      const layoutTop = layout.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientTop + scroller.scrollTop;
+      setVar("--sticky-gap", `${Math.max(0, Math.round(layoutTop - (pin + getStickyTop() + bar.offsetHeight)))}px`);
+    };
+
     const measure = () => {
       setVar("--sticky-view", `${scroller.clientHeight}px`);
       // what the page keeps below a ListReader (its padding): a reader panel sticking beside the list is no taller than the
@@ -158,6 +167,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       const top = bar.getBoundingClientRect().top - stickEdge(scroller);
       // While stuck at the top of the scroller, keep the last natural offset so pin never collapses to 0.
       if (scroller.scrollTop > 0 && top <= stickyTop + 0.5 && pin !== null) return;
+      if (pin !== null) measureGap();
       if (pin === null && scroller.scrollTop > 0 && top <= stickyTop + 0.5) {
         // first measure while already stuck: read the natural offset with the bar unstuck for one layout pass
         const prev = bar.style.position;
@@ -169,6 +179,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
         pin = Math.max(0, Math.round(top + scroller.scrollTop - stickyTop));
       }
       setVar("--sticky-pin", `${pin}px`);
+      measureGap();
     };
 
     const mark = () => {
@@ -341,6 +352,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       scroller.style.removeProperty("--sticky-pin");
       scroller.style.removeProperty("--sticky-view");
       scroller.style.removeProperty("--sticky-tail");
+      scroller.style.removeProperty("--sticky-gap");
       scroller.style.removeProperty("--semi-sticky-head");
       bar.removeAttribute("data-stuck");
       bar.removeAttribute("data-searching");

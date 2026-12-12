@@ -4,7 +4,7 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
-- **Edge fade and reader panel:** the fade at the bottom of every scroller (`scrollFade`) is an overlay beside the scroller (inside it, sticky, for a sticky scroller such as the reader), painted in its surface, no longer a mask on the scrolled content, so it does not jump on a fast scroll; a reader panel beside a list under a `StickyContextBar` sits flush under the bar and runs to the bottom of the view (no 16px gaps), and the end of the list no longer pushes it up (`--sticky-tail`).
+- **Edge fade and reader panel:** the fade at the bottom of every scroller (`scrollFade`) is an overlay beside the scroller (inside it, sticky, for a sticky scroller such as the reader), painted in its surface, no longer a mask on the scrolled content, so it does not jump on a fast scroll; a reader panel beside a list under a `StickyContextBar` sticks the moment the bar sticks (at the gap the list keeps under the bar, `--sticky-gap`, so it no longer scrolls on after the bar) and runs to the bottom of the view (no 16px gaps), and the end of the list no longer pushes it up (`--sticky-tail`).
 
 - **StickyContextBar:** a hard upward scroll no longer unpins the bar: it is held at the pin on a mouse-wheel or trackpad scroll over the page (120ms without wheel events, then the next scroll up releases it); a reader beside a list scrolls alone (`overscroll-behavior: contain`); keyboard and touch use native sticky only and only the next upward scroll releases it (native sticky + a hold, no wheel takeover); fixes the blank area above the search pill in the docs example and a wrong `--sticky-pin` when first measured already scrolled.
 
