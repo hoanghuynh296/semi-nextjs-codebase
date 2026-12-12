@@ -275,23 +275,28 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       return true;
     };
     scroller.addEventListener("scrollend", onScrollEnd);
-    // The compositor paints a scroll before our scroll handler can clamp it, so a fast tick through the pin showed the
-    // title above for a frame ("peek" then pull back). When the wheel event is cancelable (a wheel tick, or the first
-    // event of a trackpad sequence) and would cross the pin, stop it and land on the pin ourselves: nothing paints above.
-    // A mid-sequence (momentum) event is not cancelable: the scroll-handler clamp below remains for it.
+    // The compositor paints a native scroll before our scroll handler can clamp it, so a hard flick up showed the title
+    // above the pin for a frame and then pulled back. So while stuck (at or below the pin) an upward wheel is applied
+    // here, on the main thread, by the delta: native scrolling never runs for it, nothing paints above the pin and
+    // nothing fights the compositor. Preventing the first event of a trackpad sequence keeps its momentum events
+    // cancelable, so the whole flick is ours; it stops at the pin and the next scroll up (after the quiet) is native.
     const onWheel = (e: WheelEvent) => {
       onMouseInput();
       if (pin === null || pin <= 0 || animating || touching || pointerDown || e.ctrlKey || !e.cancelable) return;
-      if (e.deltaY >= 0 || scroller.scrollTop < pin - 0.5) return;
+      if (e.deltaY >= 0 || e.deltaX !== 0 && Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const cur = scroller.scrollTop;
+      if (cur < pin - 0.5) return;
+      if (spent && cur <= pin + 1) return;
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
-      if (scroller.scrollTop + e.deltaY * unit >= pin) return;
-      if (spent && scroller.scrollTop <= pin + 1) return;
+      const next = Math.max(pin, cur + e.deltaY * unit);
       e.preventDefault();
-      holding = true;
-      lastTop = pin;
-      scroller.scrollTop = pin;
-      rearm();
-      mark();
+      if (next <= pin + 0.5) {
+        holding = true;
+        spent = false;
+      }
+      lastTop = next;
+      scroller.scrollTop = next;
+      if (holding) rearm();
     };
     scroller.addEventListener("wheel", onWheel, { passive: false });
     scroller.addEventListener("keydown", onMouseInput, { passive: true });

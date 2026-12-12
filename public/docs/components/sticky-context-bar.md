@@ -130,7 +130,7 @@ Pin behaviour (#150):
   its reader sticks beside it): the browser sticks it natively and the bar holds it at the pin on an upward mouse-wheel or keyboard scroll until
   it has been quiet for 120ms (`scrollend` only shortens the wait): a hard fling up never unpins it, and only the next upward
   scroll releases it. Touch, momentum and a scrollbar drag rely on native sticky alone (rule 2 is best-effort there,
-  unverified on a device). The bar never takes over the wheel.
+  unverified on a device). While stuck, an upward mouse wheel or trackpad scroll is applied by the bar itself (by its delta, stopping at the pin) so nothing paints above the pin.
 - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch;
   works on short lists too; chips/sort/view buttons do not pin).
 - Stays stuck across new results (filter, sort, search): the results start right under the bar.

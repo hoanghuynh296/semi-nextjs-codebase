@@ -572,7 +572,7 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   the next upward scroll releases it; a keyboard `Home` or an app `scrollTo(0)` is held the same way, and the first
   upward scroll after the focus pin releases at once. The hold applies to mouse wheel and keyboard only: touch,
   momentum and a scrollbar drag use native sticky alone (rule 2 is best-effort there, unverified on a device). Semi
-  never takes over the wheel. Focus in its search text field (not a
+  applies an upward wheel itself while stuck, stopping at the pin. Focus in its search text field (not a
   chip, sort or view button) scrolls smoothly to the pin in 250ms (instant under reduced motion, cancelled by wheel or
   touch), with no layout shift, also on a short list.
 - **State is kept.** A filter, sort, search or data change while stuck leaves the bar stuck and starts the results right
