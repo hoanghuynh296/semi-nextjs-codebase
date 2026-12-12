@@ -107,7 +107,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Segmented control](./components/segmented-control/) ([markdown](./docs/components/segmented-control.md)): Small single-choice filter sets shown in full (2–5 values, often with tabular-nums counts): a quiet round track (h38, 1px divider border) with h30 round segments (400) and one soft round pill sliding in 300ms ease-out. Components: SegmentedControl.
 - [Side panel](./components/side-panel/) ([markdown](./docs/components/side-panel.md)): A 320px tool panel beside a canvas that collapses to a 48px rail; SidePanelToggle is its collapse button. Components: SidePanel, SidePanelToggle.
 - [StepIndicator](./components/step-indicator/) ([markdown](./docs/components/step-indicator.md)): Where the user is in an ordered multi-step flow: done steps (reopenable), the current step, steps not reachable yet and an optional skipped one. One line that wraps from sm up; below sm "Bước 2 / 6 · Ghép cột" with a hairline bar. Components: StepIndicator.
-- [Sticky context bar](./components/sticky-context-bar/) ([markdown](./docs/components/sticky-context-bar.md)): The top of a list page that pins on scroll or search focus (250ms ease-out), holds against trackpad momentum and flings, and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md. Components: StickyContextBar, BarActions.
+- [Sticky context bar](./components/sticky-context-bar/) ([markdown](./docs/components/sticky-context-bar.md)): The top of a list page that pins on scroll or search focus (250ms ease-out), holds at the pin against a hard upward mouse-wheel or trackpad scroll (the next scroll up after 120ms unpins; keyboard and touch use native sticky only), and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md. Components: StickyContextBar, BarActions.
 - [Subpage toolbar](./components/subpage-toolbar/) ([markdown](./docs/components/subpage-toolbar.md)): The sticky row with a page's filters on the left and search, refresh and the icon-only primary action on the right: under the page title, or with the title on the same row (title). RefreshButton spins while its promise runs. Components: SubpageToolbar, RefreshButton.
 - [Tabs](./components/tabs/) ([markdown](./docs/components/tabs.md)): Switch between panels of content inside a card or dialog with underline tabs, icons and counts. Components: Tabs.
 - [Text tabs](./components/text-tabs/) ([markdown](./docs/components/text-tabs.md)): Big display tabs (`font-display text-tab-xl`, 24px below sm / 28px from sm, weight 700) for 2–4 top-level views of a discovery or reading page, as its title: every tab in strong text colour, inactive at opacity 0.2 (raised on hover in 150ms), active with a 2px brand underline at 6px offset under the word only. The page's actions sit on the same row (`actions`); no PageTitle above. Components: TextTabs.
@@ -122,7 +122,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Card](./components/card/) ([markdown](./docs/components/card.md)): The bento content card: the card surface (bg-card, separated from the page by tone: no border, no shadow, rounded-card). bordered frames a dense data view; interactive adds hover / press, active marks the selected or running item. Components: Card.
 - [Carousel](./components/carousel/) ([markdown](./docs/components/carousel.md)): Slides in a row that scroll by swipe, trackpad, arrow keys, buttons or dots (CSS scroll-snap, no library). Phones show one slide and a peek of the next. Components: Carousel.
 - [Chart](./components/chart/) ([markdown](./docs/components/chart.md)): Charts in SVG on Semi tokens, no library: BarChart (grouped or stacked columns), LineChart (optional area wash), DonutChart (parts of a whole) and Sparkline (a trend in a tile). Series use the fixed chart-1…8 colours (validated for colour-blind readers in both themes); every chart has a legend for 2+ series, a hover / keyboard tooltip and a table view. Components: BarChart, LineChart, DonutChart, Sparkline.
-- [Code block](./components/code-block/) ([markdown](./docs/components/code-block.md)): Code to read or copy: a mono block with a copy button and an optional title (file name); long lines scroll sideways. Plain text, no highlighting. Components: CodeBlock.
+- [Code block](./components/code-block/) ([markdown](./docs/components/code-block.md)): Code to read or copy: a mono block with a copy button and an optional title (file name); indentation kept, long lines scroll sideways. Syntax colours for ts, tsx, js, jsx, json, css, html, bash and python (themed tones, light and dark) from `language` or the title's extension; other text stays plain. Components: CodeBlock.
 - [Collapsible](./components/collapsible/) ([markdown](./docs/components/collapsible.md)): One section that opens and closes under its trigger row (advanced options, details of a log line). Components: Collapsible.
 - [Data table](./components/data-table/) ([markdown](./docs/components/data-table.md)): A table that sorts, filters, selects and pages rows on the client, built on Table: give it rows and columns, it keeps the state (or you control it). Components: DataTable, CellStack.
 - [Description list](./components/description-list/) ([markdown](./docs/components/description-list.md)): A record's read-only attributes as label / value pairs in a real <dl>: one label width per page, term above value in a narrow list, an empty value shown as a dash. Components: DescriptionList, DescriptionItem.
@@ -521,7 +521,7 @@ other documents point here.
    it lands on.
 9. **Colour means something.** Neutral by default; the brand marks the one main thing (rule above); status colour marks a
    status.
-10. **Scrolling is one continuous gesture, and one layer sticks.** A pinned bar never stops, jumps or flickers the page;
+10. **Scrolling is one continuous gesture, and one layer sticks.** A pinned bar never stops, jumps or flickers the page, and a hard upward scroll never unpins it;
     where something already holds the top, nothing else sticks. A cut-off scroll area or row fades at the cut edge to
     say there is more.
 11. **One look, phone first.** Every brand and app shares the neutrals, radii, control sizes and type scale (`TOKENS.md`);
@@ -852,9 +852,9 @@ Also:
 
 Inside the content card, pick one of four layouts with `<Page layout="work" | "reading" | "two-column">` (and `<ListReaderLayout>` inside `Page fixed` / `AppShell page="fixed"`; the "when to use which" table is in §0):
 
-- **Work** (`layout="work"`, default: lists, tables, workspaces): flush, no centred max-width; card padding 16 / 24 (`px-4 sm:px-6`).
+- **Work** (`layout="work"`, default: lists, tables, workspaces): flush, no centred max-width; card padding 16 / 24 (`px-4 sm:px-6`); 16 / 16 when the body holds two or more panels in a row as a direct child (`data-panels`: `ListReaderLayout`, horizontal `ResizablePanels`; one CSS rule, nothing to pass; `WorkspaceLayout` keeps 24).
 - **Reading** (`layout="reading"`: settings, explore, articles): one column centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding; pass `titleVariant="reading"` (or `<PageTitle variant="reading">`) to opt into the 44 / 500 display title (`font-display text-title-xl font-medium`).
-- **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): a sub-nav card 240px (`md:w-60`), flush left, padding 20 / 10; a 4px gap; the main card to the right edge, padding 24; no wide side padding. Below `md` the sub-nav stacks above the content. When the main card holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the main card's padding + the layout's side-by-side width (956 / 1020 / 1068px for `listWidth` sm / md / lg), the SubNav card hides and a select-like trigger at the top of the main card (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row h32, optional 16px icon actions on the right), then items (h32, `rounded-control`, padding 4 / 16, `text-control` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line. `hideSubNav` (1.5.0+) lets people hide it, see "Hidden panes".
+- **Two-column** (`layout="two-column"` + `subNav={<SubNav … />}`: an area with sub-pages or mailbox folders): a sub-nav card 240px (`md:w-60`), flush left, padding 20 / 10; a 4px gap; the main card to the right edge, padding 24 (16 with panels in a row, see Work); no wide side padding. Below `md` the sub-nav stacks above the content. When the main card holds a `ListReaderLayout`, the list and the reader get the room first (owner priority: the rail first, then the SubNav): while the page is narrower than SubNav + gap + the main card's padding + the layout's side-by-side width (956 / 1020 / 1068px for `listWidth` sm / md / lg), the SubNav card hides and a select-like trigger at the top of the main card (`data-page-subnav-trigger`: active item icon + label, `aria-haspopup="dialog"`) opens the same `SubNav` in a left `Drawer`, closed by choosing an item (#196). It is CSS (a container query on the page, `:has([data-list-width])`), so the server HTML is exact; only a `subNav` that is a `<SubNav>` element collapses. `SubNav` sections have a group label (`text-nav-label`, 10 / 500 uppercase faint, row h32, optional 16px icon actions on the right), then items (h32, `rounded-control`, padding 4 / 16, `text-control` 500, 16px icon, 2px apart; inactive muted, hover `bg-item-hover`, active `bg-item-selected text-strong`); sections split by a 1px `bg-raised` line. `hideSubNav` (1.5.0+) lets people hide it, see "Hidden panes".
 - **List + reader** (`ListReaderLayout` + `ReaderHeader`, mail, tickets, chat): a list card and a reader card, each its own scroller (`overflow-y-auto overscroll-contain`), filling the remaining column height on `Page fixed` / `AppShell page="fixed"` with zero hand-tuned `calc()`. Open item lives in `?open=` (`useDetailParam`, Back closes) and feeds `RouteHeader` breadcrumbs via `useRecordCrumb` (`recordTitle`). Side by side only while the reader keeps 360px: a container query on the layout's own width (list width + 16px + 360px: 664 / 728 / 776px for `listWidth` sm / md / lg), not the viewport, so a rail, a `SubNav` or a side panel count; below it the reader replaces the list with a Back button (#188: at 1024px with the rail and a `SubNav` the reader would have been ~270px); the Back button follows the same split (also an app's own `onBack`), and focus moves to the reader's title on open and back to the open row on Back, never to `<body>`. `className` sizes the outer container (`data-list-reader`), `gridClassName` styles the panes' grid. The container query classes live in `@semi/ui/src`, so they need the README's `@source` line for `src` (every set-up has it). `ReaderHeader` is the general pattern for every list + reader: one sticky row, wrapping title on the left (at least 70% of the row, clamped to 3 lines, a string title in full as the native tooltip; a cut title also gets a chevron toggle with `aria-expanded` that shows it whole, since touch screens never show the tooltip, #196), `[•••]` menu then one main action on the right, top-aligned, identical button height; every other action goes into `•••`. In a narrow pane, where the actions do not fit beside a 70% title, they wrap to their own row under it, on the right (flex-wrap, so it follows the pane, not the viewport). `hideList` (1.5.0+) lets people hide the list, see "Hidden panes".
 - **Hidden panes** (1.5.0+, #250; `ListReaderLayout hideList`, `Page hideSubNav`, type `PaneHideOptions`): opt-in, off by default, for pages where people read or write long records. One ghost toggle (`sidebar` icon, named "Ẩn / Hiện danh sách", "Ẩn / Hiện menu phụ") sits at the start of the pane that stays and never moves pane: in `ReaderHeader` (a row of its own without one), before the page title (a row of its own without a title). Keys: Alt / ⌥ + `\` the list, Alt / ⌥ + `[` the sub-nav, matched by key position; ignored in fields and contenteditable, while composing, in popovers, menus and open selects (also while the focus is on their trigger; an expanded disclosure does not count), while a dialog the layout is not in is open, and when the app already took the key. With several layouts on a page the one that holds the focus takes the key, the first one that shows both panes only when none holds it; one change per key press. Both work only while the panes sit side by side: narrower, Back, the stacked sub-nav and the sheet trigger are as without the prop, also when a pane was hidden before. A hidden pane is `display: none` (out of the tab order); hidden from inside (the shortcut, an option that arrives late), focus moves to the toggle; when a resize or a layout that mounts hides the focused toggle, Back, sheet trigger or a focused element of the pane, focus moves to what took its place; a focused toggle that changes its place (a title or `ReaderHeader` comes or goes) keeps the focus. The props may change while a page is open (a flag, a role, `subNav` that loads): nothing the app draws mounts again, and `defaultHidden` applies until the person or a remembered choice decides. Only when the prop itself turns off while its toggle is focused, focus is not handed over. With nothing open the list always shows and the next opening hides it again; closing a record focuses its row. Not remembered, unless the app gives a `storageKey` (per device, read after mount: a hard load of a page that stays hidden shifts once). Do not bind these keys to something else on such a page, and do not add a hide button of your own.
 
@@ -987,8 +987,13 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 ## 4e. StickyContextBar behaviour
 
 - **One scroller.** `StickyContextBar` (`pin={true}` by default) is `position: sticky` in the content card's own scroller,
-  so the content keeps moving under it in one continuous gesture (wheel, trackpad, touch): sticking never stalls, and
-  scrolling up releases it in the same gesture. Semi never touches the wheel here. Focus in its search text field (not a
+  so the content keeps moving under it (wheel, trackpad, touch): sticking never stalls. An upward mouse-wheel or trackpad
+  scroll over the page never unpins it, however hard: the bar applies it by its delta and stops at the pin (nothing paints
+  above it; a wheel the browser will not let it cancel is clamped back at the pin on the next scroll event), holds while
+  wheel events keep coming, and after 120ms without one the next upward scroll releases it (the first one after the focus
+  pin releases at once). A reader beside a list scrolls on its own (`overscroll-behavior: contain`, never handing its
+  scroll to the page) and is never touched by the bar, so only the page changes the sticky state. Keyboard (`Home`),
+  `scrollTo` and touch use native sticky alone: the bar may unpin there, unverified on a device. Focus in its search text field (not a
   chip, sort or view button) scrolls smoothly to the pin in 250ms (instant under reduced motion, cancelled by wheel or
   touch), with no layout shift, also on a short list.
 - **State is kept.** A filter, sort, search or data change while stuck leaves the bar stuck and starts the results right
@@ -996,8 +1001,8 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   reset that follows the URL write is undone. Unstuck stays unstuck. Opening or closing a record (`useDetailParam`) or switching a
   `useTabParam` tab leaves the scroll where it is.
 - **List + reader under the bar** uses that same scroller: the list flows in the page; side by side the reader sticks
-  under the bar and scrolls on its own (ordinary nested scrolling: at its end the page takes over on the next gesture,
-  and no script changes that), and with one pane the reader flows too, its header sticking under the bar. Without
+  under the bar and scrolls on its own (its overscroll stays in it: at its end the page does not take over, so a hard
+  upward scroll in the reader never unpins the bar), and with one pane the reader flows too, its header sticking under the bar. Without
   the bar (`Page fixed`) each panel keeps its own scroller (§4a). Not tried on a real iPad.
 - **One sticky layer** (principle 10). Do not add another pinned row under the bar: a `DataTable` header sticks only when
   `stickyHeader` is set (off by default; for a page with little above the table, or when the user asks), and sits under
@@ -1663,7 +1668,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | A gallery or discovery section | `SectionHeader` (title, `actions` "Xem tất cả", ‹ › `pager`) over a grid or rail of `MediaCard` (§8) |
 | Website top navigation | `NavigationMenu` (links + panels of described links; a sheet below md) |
 | Commands of a desktop-style tool | `Menubar` (Tệp · Sửa · Xem; items like `Menu`) |
-| Code to read or copy | `CodeBlock` (`title`, copy button) |
+| Code to read or copy | `CodeBlock` (`title`, `language` for syntax colours, copy button) |
 | A code a phone scans (VietQR, link) | `QRCode` (`value`, `label`, `errorCorrection`, `caption`, `copyValue`, `print` for receipts). Modules are always black on white with a 4-module quiet zone, in both themes: a documented exception, never recolour |
 | Long-form text (articles, Markdown) | `Prose` |
 | List rows | `Item` (icon / media, title, description, meta, actions, `href`) in an `ItemGroup`. `aria-label` gives a row one clear name; a locked row is `aria-disabled` with `disabledReason` (stays reachable, does nothing, no hover, #241) |
@@ -4100,10 +4105,11 @@ const SUPPLIERS = [
   { id: "s3", name: "Quế Trà My", region: "Quảng Nam" },
 ];
 
+// The columns follow the width of the container (a card needs 15rem for the text next to the actions), not the viewport.
 // Hover (or Tab into) a card: Gửi hỏi giá, Ghim and ⋯. On a touch screen only the ⋯ shows, with every action.
 export default function CardActionsGrid() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
       {SUPPLIERS.map((s) => (
         <div key={s.id} className="group relative rounded-card bg-card">
           <Item media={<IconTile name="store" tone="gray" size="md" />} title={s.name} description={s.region} onClick={() => toast({ title: `Mở ${s.name}` })} className="pr-24 rounded-card" />
@@ -10988,7 +10994,7 @@ When the layout itself is narrower than the list + 16px + a 360px reader (a cont
 a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s
 Back button), so the reader never drops below 360px (#188).
 Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,
-side by side, the reader sticks under the bar and scrolls on its own, so one gesture sticks and releases the bar.
+side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -11655,9 +11661,9 @@ export default function PageTwoColumnExample() {
 ### Page
 
 Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71):
-- `layout="work"` (default): flush, no centred max-width, card padding 16 / 24 (`px-4 sm:px-6`).
+- `layout="work"` (default): flush, no centred max-width, card padding 16 / 24 (`px-4 sm:px-6`), 16 / 16 with two or more panels in a row as the body's direct child (`data-panels`).
 - `layout="reading"`: centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding.
-- `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 24); stacks below `md`.
+- `layout="two-column"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 24, 16 with panels in a row); stacks below `md`.
 
 Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar,
 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.
@@ -13179,7 +13185,7 @@ export default function StepIndicatorStates() {
 
 # Sticky context bar
 
-The top of a list page that pins on scroll or search focus (250ms ease-out), holds against trackpad momentum and flings, and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.
+The top of a list page that pins on scroll or search focus (250ms ease-out), holds at the pin against a hard upward mouse-wheel or trackpad scroll (the next scroll up after 120ms unpins; keyboard and touch use native sticky only), and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.
 
 ## When to use
 
@@ -13306,8 +13312,10 @@ The search and filter bar of a list page, pinned to the top of the scrolling con
 
 Pin behaviour (#150):
 - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page,
-  its reader sticks beside it): the browser alone sticks and releases it, in one gesture each way (wheel, trackpad,
-  touch, momentum). The bar never handles the wheel or writes `scrollTop` while the person scrolls.
+  its reader sticks beside it): the browser sticks it natively and an upward mouse-wheel or trackpad scroll over the page is applied by the bar
+  and stops at the pin (a hard fling never unpins it; after 120ms without wheel events the next scroll up releases it). A
+  reader beside a list scrolls on its own and never changes the sticky state. Keyboard, `scrollTo` and touch use native
+  sticky only (the bar may unpin there; unverified on a device).
 - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch;
   works on short lists too; chips/sort/view buttons do not pin).
 - Stays stuck across new results (filter, sort, search): the results start right under the bar.
@@ -14665,7 +14673,7 @@ import { Card, TILE } from "@semi/ui";
 
 export default function CardStates() {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 max-w-xl">
+    <div className="grid gap-3 @lg:grid-cols-2 max-w-xl">
       <Card interactive className="space-y-2">
         <div className="text-ui font-medium text-strong">P1S · Xưởng B</div>
         <div className={`${TILE} p-2 text-ui text-body tabular-nums`}>Đầu phun 220°C · Bàn 60°C</div>
@@ -15052,11 +15060,11 @@ the label states the trend for screen readers (first, last, min, max).
 
 # Code block
 
-Code to read or copy: a mono block with a copy button and an optional title (file name); long lines scroll sideways. Plain text, no highlighting.
+Code to read or copy: a mono block with a copy button and an optional title (file name); indentation kept, long lines scroll sideways. Syntax colours for ts, tsx, js, jsx, json, css, html, bash and python (themed tones, light and dark) from `language` or the title's extension; other text stays plain.
 
 ## When to use
 
-- API keys and commands to copy, config snippets, developer docs.
+- API keys and commands to copy, config snippets, developer docs, any code a page shows.
 
 ## Use something else when
 
@@ -15092,6 +15100,35 @@ export default function CodeBlockBasic() {
 }
 ```
 
+### Syntax highlighting by language
+
+```tsx
+import { CodeBlock } from "@semi/ui";
+
+// `language` picks the colours; without it the title's extension does ("app/globals.css" → css). Unknown names stay plain.
+export default function CodeBlockLanguages() {
+  return (
+    <div className="space-y-3">
+      <CodeBlock
+        language="tsx"
+        title="app/page.tsx"
+        code={`import { Button } from "@semi/ui";
+
+export default function Page({ count = 3 }: { count?: number }) {
+  // One primary action per page
+  return <Button onClick={() => save(true)}>Save {count}</Button>;
+}`}
+      />
+      <CodeBlock language="json" title="package.json" code={`{ "name": "app", "private": true, "scripts": { "dev": "next dev" } }`} />
+      <CodeBlock title="app/globals.css" code={`@import "tailwindcss";\n.card:hover { color: var(--color-body); margin: 0 1.5rem; }`} />
+      <CodeBlock language="bash" code={`npm install --save-dev typescript # then\nnpx tsc --init`} />
+      <CodeBlock language="python" title="main.py" code={`def total(items):\n    return sum(i.price for i in items)  # plain sum`} />
+      <CodeBlock language="html" code={`<a href="/docs" class="link">Docs</a>`} />
+    </div>
+  );
+}
+```
+
 ## API
 
 ### CodeBlock
@@ -15099,12 +15136,14 @@ export default function CodeBlockBasic() {
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `code` * | `string` |  |  |
-| `title` | `string` |  |  |
+| `title` | `string` |  | File name or language above the code ("app/layout.tsx"). |
+| `language` | `string` |  | Syntax highlighting: `ts`, `tsx`, `js`, `jsx`, `json`, `css`, `html`, `bash` or `python` (aliases such as `sh`, `py`, `typescript` work). Left out, it comes from the extension of `title` ("app/globals.css" → css); with neither, or an unknown name, the code stays plain text. |
 | `className` | `string` |  |  |
 
 ## Accessibility
 
 - The block is focusable so keyboard users can scroll it; the copy button is labelled and says when it copied.
+- Colour is never the only carrier: the text is the same with or without it, and every token colour reaches 4.5:1 on the block in both themes.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/code-block/ and the types in src/ -->
 

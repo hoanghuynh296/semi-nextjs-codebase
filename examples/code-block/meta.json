@@ -1,12 +1,12 @@
 {
   "title": "Code block",
   "group": "Data display",
-  "description": "Code to read or copy: a mono block with a copy button and an optional title (file name); long lines scroll sideways. Plain text, no highlighting.",
+  "description": "Code to read or copy: a mono block with a copy button and an optional title (file name); indentation kept, long lines scroll sideways. Syntax colours for ts, tsx, js, jsx, json, css, html, bash and python (themed tones, light and dark) from `language` or the title's extension; other text stays plain.",
   "components": [
     "CodeBlock"
   ],
   "when": [
-    "API keys and commands to copy, config snippets, developer docs."
+    "API keys and commands to copy, config snippets, developer docs, any code a page shows."
   ],
   "instead": [
     {
@@ -15,12 +15,17 @@
     }
   ],
   "a11y": [
-    "The block is focusable so keyboard users can scroll it; the copy button is labelled and says when it copied."
+    "The block is focusable so keyboard users can scroll it; the copy button is labelled and says when it copied.",
+    "Colour is never the only carrier: the text is the same with or without it, and every token colour reaches 4.5:1 on the block in both themes."
   ],
   "examples": [
     {
       "file": "basic",
       "title": "With a file name"
+    },
+    {
+      "file": "languages",
+      "title": "Syntax highlighting by language"
     }
   ]
 }
