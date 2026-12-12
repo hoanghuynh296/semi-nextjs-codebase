@@ -663,8 +663,8 @@ const focusLook = (c: string) =>
         .flatMap((w) => (w === "focus-visible:ring-2" ? ["focus-visible:outline-2", "focus-visible:outline-focus", c.includes("focus-visible:ring-inset") ? "focus-visible:-outline-offset-2" : "focus-visible:outline-offset-2", "focus-visible:outline-solid"] : w === "focus-visible:ring-inset" || w === "focus-visible:ring-focus" ? [] : [w]))
         .join(" ")
     : c;
-// #357: the AppShell rows and tools moved from h-8 / w-8 to h-control / w-control (34px, 44px on touch); this comparison is about text, so the v1.4.0 strings read as the new height classes (the sizes have their own specs).
-const controlLook = (c: string) => c.split(" ").map((w) => w.replace(/(^|:)(h|w|min-h)-8$/, "$1$2-control")).join(" ");
+// #357: the AppShell rows and tools (and, below, any other string that moved) moved from h-8 / w-8 to h-control / w-control (34px, 44px on touch); this comparison is about text, so the v1.4.0 strings read as the new height classes (the sizes have their own specs).
+const controlLook = (c: string) => c.split(" ").map((w) => w.replace(/(^|:)(h|w|min-h)-[89]$/, "$1$2-control")).join(" ");
 const COMPONENT_CLASSES = Object.fromEntries(
   Object.entries(JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/component-classes-1.4.0.json"), "utf8")) as Record<string, string[]>).map(([f, l]) => [f, l.map((c) => (f === "src/AppShell.tsx" ? controlLook(focusLook(c)) : focusLook(c)))]),
 );
@@ -729,7 +729,7 @@ for (const entry of ["base", "scoped"] as const)
     };
     for (const [f, was] of SINCE_112) expect(COMPONENT_CLASSES[f].map((c) => key(words(c))), `${f}: "${was}" is not a v1.4.0 string`).toContain(key(words(focusLook(was))));
     const pairs = [
-      ...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => [f, since(f, c) ?? c, since(f, c) ?? c]).filter(([, is]) => is)),
+      ...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => { const k = since(f, c) ?? (now[f]?.has(key(words(c))) ? c : controlLook(c)); return [f, k, k]; }).filter(([, is]) => is)), // a string that moved to h-control / w-control (#357) reads as the new classes
       ...REWRITTEN,
     ];
     expect(pairs.length).toBeGreaterThan(70);
