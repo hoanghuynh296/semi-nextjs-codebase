@@ -148,8 +148,20 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
     const measureGap = () => {
       const layout = scroller.querySelector<HTMLElement>("[data-list-reader]");
       if (!layout || pin === null) return;
-      const layoutTop = layout.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientTop + scroller.scrollTop;
+      layoutTop = layout.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientTop + scroller.scrollTop;
       setVar("--sticky-gap", `${Math.max(0, Math.round(layoutTop - (pin + getStickyTop() + bar.offsetHeight)))}px`);
+      measureRoom();
+    };
+
+    /** The room a reader panel beside a list has: from where it is now (or the bar, once it sticks) to the bottom of the
+     * view. Before the bar sticks the panel sits low in the page; a fixed height would run it past the bottom of the view
+     * and hide its last lines until the page had scrolled. */
+    let layoutTop: number | null = null;
+    const measureRoom = () => {
+      if (layoutTop === null) return;
+      const view = scroller.clientHeight;
+      const stuckTop = getStickyTop() + bar.offsetHeight + (parseFloat(scroller.style.getPropertyValue("--sticky-gap")) || 0);
+      setVar("--sticky-room", `${Math.max(0, Math.floor(view - Math.max(stuckTop, layoutTop - scroller.scrollTop)))}px`);
     };
 
     const measure = () => {
@@ -282,6 +294,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
 
     const onScroll = () => {
       if (scroller.scrollTop > (pin ?? 0) + 1) free = false;
+      measureRoom();
       // Right after new results while stuck, a jump above the pin that no user input caused is the router scrolling the
       // changed route into view (Next does on a history write): put the bar back.
       if (pin !== null && performance.now() < holdUntil && scroller.scrollTop < pin - 1) {
@@ -353,6 +366,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       scroller.style.removeProperty("--sticky-view");
       scroller.style.removeProperty("--sticky-tail");
       scroller.style.removeProperty("--sticky-gap");
+      scroller.style.removeProperty("--sticky-room");
       scroller.style.removeProperty("--semi-sticky-head");
       bar.removeAttribute("data-stuck");
       bar.removeAttribute("data-searching");

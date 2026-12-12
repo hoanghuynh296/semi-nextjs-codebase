@@ -358,7 +358,7 @@ html[data-shell-screen] body {
     /* sticks the moment the bar sticks (--sticky-gap: the gap the list keeps under the bar, so the panel does not scroll on
        after the bar), down to the bottom of the view: the page's bottom padding (--sticky-tail, src/stickyBar.ts) is
        taken back by the margin, so the end of the list never pushes the panel up */
-    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - var(--sticky-gap, 0px));
+    max-height: var(--sticky-room, calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - var(--sticky-gap, 0px)));
     margin-bottom: calc(-1 * var(--sticky-tail, 0px));
     overflow-y: auto;
   }
@@ -374,7 +374,7 @@ html[data-shell-screen] body {
     /* sticks the moment the bar sticks (--sticky-gap: the gap the list keeps under the bar, so the panel does not scroll on
        after the bar), down to the bottom of the view: the page's bottom padding (--sticky-tail, src/stickyBar.ts) is
        taken back by the margin, so the end of the list never pushes the panel up */
-    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - var(--sticky-gap, 0px));
+    max-height: var(--sticky-room, calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - var(--sticky-gap, 0px)));
     margin-bottom: calc(-1 * var(--sticky-tail, 0px));
     overflow-y: auto;
   }
@@ -390,7 +390,7 @@ html[data-shell-screen] body {
     /* sticks the moment the bar sticks (--sticky-gap: the gap the list keeps under the bar, so the panel does not scroll on
        after the bar), down to the bottom of the view: the page's bottom padding (--sticky-tail, src/stickyBar.ts) is
        taken back by the margin, so the end of the list never pushes the panel up */
-    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - var(--sticky-gap, 0px));
+    max-height: var(--sticky-room, calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - var(--sticky-gap, 0px)));
     margin-bottom: calc(-1 * var(--sticky-tail, 0px));
     overflow-y: auto;
   }
