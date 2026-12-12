@@ -136,13 +136,13 @@ export function ToolCall({
       </button>
       <div id={id} hidden={!open} className="border-t border-divider p-3 space-y-3">
         {title && <div className="text-chrome text-muted break-all">{name}</div>}
-        {input !== undefined && <CodeBlock title={t.toolInput} code={asText(input)} />}
+        {input !== undefined && <CodeBlock title={t.toolInput} code={asText(input)} language={typeof input === "string" ? undefined : "json"} />}
         {status === "error" && error ? (
           <div role="alert" className={cn("rounded-control border px-3 py-2 text-ui text-body", STATUS_ICON.danger.surface)}>
             {error}
           </div>
         ) : (
-          output !== undefined && <CodeBlock title={t.toolOutput} code={asText(output)} />
+          output !== undefined && <CodeBlock title={t.toolOutput} code={asText(output)} language={typeof output === "string" ? undefined : "json"} />
         )}
         {children}
       </div>

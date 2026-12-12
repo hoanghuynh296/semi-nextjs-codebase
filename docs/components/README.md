@@ -104,7 +104,7 @@ example, keep its imports from `@semi/ui`. Generated from `examples/` and the ty
 | [Card](card.md) | `Card` | Group the content of a page in cards; nested facts in TILE (bg-card-field). |
 | [Carousel](carousel.md) | `Carousel` | Product photos, featured items, onboarding steps. |
 | [Chart](chart.md) | `BarChart`, `LineChart`, `DonutChart`, `Sparkline` | Compare categories (BarChart), show change over time (LineChart), parts of a whole with ≤ 5 parts (DonutChart), a trend next to a KPI (Sparkline). |
-| [Code block](code-block.md) | `CodeBlock` | API keys and commands to copy, config snippets, developer docs. |
+| [Code block](code-block.md) | `CodeBlock` | API keys and commands to copy, config snippets, developer docs, any code a page shows. |
 | [Collapsible](collapsible.md) | `Collapsible` | Hide rarely used options (“Tuỳ chọn khác”), long details. |
 | [Data table](data-table.md) | `DataTable`, `CellStack` | Admin lists: orders, customers, inventory, logs — sort by a column, search, act on several rows. |
 | [Description list](description-list.md) | `DescriptionList`, `DescriptionItem` | Show the details of one record (order, customer, invoice, device, print job settings, product specs) as label / value pairs. |

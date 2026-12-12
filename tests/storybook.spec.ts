@@ -3116,3 +3116,38 @@ test("search fields are capsules (#357): SearchPill and the RouteHeaderBanner fi
   expect(await banner.evaluate((el) => el.getBoundingClientRect().height)).toBe(34);
   expect(await banner.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(9999);
 });
+
+test("a page with panels in a row (data-panels) keeps 16px to its sides and bottom, one without keeps 24px (#368)", async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await open(page, "/demo/list-reader/", "light");
+  await expect(page.locator("[data-list-reader][data-panels]")).toBeVisible();
+  const pad = () => page.locator("[data-page-main]").evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { l: parseFloat(cs.paddingLeft), r: parseFloat(cs.paddingRight), b: parseFloat(cs.paddingBottom), t: parseFloat(cs.paddingTop) };
+  });
+  const withPanels = await pad();
+  expect([withPanels.l, withPanels.r, withPanels.b]).toEqual([16, 16, 16]);
+  // the same page without the mark falls back to the page's own 24px; the top is untouched by the rule
+  await page.locator("[data-list-reader]").evaluate((el) => el.removeAttribute("data-panels"));
+  const without = await pad();
+  expect([without.l, without.r, without.b]).toEqual([24, 24, 24]);
+  expect(without.t).toBe(withPanels.t);
+  await page.context().close();
+});
+
+test("panels in a row: stays 16px in one pane and on a phone, nothing bleeds past the viewport (#368)", async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 700, height: 900 } })).newPage();
+  await open(page, "/demo/list-reader/", "light");
+  await expect(page.locator("[data-list-reader][data-panels]")).toBeAttached();
+  for (const width of [700, 430]) {
+    await page.setViewportSize({ width, height: 900 });
+    const sides = await page.locator("[data-page-main]").evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return [parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight), parseFloat(cs.paddingBottom)];
+    });
+    expect(sides).toEqual([16, 16, 16]);
+    // nothing bleeds past the viewport (a search row's negative margin follows the 16px)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await page.close();
+});
