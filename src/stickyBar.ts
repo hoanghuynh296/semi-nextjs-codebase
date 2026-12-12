@@ -280,15 +280,12 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
     // here, on the main thread, by the delta: native scrolling never runs for it, nothing paints above the pin and
     // nothing fights the compositor. Preventing the first event of a trackpad sequence keeps its momentum events
     // cancelable, so the whole flick is ours; it stops at the pin and the next scroll up (after the quiet) is native.
-    /** The nearest scrollable box between the wheel target and the page scroller: "up" when it can scroll up itself,
-     * "top" when it is at its top (the wheel chains to the page), null when there is none. */
-    const innerScrollerAbove = (target: EventTarget | null): "up" | "top" | null => {
+    /** The nearest scrollable box between the wheel target and the page scroller (a reader beside a list), if any. */
+    const innerScrollerAbove = (target: EventTarget | null): HTMLElement | null => {
       let el = target instanceof Element ? target : null;
       while (el && el !== scroller) {
         const oy = getComputedStyle(el).overflowY;
-        if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1) {
-          return el.scrollTop > 0 ? "up" : "top";
-        }
+        if (el instanceof HTMLElement && (oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1) return el;
         el = el.parentElement;
       }
       return null;
@@ -296,23 +293,33 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
     const onWheel = (e: WheelEvent) => {
       onMouseInput();
       if (pin === null || pin <= 0 || animating || touching || pointerDown || e.ctrlKey || !e.cancelable) return;
-      if (e.deltaY >= 0 || e.deltaX !== 0 && Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      // an inner scroller under the pointer (the reader beside a list) that can still go up gets the wheel, natively
-      const inner = innerScrollerAbove(e.target);
-      if (inner === "up") return;
+      if (e.deltaY >= 0 || (e.deltaX !== 0 && Math.abs(e.deltaX) > Math.abs(e.deltaY))) return;
       const cur = scroller.scrollTop;
       if (cur < pin - 0.5) return;
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
-      if (spent && cur <= pin + 1) {
-        // released at the pin: from an inner scroller at its top the page must still scroll up (no wheel chaining mid-gesture)
-        if (inner === "top") {
+      let delta = e.deltaY * unit;
+      // An inner scroller under the pointer takes the wheel first, and what it cannot use goes on to the page in the same
+      // gesture: scrolling up over a reader must also bring the page back, as over the list.
+      const inner = innerScrollerAbove(e.target);
+      if (inner) {
+        const use = Math.min(inner.scrollTop, -delta);
+        if (use > 0) inner.scrollTop -= use;
+        delta += use;
+        if (delta === 0) {
           e.preventDefault();
-          lastTop = Math.max(0, cur + e.deltaY * unit);
+          return;
+        }
+      }
+      if (spent && cur <= pin + 1) {
+        // released at the pin: a wheel over an inner scroller is ours too (no native chaining mid-gesture)
+        if (inner) {
+          e.preventDefault();
+          lastTop = Math.max(0, cur + delta);
           scroller.scrollTop = lastTop;
         }
         return;
       }
-      const next = Math.max(pin, cur + e.deltaY * unit);
+      const next = Math.max(pin, cur + delta);
       e.preventDefault();
       if (next <= pin + 0.5) {
         holding = true;
