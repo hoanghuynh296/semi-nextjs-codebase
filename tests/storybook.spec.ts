@@ -3119,7 +3119,7 @@ test("a page with panels in a row (data-panels) keeps 16px to its sides and bott
   await page.context().close();
 });
 
-test("panels in a row: stays 16px in one pane and on a phone, vertical or single ResizablePanels do not mark the page (#368)", async ({ browser }) => {
+test("panels in a row: stays 16px in one pane and on a phone, nothing bleeds past the viewport (#368)", async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 700, height: 900 } })).newPage();
   await open(page, "/demo/list-reader/", "light");
   await expect(page.locator("[data-list-reader][data-panels]")).toBeAttached();
