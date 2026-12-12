@@ -56,3 +56,11 @@ test("unterminated input does not hang and stays lossless", () => {
 test("every token type has a themed text utility (no raw colour)", () => {
   for (const cls of Object.values(TOKEN_CLASS)) assert.match(cls, /^text-(muted|body|tone-[a-z]+)$/);
 });
+
+test("identifier lookahead stays fast on a long one-line input, and tsx tags need no lookbehind", () => {
+  const t = Date.now();
+  highlight("a:".repeat(19_000), "css");
+  assert.ok(Date.now() - t < 1500);
+  assert.ok(types("const a: Array<string> = <B />;", "tsx").includes("tag:<B"));
+  assert.ok(!types("const a: Array<string> = 1;", "tsx").includes("tag:<string"));
+});

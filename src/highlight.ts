@@ -28,8 +28,10 @@ export function resolveLanguage(language?: string, title?: string): string | nul
 const MAX_CHARS = 40_000;
 
 const sticky = (re: RegExp) => new RegExp(re.source, re.flags.replace("y", "") + "y");
+const stickyCache = new Map<RegExp, RegExp>();
 const after = (code: string, end: number, re: RegExp) => {
-  const r = sticky(re);
+  let r = stickyCache.get(re);
+  if (!r) stickyCache.set(re, (r = sticky(re)));
   r.lastIndex = end;
   return r.test(code);
 };
@@ -50,7 +52,7 @@ const jsIdent: Classify = (t, code, end) => {
 const jsRules = (jsx: boolean): Rule[] => [
   r(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/, "comment"),
   r(/"(?:[^"\\\n]|\\[\s\S])*"?|'(?:[^'\\\n]|\\[\s\S])*'?|`(?:[^`\\]|\\[\s\S])*`?/, "string"),
-  ...(jsx ? [r(/(?<![\w)\]])<\/?(?=[A-Za-z])[\w.]*/, "tag"), r(/[\w-]+(?==["{])/, "attr", (_s, c, p) => /\s/.test(c[p - 1] ?? ""))] : []),
+  ...(jsx ? [r(/<\/?(?=[A-Za-z])[\w.]*/, "tag", (_s, c, p) => !/[\w)\]]/.test(c[p - 1] ?? "")), r(/[\w-]+(?==["{])/, "attr", (_s, c, p) => /\s/.test(c[p - 1] ?? ""))] : []),
   r(/0[xX][\da-fA-F_]+n?|0[bB][01_]+n?|\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?n?/, "number", (_s, c, p) => !/[\w$]/.test(c[p - 1] ?? "")),
   r(/[A-Za-z_$][\w$]*/, jsIdent),
   r(/[{}()[\];,.:?<>=!+\-*/%&|^~@]+/, "punct"),
