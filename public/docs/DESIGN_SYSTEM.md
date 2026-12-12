@@ -101,7 +101,7 @@ other documents point here.
    it lands on.
 9. **Colour means something.** Neutral by default; the brand marks the one main thing (rule above); status colour marks a
    status.
-10. **Scrolling is one continuous gesture, and one layer sticks.** A pinned bar never stops, jumps or flickers the page;
+10. **Scrolling is one continuous gesture, and one layer sticks.** A pinned bar never stops, jumps or flickers the page, and a hard upward scroll never unpins it;
     where something already holds the top, nothing else sticks. A cut-off scroll area or row fades at the cut edge to
     say there is more.
 11. **One look, phone first.** Every brand and app shares the neutrals, radii, control sizes and type scale (`TOKENS.md`);
@@ -567,8 +567,13 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 ## 4e. StickyContextBar behaviour
 
 - **One scroller.** `StickyContextBar` (`pin={true}` by default) is `position: sticky` in the content card's own scroller,
-  so the content keeps moving under it in one continuous gesture (wheel, trackpad, touch): sticking never stalls, and
-  scrolling up releases it in the same gesture. Semi never touches the wheel here. Focus in its search text field (not a
+  so the content keeps moving under it (wheel, trackpad, touch): sticking never stalls. An upward mouse-wheel or trackpad
+  scroll over the page never unpins it, however hard: the bar applies it by its delta and stops at the pin (nothing paints
+  above it; a wheel the browser will not let it cancel is clamped back at the pin on the next scroll event), holds while
+  wheel events keep coming, and after 120ms without one the next upward scroll releases it (the first one after the focus
+  pin releases at once). A reader beside a list scrolls on its own (`overscroll-behavior: contain`, never handing its
+  scroll to the page) and is never touched by the bar, so only the page changes the sticky state. Keyboard (`Home`),
+  `scrollTo` and touch use native sticky alone: the bar may unpin there, unverified on a device. Focus in its search text field (not a
   chip, sort or view button) scrolls smoothly to the pin in 250ms (instant under reduced motion, cancelled by wheel or
   touch), with no layout shift, also on a short list.
 - **State is kept.** A filter, sort, search or data change while stuck leaves the bar stuck and starts the results right
@@ -576,8 +581,8 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   reset that follows the URL write is undone. Unstuck stays unstuck. Opening or closing a record (`useDetailParam`) or switching a
   `useTabParam` tab leaves the scroll where it is.
 - **List + reader under the bar** uses that same scroller: the list flows in the page; side by side the reader sticks
-  under the bar and scrolls on its own (ordinary nested scrolling: at its end the page takes over on the next gesture,
-  and no script changes that), and with one pane the reader flows too, its header sticking under the bar. Without
+  under the bar and scrolls on its own (its overscroll stays in it: at its end the page does not take over, so a hard
+  upward scroll in the reader never unpins the bar), and with one pane the reader flows too, its header sticking under the bar. Without
   the bar (`Page fixed`) each panel keeps its own scroller (§4a). Not tried on a real iPad.
 - **One sticky layer** (principle 10). Do not add another pinned row under the bar: a `DataTable` header sticks only when
   `stickyHeader` is set (off by default; for a page with little above the table, or when the user asks), and sits under

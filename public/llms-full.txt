@@ -107,7 +107,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Segmented control](./components/segmented-control/) ([markdown](./docs/components/segmented-control.md)): Small single-choice filter sets shown in full (2–5 values, often with tabular-nums counts): a quiet round track (h38, 1px divider border) with h30 round segments (400) and one soft round pill sliding in 300ms ease-out. Components: SegmentedControl.
 - [Side panel](./components/side-panel/) ([markdown](./docs/components/side-panel.md)): A 320px tool panel beside a canvas that collapses to a 48px rail; SidePanelToggle is its collapse button. Components: SidePanel, SidePanelToggle.
 - [StepIndicator](./components/step-indicator/) ([markdown](./docs/components/step-indicator.md)): Where the user is in an ordered multi-step flow: done steps (reopenable), the current step, steps not reachable yet and an optional skipped one. One line that wraps from sm up; below sm "Bước 2 / 6 · Ghép cột" with a hairline bar. Components: StepIndicator.
-- [Sticky context bar](./components/sticky-context-bar/) ([markdown](./docs/components/sticky-context-bar.md)): The top of a list page that pins on scroll or search focus (250ms ease-out), holds against trackpad momentum and flings, and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md. Components: StickyContextBar, BarActions.
+- [Sticky context bar](./components/sticky-context-bar/) ([markdown](./docs/components/sticky-context-bar.md)): The top of a list page that pins on scroll or search focus (250ms ease-out), holds at the pin against a hard upward mouse-wheel or trackpad scroll (the next scroll up after 120ms unpins; keyboard and touch use native sticky only), and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md. Components: StickyContextBar, BarActions.
 - [Subpage toolbar](./components/subpage-toolbar/) ([markdown](./docs/components/subpage-toolbar.md)): The sticky row with a page's filters on the left and search, refresh and the icon-only primary action on the right: under the page title, or with the title on the same row (title). RefreshButton spins while its promise runs. Components: SubpageToolbar, RefreshButton.
 - [Tabs](./components/tabs/) ([markdown](./docs/components/tabs.md)): Switch between panels of content inside a card or dialog with underline tabs, icons and counts. Components: Tabs.
 - [Text tabs](./components/text-tabs/) ([markdown](./docs/components/text-tabs.md)): Big display tabs (`font-display text-tab-xl`, 24px below sm / 28px from sm, weight 700) for 2–4 top-level views of a discovery or reading page, as its title: every tab in strong text colour, inactive at opacity 0.2 (raised on hover in 150ms), active with a 2px brand underline at 6px offset under the word only. The page's actions sit on the same row (`actions`); no PageTitle above. Components: TextTabs.
@@ -521,7 +521,7 @@ other documents point here.
    it lands on.
 9. **Colour means something.** Neutral by default; the brand marks the one main thing (rule above); status colour marks a
    status.
-10. **Scrolling is one continuous gesture, and one layer sticks.** A pinned bar never stops, jumps or flickers the page;
+10. **Scrolling is one continuous gesture, and one layer sticks.** A pinned bar never stops, jumps or flickers the page, and a hard upward scroll never unpins it;
     where something already holds the top, nothing else sticks. A cut-off scroll area or row fades at the cut edge to
     say there is more.
 11. **One look, phone first.** Every brand and app shares the neutrals, radii, control sizes and type scale (`TOKENS.md`);
@@ -987,8 +987,13 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 ## 4e. StickyContextBar behaviour
 
 - **One scroller.** `StickyContextBar` (`pin={true}` by default) is `position: sticky` in the content card's own scroller,
-  so the content keeps moving under it in one continuous gesture (wheel, trackpad, touch): sticking never stalls, and
-  scrolling up releases it in the same gesture. Semi never touches the wheel here. Focus in its search text field (not a
+  so the content keeps moving under it (wheel, trackpad, touch): sticking never stalls. An upward mouse-wheel or trackpad
+  scroll over the page never unpins it, however hard: the bar applies it by its delta and stops at the pin (nothing paints
+  above it; a wheel the browser will not let it cancel is clamped back at the pin on the next scroll event), holds while
+  wheel events keep coming, and after 120ms without one the next upward scroll releases it (the first one after the focus
+  pin releases at once). A reader beside a list scrolls on its own (`overscroll-behavior: contain`, never handing its
+  scroll to the page) and is never touched by the bar, so only the page changes the sticky state. Keyboard (`Home`),
+  `scrollTo` and touch use native sticky alone: the bar may unpin there, unverified on a device. Focus in its search text field (not a
   chip, sort or view button) scrolls smoothly to the pin in 250ms (instant under reduced motion, cancelled by wheel or
   touch), with no layout shift, also on a short list.
 - **State is kept.** A filter, sort, search or data change while stuck leaves the bar stuck and starts the results right
@@ -996,8 +1001,8 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
   reset that follows the URL write is undone. Unstuck stays unstuck. Opening or closing a record (`useDetailParam`) or switching a
   `useTabParam` tab leaves the scroll where it is.
 - **List + reader under the bar** uses that same scroller: the list flows in the page; side by side the reader sticks
-  under the bar and scrolls on its own (ordinary nested scrolling: at its end the page takes over on the next gesture,
-  and no script changes that), and with one pane the reader flows too, its header sticking under the bar. Without
+  under the bar and scrolls on its own (its overscroll stays in it: at its end the page does not take over, so a hard
+  upward scroll in the reader never unpins the bar), and with one pane the reader flows too, its header sticking under the bar. Without
   the bar (`Page fixed`) each panel keeps its own scroller (§4a). Not tried on a real iPad.
 - **One sticky layer** (principle 10). Do not add another pinned row under the bar: a `DataTable` header sticks only when
   `stickyHeader` is set (off by default; for a page with little above the table, or when the user asks), and sits under
@@ -10988,7 +10993,7 @@ When the layout itself is narrower than the list + 16px + a 360px reader (a cont
 a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s
 Back button), so the reader never drops below 360px (#188).
 Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and,
-side by side, the reader sticks under the bar and scrolls on its own, so one gesture sticks and releases the bar.
+side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll.
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
@@ -13179,7 +13184,7 @@ export default function StepIndicatorStates() {
 
 # Sticky context bar
 
-The top of a list page that pins on scroll or search focus (250ms ease-out), holds against trackpad momentum and flings, and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.
+The top of a list page that pins on scroll or search focus (250ms ease-out), holds at the pin against a hard upward mouse-wheel or trackpad scroll (the next scroll up after 120ms unpins; keyboard and touch use native sticky only), and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.
 
 ## When to use
 
@@ -13306,8 +13311,10 @@ The search and filter bar of a list page, pinned to the top of the scrolling con
 
 Pin behaviour (#150):
 - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page,
-  its reader sticks beside it): the browser alone sticks and releases it, in one gesture each way (wheel, trackpad,
-  touch, momentum). The bar never handles the wheel or writes `scrollTop` while the person scrolls.
+  its reader sticks beside it): the browser sticks it natively and an upward mouse-wheel or trackpad scroll over the page is applied by the bar
+  and stops at the pin (a hard fling never unpins it; after 120ms without wheel events the next scroll up releases it). A
+  reader beside a list scrolls on its own and never changes the sticky state. Keyboard, `scrollTo` and touch use native
+  sticky only (the bar may unpin there; unverified on a device).
 - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch;
   works on short lists too; chips/sort/view buttons do not pin).
 - Stays stuck across new results (filter, sort, search): the results start right under the bar.
