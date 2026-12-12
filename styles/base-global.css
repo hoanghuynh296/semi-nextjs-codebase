@@ -377,10 +377,8 @@ html[data-shell-screen] body {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition:
-    opacity var(--motion-hover, 150ms ease-in-out),
-    max-width var(--motion-hover, 150ms ease-in-out),
-    visibility 0s linear 150ms;
+  /* leaving is instant: once out of flow (position: absolute) the actions would fade out in the pill's left corner */
+  transition: none;
 }
 [data-sticky-bar][data-stuck]:not([data-searching]) .semi-bar-actions {
   position: static;
@@ -396,7 +394,6 @@ html[data-shell-screen] body {
     visibility 0s;
 }
 @media (prefers-reduced-motion: reduce) {
-  .semi-bar-actions,
   [data-sticky-bar][data-stuck]:not([data-searching]) .semi-bar-actions {
     transition: opacity var(--motion-hover, 150ms ease-in-out), visibility 0s;
   }
