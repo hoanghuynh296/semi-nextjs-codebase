@@ -1189,10 +1189,11 @@
       "kind": "component",
       "module": "src/CodeBlock.tsx",
       "client": true,
-      "summary": "Code to read or copy: a mono block with a copy button, an optional title (file name, language) and wrapping off, so long lines scroll sideways.",
+      "summary": "Code to read or copy: a mono block with a copy button, an optional title (file name, language) and wrapping off, so long lines scroll sideways, indentation kept.",
       "props": [
         "code",
         "title",
+        "language",
         "className"
       ],
       "doc": "docs/components/code-block.md"
@@ -2016,7 +2017,7 @@
       "kind": "component",
       "module": "src/ListReader.tsx",
       "client": true,
-      "summary": "List + reader layout (#149, #118): a list card on the left and a reader card on the right, each its own independent scroll container (`overflow-y-auto overscroll-contain`), filling the remaining height of `AppShell page=\"fixed\"` / `Page fixed` with zero hand-tuned `calc()`. Drive `open` and `onClose` from `useDetailParam()` (`?open=`, Back closes); pass `recordTitle` to add the open record to `RouteHeader` breadcrumbs via `useRecordCrumb`. When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail, a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s Back button), so the reader never drops below 360px (#188). Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and, side by side, the reader sticks under the bar and scrolls on its own, so one gesture sticks and releases the bar.",
+      "summary": "List + reader layout (#149, #118): a list card on the left and a reader card on the right, each its own independent scroll container (`overflow-y-auto overscroll-contain`), filling the remaining height of `AppShell page=\"fixed\"` / `Page fixed` with zero hand-tuned `calc()`. Drive `open` and `onClose` from `useDetailParam()` (`?open=`, Back closes); pass `recordTitle` to add the open record to `RouteHeader` breadcrumbs via `useRecordCrumb`. When the layout itself is narrower than the list + 16px + a 360px reader (a container query, not the viewport: a rail, a sub-nav or a side panel all count), opening an item swaps the reader in place of the list (with `ReaderHeader`'s Back button), so the reader never drops below 360px (#188). Under a `StickyContextBar` (a scrolling page) the layout stays in the page's one scroller: the list flows in it and, side by side, the reader sticks under the bar and scrolls on its own, so the bar sticks natively and is held at the pin on an upward scroll.",
       "props": [
         "list",
         "reader",
@@ -2330,7 +2331,7 @@
       "kind": "component",
       "module": "src/Page.tsx",
       "client": true,
-      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): - `layout=\"work\"` (default): flush, no centred max-width, card padding 16 / 24 (`px-4 sm:px-6`). - `layout=\"reading\"`: centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding. - `layout=\"two-column\"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 24); stacks below `md`. Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
+      "summary": "Shared 1.0 page anatomy and layout inside `AppShell`'s content card (#149, #71): - `layout=\"work\"` (default): flush, no centred max-width, card padding 16 / 24 (`px-4 sm:px-6`), 16 / 16 with two or more panels in a row as the body's direct child (`data-panels`). - `layout=\"reading\"`: centred at max 1536px (`max-w-screen-2xl`) inside 16px card padding, 64px bottom padding. - `layout=\"two-column\"`: 240px (`md:w-60`) sub-nav card + 4px gap + main card (padding 24, 16 with panels in a row); stacks below `md`. Owns the vertical rhythm from the card top (32px to the header block, 28px from title or tabs to intro / toolbar, 16px from filter toolbar to list, 32px between content blocks), so pages set no margins on those joins.",
       "props": [
         "layout",
         "fixed",
@@ -2654,7 +2655,7 @@
       "kind": "component",
       "module": "src/SearchPill.tsx",
       "client": true,
-      "summary": "The search and filter bar of a list page, pinned to the top of the scrolling content while the rows scroll under it. Pin behaviour (#150): - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page, its reader sticks beside it): the browser alone sticks and releases it, in one gesture each way (wheel, trackpad, touch, momentum). The bar never handles the wheel or writes `scrollTop` while the person scrolls. - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch; works on short lists too; chips/sort/view buttons do not pin). - Stays stuck across new results (filter, sort, search): the results start right under the bar. - Exposes `data-stuck` and `data-searching` on the bar and `--sticky-pin` / `--sticky-view` on the scroller, clearing them on unmount. The pin and `data-stuck` are measured from the scroller's padding edge (where sticky children stick).",
+      "summary": "The search and filter bar of a list page, pinned to the top of the scrolling content while the rows scroll under it. Pin behaviour (#150): - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page, its reader sticks beside it): the browser sticks it natively and an upward mouse-wheel or trackpad scroll over the page is applied by the bar and stops at the pin (a hard fling never unpins it; after 120ms without wheel events the next scroll up releases it). A reader beside a list scrolls on its own and never changes the sticky state. Keyboard, `scrollTo` and touch use native sticky only (the bar may unpin there; unverified on a device). - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch; works on short lists too; chips/sort/view buttons do not pin). - Stays stuck across new results (filter, sort, search): the results start right under the bar. - Exposes `data-stuck` and `data-searching` on the bar and `--sticky-pin` / `--sticky-view` on the scroller, clearing them on unmount. The pin and `data-stuck` are measured from the scroller's padding edge (where sticky children stick).",
       "props": [
         "children",
         "label",
