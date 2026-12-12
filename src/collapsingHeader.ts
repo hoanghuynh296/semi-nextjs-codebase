@@ -6,8 +6,8 @@
 // without scroll input, so momentum that just arrived at the top does not open it).
 //
 // Rules that keep it safe:
-// - only a person collapses it (wheel, touch, scroll keys on a focused scroller, dragging a scrollbar; a click on a row is
-//   not): a scroll the app starts
+// - only a person collapses it (wheel, touch, scroll keys on a focused scroller, dragging a scrollbar; a click or a tap on a row is
+//   not; an overlay scrollbar, which has no width, is wheel / touch only): a scroll the app starts
 //   (`scrollIntoView` on a selected row, `scrollTo`) never does;
 // - it collapses only when a panel still scrolls after the panels have grown into the freed height, and it opens by
 //   itself when no panel scrolls any more (content fits, a search left a short list, the window grew): no stuck state;
@@ -169,12 +169,12 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
     let touchY = 0;
     let touchAtTop = false; // the gesture began with every scroller under the finger at its top
     const onTouchStart = (e: TouchEvent) => {
-      intent();
+      // a tap is not a scroll: intent starts once the finger has moved (onTouchMove)
       touchY = e.touches[0]?.clientY ?? 0;
       touchAtTop = atTop(scrollersOf(e.target));
     };
     const onTouchMove = (e: TouchEvent) => {
-      intent();
+      if (Math.abs((e.touches[0]?.clientY ?? 0) - touchY) > 4 || touchY === Infinity) intent();
       if ((e.touches[0]?.clientY ?? 0) - touchY > TOUCH_OPEN_PX && touchAtTop) {
         open();
         touchY = Infinity;
@@ -199,7 +199,7 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
       if (isEditable(e.target)) return;
       // a key moves a scroller only when the scroller itself (or nothing) has the focus; on a row the app decides what it does
       const chain = scrollersOf(e.target);
-      const onScroller = e.target === document.body || chain[0] === e.target;
+      const onScroller = chain[0] === e.target;
       if (!onScroller) return;
       if (SCROLL_DOWN_KEYS.includes(e.key)) intent();
       else if (SCROLL_UP_KEYS.includes(e.key)) {
