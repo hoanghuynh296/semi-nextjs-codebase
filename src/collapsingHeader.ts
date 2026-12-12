@@ -13,6 +13,8 @@
 //   itself when no panel scrolls any more (content fits, a search left a short list, the window grew): no stuck state;
 // - the hidden parts are `inert` (nothing to tab to, nothing for a screen reader); Shift+Tab from the first control of
 //   the body, and ↑ / PageUp / Home, open it, and Shift+Tab then lands on the last control of the opened header;
+// - a collapsed header is not lost to someone who cannot scroll: a "show page header" button (`data-page-reveal`, drawn by Page
+//   as the first thing in the body, visually hidden until focused) is the first tab stop of the body while it is collapsed;
 // - one set of listeners on the body and one ResizeObserver, all removed on unmount.
 import { useEffect, type RefObject } from "react";
 
@@ -87,6 +89,7 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
       }
       collapsed = next;
       changedAt = performance.now();
+      if (reveal) reveal.hidden = !next;
       above.forEach((el, i) => {
         el.style.transition = motion;
         el.style.marginTop = next && el === lead ? `${-size}px` : next ? "" : "0px";
@@ -98,6 +101,21 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
       column.toggleAttribute("data-collapsed", next);
     };
     const open = () => set(false);
+    // the control Page draws first in the body: the way back to the header for a person who does not scroll (a screen reader
+    // user, a switch user); shown, visually hidden until focused, only while the header is collapsed
+    const reveal = body.querySelector<HTMLButtonElement>(":scope > [data-page-reveal]");
+    if (reveal) reveal.hidden = true;
+    const onReveal = () => {
+      const above = aboveEls();
+      open();
+      // the control hides itself as it opens: hand the focus to the header's first control (or the header itself)
+      const target = above.flatMap((el) => tabbables(el))[0] ?? above.find((el) => el.getClientRects().length > 0);
+      if (target) {
+        if (!target.matches(TABBABLE)) target.tabIndex = -1;
+        target.focus();
+      }
+    };
+    reveal?.addEventListener("click", onReveal);
     /** Collapsed, and no panel scrolls any more: nothing left to make room for. */
     const openIfFits = () => {
       if (collapsed && overflow() <= 1) open();
@@ -169,6 +187,7 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
       if (e.deltaY < 0) openFrom(chain, fresh);
       else if (e.deltaY > 0 && !collapsed && chain.length) set(true);
     };
+    let keyTimer = 0;
     let touchY = 0;
     let touchAtTop = false; // the gesture began with every scroller under the finger at its top
     const onTouchStart = (e: TouchEvent) => {
@@ -209,10 +228,13 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
           intent();
           openFrom(chain, fresh);
         } else {
-          // focus on a row: the app's handlers run after this one, so look once they have, and open if the key was not theirs
-          queueMicrotask(() => {
+          // focus on a row: the app's handlers run after this one (React's are delegated to the root, above the body, and
+          // a microtask would run before them), so look once the event has gone all the way round, and open if the key
+          // was not theirs
+          window.clearTimeout(keyTimer);
+          keyTimer = window.setTimeout(() => {
             if (!e.defaultPrevented) openFrom(chain, fresh);
-          });
+          }, 0);
         }
       } else if (onScroller && SCROLL_DOWN_KEYS.includes(e.key)) intent();
     };
@@ -242,6 +264,9 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
     return () => {
       ro.disconnect();
       cancelAnimationFrame(fitsFrame);
+      window.clearTimeout(keyTimer);
+      reveal?.removeEventListener("click", onReveal);
+      if (reveal) reveal.hidden = true;
       body.removeEventListener("scroll", onScroll, { capture: true });
       body.removeEventListener("wheel", onWheel);
       body.removeEventListener("touchstart", onTouchStart);

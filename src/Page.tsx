@@ -389,6 +389,7 @@ export function Page({
   // any subNav: one from a server page is a lazy reference here, not yet a <SubNav>
   const columnRef = useRef<HTMLDivElement>(null);
   const collapses = fixed && collapseHeader;
+  const t = useSemiLocale();
   useCollapsingHeader(columnRef, collapses);
   const pane = usePaneHide("subnav", layout === "two-column" && subNav ? hideSubNav : undefined, subNavRef);
   // big TextTabs are the page title: no PageTitle beside them, the page's actions sit on the tab row
@@ -445,6 +446,18 @@ export function Page({
 
   const bodyNode = fixed ? (
     <div data-page-body="" className="flex-1 min-h-0 min-w-0 flex flex-col">
+      {collapses && hasHeader && (
+        // hidden until the header collapses (the hook shows it): the way back for a keyboard or screen reader user
+        <button
+          type="button"
+          data-page-reveal=""
+          hidden
+          aria-expanded="false"
+          className={cn("sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-sticky focus:h-control focus:px-3 rounded-control bg-card text-strong text-control font-medium focus:shadow-float cursor-pointer", FOCUS_RING)}
+        >
+          {t.showHeader}
+        </button>
+      )}
       {children}
     </div>
   ) : (

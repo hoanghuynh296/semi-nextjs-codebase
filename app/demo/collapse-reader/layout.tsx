@@ -88,6 +88,7 @@ export default function CollapseReaderDemoLayout({ children }: { children: React
           />
         }
         title="Hộp thư"
+        actions={<Button onClick={() => setActionLog("refresh")}>Làm mới</Button>}
       >
         <output data-testid="reader-action-log" className="sr-only">
           {actionLog}

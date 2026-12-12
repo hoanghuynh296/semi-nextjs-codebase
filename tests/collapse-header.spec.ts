@@ -65,10 +65,8 @@ test("keyboard: Shift+Tab from the first control of the body opens it and lands 
   await page.locator("[data-reader-list]").evaluate((el) => (el.scrollTop = 0));
   await page.keyboard.press("Shift+Tab");
   await expect(collapsed(page)).toHaveCount(0);
-  // focus lands in the header when it has a control (the demo's title row has none: then it simply left the body backwards)
-  if (await page.locator("[data-page-main] > header").locator("button, a[href], [tabindex='0']").count()) {
-    expect(await page.evaluate(() => !!document.activeElement?.closest("[data-page-main] > header"))).toBe(true);
-  }
+  // the focus lands on the header's control (the demo's title row has one)
+  expect(await page.evaluate(() => !!document.activeElement?.closest("[data-page-main] > header"))).toBe(true);
   // arrow key
   await wheel(page, 200);
   await expect(collapsed(page)).toHaveCount(1);
@@ -90,12 +88,73 @@ test("a click on a row, then the app's own scrollIntoView / scrollTo within a se
 test("focus inside the header moves into the body when it collapses (no focus lost to the document)", async ({ page }) => {
   await load(page);
   const control = page.locator("[data-page-main] > header").locator("button, a[href], [tabindex='0']").first();
-  if (await control.count()) {
-    await control.focus();
-    await wheel(page, 200);
-    await expect(collapsed(page)).toHaveCount(1);
-    expect(await page.evaluate(() => !!document.activeElement?.closest("[data-page-body]"))).toBe(true);
-  }
+  await expect(control).toBeVisible();
+  await control.focus();
+  await expect(control).toBeFocused();
+  await wheel(page, 200);
+  await expect(collapsed(page)).toHaveCount(1);
+  expect(await page.evaluate(() => !!document.activeElement?.closest("[data-page-body]"))).toBe(true);
+});
+
+test("a collapsed header has a way back for a keyboard and screen reader user: the first stop of the body, hidden until focused", async ({ page }) => {
+  await load(page);
+  const reveal = page.locator("[data-page-reveal]");
+  await expect(reveal).toBeHidden(); // open: nothing to show
+  await wheel(page, 200);
+  await expect(collapsed(page)).toHaveCount(1);
+  await settle(page);
+  await expect(reveal).toHaveAccessibleName("Hiện đầu trang");
+  await expect(reveal).toHaveAttribute("aria-expanded", "false");
+  // visually hidden (1px) until focused
+  expect((await reveal.boundingBox())!.width).toBeLessThanOrEqual(2);
+  await page.locator("[data-reader-list]").evaluate((el) => (el.scrollTop = 0));
+  // the search field is the first control after it
+  await page.locator("[data-page-body] input").first().focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(reveal).toBeFocused();
+  expect((await reveal.boundingBox())!.width).toBeGreaterThan(40);
+  await page.keyboard.press("Enter");
+  await expect(collapsed(page)).toHaveCount(0);
+  await expect(reveal).toBeHidden();
+  expect(await page.evaluate(() => !!document.activeElement?.closest("[data-page-main] > header"))).toBe(true);
+});
+
+test("↑ on a row whose own handler takes the key (a listbox, roving focus) does not open it", async ({ page }) => {
+  await load(page);
+  await wheel(page, 200);
+  await expect(collapsed(page)).toHaveCount(1);
+  await page.locator("[data-reader-list]").evaluate((el) => (el.scrollTop = 0));
+  await page.waitForTimeout(300);
+  // React's handlers sit on the root, above the body: a listener on the document runs after the hook's, as theirs do
+  await page.evaluate(() => document.addEventListener("keydown", (e) => e.key === "ArrowUp" && e.preventDefault()));
+  const row = page.locator("[data-reader-list] [data-semi=Item] :is(button, a)").first();
+  await row.focus();
+  await expect(row).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await page.waitForTimeout(500);
+  await expect(collapsed(page)).toHaveCount(1);
+});
+
+test("right to left: the same gestures collapse and open it", async ({ page }) => {
+  await load(page);
+  await page.evaluate(() => (document.documentElement.dir = "rtl"));
+  await wheel(page, 200);
+  await expect(collapsed(page)).toHaveCount(1);
+  await page.locator("[data-reader-list]").evaluate((el) => (el.scrollTop = 0));
+  await page.waitForTimeout(300);
+  const box = (await page.locator("[data-reader-list]").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -100);
+  await expect(collapsed(page)).toHaveCount(0);
+});
+
+test("prefers-reduced-motion: no transition on the header or the column", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await load(page);
+  await wheel(page, 200);
+  await expect(collapsed(page)).toHaveCount(1);
+  expect(await header(page).evaluate((el) => (el as HTMLElement).style.transition)).toBe("none");
+  expect(await page.locator("[data-page-main]").evaluate((el) => (el as HTMLElement).style.transition)).toBe("none");
 });
 
 test("a client-side navigation away unmounts the page: no data-collapsed, no inert, no leftover inline styles", async ({ page }) => {
