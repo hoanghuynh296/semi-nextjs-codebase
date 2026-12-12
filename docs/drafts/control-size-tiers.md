@@ -1,6 +1,6 @@
 # Draft: control size tiers (#383)
 
-Status: **Draft for owner approval (stage 1, no library change).** Refs #383, group v1.13.0, lands after the Apple
+Status: **Stage 1 draft, owner decisions recorded in §4 (no library change); stage 2 waits for the Apple chain.** Refs #383, group v1.13.0, lands after the Apple
 consistency chain (#357: `--semi-spacing-control` is one fixed 34px token, 44px under 40rem through
 `--semi-touch-target`, the larger wins). Product names and private data are left out on purpose; apps are labelled A to J.
 
@@ -53,7 +53,7 @@ keeps its own numbers.
 |---|---|---|---|---|
 | `small` | **28** | 36 | text-control, icon-md-control | dense toolbars, filter bars over tables, inspectors, row actions |
 | `regular` (default) | **34** | 44 | text-ui, icon-md | forms, content, dialogs, page headers |
-| `large` (optional) | **40** | 52 | text-ui, icon-md | one prominent call to action, onboarding, a store |
+| `large` | **40** | 52 | text-ui, icon-md | one prominent call to action, onboarding, a store |
 
 `mini` 24 stays what it is (`size="xs"` / pill: a chip-like action, not a region tier). Row = control + 2 × inset
 (4 / 5 / 6), so a control sits concentrically in its row, as the chain's `rounded-in-*` rule does for corners.
@@ -97,7 +97,7 @@ An explicit `data-control-size` (or `controlSize`) always wins over the density 
 the chain, `compact` controls were about 28.8px (raw `h-8` at 0.225rem); the chain made them a fixed 34 (the open owner
 question recorded on the heights PR); `small` = 28 puts compact back within 1px of the v1.12 look instead of leaving
 the 34 that the chain gave them, and `regular` and `airy` do not change. Apps that set `compact` and want 34
-set `controlSize: "regular"` once. This needs the owner's yes (open question 1).
+set `controlSize: "regular"` once. The owner approved this mapping (§4, 1).
 
 ### 2.5 The spacing question: fixed by role or scaled by density
 
@@ -108,8 +108,7 @@ Recommendation: **split by role**.
   28.8 / 39.6px fractions the tests currently work around.
 - *Layout spacing stays scaled by density*: `p-card`, `gap-stack`, `gap-group`, `gap-section`, toolbar gaps, page
   gutters. Dense products get more on screen from tighter layout, not from squeezing the thing you press.
-- Gap between controls in one bar = 8px in `small` and `regular` (`gap-2`, a density unit, so 7.2 under compact; to be
-  decided with the first rule), not a tier token.
+- Gap between controls in one bar = 8px in `small` and `regular` (`gap-2`, a density unit, so 7.2 under compact; decided in §4, 5), not a tier token.
 
 ### 2.6 Where each tier applies (default per region, a product may override)
 
@@ -130,10 +129,10 @@ Tokens (`tokens.json` product block, `tokens.css`, vendor sync), `h-control` / `
 warning first, error in 1.0), docs (TOKENS, DESIGN_SYSTEM, QUICK_REF, plugin rules), CHANGELOG *Changed* with migration,
 tests (exact px, no 28.8 fractions), Reviewer mandatory (tokens, lint, app-wide).
 
-## 4. Open questions for the owner
+## 4. Decided (owner, 2026-12-12)
 
-1. Does `compact` default to `small` (2.4), or stay 34 until an app sets `controlSize`?
-2. Ship `large` 40 now, or only `small` + `regular` and keep `lg` as the per-element size?
-3. Rows: tier-derived 36 / 44 / 52 (2.1), or keep one 44px row and only scale controls?
-4. Popups under a small region: regular rows (proposed) or follow the region through a portal-aware provider?
-5. Control gaps: leave density-scaled (proposed) or fix at 8px?
+1. `compact` defaults to `small` (2.4); an explicit `controlSize` still wins.
+2. `large` 40 ships now, with `small` and `regular`.
+3. Rows are tier-derived: 36 / 44 / 52 (2.1).
+4. Popups under a small region keep regular rows (2.2, point 5).
+5. Control gaps stay density-scaled, not fixed at 8px (2.5).
