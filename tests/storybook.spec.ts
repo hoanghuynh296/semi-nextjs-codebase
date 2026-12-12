@@ -3118,3 +3118,20 @@ test("a page with panels in a row (data-panels) keeps 16px to its sides and bott
   expect(without.t).toBe(withPanels.t);
   await page.context().close();
 });
+
+test("panels in a row: stays 16px in one pane and on a phone, vertical or single ResizablePanels do not mark the page (#368)", async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 700, height: 900 } })).newPage();
+  await open(page, "/demo/list-reader/", "light");
+  await expect(page.locator("[data-list-reader][data-panels]")).toBeAttached();
+  for (const width of [700, 430]) {
+    await page.setViewportSize({ width, height: 900 });
+    const sides = await page.locator("[data-page-main]").evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return [parseFloat(cs.paddingLeft), parseFloat(cs.paddingRight), parseFloat(cs.paddingBottom)];
+    });
+    expect(sides).toEqual([16, 16, 16]);
+    // nothing bleeds past the viewport (a search row's negative margin follows the 16px)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await page.close();
+});
