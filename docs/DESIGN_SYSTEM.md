@@ -318,15 +318,16 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   `rounded-full`. Never `rounded-lg/xl/2xl` or `rounded-[Npx]` (`radius-token`).
 - **Height scale by role (Apple consistency, 1.13):** one regular height, **34px on a pointer, 44px on touch**: toolbar
   buttons, chips, pills, tabs, search, selects, date pickers and form inputs are `h-control` / `h-field` (both 34;
-  touch takes `--semi-touch-target`, 44). The other size classes are `sm` 28, `pill` 24 and `lg` 40 (one call to
+  touch takes `--semi-touch-target`, 44; density does not scale these two tokens, only padding, gaps and text). The other size classes are `sm` 28, `pill` 24 and `lg` 40 (one call to
   action per header). Never a raw `h-8`…`h-12` / `w-8` on a control you press (`height-token`, warning); icon tiles,
   avatars and skeleton shapes keep their own size. Content rows (a card row, a menu item with two lines) are sized by
   their text and padding, not a control size. Never `h-[34px]`.
 - **Capsule or rounded rectangle, one rule:** buttons, chips, tabs, toggles, segmented controls, sliders and switches
-  are capsules (`rounded-full`) at touch size; inputs, selects, search fields, text areas and containers (cards,
+  are capsules (`rounded-full`) at touch size; a search field is always a capsule (Apple's search
+  fields are capsules on iOS 26 and macOS); the ordinary inputs, selects and text areas, and containers (cards,
   menus, panels) are rounded rectangles (`rounded-control` / `-card` / `-panel`). Button and Toggle are
   `rounded-control` on a pointer and capsule from `pointer-coarse:max-sm:` / `semi-touch:`; chips, SegmentedControl,
-  PillTabs, Slider and Switch are always capsules. SearchPill and the banner search field are rectangles.
+  PillTabs, Slider and Switch are always capsules. SearchPill and the banner search field are capsules (34px for the banner; the focus is the field-frame change plus the outline with no offset).
 - **Concentric radius:** a shape inset *n* spacing units inside an outer shape has the outer radius minus *n*:
   `rounded-in-control-<n>` / `rounded-in-card-<n>` / `rounded-in-panel-<n>` (the inset follows the density like the
   padding). Containers that hold controls pad by `p-1` (4px): a floating toolbar (panel 16, tool 12), a menu or
