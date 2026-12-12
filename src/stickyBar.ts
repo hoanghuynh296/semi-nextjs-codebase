@@ -143,7 +143,10 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       } else if (t.style.minHeight !== min) t.style.minHeight = min;
     };
 
+    // the fill depends on layout only (not on scrollTop): measured once per layout change, not on every scroll tick
+    let fillCache: string | null = null;
     const measure = () => {
+      fillCache = null;
       setVar("--sticky-view", `${scroller.clientHeight}px`);
       const stickyTop = getStickyTop();
       // where a sticky table header sits: under the stuck bar
@@ -178,7 +181,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       // While stuck the page is always at least pin + view tall, set before any change of results: fewer results, an
       // empty state or a skeleton then never shorten the range under the pin, so the browser never clamps it unstuck.
       if (scroller.scrollTop >= pin - 1) {
-        setFill(fillHeight(content));
+        setFill((fillCache ??= fillHeight(content)));
       } else if (content.style.minHeight) {
         setFill(null);
       }
@@ -285,6 +288,12 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
         return;
       }
       if (scroller.scrollTop > (pin ?? 0) + 1) free = false;
+      else if (!held && !free) {
+        // arrived at the pin by scrolling down: after 120ms without scrolling the bar is at rest there, so the next upward
+        // scroll releases it (owner rule 3) instead of being held
+        window.clearTimeout(holdTimer);
+        holdTimer = window.setTimeout(endHold, HOLD_QUIET_MS);
+      }
       // Right after new results while stuck, a jump above the pin that no user input caused is the router scrolling the
       // changed route into view (Next does on a history write): put the bar back.
       if (pin !== null && performance.now() < holdUntil && scroller.scrollTop < pin - 1) {

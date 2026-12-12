@@ -149,6 +149,35 @@ test("a run of notches that is native at first and reaches the pin later ends at
   expect(await top()).toBeLessThanOrEqual(pin + 1);
 });
 
+test("scroll down to the pin, stop, scroll up: the first upward scroll releases (not held)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto("/demo/sticky-list/");
+  await pinReady(page);
+  const pin = await page.evaluate(() => parseFloat(document.getElementById("main")!.style.getPropertyValue("--sticky-pin")));
+  const box = (await page.locator("[data-page-body]").first().boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 100);
+  const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
+  await page.mouse.wheel(0, pin);
+  await expect.poll(top).toBeGreaterThanOrEqual(pin - 1);
+  await page.waitForTimeout(300);
+  await page.mouse.wheel(0, -30);
+  await expect.poll(top).toBeLessThan(pin - 10);
+});
+
+test("a wheel over the reader beside a list never moves or unpins the page", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto("/demo/sticky-reader/?open=m-1");
+  await pinReady(page);
+  const pin = await page.evaluate(() => parseFloat(document.getElementById("main")!.style.getPropertyValue("--sticky-pin")));
+  const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
+  await page.evaluate((y) => { document.getElementById("main")!.scrollTop = y; }, pin + 200);
+  const box = (await page.locator("[data-reader-pane]").first().boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, Math.min(600, box.y + 100));
+  for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, -400); await page.waitForTimeout(40); }
+  await page.waitForTimeout(300);
+  expect(await top(), "the reader keeps its scroll to itself").toBe(pin + 200);
+});
+
 test("after the focus pin, the first upward scroll releases the bar", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto("/demo/sticky-list/");
