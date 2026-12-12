@@ -663,8 +663,10 @@ const focusLook = (c: string) =>
         .flatMap((w) => (w === "focus-visible:ring-2" ? ["focus-visible:outline-2", "focus-visible:outline-focus", c.includes("focus-visible:ring-inset") ? "focus-visible:-outline-offset-2" : "focus-visible:outline-offset-2", "focus-visible:outline-solid"] : w === "focus-visible:ring-inset" || w === "focus-visible:ring-focus" ? [] : [w]))
         .join(" ")
     : c;
+// #357: the AppShell rows and tools moved from h-8 / w-8 to h-control / w-control (34px, 44px on touch); this comparison is about text, so the v1.4.0 strings read as the new height classes (the sizes have their own specs).
+const controlLook = (c: string) => c.split(" ").map((w) => w.replace(/(^|:)(h|w|min-h)-8$/, "$1$2-control")).join(" ");
 const COMPONENT_CLASSES = Object.fromEntries(
-  Object.entries(JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/component-classes-1.4.0.json"), "utf8")) as Record<string, string[]>).map(([f, l]) => [f, l.map(focusLook)]),
+  Object.entries(JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/component-classes-1.4.0.json"), "utf8")) as Record<string, string[]>).map(([f, l]) => [f, l.map((c) => (f === "src/AppShell.tsx" ? controlLook(focusLook(c)) : focusLook(c)))]),
 );
 /** Strings that are written differently since v1.4.0: now (without the text-size classes) to v1.4.0. */
 const REWRITTEN: [string, string, string][] = [
