@@ -252,22 +252,25 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       return false;
     };
     const onWheel = (e: WheelEvent) => {
-      if (held) armHold();
       if (pin === null || pin <= 0 || animating || e.ctrlKey) return;
+      if (insideInnerScroller(e.target)) return;
+      if (held) armHold();
       if (e.deltaY >= 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       const cur = scroller.scrollTop;
-      if (cur < pin - 0.5 || (free && cur <= pin + 1) || insideInnerScroller(e.target)) return;
+      if (cur < pin - 0.5 || (free && cur <= pin + 1)) return;
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
+      // a wheel that stays above the pin is left to the browser (its smooth wheel animation); only one that reaches or
+      // crosses the pin is taken over
+      if (cur + e.deltaY * unit > pin + 0.5) return;
       if (!e.cancelable) {
         // the browser scrolls natively; clamp it at the pin in onScroll
         clamp = true;
         armHold();
         return;
       }
-      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
-      const next = Math.max(pin, cur + e.deltaY * unit);
       e.preventDefault();
-      scroller.scrollTop = next;
-      if (next <= pin + 0.5) armHold();
+      scroller.scrollTop = pin;
+      armHold();
     };
     scroller.addEventListener("wheel", onWheel, { passive: false });
 
