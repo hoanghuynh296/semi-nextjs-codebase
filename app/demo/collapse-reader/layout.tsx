@@ -180,7 +180,17 @@ export default function CollapseReaderDemoLayout({ children }: { children: React
       <Page
         layout="two-column"
         fixed
-        subNav={<SubNav sections={sections} activeId={folder} onSelect={setFolder} label="Thư mục" />}
+        subNav={
+          // the compose button tops the folder panel (prototype: a wrapper; a real `header` slot would live in SubNav)
+          <div className="w-full bg-panel sm:rounded-panel flex flex-col">
+            <div className="px-2.5 pt-5">
+              <Button variant="inverse" icon="plus" className="w-full" onClick={() => setActionLog("compose")}>
+                Soạn thư
+              </Button>
+            </div>
+            <SubNav sections={sections} activeId={folder} onSelect={setFolder} label="Thư mục" className="!bg-transparent !rounded-none !pt-4" />
+          </div>
+        }
         title="Hộp thư"
       >
         <output data-testid="reader-action-log" className="sr-only">
@@ -195,14 +205,7 @@ export default function CollapseReaderDemoLayout({ children }: { children: React
           readerLabel="Nội dung thư"
           list={[
             <div key="search" className="sticky top-0 z-sticky shrink-0 bg-card p-3">
-              <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <SearchPill value={q} onChange={setQ} label="Tìm thư" focusKey="/" debounce={0} />
-                </div>
-                <Button variant="inverse" icon="plus" className="shrink-0" onClick={() => setActionLog("compose")}>
-                  Soạn thư
-                </Button>
-              </div>
+              <SearchPill value={q} onChange={setQ} label="Tìm thư" focusKey="/" debounce={0} />
             </div>,
             ...filtered.map((m) => (
             <Item
