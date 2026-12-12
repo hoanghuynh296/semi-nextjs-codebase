@@ -105,7 +105,7 @@ function overlayFade(el: HTMLElement): void {
     height: "calc(var(--spacing) * " + FADE_STEPS + ")",
     background: "linear-gradient(to bottom, transparent, var(--semi-panel))",
   });
-  el.after(o);
+  el.parentElement?.insertBefore(o, el.nextSibling);
   let overlays: HTMLElement[] | null = null;
 
   const apply = () => {
@@ -113,7 +113,7 @@ function overlayFade(el: HTMLElement): void {
       o.remove();
       return;
     }
-    if (o.parentElement !== el.parentElement) el.after(o);
+    if (o.parentElement !== el.parentElement) el.parentElement?.insertBefore(o, el.nextSibling);
     const more = el.scrollHeight - el.clientHeight - el.scrollTop;
     const scrolls = /auto|scroll/.test(getComputedStyle(el).overflowY);
     if (!scrolls || more <= 1) {
