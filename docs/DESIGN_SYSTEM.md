@@ -567,12 +567,12 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 ## 4e. StickyContextBar behaviour
 
 - **One scroller.** `StickyContextBar` (`pin={true}` by default) is `position: sticky` in the content card's own scroller,
-  so the content keeps moving under it (wheel, trackpad, touch): sticking never stalls. An upward scroll never unpins it,
-  however hard: the page is held at the pin until that scroll has been quiet for 120ms (`scrollend` only shortens the wait), and only
-  the next upward scroll releases it; a keyboard `Home` or an app `scrollTo(0)` is held the same way, and the first
-  upward scroll after the focus pin releases at once. The hold applies to mouse wheel and keyboard only: touch,
-  momentum and a scrollbar drag use native sticky alone (rule 2 is best-effort there, unverified on a device). Semi
-  applies an upward wheel itself while stuck, stopping at the pin. A gesture over an inner scroller (the reader beside a list) that can still go up stays in it, however far it goes; the next gesture, with it at its top, scrolls the page, so scrolling any list changes the sticky state. Focus in its search text field (not a
+  so the content keeps moving under it (wheel, trackpad, touch): sticking never stalls. An upward mouse-wheel or trackpad
+  scroll over the page never unpins it, however hard: the bar applies it by its delta and stops at the pin (nothing paints
+  above it), holds while wheel events keep coming, and after 120ms without one the next upward scroll releases it (the
+  first one after the focus pin releases at once). A reader beside a list scrolls on its own (`overscroll-behavior:
+  contain`, never handing its scroll to the page) and is never touched by the bar, so only the page changes the sticky
+  state. Keyboard (`Home`), `scrollTo` and touch use native sticky alone: the bar may unpin there, unverified on a device. Focus in its search text field (not a
   chip, sort or view button) scrolls smoothly to the pin in 250ms (instant under reduced motion, cancelled by wheel or
   touch), with no layout shift, also on a short list.
 - **State is kept.** A filter, sort, search or data change while stuck leaves the bar stuck and starts the results right

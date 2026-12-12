@@ -2,9 +2,9 @@
 
 // StickyContextBar (#150, SPEC §6): the bar is position: sticky in one native scroller (the content card), with a
 // ListReader under it too (its list flows in that scroller, its reader is a sticky panel beside it, styles/base-global.css).
-// The browser scrolls and sticks natively (wheel, trackpad, touch, momentum); this hook takes over only an upward wheel while stuck (onWheel). It writes
-// scrollTop in two cases only: to hold the bar at the pin on an upward mouse-wheel or keyboard scroll (owner rules 2 and 3,
-// below), never during touch, momentum or a scrollbar drag (those rely on native sticky alone, #193), and the focus pin. It:
+// The browser scrolls and sticks natively; this hook takes over only an upward mouse wheel / trackpad scroll over the page
+// while stuck (owner rules 2 and 3, onWheel below) and the focus pin. Keyboard, touch and a scrollbar drag use native
+// sticky alone (#193). It:
 // - measures (--sticky-pin, --sticky-view, --semi-sticky-head) and marks data-stuck;
 // - pins on search focus (250ms cubic ease-out, instant under reduced motion, cancelled by wheel or touch);
 // - keeps the stuck state across new results (filter, sort, search): while stuck the content is at least pin + view
@@ -18,10 +18,6 @@ const PIN_SCROLL_MS = 250;
 const HOLD_AFTER_CHANGE_MS = 1000;
 /** The hold at the pin ends after this long without a scroll or input. */
 const HOLD_QUIET_MS = 120;
-/** `scrollend` ends the hold early only when no scroll or input happened for this long (our own write fires one too). */
-const SCROLLEND_QUIET_MS = 60;
-/** A pause this long between wheel events starts a new gesture. */
-const WHEEL_GESTURE_GAP_MS = 200;
 
 /** Scroll position of the top edge sticky children stick to: the scroller's border + padding (position: sticky
  * keeps `top` inside the padding box edge, so a padded scroller sticks its bar `padding-top` below the border). */
@@ -210,8 +206,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       animating = true;
       cancelAnim = smoothTo(scroller, pin, () => {
         animating = false;
-        lastTop = scroller.scrollTop;
-        spent = true; // arrived at the pin by the focus pin: the first upward scroll releases, it is not held
+        free = true; // arrived at the pin by the focus pin: the first upward scroll releases, it is not held
         holdShortPage();
         mark();
       });
@@ -223,126 +218,52 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       }
     };
 
-    // Hold at the pin (owner rules 2 and 3): a scroll that comes down through the pin is held at it until it stops
-    // (`scrollend`, or 120ms without a scroll event where unsupported); the next scroll up then releases the bar.
-    let lastTop = scroller.scrollTop;
-    let holding = false;
-    let spent = false;
+    // Hold at the pin (owner rules 2 and 3), for the mouse wheel and the trackpad over the page itself: an upward wheel
+    // while stuck is applied here by its delta and stops at the pin (native scrolling never runs for it, so nothing
+    // paints above the pin and nothing fights the compositor). It stays held while wheel events keep coming; after 120ms
+    // without one the hold is over (`free`) and the next upward scroll is native and releases the bar. A wheel over an
+    // inner scroller (a reader beside a list) is never touched: that scroller handles it alone (it has
+    // overscroll-behavior: contain, styles/base-global.css). Keyboard and touch use native sticky only.
+    let held = false;
+    let free = false;
     let holdTimer = 0;
-    // the hold ends after a quiet period: 120ms without a scroll, wheel, key or touch input (`scrollend` fires per wheel tick
-    // and after our own write, so it only shortens the wait once the quiet has begun)
-    let lastActivity = 0;
-    let touching = false;
-    let pointerDown = false;
     const endHold = () => {
-      window.clearTimeout(holdTimer);
-      if (!holding) return;
-      holding = false;
-      spent = true;
+      held = false;
+      free = true;
     };
-    const rearm = () => {
-      lastActivity = performance.now();
-      if (!holding) return;
-      window.clearTimeout(holdTimer);
-      holdTimer = window.setTimeout(endHold, HOLD_QUIET_MS);
-    };
-    const onScrollEnd = () => {
-      if (performance.now() - lastActivity >= SCROLLEND_QUIET_MS) endHold();
-    };
-    // touch (and its momentum, until a wheel or key) and a pressed pointer (scrollbar drag): native sticky only
-    const onTouch = () => { touching = true; holding = false; window.clearTimeout(holdTimer); };
-    const onMouseInput = () => { touching = false; rearm(); };
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
-      touching = false;
-      pointerDown = true;
-      holding = false;
-      window.clearTimeout(holdTimer);
-    };
-    const onPointerUp = () => { pointerDown = false; };
-    const holdAtPin = () => {
-      const top = scroller.scrollTop;
-      const before = lastTop;
-      lastTop = top;
-      if (pin === null || pin <= 0 || animating || touching || pointerDown) return false;
-      if (top > pin + 1) spent = false;
-      if (top >= pin - 0.5) return false;
-      if (!holding) {
-        if (spent || before < pin - 0.5 || top >= before) return false;
-        holding = true;
-      }
-      rearm();
-      lastTop = pin;
-      scroller.scrollTop = pin;
-      return true;
-    };
-    scroller.addEventListener("scrollend", onScrollEnd);
-    // The compositor paints a native scroll before our scroll handler can clamp it, so a hard flick up showed the title
-    // above the pin for a frame and then pulled back. So while stuck (at or below the pin) an upward wheel is applied
-    // here, on the main thread, by the delta: native scrolling never runs for it, nothing paints above the pin and
-    // nothing fights the compositor. Preventing the first event of a trackpad sequence keeps its momentum events
-    // cancelable, so the whole flick is ours; it stops at the pin and the next scroll up (after the quiet) is native.
-    /** The nearest scrollable box between the wheel target and the page scroller (a reader beside a list), if any. */
-    const innerScrollerAbove = (target: EventTarget | null): HTMLElement | null => {
+    const insideInnerScroller = (target: EventTarget | null) => {
       let el = target instanceof Element ? target : null;
       while (el && el !== scroller) {
         const oy = getComputedStyle(el).overflowY;
-        if (el instanceof HTMLElement && (oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1) return el;
+        if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1) return true;
         el = el.parentElement;
       }
-      return null;
+      return false;
     };
-    // A gesture belongs to one scroller from its first event to the pause after its last (like the browser's own latching):
-    // started over an inner scroller that can still go up, it stays there, at its top and beyond; the page only gets a
-    // gesture that starts with the inner scroller at its top (or over no inner scroller).
-    let lastWheel = 0;
-    let latchedInner = false;
     const onWheel = (e: WheelEvent) => {
-      const now = performance.now();
-      const fresh = now - lastWheel > WHEEL_GESTURE_GAP_MS;
-      lastWheel = now;
-      onMouseInput();
-      const inner = innerScrollerAbove(e.target);
-      if (fresh) latchedInner = !!inner && e.deltaY < 0 && inner.scrollTop > 0;
-      if (latchedInner) return;
-      if (pin === null || pin <= 0 || animating || touching || pointerDown || e.ctrlKey || !e.cancelable) return;
-      if (e.deltaY >= 0 || (e.deltaX !== 0 && Math.abs(e.deltaX) > Math.abs(e.deltaY))) return;
+      if (held) {
+        window.clearTimeout(holdTimer);
+        holdTimer = window.setTimeout(endHold, HOLD_QUIET_MS);
+      }
+      if (pin === null || pin <= 0 || animating || e.ctrlKey || !e.cancelable) return;
+      if (e.deltaY >= 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       const cur = scroller.scrollTop;
-      if (cur < pin - 0.5) return;
+      if (cur < pin - 0.5 || (free && cur <= pin + 1) || insideInnerScroller(e.target)) return;
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
-      const delta = e.deltaY * unit;
-      if (spent && cur <= pin + 1) {
-        // released at the pin: a gesture over an inner scroller at its top is ours (no native chaining)
-        if (inner) {
-          e.preventDefault();
-          lastTop = Math.max(0, cur + delta);
-          scroller.scrollTop = lastTop;
-        }
-        return;
-      }
-      const next = Math.max(pin, cur + delta);
+      const next = Math.max(pin, cur + e.deltaY * unit);
       e.preventDefault();
-      if (next <= pin + 0.5) {
-        holding = true;
-        spent = false;
-      }
-      lastTop = next;
       scroller.scrollTop = next;
-      if (holding) rearm();
+      if (next <= pin + 0.5) {
+        held = true;
+        free = false;
+        window.clearTimeout(holdTimer);
+        holdTimer = window.setTimeout(endHold, HOLD_QUIET_MS);
+      }
     };
     scroller.addEventListener("wheel", onWheel, { passive: false });
-    scroller.addEventListener("keydown", onMouseInput, { passive: true });
-    scroller.addEventListener("touchstart", onTouch, { passive: true });
-    scroller.addEventListener("pointerdown", onPointerDown, { passive: true });
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerUp);
 
-    // Writes scrollTop only to hold the bar at the pin on an upward scroll that would cross it.
     const onScroll = () => {
-      if (holdAtPin()) {
-        mark();
-        return;
-      }
+      if (scroller.scrollTop > (pin ?? 0) + 1) free = false;
       // Right after new results while stuck, a jump above the pin that no user input caused is the router scrolling the
       // changed route into view (Next does on a history write): put the bar back.
       if (pin !== null && performance.now() < holdUntil && scroller.scrollTop < pin - 1) {
@@ -403,13 +324,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       bar.removeEventListener("focusin", onFocusIn);
       bar.removeEventListener("focusout", onFocusOut);
       scroller.removeEventListener("scroll", onScroll);
-      scroller.removeEventListener("scrollend", onScrollEnd);
       scroller.removeEventListener("wheel", onWheel);
-      scroller.removeEventListener("keydown", onMouseInput);
-      scroller.removeEventListener("touchstart", onTouch);
-      scroller.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
       window.clearTimeout(holdTimer);
       unsubscribeUrl();
       for (const t of INPUTS) scroller.removeEventListener(t, release);
