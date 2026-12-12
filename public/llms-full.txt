@@ -4105,10 +4105,11 @@ const SUPPLIERS = [
   { id: "s3", name: "Quế Trà My", region: "Quảng Nam" },
 ];
 
+// The columns follow the width of the container (a card needs 15rem for the text next to the actions), not the viewport.
 // Hover (or Tab into) a card: Gửi hỏi giá, Ghim and ⋯. On a touch screen only the ⋯ shows, with every action.
 export default function CardActionsGrid() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
       {SUPPLIERS.map((s) => (
         <div key={s.id} className="group relative rounded-card bg-card">
           <Item media={<IconTile name="store" tone="gray" size="md" />} title={s.name} description={s.region} onClick={() => toast({ title: `Mở ${s.name}` })} className="pr-24 rounded-card" />
@@ -14672,7 +14673,7 @@ import { Card, TILE } from "@semi/ui";
 
 export default function CardStates() {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 max-w-xl">
+    <div className="grid gap-3 @lg:grid-cols-2 max-w-xl">
       <Card interactive className="space-y-2">
         <div className="text-ui font-medium text-strong">P1S · Xưởng B</div>
         <div className={`${TILE} p-2 text-ui text-body tabular-nums`}>Đầu phun 220°C · Bàn 60°C</div>

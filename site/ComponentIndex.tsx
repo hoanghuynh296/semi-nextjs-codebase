@@ -21,11 +21,12 @@ export function ComponentIndex() {
             </div>
             <div className="grid gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
               {docs.map((d) => {
-                // The first example that can render inline (AppShell and root layouts fill the viewport: code only).
+                // The first example that can render inline (the tile is a container of its own: an example's @-breakpoints follow the tile, not the page)
+                // (AppShell and root layouts fill the viewport: code only).
                 const First = d.examples.find((e) => e.preview !== "none")?.Component;
                 return (
                   <div key={d.id} className={`${CARD_HOVER} flex flex-col overflow-hidden`}>
-                    <div className="relative h-40 overflow-hidden border-b border-line p-card flex items-center justify-center" inert data-density-skip="cropped preview of the first example">
+                    <div className="@container relative h-40 overflow-hidden border-b border-line p-card flex items-center justify-center" inert data-density-skip="cropped preview of the first example">
                       <div className="max-w-full">{First ? <First /> : <Icon name="code" className="w-8 h-8 text-muted" />}</div>
                     </div>
                     <Link href={`/components/${d.id}/`} className="p-card space-y-1 outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-b-card">
