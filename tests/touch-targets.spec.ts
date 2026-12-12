@@ -291,7 +291,7 @@ for (const [width, height] of [[390, 844], [820, 1180], [1180, 820]])
       await pill.locator("input").fill("abc");
       const clear = pill.locator("button").first();
       const box = await hitBox(clear);
-      expect.soft(box.drawn, where).toEqual([34, 34]);
+      expect.soft(box.drawn, where).toEqual(big ? [44, 44] : [34, 34]); // w-control h-control (#357): 34 with a mouse, 44 on a phone under a text size
       expect.soft(Math.min(box.w, box.h), `${where} clear`).toBeGreaterThanOrEqual(big ? 43.9 : density ? 28.7 : 32);
       expect.soft(box.lands, `${where} clear`).toBe(true);
 
@@ -739,7 +739,7 @@ const SELECTION: [string, string, string, [number, number]][] = [
   ["breadcrumb", '[data-example="breadcrumb/collapsed"] [data-density-view] button[aria-label="Hiện các mục ẩn"]', "Breadcrumb …", [24, 24]],
   ["data-table", '[data-example="data-table/orders"] [data-density-view] th[aria-sort] button', "DataTable sort header", [60, 18]],
   ["data-table", '[data-example="data-table/orders"] [data-density-view] th[data-check] input >> xpath=..', "DataTable select-all", [16, 16]],
-  ["stepper", '[data-example="stepper/basic"] [data-density-view] button[aria-label^="Tăng"]', "Stepper +", [36, 36]],
+  ["stepper", '[data-example="stepper/basic"] [data-density-view] button[aria-label^="Tăng"]', "Stepper +", [34, 34]],
   ["chip", '[data-example="chip/toggle"] [data-density-view] button[aria-pressed="false"]', "Chip (off)", [63, 34]],
 ];
 

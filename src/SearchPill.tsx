@@ -255,7 +255,7 @@ export function SearchPill({
     inputRef.current?.focus();
   };
   return (
-    <div data-semi="SearchPill" data-field-frame="" className={cn("flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) pl-4 pr-1.5 rounded-control bg-field border border-field-line focus-within:border-field-line-focus focus-within:bg-field-focus has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-focus transition-colors", className)}>
+    <div data-semi="SearchPill" data-field-frame="" className={cn("flex items-center gap-2 h-11 semi-touch:min-h-(--semi-touch-target) pl-4 pr-1.5 rounded-full bg-field border border-field-line focus-within:border-field-line-focus focus-within:bg-field-focus has-[input:focus-visible]:outline-solid has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-0 has-[input:focus-visible]:outline-focus transition-colors", className)}>
       <Icon name="search" size="sm" className="[--semi-icon-unset:18px] text-muted shrink-0" />
       <input
         ref={inputRef}
