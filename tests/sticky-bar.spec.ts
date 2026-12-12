@@ -88,6 +88,38 @@ for (const t of SCROLL_TARGETS) {
   });
 }
 
+test("discrete wheel ticks with pauses: the pause ends the hold, the next tick up releases", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto("/demo/sticky-list/");
+  await pinReady(page);
+  const pin = await page.evaluate(() => parseFloat(document.getElementById("main")!.style.getPropertyValue("--sticky-pin")));
+  const box = (await page.locator("[data-page-body]").first().boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 100);
+  const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
+  await page.evaluate((y) => { document.getElementById("main")!.scrollTop = y; }, pin + 300);
+  await page.mouse.wheel(0, -400); // a tick that would cross the pin
+  await expect.poll(top).toBeGreaterThanOrEqual(pin - 1);
+  await page.waitForTimeout(300); // the quiet period: scrollend or not, the hold is over
+  expect(await top()).toBeLessThanOrEqual(pin + 1);
+  await page.mouse.wheel(0, -30);
+  await expect.poll(top).toBeLessThan(pin - 10);
+});
+
+test("after the focus pin, the first upward scroll releases the bar", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto("/demo/sticky-list/");
+  await pinReady(page);
+  const pin = await page.evaluate(() => parseFloat(document.getElementById("main")!.style.getPropertyValue("--sticky-pin")));
+  const box = (await page.locator("[data-page-body]").first().boundingBox())!;
+  await page.locator("[data-sticky-bar] input").first().focus();
+  const top = () => page.evaluate(() => document.getElementById("main")!.scrollTop);
+  await expect.poll(top).toBeGreaterThanOrEqual(pin - 1);
+  await page.waitForTimeout(400);
+  await page.mouse.move(box.x + box.width / 2, box.y + 100);
+  await page.mouse.wheel(0, -30);
+  await expect.poll(top).toBeLessThan(pin - 10);
+});
+
 test("a filter or sort change keeps the stuck bar stuck, also with few or no results", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto("/demo/sticky-list/");

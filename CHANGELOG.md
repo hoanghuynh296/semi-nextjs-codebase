@@ -4,7 +4,7 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
-- **StickyContextBar:** a hard upward scroll no longer unpins the bar: it is held at the pin until the scroll stops (`scrollend`, 120ms fallback) and only the next upward scroll releases it (native sticky + a hold, no wheel takeover); fixes the blank area above the search pill in the docs example and a wrong `--sticky-pin` when first measured already scrolled.
+- **StickyContextBar:** a hard upward scroll no longer unpins the bar: it is held at the pin until the scroll has been quiet for 120ms (mouse wheel and keyboard; touch uses native sticky only) and only the next upward scroll releases it (native sticky + a hold, no wheel takeover); fixes the blank area above the search pill in the docs example and a wrong `--sticky-pin` when first measured already scrolled.
 
 ## 1.12.0 - 2026-12-11
 

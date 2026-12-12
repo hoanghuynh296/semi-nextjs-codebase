@@ -2,8 +2,9 @@
 
 // StickyContextBar (#150, SPEC §6): the bar is position: sticky in one native scroller (the content card), with a
 // ListReader under it too (its list flows in that scroller, its reader is a sticky panel beside it, styles/base-global.css).
-// The browser alone scrolls, sticks and releases, in one gesture each way (wheel, trackpad, touch, momentum): this hook
-// never handles the wheel and never writes scrollTop while the person scrolls. It only:
+// The browser scrolls and sticks natively (wheel, trackpad, touch, momentum); this hook never takes over the wheel. It writes
+// scrollTop in two cases only: to hold the bar at the pin on an upward mouse-wheel or keyboard scroll (owner rules 2 and 3,
+// below), never during touch, momentum or a scrollbar drag (those rely on native sticky alone, #193), and the focus pin. It:
 // - measures (--sticky-pin, --sticky-view, --semi-sticky-head) and marks data-stuck;
 // - pins on search focus (250ms cubic ease-out, instant under reduced motion, cancelled by wheel or touch);
 // - keeps the stuck state across new results (filter, sort, search): while stuck the content is at least pin + view
@@ -15,6 +16,10 @@ import { resultsSearch, subscribeUrl } from "./urlState";
 const PIN_SCROLL_MS = 250;
 /** After new results while stuck, how long a jump above the pin (the router's scroll reset) is undone. */
 const HOLD_AFTER_CHANGE_MS = 1000;
+/** The hold at the pin ends after this long without a scroll or input. */
+const HOLD_QUIET_MS = 120;
+/** `scrollend` ends the hold early only when no scroll or input happened for this long (our own write fires one too). */
+const SCROLLEND_QUIET_MS = 60;
 
 /** Scroll position of the top edge sticky children stick to: the scroller's border + padding (position: sticky
  * keeps `top` inside the padding box edge, so a padded scroller sticks its bar `padding-top` below the border). */
@@ -203,6 +208,8 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       animating = true;
       cancelAnim = smoothTo(scroller, pin, () => {
         animating = false;
+        lastTop = scroller.scrollTop;
+        spent = true; // arrived at the pin by the focus pin: the first upward scroll releases, it is not held
         holdShortPage();
         mark();
       });
@@ -220,30 +227,60 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
     let holding = false;
     let spent = false;
     let holdTimer = 0;
+    // the hold ends after a quiet period: 120ms without a scroll, wheel, key or touch input (`scrollend` fires per wheel tick
+    // and after our own write, so it only shortens the wait once the quiet has begun)
+    let lastActivity = 0;
+    let touching = false;
+    let pointerDown = false;
     const endHold = () => {
       window.clearTimeout(holdTimer);
       if (!holding) return;
       holding = false;
       spent = true;
     };
+    const rearm = () => {
+      lastActivity = performance.now();
+      if (!holding) return;
+      window.clearTimeout(holdTimer);
+      holdTimer = window.setTimeout(endHold, HOLD_QUIET_MS);
+    };
+    const onScrollEnd = () => {
+      if (performance.now() - lastActivity >= SCROLLEND_QUIET_MS) endHold();
+    };
+    // touch (and its momentum, until a wheel or key) and a pressed pointer (scrollbar drag): native sticky only
+    const onTouch = () => { touching = true; holding = false; window.clearTimeout(holdTimer); };
+    const onMouseInput = () => { touching = false; rearm(); };
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      touching = false;
+      pointerDown = true;
+      holding = false;
+      window.clearTimeout(holdTimer);
+    };
+    const onPointerUp = () => { pointerDown = false; };
     const holdAtPin = () => {
       const top = scroller.scrollTop;
       const before = lastTop;
       lastTop = top;
-      if (pin === null || pin <= 0 || animating) return false;
+      if (pin === null || pin <= 0 || animating || touching || pointerDown) return false;
       if (top > pin + 1) spent = false;
       if (top >= pin - 0.5) return false;
       if (!holding) {
         if (spent || before < pin - 0.5 || top >= before) return false;
         holding = true;
       }
-      window.clearTimeout(holdTimer);
-      holdTimer = window.setTimeout(endHold, 120);
+      rearm();
       lastTop = pin;
       scroller.scrollTop = pin;
       return true;
     };
-    scroller.addEventListener("scrollend", endHold);
+    scroller.addEventListener("scrollend", onScrollEnd);
+    scroller.addEventListener("wheel", onMouseInput, { passive: true });
+    scroller.addEventListener("keydown", onMouseInput, { passive: true });
+    scroller.addEventListener("touchstart", onTouch, { passive: true });
+    scroller.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
 
     // Writes scrollTop only to hold the bar at the pin on an upward scroll that would cross it.
     const onScroll = () => {
@@ -311,7 +348,13 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       bar.removeEventListener("focusin", onFocusIn);
       bar.removeEventListener("focusout", onFocusOut);
       scroller.removeEventListener("scroll", onScroll);
-      scroller.removeEventListener("scrollend", endHold);
+      scroller.removeEventListener("scrollend", onScrollEnd);
+      scroller.removeEventListener("wheel", onMouseInput);
+      scroller.removeEventListener("keydown", onMouseInput);
+      scroller.removeEventListener("touchstart", onTouch);
+      scroller.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
       window.clearTimeout(holdTimer);
       unsubscribeUrl();
       for (const t of INPUTS) scroller.removeEventListener(t, release);
