@@ -4,6 +4,9 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+- **`StickyContextBar`: a hard upward scroll never unpins the bar (#366):** the browser still sticks the bar natively, but an upward mouse-wheel or trackpad scroll over the page is now applied by the bar and stops at the pin; after 120ms without wheel events the next scroll up releases it (owner rules: sticks on scroll down, a hard upward scroll never unpins, it unpins only after reaching the pin, stopping and scrolling again). A wheel the browser will not let the bar cancel (`cancelable` false, Chrome mid-fling) is clamped back at the pin on the next scroll event. Keyboard, `scrollTo` and touch use native sticky only. Fixes with it: the docs example no longer shows a blank area under the list (the page-height fill goes on the box that holds the bar), and a bar already stuck at the first measure gets the right `--sticky-pin`.
+  - **Changed (visible):** the reader panel beside a list under the bar now has `overscroll-behavior: contain` (was `auto`): at its end a scroll no longer carries on into the page, so it cannot unpin the bar. The page itself keeps the browser's default overscroll (chaining, pull-to-refresh, rubber band). No migration: CSS only, nothing to rewrite; an app that relied on the reader handing its scroll to the page scrolls the page itself instead.
+
 ## 1.12.0 - 2026-12-11
 
 **Summary.** Minor (#353; the owner's feedback batch). Looks and several defaults change, mostly for the better without code: a recoloured light theme, borderless striped tables, status as icon + text, stronger big tabs and work page titles, desktop sizes on touch screens from 640px, one native scroller, and undo as the answer to destructive actions. No export, prop, class constant or token is removed or renamed (`Badge dot` is deprecated and draws nothing).
