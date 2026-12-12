@@ -260,8 +260,13 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       if (cur < pin - 0.5 || (free && cur <= pin + 1)) return;
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
       // a wheel that stays above the pin is left to the browser (its smooth wheel animation); only one that reaches or
-      // crosses the pin is taken over
-      if (cur + e.deltaY * unit > pin + 0.5) return;
+      // crosses the pin is taken over. `scrollTop` lags the animation's target, so a run of notches can still carry the
+      // animation through the pin: the clamp in onScroll covers that.
+      if (cur + e.deltaY * unit > pin + 0.5) {
+        clamp = true;
+        armHold();
+        return;
+      }
       if (!e.cancelable) {
         // the browser scrolls natively; clamp it at the pin in onScroll
         clamp = true;
