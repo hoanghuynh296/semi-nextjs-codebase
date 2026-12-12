@@ -37,7 +37,7 @@ Web UI here follows the **Semi Design System** (`@semi/ui`, repo `https://github
 
 ## Words and access
 - When `semi-lint.json` has `"brand"`: ask `semi_brand` (`npx semi brand voice|color|logo`) before writing UI text or placing colour. Sample data is this product's, never "Lorem".
-- A field's name comes from `Field` (a placeholder is not a label); icon-only controls have `aria-label`; images `alt`; custom controls keep `FOCUS_RING`; under 24px add `HIT_AREA`; on a phone (below 640px) every target is 44px, wider touch screens use desktop sizes. Never block zoom; no `contrast-more:` variants. Escape closes, Enter submits, Back works.
+- A field's name comes from `Field` (a placeholder is not a label); icon-only controls have `aria-label`; images `alt`; custom controls keep `FOCUS_RING`; under 24px add `HIT_AREA`; on a phone (below 640px) every target is 44px, wider touch screens use desktop sizes. Never block zoom; no `contrast-more:` variants (tokens follow the system). Escape closes, Enter submits, Back works.
 
 ## Process
 - **Never silence lint:** no `skip`, disabled rule or bigger baseline (it only shrinks); fix the code. Only exception: illustration or data colours, a per-file `skip` with a reason and the user's OK.

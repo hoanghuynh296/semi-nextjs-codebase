@@ -321,7 +321,7 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   touch takes `--semi-touch-target`, 44; density does not scale these two tokens, only padding, gaps and text). The other size classes are `sm` 28, `pill` 24 and `lg` 40 (one call to
   action per header). Never a raw `h-8`…`h-12` / `w-8` on a control you press (`height-token`, warning); icon tiles,
   avatars and skeleton shapes keep their own size. Content rows (a card row, a menu item with two lines) are sized by
-  their text and padding, not a control size. Never `h-[34px]`.
+  their text and padding, not a control size. Never `h-[34px]`. In compact, controls are 34px for now. Control size tiers (#383, v1.13.0) will make compact default to small, so this value will change.
 - **Capsule or rounded rectangle, one rule:** buttons, chips, tabs, toggles, segmented controls, sliders and switches
   are capsules (`rounded-full`) at touch size; a search field is always a capsule (Apple's search
   fields are capsules on iOS 26 and macOS); the ordinary inputs, selects and text areas, and containers (cards,
