@@ -246,7 +246,7 @@ export interface AppShellProps {
    * Between md and lg it is always the rail. Default 1280.
    */
   railBelow?: number;
-  /** Width of the rail in px (default 72; the icons stay 32px, centred). */
+  /** Width of the rail in px (default 72; the icons are one control wide (34px, 44px on touch), centred). */
   railWidth?: number;
   /** ⌥ / Alt + 1…9 opens the nth nav item (⌘ / Ctrl + digit in an installed app). Default true. */
   shortcuts?: boolean;
@@ -905,7 +905,7 @@ export function AppShell({
               id={asideId}
               aria-label={productName}
               data-semi-nav-panel=""
-              style={{ ["--semi-nav-pad" as string]: `${(railWidth - 32) / 2}px` }}
+              style={{ ["--semi-nav-pad" as string]: `calc((${railWidth}px - var(--spacing-control)) / 2)` }}
               className={SHELL_NAV}
             >
               <div className="semi-touch-rail-top shrink-0 px-(--semi-nav-pad) pt-4 flex flex-col gap-4">
