@@ -137,7 +137,12 @@ const CONTROL_DENSITIES = ["", "compact"];
 /** 1.13: --semi-spacing-field is 34 (was 36): the stored v1.5.1 / v1.4.0 rows of FIELD_INPUT follow it. */
 const field34 = (name: string, v: string) => (name === "FIELD_INPUT" ? v.replace(/ h 36(?=$| )/, " h 34") : v);
 /** 1.13 (#357): MODAL_CLOSE takes h-control / w-control: 34 with a mouse in every density (--semi-spacing-control is a shape token, like the field's: density does not scale it), 44 on touch under a text size as before. */
-const control34 = (name: string, v: string) => (name === "MODAL_CLOSE" ? v.replace(/ h (28\.8|32\.4|32|36)$/, " h 34") : v);
+const control34 = (name: string, v: string) =>
+  name === "MODAL_CLOSE"
+    ? v.replace(/ h (28\.8|32\.4|32|36)$/, " h 34")
+    : name === "VIEWPORT_TOOLBAR" // 1.13 (#357): its padding is p-1 at every width (was sm:p-1.5): 4px less from 640px
+      ? v.replace(/ h 38$/, " h 34").replace(/ h 36\.8$/, " h 33.2")
+      : v;
 function control112(name: string, rows: Record<string, string>, k: string): string {
   return control34(name, field34(name, control112Was(name, rows, k)));
 }
@@ -518,7 +523,7 @@ test("text size · the opt-out on <html>: every class constant (buttons, fields,
     const [, v, density] = /^(.*) (\S+)$/.exec(k)!;
     if (!isTouch(device(v))) then.HIT_AREA[k] = then.HIT_AREA[`1440 ${density}`];
   }
-  for (const [name, sizes] of Object.entries(then)) expect.soft(now[name], name).toEqual(name === "FIELD_INPUT" || name === "MODAL_CLOSE" ? Object.fromEntries(Object.entries(sizes as Record<string, string>).map(([k, v]) => [k, control34(name, field34(name, v))])) : sizes);
+  for (const [name, sizes] of Object.entries(then)) expect.soft(now[name], name).toEqual(name === "FIELD_INPUT" || name === "MODAL_CLOSE" || name === "VIEWPORT_TOOLBAR" ? Object.fromEntries(Object.entries(sizes as Record<string, string>).map(([k, v]) => [k, control34(name, field34(name, v))])) : sizes);
 });
 
 for (const entry of ["base", "scoped"] as const)
@@ -663,8 +668,8 @@ const focusLook = (c: string) =>
         .flatMap((w) => (w === "focus-visible:ring-2" ? ["focus-visible:outline-2", "focus-visible:outline-focus", c.includes("focus-visible:ring-inset") ? "focus-visible:-outline-offset-2" : "focus-visible:outline-offset-2", "focus-visible:outline-solid"] : w === "focus-visible:ring-inset" || w === "focus-visible:ring-focus" ? [] : [w]))
         .join(" ")
     : c;
-// #357: the AppShell rows and tools moved from h-8 / w-8 to h-control / w-control (34px, 44px on touch); this comparison is about text, so the v1.4.0 strings read as the new height classes (the sizes have their own specs).
-const controlLook = (c: string) => c.split(" ").map((w) => w.replace(/(^|:)(h|w|min-h)-8$/, "$1$2-control")).join(" ");
+// #357: the AppShell rows and tools (and, below, any other string that moved) moved from h-8 / w-8 to h-control / w-control (34px, 44px on touch); this comparison is about text, so the v1.4.0 strings read as the new height classes (the sizes have their own specs).
+const controlLook = (c: string) => c.split(" ").map((w) => w.replace(/(^|:)(h|w|min-h)-[89]$/, "$1$2-control")).join(" ");
 const COMPONENT_CLASSES = Object.fromEntries(
   Object.entries(JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/component-classes-1.4.0.json"), "utf8")) as Record<string, string[]>).map(([f, l]) => [f, l.map((c) => (f === "src/AppShell.tsx" ? controlLook(focusLook(c)) : focusLook(c)))]),
 );
@@ -729,7 +734,7 @@ for (const entry of ["base", "scoped"] as const)
     };
     for (const [f, was] of SINCE_112) expect(COMPONENT_CLASSES[f].map((c) => key(words(c))), `${f}: "${was}" is not a v1.4.0 string`).toContain(key(words(focusLook(was))));
     const pairs = [
-      ...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => [f, since(f, c) ?? c, since(f, c) ?? c]).filter(([, is]) => is)),
+      ...Object.entries(COMPONENT_CLASSES).flatMap(([f, list]) => list.map((c) => { const k = since(f, c) ?? (now[f]?.has(key(words(c))) ? c : controlLook(c)); return [f, k, k]; }).filter(([, is]) => is)), // a string that moved to h-control / w-control (#357) reads as the new classes
       ...REWRITTEN,
     ];
     expect(pairs.length).toBeGreaterThan(70);
