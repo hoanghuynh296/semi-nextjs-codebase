@@ -428,9 +428,10 @@ html[data-shell-screen] body {
 }
 
 /* Continuous corners (Apple consistency): one token, --semi-corner-shape (squircle; `round` turns it off). A capsule
-   (rounded-full) keeps its round ends; a browser without corner-shape keeps the plain border-radius. */
+   (rounded-full, also behind a variant: md:rounded-full, group-hover:rounded-full) and a circle (rounded-[50%]) keep
+   their round ends; a browser without corner-shape keeps the plain border-radius. */
 @supports (corner-shape: squircle) {
-  [class*="rounded-"]:not(.rounded-full) {
+  [class*="rounded-"]:not(.rounded-full, [class*=":rounded-full"], [class*="rounded-[50%]"]) {
     corner-shape: var(--semi-corner-shape, round);
   }
 }
