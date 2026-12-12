@@ -328,7 +328,7 @@ export function Page({
    */
   fixed?: boolean;
   /**
-   * Fixed pages only: a workspace of panels that scroll alone (a mailbox: `ListReaderLayout`). Everything above the body
+   * Fixed pages only: a workspace of panels that scroll alone (e.g. `ListReaderLayout`). Everything above the body
    * (title row, sub-nav trigger, intro, toolbar) collapses when a person scrolls a panel down (wheel, touch, scroll keys,
    * scrollbar; a scroll the app starts, such as `scrollIntoView` on a selected row, never does) and the panels grow into the
    * freed height. It opens again on a new upward gesture (wheel, touch, ↑ / PageUp / Home; momentum that just arrived at the

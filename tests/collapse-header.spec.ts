@@ -104,3 +104,41 @@ test("a client-side navigation away unmounts the page: no data-collapsed, no ine
   await expect(page.locator("[data-reader-list]")).toBeVisible();
   expect(await page.locator("[inert], [data-collapsed]").count()).toBe(0);
 });
+
+test("↑ with the focus on a row at the top opens it", async ({ page }) => {
+  await load(page);
+  await wheel(page, 200);
+  await expect(collapsed(page)).toHaveCount(1);
+  await page.locator("[data-reader-list]").evaluate((el) => (el.scrollTop = 0));
+  await page.waitForTimeout(300);
+  await page.locator("[data-reader-list] [data-semi=Item]").first().focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(collapsed(page)).toHaveCount(0);
+});
+
+test.describe("touch", () => {
+  test.use({ hasTouch: true });
+  const swipe = async (page: Page, dy: number) => {
+    const box = (await page.locator("[data-reader-list]").boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 6; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + (dy * i) / 6 }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  test("a tap does not collapse; a drag up collapses; a drag down at the top opens", async ({ page }) => {
+    await load(page);
+    await page.locator("[data-reader-list] [data-semi=Item]").nth(2).tap();
+    await page.locator("[data-reader-list] [data-semi=Item]").last().evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await settle(page);
+    await expect(collapsed(page)).toHaveCount(0);
+    await page.locator("[data-reader-list]").evaluate((el) => (el.scrollTop = 0));
+    await swipe(page, -200);
+    await expect(collapsed(page)).toHaveCount(1);
+    await page.locator("[data-reader-list]").evaluate((el) => (el.scrollTop = 0));
+    await page.waitForTimeout(300);
+    await swipe(page, 150);
+    await expect(collapsed(page)).toHaveCount(0);
+  });
+});

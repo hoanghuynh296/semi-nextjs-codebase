@@ -200,17 +200,26 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
       // a key moves a scroller only when the scroller itself (or nothing) has the focus; on a row the app decides what it does
       const chain = scrollersOf(e.target);
       const onScroller = chain[0] === e.target;
-      if (!onScroller) return;
-      if (SCROLL_DOWN_KEYS.includes(e.key)) intent();
-      else if (SCROLL_UP_KEYS.includes(e.key)) {
-        intent();
-        openFrom(chain, performance.now() - lastScroll > FRESH_MS);
-      }
+      if (SCROLL_UP_KEYS.includes(e.key)) {
+        const fresh = performance.now() - lastScroll > FRESH_MS;
+        if (onScroller) {
+          intent();
+          openFrom(chain, fresh);
+        } else {
+          // focus on a row: the app's handlers run after this one, so look once they have, and open if the key was not theirs
+          queueMicrotask(() => {
+            if (!e.defaultPrevented) openFrom(chain, fresh);
+          });
+        }
+      } else if (onScroller && SCROLL_DOWN_KEYS.includes(e.key)) intent();
     };
     // only a press on a scrollbar (the scroller itself, beyond its content box) is a scroll by hand; a click on a row is not
     const onPointerDown = (e: PointerEvent) => {
       const el = e.target;
-      if (el instanceof HTMLElement && e.clientX > el.getBoundingClientRect().left + el.clientWidth + el.clientLeft && el.scrollHeight > el.clientHeight) {
+      if (!(el instanceof HTMLElement) || el.scrollHeight <= el.clientHeight) return;
+      const rect = el.getBoundingClientRect();
+      const rtl = getComputedStyle(el).direction === "rtl";
+      if (rtl ? e.clientX < rect.right - el.clientWidth - el.clientLeft : e.clientX > rect.left + el.clientWidth + el.clientLeft) {
         pointerDown = true;
         intent();
       }
