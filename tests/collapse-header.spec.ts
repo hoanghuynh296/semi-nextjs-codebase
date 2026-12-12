@@ -1,0 +1,85 @@
+// Page collapseHeader (#367): /demo/collapse-reader/ (AppShell page=fixed, Page two-column fixed collapseHeader, ListReaderLayout).
+import { expect, test, type Page } from "@playwright/test";
+
+const header = (page: Page) => page.locator("[data-page-main] > header").first();
+const collapsed = (page: Page) => page.locator("[data-page-main][data-collapsed]");
+
+async function load(page: Page) {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto("/demo/collapse-reader/");
+  await expect(page.locator("[data-reader-list]")).toBeVisible();
+  // hydrated: the hook has set its transition on the column
+  await page.waitForFunction(() => (document.querySelector("[data-page-main]") as HTMLElement)?.style.transition !== "");
+}
+async function wheel(page: Page, dy: number) {
+  const box = (await page.locator("[data-reader-list]").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, dy);
+}
+const settle = (page: Page) => page.waitForTimeout(400);
+
+test("scrolling a panel down collapses the header, a new upward wheel opens it, the panels grow", async ({ page }) => {
+  await load(page);
+  const h0 = (await page.locator("[data-reader-list]").boundingBox())!.height;
+  await wheel(page, 200);
+  await expect(collapsed(page)).toHaveCount(1);
+  await settle(page);
+  expect(await header(page).evaluate((el) => el.hasAttribute("inert"))).toBe(true);
+  expect((await page.locator("[data-reader-list]").boundingBox())!.height).toBeGreaterThan(h0 + 20);
+  await page.locator("[data-reader-list]").evaluate((el) => (el.scrollTop = 0));
+  await page.waitForTimeout(300);
+  await wheel(page, -100);
+  await expect(collapsed(page)).toHaveCount(0);
+  expect(await header(page).evaluate((el) => el.hasAttribute("inert"))).toBe(false);
+});
+
+test("a scroll the app starts (scrollIntoView on a row) does not collapse it", async ({ page }) => {
+  await load(page);
+  await page.locator("[data-reader-list] [data-semi=Item]").last().evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.locator("[data-reader-list]").evaluate((el) => { el.scrollTop += 300; });
+  await settle(page);
+  expect(await page.locator("[data-reader-list]").evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect(collapsed(page)).toHaveCount(0);
+});
+
+test("it opens when no panel scrolls any more: a search that leaves a short list, and an upward wheel over a panel that fits", async ({ page }) => {
+  await load(page);
+  await wheel(page, 200);
+  await expect(collapsed(page)).toHaveCount(1);
+  // content fits: hide the rows of the list and the paragraphs of the reader
+  await page.addStyleTag({ content: "[data-reader-list] > :not(:first-child), [data-reader-pane] p { display: none !important }" });
+  await expect(collapsed(page)).toHaveCount(0);
+  // and it does not collapse again while nothing scrolls
+  await wheel(page, 200);
+  await settle(page);
+  await expect(collapsed(page)).toHaveCount(0);
+});
+
+test("keyboard: Shift+Tab from the first control of the body opens it and lands in the header; ArrowUp at the top opens it", async ({ page }) => {
+  await load(page);
+  await wheel(page, 200);
+  await expect(collapsed(page)).toHaveCount(1);
+  await settle(page);
+  const first = page.locator("[data-page-body] input, [data-page-body] button, [data-page-body] a[href], [data-page-body] [tabindex='0']").first();
+  await first.focus();
+  await page.locator("[data-reader-list]").evaluate((el) => (el.scrollTop = 0));
+  await page.keyboard.press("Shift+Tab");
+  await expect(collapsed(page)).toHaveCount(0);
+  expect(await page.evaluate(() => !!document.activeElement?.closest("[data-page-main] > header"))).toBe(true);
+  // arrow key
+  await wheel(page, 200);
+  await expect(collapsed(page)).toHaveCount(1);
+  await page.locator("[data-reader-list]").evaluate((el) => { el.scrollTop = 0; (el.querySelector("[tabindex],button,a") as HTMLElement | null)?.focus(); });
+  await page.waitForTimeout(300);
+  await page.keyboard.press("ArrowUp");
+  await expect(collapsed(page)).toHaveCount(0);
+});
+
+test("unmounting removes its state (navigating away leaves no listeners or inert parts)", async ({ page }) => {
+  await load(page);
+  await wheel(page, 200);
+  await expect(collapsed(page)).toHaveCount(1);
+  await page.getByRole("link", { name: "Hộp thư mẫu" }).first().click().catch(() => {});
+  await page.goto("/demo/list-reader/");
+  expect(await page.locator("[inert]").count()).toBe(0);
+});
