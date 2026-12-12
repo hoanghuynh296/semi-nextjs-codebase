@@ -29,7 +29,7 @@ control scale to read. Reading: products settle on **two or three discrete heigh
 **Where dense / compact is used today (Semi apps)**
 
 - *Tables*: row actions are `size="sm"` icon-only ghost buttons in the last column (C, D, E); the table body cell is 44px
-  (`h-11`, a density unit, so 39.6px under `compact`); bulk-action and retry buttons beside it are `sm` too.
+  (`h-11`, a density unit, so 39.6px under `compact`, UNVERIFIED: computed from the density unit, not measured in a v1.12 build); bulk-action and retry buttons beside it are `sm` too.
 - *Toolbars and filter bars*: a 34px `SegmentedControl` / `Input` sits in the same row as 28px `sm` buttons (C): two
   heights in one bar, chosen button by button, not by region.
 - *Inspectors and drawers*: B's inspector uses raw 28px swatches (`h-7`), the drawers use `sm` for secondary actions.
@@ -38,7 +38,7 @@ control scale to read. Reading: products settle on **two or three discrete heigh
 - In the kit itself: `h-control` 19 uses, `h-field` 4, `BTN_SM` 28 (`!h-7`), `BTN_XS` / pill 24, `BTN_LG` 40, 76
   `semi-touch:min-h-*` floors. The size ladder 24 / 28 / 34 / 40 already exists as per-element overrides; what is missing is a
   way for a **region** to choose.
-- Side effect to remove: `!h-7` is a density unit, so `compact` turns the 28px button into 25.2px (a fraction); the tier
+- Side effect to remove: `!h-7` is a density unit, so `compact` turns the 28px button into 25.2px (a fraction, UNVERIFIED: computed 7 × 0.225rem, not measured); the tier
   tokens below are plain px and never scale.
 
 ## 2. Proposal
@@ -73,7 +73,7 @@ pill, `w-control` need no class change.
 4. `Button size="sm"` keeps meaning small (= the `small` tier, explicit override of one element). Inside a `small`
    region it is redundant; lint (warning first, C-021) suggests the region attribute when one bar mixes sizes.
 5. Popups that mount in `<body>` (menus, listboxes, date pickers) are outside the wrapper, as with density today; they
-   read the product default, and their rows stay regular. Same as Apple: a menu opened from a small control is a regular menu.
+   **pin `regular`** and do not inherit the product default: under `compact` (default `small` on `<html>`) a body-mounted popup still shows regular rows (owner decision, §4, 4). Same as Apple: a menu opened from a small control is a regular menu.
 
 ### 2.3 Touch and the larger-wins rule
 
@@ -94,7 +94,7 @@ only**:
 | `airy` | `regular` | 0.2875rem |
 
 An explicit `data-control-size` (or `controlSize`) always wins over the density default. Why this is not a break: before
-the chain, `compact` controls were about 28.8px (raw `h-8` at 0.225rem); the chain made them a fixed 34 (the open owner
+the chain, `compact` controls were about 28.8px (raw `h-8` at 0.225rem; UNVERIFIED: computed from the density unit, not measured in a v1.12 build); the chain made them a fixed 34 (the open owner
 question recorded on the heights PR); `small` = 28 puts compact back within 1px of the v1.12 look instead of leaving
 the 34 that the chain gave them, and `regular` and `airy` do not change. Apps that set `compact` and want 34
 set `controlSize: "regular"` once. The owner approved this mapping (§4, 1).
@@ -105,10 +105,10 @@ Recommendation: **split by role**.
 
 - *Control geometry is fixed per tier* (height, horizontal padding 10 / 12 / 16, corner radius, icon box, row height):
   plain px, never a density multiple. This is Apple's rule (control metrics are discrete) and it removes the 25.2 /
-  28.8 / 39.6px fractions the tests currently work around.
+  28.8 / 39.6px fractions (computed, UNVERIFIED as above) the tests currently work around.
 - *Layout spacing stays scaled by density*: `p-card`, `gap-stack`, `gap-group`, `gap-section`, toolbar gaps, page
   gutters. Dense products get more on screen from tighter layout, not from squeezing the thing you press.
-- Gap between controls in one bar = 8px in `small` and `regular` (`gap-2`, a density unit, so 7.2 under compact; decided in §4, 5), not a tier token.
+- Gap between controls in one bar = 8px in `small` and `regular`, 12px in `large` (`gap-2` / `gap-3`, density units, so 7.2 / 10.8 under compact; decided in §4, 5), not a tier token.
 
 ### 2.6 Where each tier applies (default per region, a product may override)
 
@@ -118,7 +118,7 @@ Recommendation: **split by role**.
 | table toolbar, filter bar, bulk-action bar | follows the product (small under `compact`), one tier for the whole bar |
 | table row actions, in-row controls | small |
 | inspector / property panel, drawer body | small |
-| segmented control, pill tabs, tabs | the tier of the bar they sit in (container = tier, thumb = tier − 6) |
+| segmented control, pill tabs, tabs | the tier of the bar they sit in (container = tier, thumb = tier − 6: the container's 1px border plus 2px padding on both sides, so the thumb sits concentric, 34 → 28) |
 | the single call to action of a page header | large (kept as `lg`, one per header, lint `one-large-button`) |
 | touch (< 40rem) | all 44 (rule 2.3) |
 
