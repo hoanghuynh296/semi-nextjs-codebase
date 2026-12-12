@@ -4,6 +4,8 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+- **`AppShell` page fade and reader panel:** the fade at the bottom of the page scroller is an overlay beside the scroller, not a mask on the scrolled content, so it no longer jumps on a fast scroll (other scrollers keep the mask); a reader panel beside a list is no taller than the view minus what the page keeps below the list (`--sticky-tail`), so the end of the list no longer pushes it up.
+
 - **StickyContextBar:** a hard upward scroll no longer unpins the bar: it is held at the pin on a mouse-wheel or trackpad scroll over the page (120ms without wheel events, then the next scroll up releases it); a reader beside a list scrolls alone (`overscroll-behavior: contain`); keyboard and touch use native sticky only and only the next upward scroll releases it (native sticky + a hold, no wheel takeover); fixes the blank area above the search pill in the docs example and a wrong `--sticky-pin` when first measured already scrolled.
 
 ## 1.12.0 - 2026-12-11

@@ -111,6 +111,7 @@ export const SCROLL_EDGE_LINES = [
  */
 const SEMI_OWN = [
   ["src/scrollFade.ts", "gradient", /next\.set\(node, `linear-gradient\(to bottom, var\(--color-strong\) /],
+  ["src/scrollFade.ts", "gradient", /background: "linear-gradient\(to bottom, transparent, var\(--semi-panel\)\)",/],
   ["src/scrollCue.tsx", "gradient", /const mask = `linear-gradient\(to right, /],
   ["src/TextTabs.tsx", "font-weight", /font-display text-tab-xl font-bold /],
 ];

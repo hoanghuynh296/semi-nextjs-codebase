@@ -344,7 +344,7 @@ html[data-shell-screen] body {
     position: sticky;
     top: calc(var(--semi-sticky-head, 0px) + var(--spacing-group));
     align-self: start;
-    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - 2 * var(--spacing-group));
+    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - var(--spacing-group) - max(var(--spacing-group), var(--sticky-tail, 0px)));
     overflow-y: auto;
   }
   [data-sticky-host] [data-list-reader][data-list-width="sm"] [data-reader-pane] > :is([data-reader-header], .sticky) {
@@ -356,7 +356,7 @@ html[data-shell-screen] body {
     position: sticky;
     top: calc(var(--semi-sticky-head, 0px) + var(--spacing-group));
     align-self: start;
-    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - 2 * var(--spacing-group));
+    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - var(--spacing-group) - max(var(--spacing-group), var(--sticky-tail, 0px)));
     overflow-y: auto;
   }
   [data-sticky-host] [data-list-reader][data-list-width="md"] [data-reader-pane] > :is([data-reader-header], .sticky) {
@@ -368,7 +368,7 @@ html[data-shell-screen] body {
     position: sticky;
     top: calc(var(--semi-sticky-head, 0px) + var(--spacing-group));
     align-self: start;
-    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - 2 * var(--spacing-group));
+    max-height: calc(var(--sticky-view, 100dvh) - var(--semi-sticky-head, 0px) - var(--spacing-group) - max(var(--spacing-group), var(--sticky-tail, 0px)));
     overflow-y: auto;
   }
   [data-sticky-host] [data-list-reader][data-list-width="lg"] [data-reader-pane] > :is([data-reader-header], .sticky) {

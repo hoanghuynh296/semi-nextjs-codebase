@@ -145,6 +145,13 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
 
     const measure = () => {
       setVar("--sticky-view", `${scroller.clientHeight}px`);
+      // what the page keeps below a ListReader (its padding): a reader panel sticking beside the list is no taller than the
+      // view minus this, or the end of the list would push it up while the page reaches its end
+      const layout = scroller.querySelector<HTMLElement>("[data-list-reader]");
+      if (layout) {
+        const bottom = layout.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top - scroller.clientTop + scroller.scrollTop;
+        setVar("--sticky-tail", `${Math.max(0, Math.round(scroller.scrollHeight - bottom))}px`);
+      }
       const stickyTop = getStickyTop();
       // where a sticky table header sits: under the stuck bar
       setVar("--semi-sticky-head", `${Math.round(stickyTop + bar.offsetHeight)}px`);
@@ -333,6 +340,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       scroller.removeAttribute("data-sticky-host");
       scroller.style.removeProperty("--sticky-pin");
       scroller.style.removeProperty("--sticky-view");
+      scroller.style.removeProperty("--sticky-tail");
       scroller.style.removeProperty("--semi-sticky-head");
       bar.removeAttribute("data-stuck");
       bar.removeAttribute("data-searching");
