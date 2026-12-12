@@ -20,6 +20,8 @@ const HOLD_AFTER_CHANGE_MS = 1000;
 const HOLD_QUIET_MS = 120;
 /** `scrollend` ends the hold early only when no scroll or input happened for this long (our own write fires one too). */
 const SCROLLEND_QUIET_MS = 60;
+/** A pause this long between wheel events starts a new gesture. */
+const WHEEL_GESTURE_GAP_MS = 200;
 
 /** Scroll position of the top edge sticky children stick to: the scroller's border + padding (position: sticky
  * keeps `top` inside the padding box edge, so a padded scroller sticks its bar `padding-top` below the border). */
@@ -290,28 +292,27 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       }
       return null;
     };
+    // A gesture belongs to one scroller from its first event to the pause after its last (like the browser's own latching):
+    // started over an inner scroller that can still go up, it stays there, at its top and beyond; the page only gets a
+    // gesture that starts with the inner scroller at its top (or over no inner scroller).
+    let lastWheel = 0;
+    let latchedInner = false;
     const onWheel = (e: WheelEvent) => {
+      const now = performance.now();
+      const fresh = now - lastWheel > WHEEL_GESTURE_GAP_MS;
+      lastWheel = now;
       onMouseInput();
+      const inner = innerScrollerAbove(e.target);
+      if (fresh) latchedInner = !!inner && e.deltaY < 0 && inner.scrollTop > 0;
+      if (latchedInner) return;
       if (pin === null || pin <= 0 || animating || touching || pointerDown || e.ctrlKey || !e.cancelable) return;
       if (e.deltaY >= 0 || (e.deltaX !== 0 && Math.abs(e.deltaX) > Math.abs(e.deltaY))) return;
       const cur = scroller.scrollTop;
       if (cur < pin - 0.5) return;
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
-      let delta = e.deltaY * unit;
-      // An inner scroller under the pointer takes the wheel first, and what it cannot use goes on to the page in the same
-      // gesture: scrolling up over a reader must also bring the page back, as over the list.
-      const inner = innerScrollerAbove(e.target);
-      if (inner) {
-        const use = Math.min(inner.scrollTop, -delta);
-        if (use > 0) inner.scrollTop -= use;
-        delta += use;
-        if (delta === 0) {
-          e.preventDefault();
-          return;
-        }
-      }
+      const delta = e.deltaY * unit;
       if (spent && cur <= pin + 1) {
-        // released at the pin: a wheel over an inner scroller is ours too (no native chaining mid-gesture)
+        // released at the pin: a gesture over an inner scroller at its top is ours (no native chaining)
         if (inner) {
           e.preventDefault();
           lastTop = Math.max(0, cur + delta);
