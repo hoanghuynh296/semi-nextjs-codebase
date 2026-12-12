@@ -114,7 +114,10 @@ test("↑ with the focus on a row at the top opens it", async ({ page }) => {
   await expect(collapsed(page)).toHaveCount(1);
   await page.locator("[data-reader-list]").evaluate((el) => (el.scrollTop = 0));
   await page.waitForTimeout(300);
-  await page.locator("[data-reader-list] [data-semi=Item]").first().focus();
+  // the row's control (the Item wrapper itself is not focusable: focus() on it is a no-op and the key would go to <body>)
+  const row = page.locator("[data-reader-list] [data-semi=Item] :is(button, a)").first();
+  await row.focus();
+  await expect(row).toBeFocused();
   await page.keyboard.press("ArrowUp");
   await expect(collapsed(page)).toHaveCount(0);
 });
