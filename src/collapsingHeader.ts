@@ -6,7 +6,8 @@
 // without scroll input, so momentum that just arrived at the top does not open it).
 //
 // Rules that keep it safe:
-// - only a person collapses it (wheel, touch, scroll keys, dragging a scrollbar): a scroll the app starts
+// - only a person collapses it (wheel, touch, scroll keys on a focused scroller, dragging a scrollbar; a click on a row is
+//   not): a scroll the app starts
 //   (`scrollIntoView` on a selected row, `scrollTo`) never does;
 // - it collapses only when a panel still scrolls after the panels have grown into the freed height, and it opens by
 //   itself when no panel scrolls any more (content fits, a search left a short list, the window grew): no stuck state;
@@ -55,7 +56,9 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
     /** How far any scroller in the body can still scroll. */
     const overflow = () => {
       let most = 0;
-      for (const el of body.querySelectorAll<HTMLElement>("*")) {
+      // the layouts mark their panels; any other body is scanned once per call
+      const marked = body.querySelectorAll<HTMLElement>("[data-reader-list],[data-reader-pane]");
+      for (const el of marked.length ? marked : body.querySelectorAll<HTMLElement>("*")) {
         const over = el.scrollHeight - el.clientHeight;
         if (over <= 1 || over <= most) continue;
         const oy = getComputedStyle(el).overflowY;
@@ -73,7 +76,14 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
         // a panel must still scroll once it has grown into the freed height, or the header would open at once again
         if (overflow() <= size + 1) return;
       }
+      if (next && above.some((el) => el.contains(document.activeElement))) {
+        // inert would drop the focus to the document: hand it to the body first
+        const target = tabbables(body)[0];
+        if (!target) return;
+        target.focus({ preventScroll: true });
+      }
       collapsed = next;
+      changedAt = performance.now();
       above.forEach((el, i) => {
         el.style.transition = motion;
         if (i === 0) el.style.marginTop = next ? `${-size}px` : "0px";
@@ -93,14 +103,18 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
     let width = column.clientWidth;
     // one observer: a narrower or wider column re-wraps the header (its collapsed margin is stale), and a taller or
     // shorter body may leave nothing to scroll
-    const ro = new ResizeObserver(() => {
+    let changedAt = 0;
+    const ro = new ResizeObserver((entries) => {
+      if (!collapsed) return;
       if (column.clientWidth !== width) {
         width = column.clientWidth;
         open();
-      } else openIfFits();
+      } else if (entries.some((en) => en.target !== body && en.target !== column)) open(); // the header changed height
+      else if (performance.now() - changedAt > 300) openIfFits(); // not during the panels' own growth
     });
     ro.observe(column);
     ro.observe(body);
+    for (const el of aboveEls()) ro.observe(el);
 
     const last = new WeakMap<Element, number>();
     let lastScroll = 0;
@@ -112,18 +126,21 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
       lastIntent = performance.now();
     };
     const intended = () => pointerDown || performance.now() - lastIntent < INTENT_MS;
-    const scrollerOf = (t: EventTarget | null): HTMLElement | null => {
+    /** The scrolling ancestors of a target inside the body, nearest first. */
+    const scrollersOf = (t: EventTarget | null): HTMLElement[] => {
+      const found: HTMLElement[] = [];
       let el = t instanceof HTMLElement ? t : null;
       while (el && el !== column) {
         const oy = getComputedStyle(el).overflowY;
-        if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1) return el;
+        if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1) found.push(el);
         el = el.parentElement;
       }
-      return null;
+      return found;
     };
+    const atTop = (chain: HTMLElement[]) => chain.every((el) => el.scrollTop <= 0);
     /** Opens for an upward gesture: from a panel at its top or from where no panel scrolls (also with content that fits). */
-    const openFrom = (el: HTMLElement | null, fresh: boolean) => {
-      if (collapsed && fresh && (!el || el.scrollTop <= 0)) open();
+    const openFrom = (chain: HTMLElement[], fresh: boolean) => {
+      if (collapsed && fresh && atTop(chain)) open();
     };
     const onScroll = (e: Event) => {
       const el = e.target;
@@ -145,19 +162,20 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
       const fresh = now - lastWheel > FRESH_MS && now - lastScroll > FRESH_MS;
       lastWheel = now;
       intent();
-      if (e.deltaY < 0) openFrom(scrollerOf(e.target), fresh);
-      else if (e.deltaY > 0 && !collapsed && scrollerOf(e.target)) set(true);
+      const chain = scrollersOf(e.target);
+      if (e.deltaY < 0) openFrom(chain, fresh);
+      else if (e.deltaY > 0 && !collapsed && chain.length) set(true);
     };
     let touchY = 0;
-    let touchEl: HTMLElement | null = null;
+    let touchAtTop = false; // the gesture began with every scroller under the finger at its top
     const onTouchStart = (e: TouchEvent) => {
       intent();
       touchY = e.touches[0]?.clientY ?? 0;
-      touchEl = scrollerOf(e.target);
+      touchAtTop = atTop(scrollersOf(e.target));
     };
     const onTouchMove = (e: TouchEvent) => {
       intent();
-      if ((e.touches[0]?.clientY ?? 0) - touchY > TOUCH_OPEN_PX && (!touchEl || touchEl.scrollTop <= 0)) {
+      if ((e.touches[0]?.clientY ?? 0) - touchY > TOUCH_OPEN_PX && touchAtTop) {
         open();
         touchY = Infinity;
       }
@@ -179,19 +197,27 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
         return;
       }
       if (isEditable(e.target)) return;
+      // a key moves a scroller only when the scroller itself (or nothing) has the focus; on a row the app decides what it does
+      const chain = scrollersOf(e.target);
+      const onScroller = e.target === document.body || chain[0] === e.target;
+      if (!onScroller) return;
       if (SCROLL_DOWN_KEYS.includes(e.key)) intent();
       else if (SCROLL_UP_KEYS.includes(e.key)) {
         intent();
-        openFrom(scrollerOf(e.target), performance.now() - lastScroll > FRESH_MS);
+        openFrom(chain, performance.now() - lastScroll > FRESH_MS);
       }
     };
-    const onPointerDown = () => {
-      pointerDown = true;
-      intent();
+    // only a press on a scrollbar (the scroller itself, beyond its content box) is a scroll by hand; a click on a row is not
+    const onPointerDown = (e: PointerEvent) => {
+      const el = e.target;
+      if (el instanceof HTMLElement && e.clientX > el.getBoundingClientRect().left + el.clientWidth + el.clientLeft && el.scrollHeight > el.clientHeight) {
+        pointerDown = true;
+        intent();
+      }
     };
     const onPointerEnd = () => {
+      if (pointerDown) intent();
       pointerDown = false;
-      intent();
     };
     body.addEventListener("scroll", onScroll, { capture: true, passive: true });
     body.addEventListener("wheel", onWheel, { passive: true });

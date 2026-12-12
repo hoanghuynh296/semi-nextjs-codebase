@@ -75,11 +75,32 @@ test("keyboard: Shift+Tab from the first control of the body opens it and lands 
   await expect(collapsed(page)).toHaveCount(0);
 });
 
-test("unmounting removes its state (navigating away leaves no listeners or inert parts)", async ({ page }) => {
+test("a click on a row, then the app's own scrollIntoView / scrollTo within a second, does not collapse it", async ({ page }) => {
+  await load(page);
+  await page.locator("[data-reader-list] [data-semi=Item]").nth(3).click();
+  await page.locator("[data-reader-list] [data-semi=Item]").last().evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await page.locator("[data-reader-list]").evaluate((el) => el.scrollTo({ top: el.scrollTop + 200 }));
+  await settle(page);
+  await expect(collapsed(page)).toHaveCount(0);
+});
+
+test("focus inside the header moves into the body when it collapses (no focus lost to the document)", async ({ page }) => {
+  await load(page);
+  const control = page.locator("[data-page-main] > header").locator("button, a[href], [tabindex='0']").first();
+  if (await control.count()) {
+    await control.focus();
+    await wheel(page, 200);
+    await expect(collapsed(page)).toHaveCount(1);
+    expect(await page.evaluate(() => !!document.activeElement?.closest("[data-page-body]"))).toBe(true);
+  }
+});
+
+test("a client-side navigation away unmounts the page: no data-collapsed, no inert, no leftover inline styles", async ({ page }) => {
   await load(page);
   await wheel(page, 200);
   await expect(collapsed(page)).toHaveCount(1);
-  await page.getByRole("link", { name: "Hộp thư mẫu" }).first().click().catch(() => {});
-  await page.goto("/demo/list-reader/");
-  expect(await page.locator("[inert]").count()).toBe(0);
+  await page.getByRole("link", { name: "Hộp thư", exact: true }).first().click();
+  await page.waitForURL(/sticky-reader/);
+  await expect(page.locator("[data-reader-list]")).toBeVisible();
+  expect(await page.locator("[inert], [data-collapsed]").count()).toBe(0);
 });
