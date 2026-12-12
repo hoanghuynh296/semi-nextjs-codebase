@@ -736,7 +736,7 @@
     "id": "code-block",
     "title": "Code block",
     "group": "Data display",
-    "description": "Code to read or copy: a mono block with a copy button and an optional title (file name); long lines scroll sideways. Plain text, no highlighting.",
+    "description": "Code to read or copy: a mono block with a copy button and an optional title (file name); indentation kept, long lines scroll sideways. Syntax colours for ts, tsx, js, jsx, json, css, html, bash and python (themed tones, light and dark) from `language` or the title's extension; other text stays plain.",
     "components": [
       "CodeBlock"
     ]

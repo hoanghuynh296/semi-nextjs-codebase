@@ -1188,10 +1188,11 @@
       "kind": "component",
       "module": "src/CodeBlock.tsx",
       "client": true,
-      "summary": "Code to read or copy: a mono block with a copy button, an optional title (file name, language) and wrapping off, so long lines scroll sideways.",
+      "summary": "Code to read or copy: a mono block with a copy button, an optional title (file name, language) and wrapping off, so long lines scroll sideways, indentation kept.",
       "props": [
         "code",
         "title",
+        "language",
         "className"
       ],
       "doc": "docs/components/code-block.md"
