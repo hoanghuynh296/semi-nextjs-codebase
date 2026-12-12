@@ -44,6 +44,9 @@ function useCollapsingHeader(rootRef: React.RefObject<HTMLElement | null>) {
     for (const el of above) el.style.transition = motion;
     column.style.transition = reduced ? "none" : "padding-top 200ms ease-out";
     const padTop = parseFloat(getComputedStyle(column).paddingTop) || 0;
+    // a workspace of two panels is tighter than a page: the sides and the bottom keep the gap between panels (16)
+    column.style.paddingInline = "var(--spacing-group)";
+    column.style.paddingBottom = "var(--spacing-group)";
     let collapsed = false;
     let size = 0;
     const measure = () => {
