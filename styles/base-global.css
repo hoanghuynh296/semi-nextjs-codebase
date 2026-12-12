@@ -305,13 +305,24 @@ html[data-shell-screen] body {
 
 /* StickyContextBar (#150, SPEC §6): one scroller, the content card. The bar is position: sticky in it, so the content
    keeps moving under it in one continuous scroll (wheel, trackpad, touch), and a DataTable's header sticks below it
-   (--semi-sticky-head, set on the scroller). The same gesture going up scrolls past the stick point and releases it:
-   nothing but the browser handles the scroll. */
+   (--semi-sticky-head, set on the scroller). An upward mouse-wheel scroll is held at the pin by src/stickyBar.ts; the
+   browser does the rest. */
 [data-sticky-bar] {
   transition: box-shadow var(--motion-hover, 150ms ease-in-out);
 }
 [data-sticky-bar][data-stuck] {
   box-shadow: var(--shadow-card);
+}
+/* Stuck, the bar also covers the gap the list keeps under it (--sticky-gap, src/stickyBar.ts): the list is hidden down to
+   the line where a reader panel beside it starts, so both begin at the same height while the page scrolls. */
+[data-sticky-bar][data-stuck]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: var(--sticky-gap, 0px);
+  background-color: inherit;
+  pointer-events: none;
 }
 /* Under a sticky RouteHeader in the document scroller (#246) the frame sets --semi-bar-top, the header's height, in its
    style attribute. A Page fixed does not scroll under it. */
