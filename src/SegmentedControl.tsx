@@ -1,7 +1,7 @@
 "use client";
 
 // Small single-choice filter sets shown in full (2–5 values, often with counts: Đang mở · Đã đóng · Tất cả, #147):
-// a quiet round track (1px divider border, padding 3, gap 4, h38) with h30 round items (padding x 14, 400) and one soft
+// a quiet round track (1px divider border, padding 2, gap 4, h34) with h28 round items (padding x 14, 400) and one soft
 // round pill that slides in 300ms ease-out (motion-slide). WAI-ARIA radiogroup / radio with roving
 // tabindex, ←/→, ↑/↓, Home / End, manual activation, onBeforeChange guard and sideways scroll with edge cues on phones.
 import React from "react";
