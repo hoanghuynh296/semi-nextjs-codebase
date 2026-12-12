@@ -31,8 +31,8 @@ async function readMetrics(page: Page, innerSelector: string) {
   }, innerSelector);
 }
 
-// 1.12.0 (#353): the page is the one scroller. The bar sticks without a stall and is released by the same upward
-// gesture; nothing holds the page at the pin. (Replaces the hold-at-pin rule of #207.)
+// The page is the one scroller (#353) and the bar sticks natively without a stall. An upward scroll is held at the pin
+// until it stops; only the next upward scroll releases the bar (owner rules 2 and 3, hybrid hold; no wheel takeover).
 const SCROLL_TARGETS = [
   { name: "list page", url: "/demo/sticky-list/", width: 1440, over: "[data-page-body]" },
   { name: "list page on a tablet", url: "/demo/sticky-list/", width: 834, over: "[data-page-body]" },
@@ -48,7 +48,7 @@ const pinReady = (page: Page) =>
   });
 
 for (const t of SCROLL_TARGETS) {
-  test(`${t.name}: sticks without a stall and releases in the same upward gesture`, async ({ page }) => {
+  test(`${t.name}: sticks without a stall, holds at the pin on a hard upward scroll, then releases on the next`, async ({ page }) => {
     await page.setViewportSize({ width: t.width, height: 700 });
     await page.goto(t.url);
     await pinReady(page);
@@ -72,8 +72,17 @@ for (const t of SCROLL_TARGETS) {
     }
     await expect(page.locator("[data-sticky-bar]")).toHaveAttribute("data-stuck", "");
 
-    // One upward gesture, no pause: it goes through the pin to the top and releases the bar.
-    await trackpadWheel(page, box.x + box.width / 2, Math.min(600, box.y + Math.min(200, box.height / 2)), Array(Math.ceil(at / step) + 4).fill(-step));
+    // One hard upward gesture, no pause: it is held at the pin and the bar stays stuck.
+    const cx = box.x + box.width / 2;
+    const cy = Math.min(600, box.y + Math.min(200, box.height / 2));
+    await trackpadWheel(page, cx, cy, Array(Math.ceil(at / step) + 4).fill(-step));
+    await expect.poll(top).toBeGreaterThanOrEqual(pin - 1);
+    await page.waitForTimeout(400);
+    expect(await top(), "held at the pin").toBeLessThanOrEqual(pin + 1);
+    await expect(page.locator("[data-sticky-bar]")).toHaveAttribute("data-stuck", "");
+
+    // A new upward scroll after it stopped releases the bar.
+    await trackpadWheel(page, cx, cy, Array(Math.ceil(pin / step) + 2).fill(-step));
     await expect.poll(top).toBe(0);
     await expect(page.locator("[data-sticky-bar]")).not.toHaveAttribute("data-stuck", "");
   });

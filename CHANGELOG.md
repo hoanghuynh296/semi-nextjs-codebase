@@ -4,6 +4,8 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 ## Unreleased
 
+- **StickyContextBar:** a hard upward scroll no longer unpins the bar: it is held at the pin until the scroll stops (`scrollend`, 120ms fallback) and only the next upward scroll releases it (native sticky + a hold, no wheel takeover); fixes the blank area above the search pill in the docs example and a wrong `--sticky-pin` when first measured already scrolled.
+
 ## 1.12.0 - 2026-12-11
 
 **Summary.** Minor (#353; the owner's feedback batch). Looks and several defaults change, mostly for the better without code: a recoloured light theme, borderless striped tables, status as icon + text, stronger big tabs and work page titles, desktop sizes on touch screens from 640px, one native scroller, and undo as the answer to destructive actions. No export, prop, class constant or token is removed or renamed (`Badge dot` is deprecated and draws nothing).
