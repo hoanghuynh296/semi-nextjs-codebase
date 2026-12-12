@@ -275,7 +275,25 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       return true;
     };
     scroller.addEventListener("scrollend", onScrollEnd);
-    scroller.addEventListener("wheel", onMouseInput, { passive: true });
+    // The compositor paints a scroll before our scroll handler can clamp it, so a fast tick through the pin showed the
+    // title above for a frame ("peek" then pull back). When the wheel event is cancelable (a wheel tick, or the first
+    // event of a trackpad sequence) and would cross the pin, stop it and land on the pin ourselves: nothing paints above.
+    // A mid-sequence (momentum) event is not cancelable: the scroll-handler clamp below remains for it.
+    const onWheel = (e: WheelEvent) => {
+      onMouseInput();
+      if (pin === null || pin <= 0 || animating || touching || pointerDown || e.ctrlKey || !e.cancelable) return;
+      if (e.deltaY >= 0 || scroller.scrollTop < pin - 0.5) return;
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
+      if (scroller.scrollTop + e.deltaY * unit >= pin) return;
+      if (spent && scroller.scrollTop <= pin + 1) return;
+      e.preventDefault();
+      holding = true;
+      lastTop = pin;
+      scroller.scrollTop = pin;
+      rearm();
+      mark();
+    };
+    scroller.addEventListener("wheel", onWheel, { passive: false });
     scroller.addEventListener("keydown", onMouseInput, { passive: true });
     scroller.addEventListener("touchstart", onTouch, { passive: true });
     scroller.addEventListener("pointerdown", onPointerDown, { passive: true });
@@ -349,7 +367,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       bar.removeEventListener("focusout", onFocusOut);
       scroller.removeEventListener("scroll", onScroll);
       scroller.removeEventListener("scrollend", onScrollEnd);
-      scroller.removeEventListener("wheel", onMouseInput);
+      scroller.removeEventListener("wheel", onWheel);
       scroller.removeEventListener("keydown", onMouseInput);
       scroller.removeEventListener("touchstart", onTouch);
       scroller.removeEventListener("pointerdown", onPointerDown);
