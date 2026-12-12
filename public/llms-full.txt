@@ -741,13 +741,13 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
   touch takes `--semi-touch-target`, 44; density does not scale these two tokens, only padding, gaps and text). The other size classes are `sm` 28, `pill` 24 and `lg` 40 (one call to
   action per header). Never a raw `h-8`…`h-12` / `w-8` on a control you press (`height-token`, warning); icon tiles,
   avatars and skeleton shapes keep their own size. Content rows (a card row, a menu item with two lines) are sized by
-  their text and padding, not a control size. Never `h-[34px]`. In compact, controls are 34px for now. Control size tiers (#383, v1.13.0) will make compact default to small, so this value will change.
+  their text and padding, not a control size. Never `h-[34px]`. In compact, controls are 34px for now. **The `legacy` text-size opt-out follows the 34px control token too** (policy of the v1.13.0 release unit): it is still exact for text, but control heights (`h-control`, `h-field`, the modal close) are 34px under it as well, not the v1.4.0 28.8 / 32 / 36px (`tests/apple-shape.spec.ts`). Control size tiers (#383, v1.13.0) will make compact default to small, so this value will change.
 - **Capsule or rounded rectangle, one rule:** buttons, chips, tabs, toggles, segmented controls, sliders and switches
   are capsules (`rounded-full`) at touch size; a search field is always a capsule (Apple's search
   fields are capsules on iOS 26 and macOS); the ordinary inputs, selects and text areas, and containers (cards,
   menus, panels) are rounded rectangles (`rounded-control` / `-card` / `-panel`). Button and Toggle are
   `rounded-control` on a pointer and capsule from `pointer-coarse:max-sm:` / `semi-touch:`; chips, SegmentedControl,
-  PillTabs, Slider and Switch are always capsules. SearchPill and the banner search field are capsules (34px for the banner; the focus is the field-frame change plus the outline with no offset).
+  PillTabs, Slider and Switch are always capsules. SearchPill and the banner search field are capsules (34px for the banner). **SearchPill is the one capsule with `outline-offset-0` on purpose:** like every field frame (`data-field-frame`), its focus outline sits on the border instead of floating 2px outside it; every other control uses offset 2 (or the inset form where an overflow clips it: FilterChipRow chips, SegmentedControl items).
 - **Concentric radius:** a shape inset *n* spacing units inside an outer shape has the outer radius minus *n*:
   `rounded-in-control-<n>` / `rounded-in-card-<n>` / `rounded-in-panel-<n>` (the inset follows the density like the
   padding). Containers that hold controls pad by `p-1` (4px): a floating toolbar (panel 16, tool 12), a menu or
@@ -756,7 +756,10 @@ Semi's own green. A brand change is made in the brand repo (`/semi-brand`) and r
 - **Continuous corners:** every `rounded-*` box except `rounded-full` draws a superellipse (`corner-shape: squircle`,
   Chromium 139+, Safari / Firefox keep the plain radius) through the one token `--semi-corner-shape`; set
   `--semi-corner-shape: round` on `:root` (or a scope) to turn them off. Nothing else to write: do not set
-  `corner-shape` yourself.
+  `corner-shape` yourself. **Limit:** the rule reads class names. `rounded-full`, any `<variant>:rounded-full`
+  (`md:rounded-full`, `group-hover:rounded-full`) and `rounded-[50%]` keep their round ends at every width (a class name
+  cannot tell which breakpoint is active); Semi's own capsule-on-touch boxes (Button, Toggle, ToggleGroup: `rounded-control`
+  with `pointer-coarse:max-sm:` / `semi-touch:rounded-full`) are squircles at a pointer and round under touch.
 - **Spacing by role** (from `tokens.json` "space", scaled by density: compact 90%, airy 115%):
 
   | Utility | Regular | Use |

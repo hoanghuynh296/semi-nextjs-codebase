@@ -8,7 +8,7 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 **What apps must do.** Run `/semi-sync` (no migration script: nothing can be rewritten safely). Check by hand:
 1. **Own controls with a raw `h-8…h-12`, `w-8` or a `focus-visible:ring-*`:** use `h-control` / `h-field` and `FOCUS_RING` (`semi-lint` warns, `/semi-check` lists them).
-2. **Layouts that counted on 36px fields or 32px buttons:** both are 34px now (the touch size stays 44px). **Compact layouts:** compact controls are 34px for now; control size tiers (#383, v1.13.0) will make compact default to small, so expect a second height change.
+2. **Layouts that counted on 36px fields or 32px buttons:** both are 34px now (the touch size stays 44px). **The `data-text-size="legacy"` opt-out follows the 34px control token too:** it is no longer exact for control heights (field, modal close, `h-control`), only for text. **Compact layouts:** compact controls are 34px for now; control size tiers (#383, v1.13.0) will make compact default to small, so expect a second height change.
 3. **Brand kits:** nothing to rebuild (no brand token changed).
 4. **To keep round corners instead of continuous ones:** set `--semi-corner-shape: round` on `:root` (the one token; browsers without `corner-shape`, i.e. Safari and Firefox today, already show plain radii).
 
@@ -20,7 +20,7 @@ All notable changes to the **Semi Design System** (`@semi/ui` and `ui-kit` plugi
 
 - Token `--semi-corner-shape` (`squircle`; `round` turns continuous corners off) and one rule giving every `rounded-*` box except `rounded-full` that shape.
 - Utilities `rounded-in-control-<n>`, `rounded-in-card-<n>`, `rounded-in-panel-<n>`: the concentric inner radius (outer radius minus an inset of *n* spacing units).
-- Lint warnings `height-token`, `focus-style`, `motion-raw` (errors in 1.0, C-021).
+- Lint warnings `height-token` (a raw `h-8…h-12` / `w-8` on a control you press: use `h-control` / `h-field`), `focus-style` (a `focus-visible:ring-*` or a focus colour of your own: use `FOCUS_RING`) and `motion-raw` (`transition-all`, or a raw `duration-*` / `ease-*` on a control or surface: use `transition-hover` / `--motion-hover` / `--motion-slide`). Warnings now, errors in 1.0 (C-021). An owner-approved exception is allowed per line with `// semi-lint-allow <rule>: <reason>` (for example `// semi-lint-allow height-token: <reason>`); the rules are listed in DESIGN_SYSTEM.md with the other lint rules.
 
 ### Changed
 
