@@ -26,12 +26,10 @@ const START: { href: string; icon: IconName; title: string; text: string }[] = [
 
 const INSTALL = `npm install github:hoanghuynh296/semi-ui-kit#v${pkg.version}
 
-/* app/globals.css */
-@import "tailwindcss";
+# or let the agent do it: /semi-new-app (new app) · /semi-check (existing app)`;
+const GLOBALS_CSS = `@import "tailwindcss";
 @import "@semi/ui/tokens.css";
-@import "@semi/ui/base.css";
-
-// or let the agent do it: /semi-new-app (new app) · /semi-check (existing app)`;
+@import "@semi/ui/base.css";`;
 
 export default function HomePage() {
   return (
@@ -58,7 +56,10 @@ export default function HomePage() {
         <div className={SECTION_HEAD}>
           <h2 className={SECTION_TITLE}>Cài đặt</h2>
         </div>
-        <CodeBlock code={INSTALL} />
+        <div className="space-y-3">
+          <CodeBlock code={INSTALL} language="bash" />
+          <CodeBlock title="app/globals.css" code={GLOBALS_CSS} />
+        </div>
       </section>
 
       <section className="space-y-2">
