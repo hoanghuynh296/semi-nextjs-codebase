@@ -70,8 +70,11 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
       if (next === collapsed) return;
       const above = aboveEls();
       if (!above.length) return;
+      // the first part that is drawn carries the negative margin (a hidden one, such as the sub-nav trigger on a wide page, has no box)
+      const lead = above.find((el) => el.getClientRects().length > 0);
       if (next) {
-        const top = above[0].getBoundingClientRect().top;
+        if (!lead) return;
+        const top = lead.getBoundingClientRect().top;
         size = body.getBoundingClientRect().top - top;
         // a panel must still scroll once it has grown into the freed height, or the header would open at once again
         if (overflow() <= size + 1) return;
@@ -86,7 +89,7 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
       changedAt = performance.now();
       above.forEach((el, i) => {
         el.style.transition = motion;
-        if (i === 0) el.style.marginTop = next ? `${-size}px` : "0px";
+        el.style.marginTop = next && el === lead ? `${-size}px` : next ? "" : "0px";
         el.style.opacity = next ? "0" : "1";
         el.style.pointerEvents = next ? "none" : "";
         el.toggleAttribute("inert", next);
@@ -119,7 +122,7 @@ export function useCollapsingHeader(columnRef: RefObject<HTMLElement | null>, en
     const last = new WeakMap<Element, number>();
     let lastScroll = 0;
     let lastWheel = 0;
-    let lastIntent = 0;
+    let lastIntent = -Infinity; // not 0: a page younger than INTENT_MS would count its first programmatic scroll
     let pointerDown = false;
     let fitsFrame = 0;
     const intent = () => {
