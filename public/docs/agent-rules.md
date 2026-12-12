@@ -24,7 +24,7 @@ Web UI here follows the **Semi Design System** (`@semi/ui`, repo `https://github
 
 ## Colour
 - **Brand fill** (`bg-primary text-on-primary`, `bg-secondary`) only on the one main button of a page or modal, the nav's `mainAction`, attention badges / "Mới" tags, or where the app's owner asks. Other buttons, selection, links, check marks, active tabs and focus are neutral.
-- Tokens only, by meaning: card in content `bg-card` (`bg-panel` is the nav's step); `text-strong|body|muted`, `text-faint` only for group labels and kbd hints; `bg-item-selected` = open / active, `bg-item-checked` = checked rows; status `bg-*-bg border-*-border text-*-fg`; status is a filled icon + short text with no fill, category `tone` only on tags, tiles, dots; gradients only as Semi's edge fade; a checkbox or radio of your own is edged `border-control-line`. Pages separate by tone, not borders. Every text / background pair reaches 4.5:1 in both themes.
+- Tokens only: card in content `bg-card`; `text-strong|body|muted`, `text-faint` only for group labels and kbd hints; `bg-item-selected` = open / active, `bg-item-checked` = checked rows; status `bg-*-bg border-*-border text-*-fg`; status is a filled icon + short text with no fill, category `tone` only on tags, tiles, dots; gradients only as Semi's edge fade; a checkbox or radio of your own is edged `border-control-line`. Text / background pairs reach 4.5:1 in both themes.
 
 ## Type, space, shape
 - Content (rows, labels, fields, buttons, menus, sentences) is `text-ui`; chrome you press (nav, toolbar, tab, chip) `text-control`; meta (time, count, hint) `text-chrome`; typed fields `max-sm:text-input`. Headings 400 / 500, never bold (`text-lead` titles and `TextTabs` come with Semi's weight); titles `font-title`, big numbers `font-figure`. One `h1` per page. Numbers `tabular-nums`. Sentence case; `text-overline` only on a group or section label.
@@ -42,6 +42,6 @@ Web UI here follows the **Semi Design System** (`@semi/ui`, repo `https://github
 ## Process
 - **Never silence lint:** no `skip`, disabled rule or bigger baseline (it only shrinks); fix the code. Only exception: illustration or data colours, a per-file `skip` with a reason and the user's OK.
 - A gap in `@semi/ui`: `/semi-sync`, then `/semi-propose`; meanwhile a compliant workaround marked `// TODO(semi#<issue>)`. App-only patterns go in `docs/UI_EXTENSIONS.md`.
-- **Apple lint warnings:** `height-token` (raw `h-8…h-12` on a control: use `h-control` / `h-field`), `focus-style` (use `FOCUS_RING`, no `focus-visible:ring-*`) and `motion-raw` (use `transition-hover` / `--motion-hover`, no `transition-all` or raw `duration-*`); allow one line with `// semi-lint-allow <rule>: <reason>`.
+- Warn rules `height-token`, `focus-style`, `motion-raw`; allow: `// semi-lint-allow <rule>: <reason>`.
 - **Before finishing:** `npx semi-lint`, `npx tsc --noEmit`, the page seen in both themes and at phone width, and, when the app runs, `npx semi density <url>` and `npx semi a11y <url>` clean (no Playwright: run their `--snippet` in a browser). CI runs `semi-lint --ci` and `tsc` (`.github/workflows/semi.yml`). 
 <!-- semi-design-system:end -->
