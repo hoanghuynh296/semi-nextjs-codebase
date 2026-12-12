@@ -28,13 +28,16 @@ export function resolveLanguage(language?: string, title?: string): string | nul
 const MAX_CHARS = 40_000;
 
 const sticky = (re: RegExp) => new RegExp(re.source, re.flags.replace("y", "") + "y");
-const stickyCache = new Map<RegExp, RegExp>();
+// `re` must be a module-level sticky regex (hoisted below), never a literal written at the call site: that would be a new object per call.
 const after = (code: string, end: number, re: RegExp) => {
-  let r = stickyCache.get(re);
-  if (!r) stickyCache.set(re, (r = sticky(re)));
-  r.lastIndex = end;
-  return r.test(code);
+  re.lastIndex = end;
+  return re.test(code);
 };
+const AFTER_0 = sticky(/\s*(?:<[^<>()\n]*>)?\(/);
+const AFTER_1 = sticky(/\s*:/);
+const AFTER_2 = sticky(/\s*:(?!:)[^{};\n]*(?:[;}\n]|$)/);
+const AFTER_3 = sticky(/\(/);
+const AFTER_4 = sticky(/\s*\(/);
 const words = (s: string) => new Set(s.split(" "));
 const r = (re: RegExp, type: Rule[1], when?: Rule[2]): Rule => [sticky(re), type, when];
 
@@ -45,7 +48,7 @@ const JS_LITERALS = words("true false null undefined this NaN Infinity");
 const jsIdent: Classify = (t, code, end) => {
   if (JS_KEYWORDS.has(t)) return "keyword";
   if (JS_LITERALS.has(t)) return "number";
-  if (after(code, end, /\s*(?:<[^<>()\n]*>)?\(/)) return "fn";
+  if (after(code, end, AFTER_0)) return "fn";
   if (/^[A-Z]/.test(t) && /[a-z]/.test(t)) return "type";
   return null;
 };
@@ -59,7 +62,7 @@ const jsRules = (jsx: boolean): Rule[] => [
 ];
 
 const jsonRules: Rule[] = [
-  r(/"(?:[^"\\\n]|\\[\s\S])*"?/, (_t, code, end) => (after(code, end, /\s*:/) ? "attr" : "string")),
+  r(/"(?:[^"\\\n]|\\[\s\S])*"?/, (_t, code, end) => (after(code, end, AFTER_1) ? "attr" : "string")),
   r(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/, "number"),
   r(/true|false|null/, "number"),
   r(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/, "comment"),
@@ -73,7 +76,7 @@ const cssRules: Rule[] = [
   r(/#[\da-fA-F]{3,8}\b/, "number"),
   r(/[.#][A-Za-z_][\w-]*/, "type"),
   // A declaration: `name:` followed on the same line by a value that ends in `;`, `}` or the line (a selector like `a:hover {` does not).
-  r(/--?[A-Za-z_][\w-]*|[A-Za-z_][\w-]*/, (t, code, end) => (t.startsWith("--") || after(code, end, /\s*:(?!:)[^{};\n]*(?:[;}\n]|$)/) ? "attr" : after(code, end, /\(/) ? "fn" : null)),
+  r(/--?[A-Za-z_][\w-]*|[A-Za-z_][\w-]*/, (t, code, end) => (t.startsWith("--") || after(code, end, AFTER_2) ? "attr" : after(code, end, AFTER_3) ? "fn" : null)),
   r(/-?(?:\d+\.?\d*|\.\d+)[a-zA-Z%]*/, "number"),
   r(/[{}()[\];,:>+~*=!]+/, "punct"),
 ];
@@ -128,7 +131,7 @@ const pyRules: Rule[] = [
     if (PY_LITERALS.has(t)) return "number";
     if (prev === "def") return "fn";
     if (prev === "class") return "type";
-    if (after(code, end, /\s*\(/)) return /^[A-Z]/.test(t) ? "type" : "fn";
+    if (after(code, end, AFTER_4)) return /^[A-Z]/.test(t) ? "type" : "fn";
     return /^[A-Z]/.test(t) && /[a-z]/.test(t) ? "type" : null;
   }),
   r(/[{}()[\];,.:<>=!+\-*/%&|^~]+/, "punct"),

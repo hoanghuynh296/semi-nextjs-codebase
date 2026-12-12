@@ -64,3 +64,21 @@ test("identifier lookahead stays fast on a long one-line input, and tsx tags nee
   assert.ok(types("const a: Array<string> = <B />;", "tsx").includes("tag:<B"));
   assert.ok(!types("const a: Array<string> = 1;", "tsx").includes("tag:<string"));
 });
+
+test("highlighting builds no regex per call (no cache to grow, #381 review)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../../src/highlight.ts", import.meta.url), "utf8");
+  assert.ok(!/after\(code, end, \//.test(src), "after() takes a hoisted regex, not a literal");
+  assert.ok(!/new Map|new RegExp/.test(src.replace(/const sticky[^\n]*\n/, "")), "no per-call cache or constructor");
+  const Real = globalThis.RegExp;
+  let made = 0;
+  globalThis.RegExp = new Proxy(Real, { construct(t, a, n) { made++; return Reflect.construct(t, a, n); } });
+  try {
+    for (const lang of LANGUAGES) for (let i = 0; i < 50; i++) highlight(SAMPLES[lang], lang);
+  } finally {
+    globalThis.RegExp = Real;
+  }
+  assert.equal(made, 0);
+  // the copied text is the source: joining the tokens gives it back for every sample, repeated
+  for (const lang of LANGUAGES) assert.equal(highlight(SAMPLES[lang], lang).map(([, s]) => s).join(""), SAMPLES[lang]);
+});
