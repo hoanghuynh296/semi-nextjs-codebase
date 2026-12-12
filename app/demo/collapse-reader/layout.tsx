@@ -3,17 +3,14 @@
 import React, { useMemo, useState } from "react";
 import {
   AppShell,
-  BarActions,
   Button,
   Item,
   ListReaderLayout,
   Page,
   ReaderHeader,
   SearchPill,
-  StickyContextBar,
   SubNav,
   useDetailParam,
-  type BarAction,
   type SubNavSection,
 } from "../../../src";
 
@@ -149,10 +146,6 @@ export default function CollapseReaderDemoLayout({ children }: { children: React
     { label: "Liên kết", items: [{ id: "list-demo", label: "Hộp thư mẫu", icon: "mail", href: "/demo/list-reader/" }] },
   ];
 
-  const barActions: BarAction[] = [
-    { key: "refresh", label: "Làm mới", icon: "refresh", onSelect: () => setActionLog("refresh") },
-    { key: "compose", label: "Soạn thư", icon: "plus", primary: true, onSelect: () => setActionLog("compose") },
-  ];
 
   return (
     <div ref={rootRef} className="contents">
@@ -183,18 +176,6 @@ export default function CollapseReaderDemoLayout({ children }: { children: React
             Soạn thư
           </Button>
         }
-        toolbar={
-          <StickyContextBar label="Tìm thư" pin={false}>
-            <SearchPill
-              value={q}
-              onChange={setQ}
-              label="Tìm thư"
-              focusKey="/"
-              debounce={0}
-              trailing={<BarActions actions={barActions} />}
-            />
-          </StickyContextBar>
-        }
       >
         <output data-testid="reader-action-log" className="sr-only">
           {actionLog}
@@ -206,7 +187,11 @@ export default function CollapseReaderDemoLayout({ children }: { children: React
           onClose={detail.close}
           listLabel="Danh sách thư"
           readerLabel="Nội dung thư"
-          list={filtered.map((m) => (
+          list={[
+            <div key="search" className="sticky top-0 z-sticky shrink-0 bg-card p-3">
+              <SearchPill value={q} onChange={setQ} label="Tìm thư" focusKey="/" debounce={0} />
+            </div>,
+            ...filtered.map((m) => (
             <Item
               key={m.id}
               title={m.subject}
@@ -215,7 +200,8 @@ export default function CollapseReaderDemoLayout({ children }: { children: React
               selected={active?.id === m.id}
               onClick={() => detail.open(m.id)}
             />
-          ))}
+            )),
+          ]}
           reader={
             active && (
               <>
