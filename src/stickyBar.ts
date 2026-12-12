@@ -116,6 +116,30 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
     };
     const getStickyTop = () => parseFloat(getComputedStyle(bar).top) || 0;
 
+    /** The box that gets the min-height: the scroller's child that holds the bar (the content column in AppShell), or,
+     * when the bar is itself a child of the scroller, the last child (the list): never the title row above the bar. */
+    let filled: HTMLElement | null = null;
+    const fillTarget = (): HTMLElement | null => {
+      let el: HTMLElement = bar;
+      while (el.parentElement && el.parentElement !== scroller) el = el.parentElement;
+      const t = el === bar ? (scroller.lastElementChild as HTMLElement | null) : el;
+      return t === bar ? null : t;
+    };
+    /** Min-height that keeps the page pin + view tall, counted from where the box starts in the scroller. */
+    const fillHeight = (t: HTMLElement) => {
+      const offset = t.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - scroller.clientTop;
+      return `${Math.max(0, Math.ceil((pin ?? 0) + scroller.clientHeight - offset))}px`;
+    };
+    const setFill = (min: string | null) => {
+      const t = fillTarget();
+      if (filled && filled !== t) filled.style.removeProperty("min-height");
+      filled = t;
+      if (!t) return;
+      if (min === null) {
+        if (t.style.minHeight) t.style.removeProperty("min-height");
+      } else if (t.style.minHeight !== min) t.style.minHeight = min;
+    };
+
     const measure = () => {
       setVar("--sticky-view", `${scroller.clientHeight}px`);
       const stickyTop = getStickyTop();
@@ -124,7 +148,16 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       const top = bar.getBoundingClientRect().top - stickEdge(scroller);
       // While stuck at the top of the scroller, keep the last natural offset so pin never collapses to 0.
       if (scroller.scrollTop > 0 && top <= stickyTop + 0.5 && pin !== null) return;
-      pin = Math.max(0, Math.round(top + scroller.scrollTop - stickyTop));
+      if (pin === null && scroller.scrollTop > 0 && top <= stickyTop + 0.5) {
+        // first measure while already stuck: read the natural offset with the bar unstuck for one layout pass
+        const prev = bar.style.position;
+        bar.style.position = "relative";
+        const natural = bar.getBoundingClientRect().top - stickEdge(scroller) + scroller.scrollTop;
+        bar.style.position = prev;
+        pin = Math.max(0, Math.round(natural));
+      } else {
+        pin = Math.max(0, Math.round(top + scroller.scrollTop - stickyTop));
+      }
       setVar("--sticky-pin", `${pin}px`);
     };
 
@@ -137,15 +170,14 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
 
     const holdShortPage = () => {
       if (animating || pin === null || pin <= 0) return;
-      const content = scroller.firstElementChild as HTMLElement | null;
+      const content = fillTarget();
       if (!content) return;
       // While stuck the page is always at least pin + view tall, set before any change of results: fewer results, an
       // empty state or a skeleton then never shorten the range under the pin, so the browser never clamps it unstuck.
       if (scroller.scrollTop >= pin - 1) {
-        const min = `${pin + scroller.clientHeight}px`;
-        if (content.style.minHeight !== min) content.style.minHeight = min;
+        setFill(fillHeight(content));
       } else if (content.style.minHeight) {
-        content.style.removeProperty("min-height");
+        setFill(null);
       }
     };
 
@@ -154,8 +186,8 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
     /** Stuck, with the results starting right under the bar. */
     const keepAtPin = () => {
       if (pin === null) return;
-      const content = scroller.firstElementChild as HTMLElement | null;
-      if (content) content.style.minHeight = `${pin + scroller.clientHeight}px`;
+      const content = fillTarget();
+      if (content) setFill(fillHeight(content));
       if (Math.abs(scroller.scrollTop - pin) >= 0.5) scroller.scrollTop = pin;
       mark();
     };
@@ -165,10 +197,8 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       bar.setAttribute("data-searching", "");
       measure();
       if (pin === null || pin <= 0 || scroller.scrollTop >= pin - 0.5) return;
-      const content = scroller.firstElementChild as HTMLElement | null;
-      if (content && scroller.scrollHeight - scroller.clientHeight < pin - 1) {
-        content.style.minHeight = `${pin + scroller.clientHeight}px`;
-      }
+      const content = fillTarget();
+      if (content && scroller.scrollHeight - scroller.clientHeight < pin - 1) setFill(fillHeight(content));
       cancelAnim();
       animating = true;
       cancelAnim = smoothTo(scroller, pin, () => {
@@ -184,8 +214,43 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       }
     };
 
-    // Reads layout and updates state only: never writes scrollTop (#193).
+    // Hold at the pin (owner rules 2 and 3): a scroll that comes down through the pin is held at it until it stops
+    // (`scrollend`, or 120ms without a scroll event where unsupported); the next scroll up then releases the bar.
+    let lastTop = scroller.scrollTop;
+    let holding = false;
+    let spent = false;
+    let holdTimer = 0;
+    const endHold = () => {
+      window.clearTimeout(holdTimer);
+      if (!holding) return;
+      holding = false;
+      spent = true;
+    };
+    const holdAtPin = () => {
+      const top = scroller.scrollTop;
+      const before = lastTop;
+      lastTop = top;
+      if (pin === null || pin <= 0 || animating) return false;
+      if (top > pin + 1) spent = false;
+      if (top >= pin - 0.5) return false;
+      if (!holding) {
+        if (spent || before < pin - 0.5 || top >= before) return false;
+        holding = true;
+      }
+      window.clearTimeout(holdTimer);
+      holdTimer = window.setTimeout(endHold, 120);
+      lastTop = pin;
+      scroller.scrollTop = pin;
+      return true;
+    };
+    scroller.addEventListener("scrollend", endHold);
+
+    // Writes scrollTop only to hold the bar at the pin on an upward scroll that would cross it.
     const onScroll = () => {
+      if (holdAtPin()) {
+        mark();
+        return;
+      }
       // Right after new results while stuck, a jump above the pin that no user input caused is the router scrolling the
       // changed route into view (Next does on a history write): put the bar back.
       if (pin !== null && performance.now() < holdUntil && scroller.scrollTop < pin - 1) {
@@ -234,6 +299,8 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
     });
     ro?.observe(scroller);
     if (scroller.firstElementChild) ro?.observe(scroller.firstElementChild);
+    const target = fillTarget();
+    if (target && target !== scroller.firstElementChild) ro?.observe(target);
 
     measure();
     mark();
@@ -244,6 +311,8 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       bar.removeEventListener("focusin", onFocusIn);
       bar.removeEventListener("focusout", onFocusOut);
       scroller.removeEventListener("scroll", onScroll);
+      scroller.removeEventListener("scrollend", endHold);
+      window.clearTimeout(holdTimer);
       unsubscribeUrl();
       for (const t of INPUTS) scroller.removeEventListener(t, release);
       bar.removeEventListener("input", toPin);
@@ -254,7 +323,7 @@ export function useStickyBarPin(barRef: RefObject<HTMLDivElement | null>, enable
       scroller.style.removeProperty("--semi-sticky-head");
       bar.removeAttribute("data-stuck");
       bar.removeAttribute("data-searching");
-      (scroller.firstElementChild as HTMLElement | null)?.style.removeProperty("min-height");
+      filled?.style.removeProperty("min-height");
     };
   }, [barRef, enabled]);
 }
