@@ -80,6 +80,19 @@ export function scrollFade(el: HTMLElement | null): void {
       // never fade what is pinned over the content (a footer): the fade ends above it
       if (r.height && r.bottom >= edge - fade / 2) edge = Math.min(edge, r.top);
     }
+    // A panel inside that scrolls on its own and sticks beside the content (a reader beside a list) has its own fade: this
+    // one covers only the rest of the width, so it follows the list, not the panel.
+    const span = { left: 0, width: el.clientWidth };
+    for (const p of el.querySelectorAll<HTMLElement>("[data-reader-pane]")) {
+      if (getComputedStyle(p).position !== "sticky") continue;
+      const r = p.getBoundingClientRect();
+      const x0 = box.left + el.clientLeft;
+      if (r.left - x0 > x0 + el.clientWidth - r.right) span.width = Math.max(0, r.left - x0);
+      else {
+        span.left = Math.max(0, r.right - x0);
+        span.width = Math.max(0, el.clientWidth - span.left);
+      }
+    }
     const height = Math.max(0, Math.min(fade, more));
     const inset = box.top + el.clientTop + el.clientHeight - edge;
     const c = surface(el);
@@ -104,8 +117,8 @@ export function scrollFade(el: HTMLElement | null): void {
         position: "absolute",
         bottom: "auto",
         marginTop: "0",
-        left: `${el.offsetLeft + el.clientLeft}px`,
-        width: `${el.clientWidth}px`,
+        left: `${el.offsetLeft + el.clientLeft + span.left}px`,
+        width: `${span.width}px`,
         top: `${el.offsetTop + el.clientTop + el.clientHeight - inset - height}px`,
       });
     }
