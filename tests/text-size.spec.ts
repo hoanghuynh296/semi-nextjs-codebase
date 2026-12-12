@@ -134,7 +134,7 @@ for (const entry of ENTRIES)
 
 const CONTROL_DENSITIES = ["", "compact"];
 /** A class constant's v1.5.1 value at "width place density" under 1.12.0: the desktop one from 640px, with the 16px field floor on a coarse pointer. */
-/** 1.13: --semi-spacing-field is 34 (was 36): the stored v1.5.1 / v1.4.0 rows of FIELD_INPUT follow it. */
+/** 1.13: --semi-spacing-field is 34 (was 36): the stored v1.5.1 / v1.4.0 rows of FIELD_INPUT hold the old 36. The new value itself is pinned in tests/apple-shape.spec.ts (34 pointer, 44 touch), not derived here. */
 const field34 = (name: string, v: string) => (name === "FIELD_INPUT" ? v.replace(/ h 36(?=$| )/, " h 34") : v);
 /** 1.13 (#357): MODAL_CLOSE takes h-control / w-control: 34 with a mouse in every density (--semi-spacing-control is a shape token, like the field's: density does not scale it), 44 on touch under a text size as before. */
 const control34 = (name: string, v: string) => (name === "MODAL_CLOSE" ? v.replace(/ h (28\.8|32\.4|32|36)$/, " h 34") : v);
