@@ -107,7 +107,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Segmented control](./components/segmented-control/) ([markdown](./docs/components/segmented-control.md)): Small single-choice filter sets shown in full (2–5 values, often with tabular-nums counts): a quiet round track (h38, 1px divider border) with h30 round segments (400) and one soft round pill sliding in 300ms ease-out. Components: SegmentedControl.
 - [Side panel](./components/side-panel/) ([markdown](./docs/components/side-panel.md)): A 320px tool panel beside a canvas that collapses to a 48px rail; SidePanelToggle is its collapse button. Components: SidePanel, SidePanelToggle.
 - [StepIndicator](./components/step-indicator/) ([markdown](./docs/components/step-indicator.md)): Where the user is in an ordered multi-step flow: done steps (reopenable), the current step, steps not reachable yet and an optional skipped one. One line that wraps from sm up; below sm "Bước 2 / 6 · Ghép cột" with a hairline bar. Components: StepIndicator.
-- [Sticky context bar](./components/sticky-context-bar/) ([markdown](./docs/components/sticky-context-bar.md)): The top of a list page that pins on scroll or search focus (250ms ease-out), holds against trackpad momentum and flings, and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md. Components: StickyContextBar, BarActions.
+- [Sticky context bar](./components/sticky-context-bar/) ([markdown](./docs/components/sticky-context-bar.md)): The top of a list page that pins on scroll or search focus (250ms ease-out), holds at the pin against a hard upward scroll until it stops (the next scroll up unpins), and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md. Components: StickyContextBar, BarActions.
 - [Subpage toolbar](./components/subpage-toolbar/) ([markdown](./docs/components/subpage-toolbar.md)): The sticky row with a page's filters on the left and search, refresh and the icon-only primary action on the right: under the page title, or with the title on the same row (title). RefreshButton spins while its promise runs. Components: SubpageToolbar, RefreshButton.
 - [Tabs](./components/tabs/) ([markdown](./docs/components/tabs.md)): Switch between panels of content inside a card or dialog with underline tabs, icons and counts. Components: Tabs.
 - [Text tabs](./components/text-tabs/) ([markdown](./docs/components/text-tabs.md)): Big display tabs (`font-display text-tab-xl`, 24px below sm / 28px from sm, weight 700) for 2–4 top-level views of a discovery or reading page, as its title: every tab in strong text colour, inactive at opacity 0.2 (raised on hover in 150ms), active with a 2px brand underline at 6px offset under the word only. The page's actions sit on the same row (`actions`); no PageTitle above. Components: TextTabs.
@@ -987,8 +987,9 @@ action: `inverse`, or the brand `primary` when it is the page's commit action; a
 ## 4e. StickyContextBar behaviour
 
 - **One scroller.** `StickyContextBar` (`pin={true}` by default) is `position: sticky` in the content card's own scroller,
-  so the content keeps moving under it in one continuous gesture (wheel, trackpad, touch): sticking never stalls, and
-  scrolling up releases it in the same gesture. Semi never touches the wheel here. Focus in its search text field (not a
+  so the content keeps moving under it (wheel, trackpad, touch): sticking never stalls. An upward scroll never unpins it,
+  however hard: the page is held at the pin until that scroll stops (`scrollend`, 120ms fallback), and only the next
+  upward scroll releases it. Semi never takes over the wheel; it writes `scrollTop` only to hold the pin. Focus in its search text field (not a
   chip, sort or view button) scrolls smoothly to the pin in 250ms (instant under reduced motion, cancelled by wheel or
   touch), with no layout shift, also on a short list.
 - **State is kept.** A filter, sort, search or data change while stuck leaves the bar stuck and starts the results right
@@ -13179,7 +13180,7 @@ export default function StepIndicatorStates() {
 
 # Sticky context bar
 
-The top of a list page that pins on scroll or search focus (250ms ease-out), holds against trackpad momentum and flings, and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.
+The top of a list page that pins on scroll or search focus (250ms ease-out), holds at the pin against a hard upward scroll until it stops (the next scroll up unpins), and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.
 
 ## When to use
 
@@ -13306,8 +13307,9 @@ The search and filter bar of a list page, pinned to the top of the scrolling con
 
 Pin behaviour (#150):
 - `position: sticky` in the page's one scroller, a `ListReaderLayout` under it included (its list flows in the page,
-  its reader sticks beside it): the browser alone sticks and releases it, in one gesture each way (wheel, trackpad,
-  touch, momentum). The bar never handles the wheel or writes `scrollTop` while the person scrolls.
+  its reader sticks beside it): the browser sticks it natively and the bar holds it at the pin on an upward scroll until that
+  scroll stops (`scrollend`, 120ms fallback): a hard fling up never unpins it, and only the next upward scroll
+  releases it. The bar never takes over the wheel; it writes `scrollTop` only to hold the pin.
 - Pins when the search text field gets focus (250ms ease-out, instant under reduced motion, cancelled by wheel/touch;
   works on short lists too; chips/sort/view buttons do not pin).
 - Stays stuck across new results (filter, sort, search): the results start right under the bar.

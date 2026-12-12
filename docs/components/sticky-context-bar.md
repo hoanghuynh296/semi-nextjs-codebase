@@ -1,6 +1,6 @@
 # Sticky context bar
 
-The top of a list page that pins on scroll or search focus (250ms ease-out), holds against trackpad momentum and flings, and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.
+The top of a list page that pins on scroll or search focus (250ms ease-out), holds at the pin against a hard upward scroll until it stops (the next scroll up unpins), and moves up to 2 page actions into SearchPill via BarActions while pinned. Pins by layout from md+ with independent overscroll-contained list/reader scrollers; keeps native touch scrolling below md.
 
 ## When to use
 
