@@ -100,7 +100,7 @@ export function ComponentPage({
       {doc.imports && (
         <section className="space-y-2">
           <Heading>Import</Heading>
-          <CodeBlock code={doc.imports} />
+          <CodeBlock code={doc.imports} language="tsx" />
         </section>
       )}
 
