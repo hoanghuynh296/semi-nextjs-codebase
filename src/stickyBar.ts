@@ -2,7 +2,7 @@
 
 // StickyContextBar (#150, SPEC §6): the bar is position: sticky in one native scroller (the content card), with a
 // ListReader under it too (its list flows in that scroller, its reader is a sticky panel beside it, styles/base-global.css).
-// The browser scrolls and sticks natively (wheel, trackpad, touch, momentum); this hook never takes over the wheel. It writes
+// The browser scrolls and sticks natively (wheel, trackpad, touch, momentum); this hook takes over only an upward wheel while stuck (onWheel). It writes
 // scrollTop in two cases only: to hold the bar at the pin on an upward mouse-wheel or keyboard scroll (owner rules 2 and 3,
 // below), never during touch, momentum or a scrollbar drag (those rely on native sticky alone, #193), and the focus pin. It:
 // - measures (--sticky-pin, --sticky-view, --semi-sticky-head) and marks data-stuck;
