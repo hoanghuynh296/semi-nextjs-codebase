@@ -70,7 +70,12 @@ test("keyboard: Shift+Tab from the first control of the body opens it and lands 
   // arrow key
   await wheel(page, 200);
   await expect(collapsed(page)).toHaveCount(1);
-  await page.locator("[data-reader-list]").evaluate((el) => { el.scrollTop = 0; (el.querySelector("[tabindex],button,a") as HTMLElement | null)?.focus(); });
+  await settle(page);
+  const row = page.locator("[data-reader-list] [data-semi=Item] :is(button, a)").first();
+  await row.focus();
+  await expect(row).toBeFocused();
+  // focusing a row may scroll it clear of the sticky search: back to the top, then a pause so it is a new gesture
+  await page.locator("[data-reader-list]").evaluate((el) => (el.scrollTop = 0));
   await page.waitForTimeout(300);
   await page.keyboard.press("ArrowUp");
   await expect(collapsed(page)).toHaveCount(0);
