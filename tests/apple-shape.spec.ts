@@ -71,6 +71,22 @@ test("a responsive capsule or a circle (md:rounded-full, rounded-[50%]) is not s
   expect(shape["rounded-[50%]"]).not.toMatch(SQUIRCLE);
 });
 
+test("a rounded-control that is a capsule on touch (Button, Toggle, ToggleGroup) is a squircle at a pointer and round under touch", async ({ browser }) => {
+  const cls = ["rounded-control pointer-coarse:max-sm:rounded-full", "rounded-control semi-touch:rounded-full"];
+  const sheet = await classCss(process.cwd(), ["block", "w-10", "h-10", ...cls.flatMap((c) => c.split(" "))]);
+  const shapes = async (width: number, touch: boolean) => {
+    const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width, height: 800 }, hasTouch: touch, isMobile: touch });
+    const page = await context.newPage();
+    await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>${sheet}</style></head><body>${cls.map((c, i) => `<div data-i="${i}" class="block w-10 h-10 ${c}"></div>`).join("")}</body></html>`);
+    test.skip(!(await page.evaluate(() => CSS.supports("corner-shape", "squircle"))), "this browser has no corner-shape");
+    const out = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-i]")].map((el) => ({ shape: getComputedStyle(el).cornerShape, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) })));
+    await context.close();
+    return out;
+  };
+  for (const s of await shapes(1440, false)) { expect(s.shape).toMatch(SQUIRCLE); expect(s.radius).toBeLessThan(20); }
+  for (const s of await shapes(390, true)) { expect(s.shape, JSON.stringify(s)).not.toMatch(SQUIRCLE); expect(s.radius).toBeGreaterThan(1000); }
+});
+
 test("FIELD_INPUT is pinned: 34px at a pointer (from 640px), 44px under touch (below 640px)", async ({ page }) => {
   const all = await constants();
   const sheet = await classCss(process.cwd(), [all.FIELD_INPUT, "block"]);

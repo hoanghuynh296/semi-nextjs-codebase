@@ -434,6 +434,19 @@ html[data-shell-screen] body {
   [class*="rounded-"]:not(.rounded-full, [class*=":rounded-full"], [class*="rounded-[50%]"]) {
     corner-shape: var(--semi-corner-shape, round);
   }
+  /* Semi's own capsule-on-touch boxes (a rounded-control that is rounded-full under touch: Button, Toggle, ToggleGroup):
+     a squircle until their capsule variant applies, then round. Any other variant capsule (md:rounded-full in an app) is
+     round at every width: a class name cannot tell which breakpoint is active. */
+  [class*="pointer-coarse:max-sm:rounded-full"]:not(.rounded-full),
+  [class*="semi-touch:rounded-full"]:not(.rounded-full) {
+    corner-shape: var(--semi-corner-shape, round);
+  }
+  @media (pointer: coarse) and (width < 40rem) {
+    [class*="pointer-coarse:max-sm:rounded-full"]:not(.rounded-full) { corner-shape: round; } /* :not keeps the specificity of the rule above */
+  }
+  @media (width < 40rem) {
+    [class*="semi-touch:rounded-full"]:not(.rounded-full):where(:root:not([data-text-size="legacy"]), [data-text-size="dense"], [data-text-size="standard"], :root:not([data-text-size="legacy"]) *, [data-text-size="dense"] *, [data-text-size="standard"] *) { corner-shape: round; }
+  }
 }
 
 /* Concentric radius: a shape inset N spacing units inside an outer shape takes the outer radius minus that inset
