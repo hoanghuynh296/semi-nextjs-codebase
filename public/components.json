@@ -2290,6 +2290,7 @@
         "activeId",
         "onSelect",
         "label",
+        "header",
         "className"
       ],
       "doc": "docs/components/page.md"
@@ -2333,6 +2334,7 @@
       "props": [
         "layout",
         "fixed",
+        "collapseHeader",
         "enter",
         "subNav",
         "hideSubNav",
