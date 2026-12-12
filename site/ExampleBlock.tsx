@@ -64,7 +64,7 @@ export function ExampleBlock({ example, id, frameHref }: { example: DocExample; 
         )}
       </div>
       {view === "code" ? (
-        <CodeBlock code={example.code} />
+        <CodeBlock code={example.code} language="tsx" />
       ) : fullScreen && frameHref ? (
         <div data-example-preview="" data-example-frame="" className={`${CARD} overflow-hidden bg-canvas`}>
           <iframe src={frameHref} title={`Ví dụ: ${example.title}`} loading="lazy" className={`block w-full ${FRAME_HEIGHT} border-0 bg-canvas`} />

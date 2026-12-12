@@ -122,7 +122,7 @@ In a project with the package installed, ask the docs instead of reading files: 
 - [Card](./components/card/) ([markdown](./docs/components/card.md)): The bento content card: the card surface (bg-card, separated from the page by tone: no border, no shadow, rounded-card). bordered frames a dense data view; interactive adds hover / press, active marks the selected or running item. Components: Card.
 - [Carousel](./components/carousel/) ([markdown](./docs/components/carousel.md)): Slides in a row that scroll by swipe, trackpad, arrow keys, buttons or dots (CSS scroll-snap, no library). Phones show one slide and a peek of the next. Components: Carousel.
 - [Chart](./components/chart/) ([markdown](./docs/components/chart.md)): Charts in SVG on Semi tokens, no library: BarChart (grouped or stacked columns), LineChart (optional area wash), DonutChart (parts of a whole) and Sparkline (a trend in a tile). Series use the fixed chart-1…8 colours (validated for colour-blind readers in both themes); every chart has a legend for 2+ series, a hover / keyboard tooltip and a table view. Components: BarChart, LineChart, DonutChart, Sparkline.
-- [Code block](./components/code-block/) ([markdown](./docs/components/code-block.md)): Code to read or copy: a mono block with a copy button and an optional title (file name); long lines scroll sideways. Plain text, no highlighting. Components: CodeBlock.
+- [Code block](./components/code-block/) ([markdown](./docs/components/code-block.md)): Code to read or copy: a mono block with a copy button and an optional title (file name); indentation kept, long lines scroll sideways. Syntax colours for ts, tsx, js, jsx, json, css, html, bash and python (themed tones, light and dark) from `language` or the title's extension; other text stays plain. Components: CodeBlock.
 - [Collapsible](./components/collapsible/) ([markdown](./docs/components/collapsible.md)): One section that opens and closes under its trigger row (advanced options, details of a log line). Components: Collapsible.
 - [Data table](./components/data-table/) ([markdown](./docs/components/data-table.md)): A table that sorts, filters, selects and pages rows on the client, built on Table: give it rows and columns, it keeps the state (or you control it). Components: DataTable, CellStack.
 - [Description list](./components/description-list/) ([markdown](./docs/components/description-list.md)): A record's read-only attributes as label / value pairs in a real <dl>: one label width per page, term above value in a narrow list, an empty value shown as a dash. Components: DescriptionList, DescriptionItem.
@@ -1668,7 +1668,7 @@ visible size (`size="sm" | "md"`) and the layout stay the same.
 | A gallery or discovery section | `SectionHeader` (title, `actions` "Xem tất cả", ‹ › `pager`) over a grid or rail of `MediaCard` (§8) |
 | Website top navigation | `NavigationMenu` (links + panels of described links; a sheet below md) |
 | Commands of a desktop-style tool | `Menubar` (Tệp · Sửa · Xem; items like `Menu`) |
-| Code to read or copy | `CodeBlock` (`title`, copy button) |
+| Code to read or copy | `CodeBlock` (`title`, `language` for syntax colours, copy button) |
 | A code a phone scans (VietQR, link) | `QRCode` (`value`, `label`, `errorCorrection`, `caption`, `copyValue`, `print` for receipts). Modules are always black on white with a 4-module quiet zone, in both themes: a documented exception, never recolour |
 | Long-form text (articles, Markdown) | `Prose` |
 | List rows | `Item` (icon / media, title, description, meta, actions, `href`) in an `ItemGroup`. `aria-label` gives a row one clear name; a locked row is `aria-disabled` with `disabledReason` (stays reachable, does nothing, no hover, #241) |
@@ -15060,11 +15060,11 @@ the label states the trend for screen readers (first, last, min, max).
 
 # Code block
 
-Code to read or copy: a mono block with a copy button and an optional title (file name); long lines scroll sideways. Plain text, no highlighting.
+Code to read or copy: a mono block with a copy button and an optional title (file name); indentation kept, long lines scroll sideways. Syntax colours for ts, tsx, js, jsx, json, css, html, bash and python (themed tones, light and dark) from `language` or the title's extension; other text stays plain.
 
 ## When to use
 
-- API keys and commands to copy, config snippets, developer docs.
+- API keys and commands to copy, config snippets, developer docs, any code a page shows.
 
 ## Use something else when
 
@@ -15100,6 +15100,35 @@ export default function CodeBlockBasic() {
 }
 ```
 
+### Syntax highlighting by language
+
+```tsx
+import { CodeBlock } from "@semi/ui";
+
+// `language` picks the colours; without it the title's extension does ("app/globals.css" → css). Unknown names stay plain.
+export default function CodeBlockLanguages() {
+  return (
+    <div className="space-y-3">
+      <CodeBlock
+        language="tsx"
+        title="app/page.tsx"
+        code={`import { Button } from "@semi/ui";
+
+export default function Page({ count = 3 }: { count?: number }) {
+  // One primary action per page
+  return <Button onClick={() => save(true)}>Save {count}</Button>;
+}`}
+      />
+      <CodeBlock language="json" title="package.json" code={`{ "name": "app", "private": true, "scripts": { "dev": "next dev" } }`} />
+      <CodeBlock title="app/globals.css" code={`@import "tailwindcss";\n.card:hover { color: var(--color-body); margin: 0 1.5rem; }`} />
+      <CodeBlock language="bash" code={`npm install --save-dev typescript # then\nnpx tsc --init`} />
+      <CodeBlock language="python" title="main.py" code={`def total(items):\n    return sum(i.price for i in items)  # plain sum`} />
+      <CodeBlock language="html" code={`<a href="/docs" class="link">Docs</a>`} />
+    </div>
+  );
+}
+```
+
 ## API
 
 ### CodeBlock
@@ -15107,12 +15136,14 @@ export default function CodeBlockBasic() {
 | Prop | Type | Default | Description |
 |---|---|---|---|
 | `code` * | `string` |  |  |
-| `title` | `string` |  |  |
+| `title` | `string` |  | File name or language above the code ("app/layout.tsx"). |
+| `language` | `string` |  | Syntax highlighting: `ts`, `tsx`, `js`, `jsx`, `json`, `css`, `html`, `bash` or `python` (aliases such as `sh`, `py`, `typescript` work). Left out, it comes from the extension of `title` ("app/globals.css" → css); with neither, or an unknown name, the code stays plain text. |
 | `className` | `string` |  |  |
 
 ## Accessibility
 
 - The block is focusable so keyboard users can scroll it; the copy button is labelled and says when it copied.
+- Colour is never the only carrier: the text is the same with or without it, and every token colour reaches 4.5:1 on the block in both themes.
 
 <!-- GENERATED by scripts/build-docs.mjs from examples/code-block/ and the types in src/ -->
 
