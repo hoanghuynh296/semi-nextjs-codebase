@@ -3100,3 +3100,21 @@ test("MinimalHeader without left keeps link and primary right-aligned (ds#344)",
   });
   expect(Math.abs(edges.header - edges.primary)).toBeLessThanOrEqual(1);
 });
+
+test("a page with panels in a row (data-panels) keeps 16px to its sides and bottom, one without keeps 24px (#368)", async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await open(page, "/demo/list-reader/", "light");
+  await expect(page.locator("[data-list-reader][data-panels]")).toBeVisible();
+  const pad = () => page.locator("[data-page-main]").evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { l: parseFloat(cs.paddingLeft), r: parseFloat(cs.paddingRight), b: parseFloat(cs.paddingBottom), t: parseFloat(cs.paddingTop) };
+  });
+  const withPanels = await pad();
+  expect([withPanels.l, withPanels.r, withPanels.b]).toEqual([16, 16, 16]);
+  // the same page without the mark falls back to the page's own 24px; the top is untouched by the rule
+  await page.locator("[data-list-reader]").evaluate((el) => el.removeAttribute("data-panels"));
+  const without = await pad();
+  expect([without.l, without.r, without.b]).toEqual([24, 24, 24]);
+  expect(without.t).toBe(withPanels.t);
+  await page.context().close();
+});
